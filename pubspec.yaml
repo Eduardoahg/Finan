@@ -29,6 +29,9 @@ dependencies:
   csv: ^8.0.2
   file_picker: ^13.6.1
   file_saver: ^0.7.0
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
 
 dev_dependencies:
   flutter_test:

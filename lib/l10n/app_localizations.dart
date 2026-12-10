@@ -1309,6 +1309,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'{account} quedaría en negativo el {date}'**
   String upcomingWeekNegative(String account, String date);
+
+  /// No description provided for @notificationChannelName.
+  ///
+  /// In es, this message translates to:
+  /// **'Recordatorios'**
+  String get notificationChannelName;
+
+  /// No description provided for @notificationChannelDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Avisos de recurrencias por confirmar'**
+  String get notificationChannelDescription;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

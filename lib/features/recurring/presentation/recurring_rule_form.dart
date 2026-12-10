@@ -22,6 +22,7 @@ import '../../transactions/providers.dart';
 import '../domain/recurring_rule.dart';
 import '../domain/schedule.dart';
 import '../providers.dart';
+import 'notification_permission.dart';
 import 'recurring_account_field.dart';
 import 'recurring_category_field.dart';
 import 'recurring_schedule_fields.dart';
@@ -304,6 +305,7 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
     switch (result) {
       case Ok():
         ref.invalidate(transactionByIdProvider);
+        unawaited(requestNotificationPermissionOnce(ref));
         // While this route leaves, every page kept alive below it would
         // show the snackbar too (duplicate Hero tags): wait for the exit.
         final messenger = ScaffoldMessenger.of(context);

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/logging/app_logger.dart';
+import '../features/recurring/providers.dart';
 import 'app.dart';
 
 /// Installs global error handlers and starts the app.
@@ -22,7 +23,14 @@ void bootstrap() {
   };
   ErrorWidget.builder = (details) => const _FriendlyErrorWidget();
 
-  runApp(const ProviderScope(child: FinanApp()));
+  runApp(
+    ProviderScope(
+      overrides: [
+        systemNotificationPluginProvider.overrideWithValue(createSystemNotificationPlugin()),
+      ],
+      child: const FinanApp(),
+    ),
+  );
 }
 
 class _FriendlyErrorWidget extends StatelessWidget {

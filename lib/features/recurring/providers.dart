@@ -1,5 +1,6 @@
 import 'dart:ui' show Locale;
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/db/database_provider.dart';
@@ -11,6 +12,8 @@ import '../../l10n/app_localizations.dart';
 import '../counterparties/providers.dart';
 import '../transactions/data/drift_transaction_repository.dart';
 import 'data/drift_recurring_repository.dart';
+import 'data/local_notification_scheduler.dart';
+import 'data/notification_permission_store.dart';
 import 'domain/notice_environment.dart';
 import 'domain/notification_scheduler.dart';
 import 'domain/pending_occurrence.dart';
@@ -45,8 +48,35 @@ RecurringRepository recurringRepository(Ref ref) {
   return repo;
 }
 
+/// OS notification plugin. Null by default (tests, Web, Linux, macOS);
+/// `bootstrap` overrides it with [createSystemNotificationPlugin] on Android
+/// and Windows.
 @Riverpod(keepAlive: true)
-NotificationScheduler notificationScheduler(Ref ref) => const NoopNotificationScheduler();
+FlutterNotificationPlugin? systemNotificationPlugin(Ref ref) => null;
+
+/// The real plugin on Android and Windows (not Web); null elsewhere.
+FlutterNotificationPlugin? createSystemNotificationPlugin() {
+  if (kIsWeb) return null;
+  if (defaultTargetPlatform != TargetPlatform.android &&
+      defaultTargetPlatform != TargetPlatform.windows) {
+    return null;
+  }
+  final l10n = lookupAppLocalizations(const Locale('es'));
+  return FlutterNotificationPlugin(
+    channelName: l10n.notificationChannelName,
+    channelDescription: l10n.notificationChannelDescription,
+  );
+}
+
+@Riverpod(keepAlive: true)
+NotificationPermissionStore notificationPermissionStore(Ref ref) =>
+    NotificationPermissionStore(ref.watch(appDatabaseProvider));
+
+@Riverpod(keepAlive: true)
+NotificationScheduler notificationScheduler(Ref ref) {
+  final plugin = ref.watch(systemNotificationPluginProvider);
+  return plugin == null ? const NoopNotificationScheduler() : LocalNotificationScheduler(plugin);
+}
 
 @riverpod
 Stream<List<RecurringRule>> recurringRules(Ref ref) =>

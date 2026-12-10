@@ -236,5 +236,7 @@
   "upcomingWeekPending": "{count, plural, =1{1 por confirmar} other{{count} por confirmar}}",
   "@upcomingWeekPending": {"placeholders": {"count": {"type": "int"}}},
   "upcomingWeekNegative": "{account} quedaría en negativo el {date}",
-  "@upcomingWeekNegative": {"placeholders": {"account": {"type": "String"}, "date": {"type": "String"}}}
+  "@upcomingWeekNegative": {"placeholders": {"account": {"type": "String"}, "date": {"type": "String"}}},
+  "notificationChannelName": "Recordatorios",
+  "notificationChannelDescription": "Avisos de recurrencias por confirmar"
 }

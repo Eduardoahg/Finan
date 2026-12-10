@@ -57,6 +57,114 @@ final class RecurringRepositoryProvider
 String _$recurringRepositoryHash() =>
     r'2a9498866fd947ecb395b1db30a578a6a5556954';
 
+/// OS notification plugin. Null by default (tests, Web, Linux, macOS);
+/// `bootstrap` overrides it with [createSystemNotificationPlugin] on Android
+/// and Windows.
+
+@ProviderFor(systemNotificationPlugin)
+final systemNotificationPluginProvider = SystemNotificationPluginProvider._();
+
+/// OS notification plugin. Null by default (tests, Web, Linux, macOS);
+/// `bootstrap` overrides it with [createSystemNotificationPlugin] on Android
+/// and Windows.
+
+final class SystemNotificationPluginProvider
+    extends
+        $FunctionalProvider<
+          FlutterNotificationPlugin?,
+          FlutterNotificationPlugin?,
+          FlutterNotificationPlugin?
+        >
+    with $Provider<FlutterNotificationPlugin?> {
+  /// OS notification plugin. Null by default (tests, Web, Linux, macOS);
+  /// `bootstrap` overrides it with [createSystemNotificationPlugin] on Android
+  /// and Windows.
+  SystemNotificationPluginProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'systemNotificationPluginProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$systemNotificationPluginHash();
+
+  @$internal
+  @override
+  $ProviderElement<FlutterNotificationPlugin?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  FlutterNotificationPlugin? create(Ref ref) {
+    return systemNotificationPlugin(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FlutterNotificationPlugin? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FlutterNotificationPlugin?>(value),
+    );
+  }
+}
+
+String _$systemNotificationPluginHash() =>
+    r'83cfd5be3727ae9e667acac30e7bdf3cdd3bdeb9';
+
+@ProviderFor(notificationPermissionStore)
+final notificationPermissionStoreProvider =
+    NotificationPermissionStoreProvider._();
+
+final class NotificationPermissionStoreProvider
+    extends
+        $FunctionalProvider<
+          NotificationPermissionStore,
+          NotificationPermissionStore,
+          NotificationPermissionStore
+        >
+    with $Provider<NotificationPermissionStore> {
+  NotificationPermissionStoreProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'notificationPermissionStoreProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$notificationPermissionStoreHash();
+
+  @$internal
+  @override
+  $ProviderElement<NotificationPermissionStore> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  NotificationPermissionStore create(Ref ref) {
+    return notificationPermissionStore(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(NotificationPermissionStore value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<NotificationPermissionStore>(value),
+    );
+  }
+}
+
+String _$notificationPermissionStoreHash() =>
+    r'782b68724f7a76bcad1e23a71e4fc44dacd0a678';
+
 @ProviderFor(notificationScheduler)
 final notificationSchedulerProvider = NotificationSchedulerProvider._();
 
@@ -103,7 +211,7 @@ final class NotificationSchedulerProvider
 }
 
 String _$notificationSchedulerHash() =>
-    r'5be678166d9eea575167250ecc882771b2963ec5';
+    r'47ed61b9f652722eccabef043ca348e1ff959f7b';
 
 @ProviderFor(recurringRules)
 final recurringRulesProvider = RecurringRulesProvider._();

@@ -719,4 +719,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String upcomingWeekNegative(String account, String date) {
     return '$account quedaría en negativo el $date';
   }
+
+  @override
+  String get notificationChannelName => 'Recordatorios';
+
+  @override
+  String get notificationChannelDescription => 'Avisos de recurrencias por confirmar';
 }
