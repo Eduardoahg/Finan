@@ -48,6 +48,37 @@ void main() {
     expect((await f.repo.getById(rule.id))!.occurrenceCount, 1);
   });
 
+  test('editar un movimiento generado conserva el vinculo y no se duplica', () async {
+    final acc = await f.newAccount('DOP');
+    final rule = ok(await f.repo.save(f.draft(acc.id, startOn: '2026-11-05')));
+    await f.repo.runGenerator();
+    final tx = (await f.allTransactions()).first;
+    // Same shape as the transaction form: no recurring fields.
+    ok(
+      await f.txs.save(
+        TransactionDraft(
+          id: tx.id,
+          kind: TransactionKind.expense,
+          accountId: acc.id,
+          amountMinor: 2500,
+          occurredAt: DateTime(2026, 11, 5, 12),
+        ),
+      ),
+    );
+    final edited = (await f.txs.getById(tx.id))!;
+    expect(edited.amountMinor, 2500);
+    expect(edited.recurringRuleId, rule.id);
+    expect(edited.recurringDueOn, '2026-11-05');
+    expect(edited.origin, TransactionOrigin.recurring);
+
+    ok(await f.repo.save(f.draft(acc.id, startOn: '2026-11-05').copyWith(id: rule.id)));
+    expect((await f.repo.getById(rule.id))!.nextDueOn, '2027-01-05');
+    await f.repo.runGenerator();
+    final txs = await f.allTransactions();
+    expect(txs.where((t) => t.recurringDueOn == '2026-11-05'), hasLength(1));
+    expect(txs, hasLength(2));
+  });
+
   test('violacion UNIQUE avanza la regla sin duplicar', () async {
     final acc = await f.newAccount('DOP');
     final rule = ok(await f.repo.save(f.draft(acc.id, startOn: '2026-12-05')));

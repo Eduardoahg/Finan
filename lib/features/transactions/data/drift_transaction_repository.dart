@@ -302,9 +302,19 @@ class DriftTransactionRepository implements TransactionRepository {
           .insert(companion.copyWith(id: Value(id), createdAt: Value(now)));
     } else {
       id = existingId;
-      final count = await (_db.update(
-        _db.transactions,
-      )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).write(companion);
+      // Provenance is fixed at insert: an edit (e.g. from the form, which
+      // does not carry these fields) must not unlink a recurring occurrence.
+      final count =
+          await (_db.update(
+            _db.transactions,
+          )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).write(
+            companion.copyWith(
+              origin: const Value.absent(),
+              externalRef: const Value.absent(),
+              recurringRuleId: const Value.absent(),
+              recurringDueOn: const Value.absent(),
+            ),
+          );
       if (count == 0) return const Err(NotFoundFailure());
     }
 
