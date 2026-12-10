@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -15,6 +16,13 @@ abstract interface class NotificationPlugin {
   Future<Map<int, String?>> pendingPayloads();
 
   Future<void> cancel(int id);
+
+  Future<void> cancelAll();
+
+  /// True when pending requests are listed with their payload and scheduling
+  /// an id replaces the previous one (Android). When false (Windows), the
+  /// scheduler cancels everything and schedules the full list on each sync.
+  bool get diffable;
 
   Future<void> schedule({
     required int id,
@@ -44,10 +52,50 @@ class LocalNotificationScheduler implements NotificationScheduler {
     }
   }
 
+  /// `<epoch ms>|<hash of title+body>`: detects time and content changes
+  /// without storing the content itself.
+  static String _payload(ScheduledNotice n) =>
+      '${n.at.millisecondsSinceEpoch}|${_digest('${n.title}\u0000${n.body}')}';
+
+  /// FNV-1a 32-bit (hex). Non-reversible change detector, not security.
+  static String _digest(String text) {
+    var h = 0x811c9dc5;
+    for (final unit in text.codeUnits) {
+      h = _mul((h ^ (unit & 0xff)) & 0xffffffff);
+      h = _mul((h ^ (unit >> 8)) & 0xffffffff);
+    }
+    return h.toRadixString(16);
+  }
+
+  /// `h * 0x01000193 mod 2^32` without exceeding 2^53 (Web ints).
+  static int _mul(int h) => ((h << 24) + h * 0x193) & 0xffffffff;
+
+  Future<void> _schedule(ScheduledNotice n) async {
+    if (!n.at.isAfter(_now())) return;
+    try {
+      await _plugin.schedule(
+        id: n.id,
+        at: n.at,
+        title: n.title,
+        body: n.body,
+        payload: _payload(n),
+      );
+    } on Object catch (e, s) {
+      AppLogger.error('Notification schedule failed', e, s);
+    }
+  }
+
   @override
   Future<void> sync(List<ScheduledNotice> notices) async {
     try {
       if (!await (_ready ??= _init())) return;
+      if (!_plugin.diffable) {
+        await _plugin.cancelAll();
+        for (final n in notices) {
+          await _schedule(n);
+        }
+        return;
+      }
       final pending = await _plugin.pendingPayloads();
       final wanted = {for (final n in notices) n.id};
       for (final id in pending.keys) {
@@ -56,19 +104,11 @@ class LocalNotificationScheduler implements NotificationScheduler {
       final now = _now();
       for (final n in notices) {
         if (!n.at.isAfter(now)) continue;
-        final payload = '${n.at.millisecondsSinceEpoch}';
-        if (pending.containsKey(n.id) && pending[n.id] == payload) continue;
-        try {
-          await _plugin.schedule(
-            id: n.id,
-            at: n.at,
-            title: n.title,
-            body: n.body,
-            payload: payload,
-          );
-        } on Object catch (e, s) {
-          AppLogger.error('Notification schedule failed', e, s);
+        if (pending.containsKey(n.id)) {
+          if (pending[n.id] == _payload(n)) continue;
+          await _plugin.cancel(n.id);
         }
+        await _schedule(n);
       }
     } on Object catch (e, s) {
       AppLogger.error('Notification sync failed', e, s);
@@ -113,6 +153,13 @@ class FlutterNotificationPlugin implements NotificationPlugin {
 
   @override
   Future<void> cancel(int id) => _plugin.cancel(id: id);
+
+  @override
+  Future<void> cancelAll() => _plugin.cancelAll();
+
+  // Windows lists pending toasts without payload and does not replace by id.
+  @override
+  bool get diffable => defaultTargetPlatform == TargetPlatform.android;
 
   @override
   Future<void> schedule({
