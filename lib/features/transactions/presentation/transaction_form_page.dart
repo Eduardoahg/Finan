@@ -1,0 +1,633 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/money/currency.dart';
+import '../../../core/money/decimal_parser.dart';
+import '../../../core/money/fx_converter.dart';
+import '../../../core/money/money_formatter.dart';
+import '../../../core/result/result.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/common.dart';
+import '../../../core/widgets/form_fields.dart';
+import '../../accounts/domain/account.dart';
+import '../../accounts/providers.dart';
+import '../../categories/domain/category.dart';
+import '../../categories/providers.dart';
+import '../../counterparties/domain/counterparty.dart';
+import '../../counterparties/providers.dart';
+import '../../income_sources/domain/income_source.dart';
+import '../../income_sources/providers.dart';
+import '../../settings/providers.dart';
+import '../domain/transaction_entry.dart';
+import '../domain/transaction_validator.dart';
+import '../providers.dart';
+
+/// Create or edit an income, expense or transfer.
+class TransactionFormPage extends ConsumerWidget {
+  const TransactionFormPage({
+    super.key,
+    this.transactionId,
+    this.initialKind,
+    this.initialAccountId,
+  });
+
+  final String? transactionId;
+  final TransactionKind? initialKind;
+  final String? initialAccountId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    const loading = Scaffold(body: Center(child: CircularProgressIndicator()));
+    final settings = ref.watch(appSettingsProvider).value;
+    final accounts = ref.watch(accountsProvider(includeArchived: true)).value;
+    if (settings == null || accounts == null) return loading;
+
+    final id = transactionId;
+    if (id == null) {
+      return _TransactionForm(
+        initial: null,
+        initialKind: initialKind ?? TransactionKind.expense,
+        initialAccountId: initialAccountId,
+        baseCurrency: settings.baseCurrency,
+        accounts: [for (final a in accounts) a.account],
+      );
+    }
+    return ref
+        .watch(transactionByIdProvider(id))
+        .when(
+          loading: () => loading,
+          error: (_, _) =>
+              const Scaffold(body: Center(child: Text('No se pudo cargar el movimiento'))),
+          data: (entry) => entry == null
+              ? const Scaffold(body: Center(child: Text('El movimiento no existe')))
+              : _TransactionForm(
+                  initial: entry,
+                  initialKind: entry.kind,
+                  initialAccountId: entry.accountId,
+                  baseCurrency: settings.baseCurrency,
+                  accounts: [for (final a in accounts) a.account],
+                ),
+        );
+  }
+}
+
+class _TransactionForm extends ConsumerStatefulWidget {
+  const _TransactionForm({
+    required this.initial,
+    required this.initialKind,
+    required this.initialAccountId,
+    required this.baseCurrency,
+    required this.accounts,
+  });
+
+  final TransactionEntry? initial;
+  final TransactionKind initialKind;
+  final String? initialAccountId;
+  final String baseCurrency;
+  final List<Account> accounts;
+
+  @override
+  ConsumerState<_TransactionForm> createState() => _TransactionFormState();
+}
+
+class _TransactionFormState extends ConsumerState<_TransactionForm> {
+  static const _formatter = MoneyFormatter();
+
+  late TransactionKind _kind;
+  String? _accountId;
+  String? _toAccountId;
+  String? _categoryId;
+  String? _incomeSourceId;
+  PaymentMethod? _paymentMethod;
+  late DateTime _date;
+  late TransactionStatus _status;
+  final _amount = TextEditingController();
+  final _toAmount = TextEditingController();
+  final _rate = TextEditingController();
+  final _counterparty = TextEditingController();
+  final _description = TextEditingController();
+  final _note = TextEditingController();
+  final _tags = TextEditingController();
+  final _counterpartyFocus = FocusNode();
+  Map<String, String> _errors = const {};
+  bool _saving = false;
+
+  bool get _isEdit => widget.initial != null;
+  bool get _isAdjustment => _kind == TransactionKind.adjustment;
+
+  Map<String, Account> get _byId => {for (final a in widget.accounts) a.id: a};
+
+  List<Account> get _selectableAccounts => [
+    for (final a in widget.accounts)
+      if (!a.isArchived || a.id == _accountId || a.id == _toAccountId) a,
+  ];
+
+  Account? get _account => _accountId == null ? null : _byId[_accountId];
+  Account? get _toAccount => _toAccountId == null ? null : _byId[_toAccountId];
+
+  bool get _needsRate => _account != null && _account!.currencyCode != widget.baseCurrency;
+  bool get _needsToAmount =>
+      _kind == TransactionKind.transfer &&
+      _account != null &&
+      _toAccount != null &&
+      _account!.currencyCode != _toAccount!.currencyCode;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.initial;
+    _kind = widget.initialKind;
+    _status = e?.status ?? TransactionStatus.cleared;
+    _date = e?.occurredAt ?? DateTime.now();
+    final active = widget.accounts.where((a) => !a.isArchived).toList();
+    _accountId = widget.initialAccountId ?? (active.isEmpty ? null : active.first.id);
+    if (e != null) {
+      final currency = Currency.of(e.currencyCode);
+      _amount.text = _formatter.toEditableText(e.amountMinor, currency);
+      _toAccountId = e.toAccountId;
+      if (e.toAmountMinor != null && e.toCurrencyCode != null) {
+        _toAmount.text = _formatter.toEditableText(
+          e.toAmountMinor!,
+          Currency.of(e.toCurrencyCode!),
+        );
+      }
+      if (e.currencyCode != widget.baseCurrency) _rate.text = FxConverter.formatRate(e.fxRateE8);
+      _categoryId = e.categoryId;
+      _incomeSourceId = e.incomeSourceId;
+      _paymentMethod = e.paymentMethod;
+      _counterparty.text = e.counterpartyName ?? '';
+      _description.text = e.description;
+      _note.text = e.note ?? '';
+      _tags.text = e.tags.join(', ');
+    } else {
+      _prefillRate();
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_amount, _toAmount, _rate, _counterparty, _description, _note, _tags]) {
+      c.dispose();
+    }
+    _counterpartyFocus.dispose();
+    super.dispose();
+  }
+
+  /// Suggests the last rate used for the account currency.
+  Future<void> _prefillRate() async {
+    final account = _account;
+    if (account == null || account.currencyCode == widget.baseCurrency) return;
+    final rate = await ref
+        .read(transactionRepositoryProvider)
+        .latestRate(account.currencyCode, widget.baseCurrency);
+    if (!mounted || rate == null || _rate.text.isNotEmpty) return;
+    setState(() => _rate.text = FxConverter.formatRate(rate));
+  }
+
+  void _setKind(TransactionKind kind) {
+    setState(() {
+      _kind = kind;
+      _categoryId = null;
+      _errors = const {};
+      if (kind != TransactionKind.transfer) _toAccountId = null;
+      if (kind != TransactionKind.income) _incomeSourceId = null;
+      if (kind != TransactionKind.expense) _paymentMethod = null;
+    });
+  }
+
+  void _applySource(IncomeSource? source) {
+    setState(() {
+      _incomeSourceId = source?.id;
+      if (source == null) return;
+      final defaultAccount = source.defaultAccountId;
+      if (defaultAccount != null && _byId[defaultAccount]?.isArchived == false) {
+        _accountId = defaultAccount;
+      }
+      _categoryId = source.defaultCategoryId ?? _categoryId;
+      if (_counterparty.text.trim().isEmpty && source.defaultPayerName != null) {
+        _counterparty.text = source.defaultPayerName!;
+      }
+    });
+    _prefillRate();
+  }
+
+  Future<void> _save() async {
+    final account = _account;
+    final errors = <String, String>{};
+    if (account == null) {
+      setState(() => _errors = {'account': 'Selecciona una cuenta'});
+      return;
+    }
+    final amount = MoneyParser.parse(_amount.text, account.currency, allowNegative: _isAdjustment);
+    if (!amount.isOk) errors['amount'] = amount.message!;
+
+    int? toAmount;
+    if (_needsToAmount) {
+      final parsed = MoneyParser.parse(_toAmount.text, _toAccount!.currency);
+      parsed.isOk ? toAmount = parsed.value : errors['toAmount'] = parsed.message!;
+    }
+    int? rate;
+    if (_needsRate) {
+      final parsed = FxConverter.parseRate(_rate.text);
+      parsed.isOk ? rate = parsed.value : errors['fxRate'] = 'Indica una tasa válida';
+    }
+    if (errors.isNotEmpty) {
+      setState(() => _errors = errors);
+      return;
+    }
+
+    final draft = TransactionDraft(
+      id: widget.initial?.id,
+      kind: _kind,
+      accountId: account.id,
+      amountMinor: amount.value!,
+      occurredAt: _combineDate(_date, widget.initial?.occurredAt),
+      status: _status,
+      toAccountId: _kind == TransactionKind.transfer ? _toAccountId : null,
+      toAmountMinor: toAmount,
+      fxRateE8: rate,
+      categoryId: _categoryId,
+      incomeSourceId: _incomeSourceId,
+      counterpartyName: _counterparty.text,
+      paymentMethod: _paymentMethod,
+      description: _description.text,
+      note: _note.text,
+      tags: TransactionValidator.parseTags(_tags.text),
+      origin: widget.initial?.origin ?? TransactionOrigin.manual,
+    );
+
+    setState(() => _saving = true);
+    final result = await ref.read(transactionRepositoryProvider).save(draft);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    switch (result) {
+      case Ok():
+        ref.invalidate(transactionByIdProvider);
+        context.pop();
+        showMessage(context, _isEdit ? 'Movimiento actualizado' : 'Movimiento guardado');
+      case Err(:final failure):
+        setState(() => _errors = handleFailure(context, failure));
+    }
+  }
+
+  /// Keeps the original time of day when editing, or uses "now" for today.
+  static DateTime _combineDate(DateTime date, DateTime? original) {
+    final time = original ?? DateTime.now();
+    return DateTime(date.year, date.month, date.day, time.hour, time.minute, time.second);
+  }
+
+  Future<void> _confirmDelete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Eliminar movimiento?'),
+        content: const Text('Podrás deshacerlo justo después.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final repo = ref.read(transactionRepositoryProvider);
+    final id = widget.initial!.id;
+    final result = await repo.delete(id);
+    if (!mounted) return;
+    switch (result) {
+      case Ok():
+        context.pop();
+        showMessage(
+          context,
+          'Movimiento eliminado',
+          action: SnackBarAction(label: 'Deshacer', onPressed: () => repo.restore(id)),
+        );
+      case Err(:final failure):
+        handleFailure(context, failure);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.finanColors;
+    final accent = switch (_kind) {
+      TransactionKind.income => colors.income,
+      TransactionKind.expense => colors.expense,
+      TransactionKind.transfer => colors.transfer,
+      TransactionKind.adjustment => colors.textSecondary,
+    };
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_isEdit ? 'Editar movimiento' : 'Nuevo movimiento'),
+        actions: [
+          if (_isEdit)
+            IconButton(
+              tooltip: 'Eliminar',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: _confirmDelete,
+            ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(Insets.lg),
+        children: [
+          ConstrainedContent(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!_isAdjustment)
+                  SegmentedButton<TransactionKind>(
+                    segments: const [
+                      ButtonSegment(value: TransactionKind.expense, label: Text('Gasto')),
+                      ButtonSegment(value: TransactionKind.income, label: Text('Ingreso')),
+                      ButtonSegment(value: TransactionKind.transfer, label: Text('Transferencia')),
+                    ],
+                    selected: {_kind},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) => _setKind(s.first),
+                  )
+                else
+                  Text('Ajuste de saldo', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: Insets.xl),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(left: BorderSide(color: accent, width: 3)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: Insets.md),
+                    child: AmountField(
+                      controller: _amount,
+                      currency: _account?.currency,
+                      label: _kind == TransactionKind.transfer ? 'Monto enviado' : 'Monto',
+                      allowNegative: _isAdjustment,
+                      large: true,
+                      autofocus: !_isEdit,
+                      errorText: _errors['amount'],
+                    ),
+                  ),
+                ),
+                formGap,
+                _accountDropdown(
+                  label: _kind == TransactionKind.transfer ? 'Desde la cuenta' : 'Cuenta',
+                  value: _accountId,
+                  errorKey: 'account',
+                  onChanged: (id) {
+                    setState(() {
+                      _accountId = id;
+                      _rate.clear();
+                    });
+                    _prefillRate();
+                  },
+                ),
+                if (_kind == TransactionKind.transfer) ...[
+                  formGap,
+                  _accountDropdown(
+                    label: 'Hacia la cuenta',
+                    value: _toAccountId,
+                    errorKey: 'toAccount',
+                    exclude: _accountId,
+                    onChanged: (id) => setState(() => _toAccountId = id),
+                  ),
+                  if (_needsToAmount) ...[
+                    formGap,
+                    AmountField(
+                      controller: _toAmount,
+                      currency: _toAccount?.currency,
+                      label: 'Monto recibido',
+                      helperText: 'Lo que llega a la cuenta destino en su moneda',
+                      errorText: _errors['toAmount'],
+                    ),
+                  ],
+                  const SizedBox(height: Insets.sm),
+                  Text(
+                    'Las transferencias no cuentan como ingreso ni gasto.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+                if (_needsRate) ...[
+                  formGap,
+                  TextField(
+                    controller: _rate,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: 'Tasa ${_account!.currencyCode} → ${widget.baseCurrency}',
+                      helperText:
+                          '1 ${_account!.currencyCode} = ? ${widget.baseCurrency}. '
+                          'Se guarda con el movimiento y no cambia después.',
+                      helperMaxLines: 2,
+                      errorText: _errors['fxRate'],
+                    ),
+                  ),
+                ],
+                formGap,
+                DateField(
+                  value: _date,
+                  errorText: _errors['date'],
+                  onChanged: (d) => setState(() => _date = d),
+                ),
+                if (_kind == TransactionKind.income) ...[formGap, _incomeSourceDropdown()],
+                if (_kind == TransactionKind.income || _kind == TransactionKind.expense) ...[
+                  formGap,
+                  _categoryDropdown(
+                    _kind == TransactionKind.income ? CategoryKind.income : CategoryKind.expense,
+                  ),
+                  formGap,
+                  _counterpartyField(),
+                ],
+                if (_kind == TransactionKind.expense) ...[
+                  formGap,
+                  DropdownButtonFormField<PaymentMethod?>(
+                    isExpanded: true,
+                    initialValue: _paymentMethod,
+                    decoration: const InputDecoration(labelText: 'Método de pago (opcional)'),
+                    items: [
+                      const DropdownMenuItem(value: null, child: Text('Sin especificar')),
+                      for (final m in PaymentMethod.values)
+                        DropdownMenuItem(value: m, child: Text(m.label)),
+                    ],
+                    onChanged: (m) => setState(() => _paymentMethod = m),
+                  ),
+                ],
+                formGap,
+                TextField(
+                  controller: _description,
+                  maxLength: 120,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: 'Descripción (opcional)',
+                    errorText: _errors['description'],
+                    counterText: '',
+                  ),
+                ),
+                formGap,
+                TextField(
+                  controller: _tags,
+                  decoration: InputDecoration(
+                    labelText: 'Etiquetas (opcional)',
+                    hintText: 'Separadas por coma: viaje, trabajo',
+                    errorText: _errors['tags'],
+                  ),
+                ),
+                formGap,
+                TextField(
+                  controller: _note,
+                  maxLength: 1000,
+                  minLines: 2,
+                  maxLines: 5,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: 'Nota (opcional)',
+                    errorText: _errors['note'],
+                  ),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Pendiente de confirmar'),
+                  subtitle: const Text('Aún no aparece en el banco'),
+                  value: _status == TransactionStatus.pending,
+                  onChanged: (v) => setState(
+                    () => _status = v ? TransactionStatus.pending : TransactionStatus.cleared,
+                  ),
+                ),
+                const SizedBox(height: Insets.xl),
+                FilledButton(
+                  onPressed: _saving ? null : _save,
+                  child: Text(_isEdit ? 'Guardar cambios' : 'Guardar'),
+                ),
+                const SizedBox(height: Insets.xl),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _accountDropdown({
+    required String label,
+    required String? value,
+    required String errorKey,
+    required ValueChanged<String?> onChanged,
+    String? exclude,
+  }) {
+    final options = [
+      for (final a in _selectableAccounts)
+        if (a.id != exclude) a,
+    ];
+    return DropdownButtonFormField<String>(
+      key: ValueKey('$label-$exclude'),
+      initialValue: options.any((a) => a.id == value) ? value : null,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: label, errorText: _errors[errorKey]),
+      items: [
+        for (final a in options)
+          DropdownMenuItem(
+            value: a.id,
+            child: Text('${a.name} · ${a.currencyCode}', overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: onChanged,
+    );
+  }
+
+  Widget _categoryDropdown(CategoryKind kind) {
+    final categories = ref.watch(categoriesProvider(kind: kind)).value ?? const <Category>[];
+    final roots = categories.where((c) => c.isRoot).toList();
+    final items = <DropdownMenuItem<String?>>[
+      const DropdownMenuItem(value: null, child: Text('Sin categoría')),
+      for (final root in roots) ...[
+        DropdownMenuItem(value: root.id, child: Text(root.name)),
+        for (final child in categories.where((c) => c.parentId == root.id))
+          DropdownMenuItem(
+            value: child.id,
+            child: Padding(
+              padding: const EdgeInsets.only(left: Insets.lg),
+              child: Text(child.name),
+            ),
+          ),
+      ],
+    ];
+    final valid = items.any((i) => i.value == _categoryId);
+    return DropdownButtonFormField<String?>(
+      key: ValueKey('category-$kind-${categories.length}'),
+      initialValue: valid ? _categoryId : null,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: 'Categoría', errorText: _errors['category']),
+      items: items,
+      onChanged: (id) => setState(() => _categoryId = id),
+    );
+  }
+
+  Widget _incomeSourceDropdown() {
+    final sources = ref.watch(incomeSourcesProvider()).value ?? const <IncomeSource>[];
+    return DropdownButtonFormField<String?>(
+      key: ValueKey('sources-${sources.length}-$_incomeSourceId'),
+      initialValue: sources.any((s) => s.id == _incomeSourceId) ? _incomeSourceId : null,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: 'Fuente de ingreso',
+        helperText: sources.isEmpty ? 'Crea fuentes en Más › Fuentes de ingreso' : null,
+        errorText: _errors['incomeSource'],
+      ),
+      items: [
+        const DropdownMenuItem(value: null, child: Text('Sin fuente')),
+        for (final s in sources)
+          DropdownMenuItem(value: s.id, child: Text('${s.name} · ${s.kind.label}')),
+      ],
+      onChanged: (id) => _applySource(sources.where((s) => s.id == id).firstOrNull),
+    );
+  }
+
+  Widget _counterpartyField() {
+    final isIncome = _kind == TransactionKind.income;
+    final known =
+        ref
+            .watch(
+              counterpartiesProvider(isIncome ? CounterpartyType.payer : CounterpartyType.merchant),
+            )
+            .value ??
+        const <Counterparty>[];
+    return RawAutocomplete<String>(
+      textEditingController: _counterparty,
+      focusNode: _counterpartyFocus,
+      optionsBuilder: (value) {
+        final q = value.text.trim().toLowerCase();
+        if (q.isEmpty) return const [];
+        return known.map((c) => c.name).where((n) => n.toLowerCase().contains(q)).take(6);
+      },
+      fieldViewBuilder: (context, controller, focusNode, onSubmit) => TextField(
+        controller: controller,
+        focusNode: focusNode,
+        maxLength: 80,
+        textCapitalization: TextCapitalization.words,
+        decoration: InputDecoration(
+          labelText: isIncome ? 'Pagador / origen (opcional)' : 'Comercio (opcional)',
+          errorText: _errors['counterparty'],
+          counterText: '',
+        ),
+      ),
+      optionsViewBuilder: (context, onSelected, options) => Align(
+        alignment: Alignment.topLeft,
+        child: Material(
+          elevation: 2,
+          borderRadius: BorderRadius.circular(Radii.md),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 240, maxWidth: 400),
+            child: ListView(
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              children: [
+                for (final o in options) ListTile(title: Text(o), onTap: () => onSelected(o)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

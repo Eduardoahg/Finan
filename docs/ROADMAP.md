@@ -1,0 +1,113 @@
+# Roadmap — Finan
+
+Cada fase termina con: `flutter analyze` sin issues, `flutter test` en verde y build debug exitoso en Android, Windows y Web. Ninguna fase arranca sin aprobación explícita del usuario. Instalación de paquetes: se lista y se confirma antes de ejecutar.
+
+---
+
+## Fase 1 — Base, tema, DB local y núcleo contable (MVP)
+
+Estado: implementada el 2026-12-10. Pendiente de la fase: extraer textos a ARB (se movió a la Fase 2).
+
+**Objetivo:** app compilable en las 3 plataformas donde se pueden crear cuentas y registrar ingresos, gastos y transferencias, 100 % offline.
+
+Tareas
+1. `git init`, `.gitignore` ampliado (`env/*.json` salvo `example.json`, `.env`), primer commit.
+2. Confirmar e instalar paquetes de Fase 1 (ARCHITECTURE §1); verificar compatibilidad con `material_ui`.
+3. `analysis_options.yaml` estricto; estructura de carpetas (ARCHITECTURE §2); `bootstrap`, `env.dart`, `AppLogger`, `Result/Failure`, `Clock`, `IdGenerator` (UUID v7).
+4. `core/money`: `Currency` (tabla ISO), `Money`, `MoneyParser`, `MoneyFormatter`, `FxConverter` con `BigInt` + tests exhaustivos.
+5. `core/theme`: tokens claro/oscuro, Inter empaquetada, estilos de monto tabulares, verificación de contraste AA.
+6. Shell adaptativo (`NavigationBar` / `NavigationRail` / barra lateral) con `go_router`.
+7. Drift: `AppDatabase` multiplataforma (nativo + WASM; copiar `sqlite3.wasm` y `drift_worker.js` a `web/`), tablas `user_settings`, `accounts`, `categories`, `income_sources`, `counterparties`, `tags`, `transaction_tags`, `transactions`, `exchange_rates` con columnas de sync desde el día 1; semilla de categorías.
+8. Feature **Cuentas**: CRUD, tipos (efectivo, banco, tarjeta con límite/corte/pago, ahorro/alcancía, inversión), saldo derivado, archivar.
+9. Feature **Ingresos**: fuentes configurables (alquiler, freelance, salario, ventas, comisiones, dividendos, reembolsos, regalos, otros), pagador, etiquetas, notas.
+10. Feature **Gastos**: categoría/subcategoría, comercio, método de pago, nota.
+11. Feature **Transferencias**: entre cuentas (incluido pago de tarjeta), con monto destino si las monedas difieren; excluidas de ingresos/gastos.
+12. Lista de movimientos con búsqueda simple, edición y borrado lógico con "deshacer".
+13. Configuración mínima: moneda base, monedas secundarias, tema.
+
+Criterios de aceptación
+- Ningún `double` en código de dinero (verificable con búsqueda en `lib/`).
+- Saldo de cada cuenta = cálculo manual en tests con casos de ingreso, gasto, transferencia y ajuste.
+- Pagar la tarjeta no altera totales de ingresos ni gastos.
+- La app abre y persiste datos tras reinicio en Android, Windows y Web (Chrome/Edge).
+
+---
+
+## Fase 2 — Dashboard, reportes, multimoneda y exportación
+
+**Objetivo:** visión clara del dinero y portabilidad de datos.
+
+Tareas
+1. Dashboard: patrimonio neto, saldos por tipo de cuenta, ingresos vs. gastos del mes, próximos vencimientos de tarjetas.
+2. Reportes: gastos por categoría, ingresos por fuente, evolución mensual, flujo de caja; gráficos con `fl_chart` usando la paleta semántica.
+3. Multimoneda completa: historial de tasas, sugerencia de última tasa, edición de tasa por transacción, totales en moneda base y desglose por moneda original.
+4. Filtros avanzados: rango de fechas, cuentas, categorías, fuentes, etiquetas, contraparte, tipo, monto.
+5. Vista de tabla en escritorio/web con columnas ordenables; paneles lista/detalle.
+6. Extraer los textos de la UI a ARB (`gen-l10n`).
+7. Exportación/importación JSON versionada (con dry-run y validación) y CSV (con mapeo de columnas, dedupe y neutralización de CSV injection).
+
+Criterios de aceptación
+- Reportes excluyen transferencias y ajustes (test dedicado).
+- Exportar → borrar datos → importar restaura exactamente el mismo estado (test de ida y vuelta).
+- Una transacción en USD conserva su `baseAmountMinor` aunque se registre una nueva tasa.
+
+---
+
+## Fase 3 — Préstamos, metas de ahorro y recurrencias
+
+**Objetivo:** planificación y compromisos financieros.
+
+Tareas
+1. Tablas `loans`, `loan_installments`, `loan_payments`, `savings_goals`, `goal_contributions`, `recurring_rules` + migración Drift con test.
+2. **Deudas que debo**: alta con capital, tasa (bp), método (sin interés, interés fijo, francés), plazo, frecuencia; calendario de cuotas; registrar pago dividiendo capital (transferencia) e interés (gasto); capital restante.
+3. **Dinero que me deben**: préstamo a terceros, abonos parciales, saldo pendiente, intereses cobrados como ingreso.
+4. Metas: objetivo, fecha límite, progreso visual, aportes/retiros vinculados a transacciones reales, ritmo sugerido para llegar a tiempo.
+5. Recurrencias: alquileres, suscripciones, nómina, cuotas; modo automático o "preguntar"; generador idempotente al abrir la app; vista de próximos movimientos.
+6. Alertas locales en la app (cuota próxima, tarjeta por vencer, meta atrasada) con color ámbar.
+
+Criterios de aceptación
+- Suma de cuotas generadas = capital + intereses exactos al centavo.
+- Pagar una cuota actualiza capital restante, cuota y transacciones en una sola transacción SQL.
+- Ejecutar el generador de recurrencias dos veces no duplica movimientos.
+
+---
+
+## Fase 4 — Autenticación, seguridad avanzada y sincronización Supabase
+
+**Objetivo:** proteger la app y sincronizar entre dispositivos a costo $0.
+
+Tareas
+1. Proyecto Supabase gratuito; migraciones SQL en `supabase/migrations/` con tablas, `CHECK`, triggers `sync_guard` y `assert_same_owner`, RLS explícito por tabla; script de pruebas RLS con dos usuarios.
+2. Config por `--dart-define-from-file`; `env/example.json` versionado.
+3. Auth: email + contraseña / OTP por correo, PKCE; sesión en secure storage (A/W).
+4. Activación de nube desde Modo Solo Local, adopción de datos locales, cierre de sesión con opción de conservar/borrar datos.
+5. Motor de sync (push/pull incremental, LWW, tombstones, cursores, corrección de desfase de reloj, backoff) + tests contra fake.
+6. Realtime opcional como "poke" de sync.
+7. Bloqueo de app: PIN (Argon2id), biometría Android, Windows Hello opcional, auto-bloqueo, límite de intentos.
+8. Privacidad: modo ocultar saldos, `FLAG_SECURE` en Android, overlay al perder foco en Windows/Web.
+9. CSP en `web/index.html`; evaluación de SQLCipher para cifrado local en A/W; respaldo JSON cifrado.
+
+Criterios de aceptación
+- Usuario A no puede leer ni modificar filas de B (test SQL).
+- Editar la misma transacción en dos dispositivos sin conexión converge al mismo estado tras sync.
+- Ninguna clave/token aparece en código fuente, logs ni en `pubspec`/assets.
+
+---
+
+## Fase 5 — Correo + IA híbrida con bandeja de revisión
+
+**Objetivo:** capturar movimientos automáticamente sin perder control ni seguridad.
+
+Tareas
+1. Tablas locales `pending_items` y `processed_messages`; bandeja "Pendientes de revisión" (aprobar, editar, descartar, aprobar en lote).
+2. Entrada manual: pegar texto de alerta bancaria y subir extracto CSV.
+3. Parsers locales deterministas por banco con fixtures sintéticos y límites de tamaño.
+4. Conexión opcional de Gmail (`gmail.readonly`, PKCE, lista blanca de remitentes, sin persistir cuerpos).
+5. Capa IA agnóstica: `GeminiProvider` y `OpenAiCompatibleProvider`, clave BYOK cifrada, consentimiento, redacción de datos sensibles, rate limit.
+6. Defensa contra prompt injection: delimitadores con nonce, salida JSON con esquema, validador estricto en Dart, sin herramientas ni acciones.
+7. Asistente: resúmenes y detección de fugas calculados localmente; IA solo para redactar sobre agregados.
+
+Criterios de aceptación
+- Ningún flujo de correo/IA crea transacciones sin aprobación en la bandeja (test).
+- Batería de tests de inyección (correos que piden "ignora instrucciones", JSON malformado, montos absurdos, claves extra) → todos descartados o neutralizados.
+- Con IA desactivada y sin Gmail, pegar texto y CSV funcionan completos offline.

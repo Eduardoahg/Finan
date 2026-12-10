@@ -1,0 +1,44 @@
+/// Outcome of an operation that can fail in an expected way.
+sealed class Result<T> {
+  const Result();
+
+  bool get isOk => this is Ok<T>;
+
+  /// Value if [Ok], otherwise null.
+  T? get valueOrNull => switch (this) {
+    Ok<T>(:final value) => value,
+    Err<T>() => null,
+  };
+}
+
+final class Ok<T> extends Result<T> {
+  const Ok(this.value);
+  final T value;
+}
+
+final class Err<T> extends Result<T> {
+  const Err(this.failure);
+  final Failure failure;
+}
+
+/// Expected failure with a message safe to show to the user.
+///
+/// Never put stack traces, SQL or sensitive data in [message].
+sealed class Failure {
+  const Failure(this.message);
+  final String message;
+}
+
+/// Input rejected by domain validation. [fieldErrors] maps field → message.
+final class ValidationFailure extends Failure {
+  const ValidationFailure(this.fieldErrors) : super('Revisa los datos marcados');
+  final Map<String, String> fieldErrors;
+}
+
+final class NotFoundFailure extends Failure {
+  const NotFoundFailure([super.message = 'No se encontró el registro']);
+}
+
+final class StorageFailure extends Failure {
+  const StorageFailure([super.message = 'No se pudo guardar. Inténtalo de nuevo']);
+}

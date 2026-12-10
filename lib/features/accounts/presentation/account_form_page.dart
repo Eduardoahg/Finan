@@ -1,0 +1,314 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/money/currency.dart';
+import '../../../core/money/decimal_parser.dart';
+import '../../../core/money/money_formatter.dart';
+import '../../../core/result/result.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/common.dart';
+import '../../../core/widgets/form_fields.dart';
+import '../../settings/providers.dart';
+import '../domain/account.dart';
+import '../providers.dart';
+
+/// Create (no [accountId]) or edit an account.
+class AccountFormPage extends ConsumerWidget {
+  const AccountFormPage({super.key, this.accountId});
+
+  final String? accountId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(appSettingsProvider).value;
+    if (settings == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+
+    final id = accountId;
+    if (id == null) {
+      return _AccountForm(initial: null, currencies: settings.enabledCurrencies);
+    }
+    final existing = ref.watch(accountProvider(id));
+    return existing.when(
+      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (_, _) => const Scaffold(body: Center(child: Text('No se pudo cargar la cuenta'))),
+      data: (a) => a == null
+          ? const Scaffold(body: Center(child: Text('La cuenta no existe')))
+          : _AccountForm(initial: a.account, currencies: settings.enabledCurrencies),
+    );
+  }
+}
+
+class _AccountForm extends ConsumerStatefulWidget {
+  const _AccountForm({required this.initial, required this.currencies});
+
+  final Account? initial;
+  final List<String> currencies;
+
+  @override
+  ConsumerState<_AccountForm> createState() => _AccountFormState();
+}
+
+class _AccountFormState extends ConsumerState<_AccountForm> {
+  static const _formatter = MoneyFormatter();
+
+  late AccountType _type;
+  late String _currencyCode;
+  late DateTime _openingDate;
+  late String _colorToken;
+  late bool _includeInNetWorth;
+  late final TextEditingController _name;
+  late final TextEditingController _opening;
+  late final TextEditingController _limit;
+  late final TextEditingController _statementDay;
+  late final TextEditingController _dueDay;
+  late final TextEditingController _institution;
+  late final TextEditingController _last4;
+  Map<String, String> _errors = const {};
+  bool _saving = false;
+
+  bool get _isEdit => widget.initial != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final a = widget.initial;
+    _type = a?.type ?? AccountType.checking;
+    _currencyCode = a?.currencyCode ?? widget.currencies.first;
+    _openingDate = a?.openingDate ?? DateTime.now();
+    _colorToken = a?.colorToken ?? 'forest';
+    _includeInNetWorth = a?.includeInNetWorth ?? true;
+    _name = TextEditingController(text: a?.name ?? '');
+    final currency = Currency.of(_currencyCode);
+    final opening = a?.openingBalanceMinor ?? 0;
+    // Credit cards show debt as a positive number.
+    final shownOpening = (a?.isCreditCard ?? false) ? -opening : opening;
+    _opening = TextEditingController(
+      text: a == null || opening == 0 ? '' : _formatter.toEditableText(shownOpening, currency),
+    );
+    _limit = TextEditingController(
+      text: a?.creditLimitMinor == null
+          ? ''
+          : _formatter.toEditableText(a!.creditLimitMinor!, currency),
+    );
+    _statementDay = TextEditingController(text: a?.statementDay?.toString() ?? '');
+    _dueDay = TextEditingController(text: a?.paymentDueDay?.toString() ?? '');
+    _institution = TextEditingController(text: a?.institution ?? '');
+    _last4 = TextEditingController(text: a?.last4 ?? '');
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_name, _opening, _limit, _statementDay, _dueDay, _institution, _last4]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final currency = Currency.of(_currencyCode);
+    final errors = <String, String>{};
+    final isCard = _type == AccountType.creditCard;
+
+    var opening = 0;
+    if (_opening.text.trim().isNotEmpty) {
+      final parsed = MoneyParser.parse(_opening.text, currency, allowNegative: !isCard);
+      if (parsed.isOk) {
+        opening = isCard ? -parsed.value! : parsed.value!;
+      } else {
+        errors['openingBalance'] = parsed.message!;
+      }
+    }
+    int? limit;
+    int? statementDay;
+    int? dueDay;
+    if (isCard) {
+      if (_limit.text.trim().isNotEmpty) {
+        final parsed = MoneyParser.parse(_limit.text, currency);
+        parsed.isOk ? limit = parsed.value : errors['creditLimit'] = parsed.message!;
+      }
+      statementDay = int.tryParse(_statementDay.text.trim());
+      dueDay = int.tryParse(_dueDay.text.trim());
+    }
+    if (errors.isNotEmpty) {
+      setState(() => _errors = errors);
+      return;
+    }
+
+    final base = widget.initial;
+    final account = Account(
+      id: base?.id ?? '',
+      name: _name.text,
+      type: _type,
+      currencyCode: _currencyCode,
+      openingBalanceMinor: opening,
+      openingDate: _openingDate,
+      creditLimitMinor: limit,
+      statementDay: statementDay,
+      paymentDueDay: dueDay,
+      institution: _institution.text,
+      last4: _last4.text,
+      colorToken: _colorToken,
+      icon: base?.icon,
+      includeInNetWorth: _includeInNetWorth,
+      isArchived: base?.isArchived ?? false,
+      sortOrder: base?.sortOrder ?? 0,
+    );
+
+    setState(() => _saving = true);
+    final result = await ref.read(accountRepositoryProvider).save(account);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    switch (result) {
+      case Ok():
+        context.pop();
+        showMessage(context, _isEdit ? 'Cuenta actualizada' : 'Cuenta creada');
+      case Err(:final failure):
+        setState(() => _errors = handleFailure(context, failure));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isCard = _type == AccountType.creditCard;
+    final currency = Currency.of(_currencyCode);
+    final currencies = {...widget.currencies, _currencyCode}.toList();
+    final types = {...AccountType.userCreatable, _type}.toList();
+
+    return Scaffold(
+      appBar: AppBar(title: Text(_isEdit ? 'Editar cuenta' : 'Nueva cuenta')),
+      body: ListView(
+        padding: const EdgeInsets.all(Insets.lg),
+        children: [
+          ConstrainedContent(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _name,
+                  autofocus: !_isEdit,
+                  maxLength: 80,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: 'Nombre',
+                    hintText: 'Ej. Banco Popular nómina',
+                    errorText: _errors['name'],
+                    counterText: '',
+                  ),
+                ),
+                formGap,
+                DropdownButtonFormField<AccountType>(
+                  isExpanded: true,
+                  initialValue: _type,
+                  decoration: InputDecoration(labelText: 'Tipo', errorText: _errors['type']),
+                  items: [for (final t in types) DropdownMenuItem(value: t, child: Text(t.label))],
+                  onChanged: (t) => setState(() => _type = t ?? _type),
+                ),
+                formGap,
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: _currencyCode,
+                  decoration: InputDecoration(
+                    labelText: 'Moneda',
+                    errorText: _errors['currency'],
+                    helperText: 'Agrega más monedas en Más › Preferencias',
+                  ),
+                  items: [
+                    for (final code in currencies)
+                      DropdownMenuItem(
+                        value: code,
+                        child: Text('$code · ${Currency.tryParse(code)?.name ?? code}'),
+                      ),
+                  ],
+                  onChanged: (c) => setState(() => _currencyCode = c ?? _currencyCode),
+                ),
+                formGap,
+                AmountField(
+                  controller: _opening,
+                  currency: currency,
+                  allowNegative: !isCard,
+                  label: isCard ? 'Deuda actual' : 'Saldo inicial',
+                  helperText: isCard
+                      ? 'Lo que debes hoy en la tarjeta'
+                      : 'Lo que hay en la cuenta hoy',
+                  errorText: _errors['openingBalance'],
+                ),
+                formGap,
+                DateField(
+                  label: 'Fecha del saldo inicial',
+                  value: _openingDate,
+                  onChanged: (d) => setState(() => _openingDate = d),
+                ),
+                if (isCard) ...[
+                  const SectionLabel('Tarjeta de crédito'),
+                  AmountField(
+                    controller: _limit,
+                    currency: currency,
+                    label: 'Límite de crédito',
+                    errorText: _errors['creditLimit'],
+                  ),
+                  formGap,
+                  Row(
+                    children: [
+                      Expanded(child: _dayField(_statementDay, 'Día de corte', 'statementDay')),
+                      const SizedBox(width: Insets.md),
+                      Expanded(child: _dayField(_dueDay, 'Día de pago', 'paymentDueDay')),
+                    ],
+                  ),
+                ],
+                const SectionLabel('Detalles opcionales'),
+                TextField(
+                  controller: _institution,
+                  maxLength: 80,
+                  decoration: InputDecoration(
+                    labelText: 'Institución',
+                    errorText: _errors['institution'],
+                    counterText: '',
+                  ),
+                ),
+                formGap,
+                TextField(
+                  controller: _last4,
+                  maxLength: 4,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: InputDecoration(
+                    labelText: 'Últimos 4 dígitos',
+                    helperText: 'Nunca guardes el número completo',
+                    errorText: _errors['last4'],
+                    counterText: '',
+                  ),
+                ),
+                const SectionLabel('Color'),
+                ColorTokenPicker(
+                  value: _colorToken,
+                  onChanged: (t) => setState(() => _colorToken = t),
+                ),
+                formGap,
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Incluir en patrimonio neto'),
+                  value: _includeInNetWorth,
+                  onChanged: (v) => setState(() => _includeInNetWorth = v),
+                ),
+                const SizedBox(height: Insets.xl),
+                FilledButton(
+                  onPressed: _saving ? null : _save,
+                  child: Text(_isEdit ? 'Guardar cambios' : 'Crear cuenta'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dayField(TextEditingController controller, String label, String key) => TextField(
+    controller: controller,
+    keyboardType: TextInputType.number,
+    inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
+    decoration: InputDecoration(labelText: label, errorText: _errors[key], hintText: '1–31'),
+  );
+}

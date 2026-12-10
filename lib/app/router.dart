@@ -1,0 +1,141 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../features/accounts/presentation/account_detail_page.dart';
+import '../features/accounts/presentation/account_form_page.dart';
+import '../features/accounts/presentation/accounts_page.dart';
+import '../features/categories/presentation/categories_page.dart';
+import '../features/income_sources/presentation/income_source_form_page.dart';
+import '../features/income_sources/presentation/income_sources_page.dart';
+import '../features/settings/presentation/more_page.dart';
+import '../features/settings/presentation/preferences_page.dart';
+import '../features/transactions/domain/transaction_entry.dart';
+import '../features/transactions/presentation/transaction_form_page.dart';
+import '../features/transactions/presentation/transactions_page.dart';
+import 'shell.dart';
+
+/// Route paths, so navigation never uses string literals in widgets.
+abstract final class Routes {
+  static const transactions = '/transactions';
+  static String newTransaction({TransactionKind? kind, String? accountId}) => Uri(
+    path: '/transactions/new',
+    queryParameters: {'kind': ?kind?.name, 'account': ?accountId},
+  ).toString();
+  static String editTransaction(String id) => '/transactions/$id';
+
+  static const accounts = '/accounts';
+  static const newAccount = '/accounts/new';
+  static String account(String id) => '/accounts/$id';
+  static String editAccount(String id) => '/accounts/$id/edit';
+
+  static const more = '/more';
+  static const categories = '/more/categories';
+  static const incomeSources = '/more/income-sources';
+  static const newIncomeSource = '/more/income-sources/new';
+  static String editIncomeSource(String id) => '/more/income-sources/$id';
+  static const preferences = '/more/preferences';
+}
+
+final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final router = GoRouter(
+    navigatorKey: _rootKey,
+    initialLocation: Routes.transactions,
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AdaptiveShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.transactions,
+                builder: (context, state) => const TransactionsPage(),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    parentNavigatorKey: _rootKey,
+                    builder: (context, state) => TransactionFormPage(
+                      initialKind: TransactionKind.values
+                          .asNameMap()[state.uri.queryParameters['kind']],
+                      initialAccountId: state.uri.queryParameters['account'],
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: _rootKey,
+                    builder: (context, state) =>
+                        TransactionFormPage(transactionId: state.pathParameters['id']),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.accounts,
+                builder: (context, state) => const AccountsPage(),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    parentNavigatorKey: _rootKey,
+                    builder: (context, state) => const AccountFormPage(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) =>
+                        AccountDetailPage(accountId: state.pathParameters['id']!),
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) =>
+                            AccountFormPage(accountId: state.pathParameters['id']),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.more,
+                builder: (context, state) => const MorePage(),
+                routes: [
+                  GoRoute(path: 'categories', builder: (context, state) => const CategoriesPage()),
+                  GoRoute(
+                    path: 'income-sources',
+                    builder: (context, state) => const IncomeSourcesPage(),
+                    routes: [
+                      GoRoute(
+                        path: 'new',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) => const IncomeSourceFormPage(),
+                      ),
+                      GoRoute(
+                        path: ':id',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) =>
+                            IncomeSourceFormPage(sourceId: state.pathParameters['id']),
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'preferences',
+                    builder: (context, state) => const PreferencesPage(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});

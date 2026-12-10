@@ -1,0 +1,238 @@
+// Drift's documented pattern for column CHECK constraints references the
+// column getter inside its own definition; it is evaluated by the code
+// generator, not at runtime, so the lint is a false positive here.
+// ignore_for_file: recursive_getters
+
+import 'package:drift/drift.dart';
+
+/// Columns shared by every table that will sync with Supabase (Phase 4).
+///
+/// Times are UTC milliseconds since epoch. `deletedAt` is a tombstone:
+/// rows are never physically deleted by the app.
+mixin SyncColumns on Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text().nullable()();
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+  IntColumn get deletedAt => integer().nullable()();
+  IntColumn get serverUpdatedAt => integer().nullable()();
+
+  /// 0 = synced, 1 = pending upload. Local only.
+  IntColumn get syncState => integer().withDefault(const Constant(1))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('UserSettingsRow')
+class UserSettings extends Table with SyncColumns {
+  TextColumn get baseCurrency => text().withLength(min: 3, max: 3)();
+
+  /// JSON array of ISO-4217 codes.
+  TextColumn get secondaryCurrencies => text().withDefault(const Constant('[]'))();
+  TextColumn get locale => text().withDefault(const Constant('es'))();
+  IntColumn get firstDayOfWeek => integer().withDefault(const Constant(1))();
+  TextColumn get themeMode => text()
+      .withDefault(const Constant('system'))
+      .check(themeMode.isIn(const ['system', 'light', 'dark']))();
+}
+
+@DataClassName('AccountRow')
+@TableIndex(name: 'idx_accounts_type', columns: {#type})
+class Accounts extends Table with SyncColumns {
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  TextColumn get type => text().check(
+    type.isIn(const [
+      'cash',
+      'checking',
+      'savings',
+      'creditCard',
+      'investment',
+      'piggyBank',
+      'loanPayable',
+      'loanReceivable',
+    ]),
+  )();
+  TextColumn get currencyCode => text().withLength(min: 3, max: 3)();
+
+  /// Signed. For credit cards a negative value means debt.
+  IntColumn get openingBalanceMinor => integer().withDefault(const Constant(0))();
+
+  /// Local date `YYYY-MM-DD`.
+  TextColumn get openingDate => text()();
+  IntColumn get creditLimitMinor => integer().nullable()();
+  IntColumn get statementDay => integer().nullable().check(statementDay.isBetweenValues(1, 31))();
+  IntColumn get paymentDueDay => integer().nullable().check(paymentDueDay.isBetweenValues(1, 31))();
+  TextColumn get institution => text().withLength(max: 80).nullable()();
+
+  /// Only the last 4 digits; never a full account or card number.
+  TextColumn get last4 => text().withLength(min: 4, max: 4).nullable()();
+  TextColumn get colorToken => text().withDefault(const Constant('forest'))();
+  TextColumn get icon => text().nullable()();
+  BoolColumn get includeInNetWorth => boolean().withDefault(const Constant(true))();
+  BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (credit_limit_minor IS NULL OR credit_limit_minor >= 0)',
+  ];
+}
+
+@DataClassName('CategoryRow')
+@TableIndex(name: 'idx_categories_kind', columns: {#kind})
+class Categories extends Table with SyncColumns {
+  TextColumn get parentId => text().nullable().references(Categories, #id)();
+  TextColumn get kind => text().check(kind.isIn(const ['income', 'expense']))();
+  TextColumn get name => text().withLength(min: 1, max: 60)();
+  TextColumn get icon => text().nullable()();
+  TextColumn get colorToken => text().withDefault(const Constant('slate'))();
+  BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
+@DataClassName('CounterpartyRow')
+class Counterparties extends Table with SyncColumns {
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  TextColumn get type =>
+      text().check(type.isIn(const ['merchant', 'payer', 'person', 'institution']))();
+  TextColumn get notes => text().withLength(max: 500).nullable()();
+}
+
+@DataClassName('IncomeSourceRow')
+class IncomeSources extends Table with SyncColumns {
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  TextColumn get kind => text().check(
+    kind.isIn(const [
+      'salary',
+      'rental',
+      'freelance',
+      'sales',
+      'commission',
+      'dividend',
+      'interest',
+      'refund',
+      'gift',
+      'other',
+    ]),
+  )();
+  TextColumn get defaultPayerId => text().nullable().references(Counterparties, #id)();
+  TextColumn get defaultAccountId => text().nullable().references(Accounts, #id)();
+  TextColumn get defaultCategoryId => text().nullable().references(Categories, #id)();
+  TextColumn get notes => text().withLength(max: 500).nullable()();
+  BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
+}
+
+@DataClassName('TagRow')
+class Tags extends Table with SyncColumns {
+  TextColumn get name => text().withLength(min: 1, max: 40)();
+  TextColumn get colorToken => text().withDefault(const Constant('slate'))();
+}
+
+@DataClassName('TransactionRow')
+@TableIndex(name: 'idx_tx_account_date', columns: {#accountId, #occurredOn})
+@TableIndex(name: 'idx_tx_to_account', columns: {#toAccountId})
+@TableIndex(name: 'idx_tx_kind_date', columns: {#kind, #occurredOn})
+@TableIndex(name: 'idx_tx_category', columns: {#categoryId})
+@TableIndex(name: 'idx_tx_sync', columns: {#syncState})
+class Transactions extends Table with SyncColumns {
+  TextColumn get kind =>
+      text().check(kind.isIn(const ['income', 'expense', 'transfer', 'adjustment']))();
+  TextColumn get status => text()
+      .withDefault(const Constant('cleared'))
+      .check(status.isIn(const ['cleared', 'pending']))();
+  IntColumn get occurredAt => integer()();
+
+  /// Local date `YYYY-MM-DD`; key for reports.
+  TextColumn get occurredOn => text()();
+  @ReferenceName('outgoingTransactions')
+  TextColumn get accountId => text().references(Accounts, #id)();
+
+  /// Positive, except for `adjustment` where it is signed and non-zero.
+  IntColumn get amountMinor => integer()();
+  TextColumn get currencyCode => text().withLength(min: 3, max: 3)();
+  @ReferenceName('incomingTransactions')
+  TextColumn get toAccountId => text().nullable().references(Accounts, #id)();
+  IntColumn get toAmountMinor => integer().nullable()();
+  TextColumn get toCurrencyCode => text().withLength(min: 3, max: 3).nullable()();
+
+  /// Rate transaction currency → base currency, × 10^8, frozen at creation.
+  IntColumn get fxRateE8 => integer()();
+
+  /// Amount in base currency, frozen at creation.
+  IntColumn get baseAmountMinor => integer()();
+  TextColumn get categoryId => text().nullable().references(Categories, #id)();
+  TextColumn get incomeSourceId => text().nullable().references(IncomeSources, #id)();
+  TextColumn get counterpartyId => text().nullable().references(Counterparties, #id)();
+  TextColumn get paymentMethod => text().nullable().check(
+    paymentMethod.isIn(const [
+      'cash',
+      'debitCard',
+      'creditCard',
+      'bankTransfer',
+      'check',
+      'mobile',
+      'other',
+    ]),
+  )();
+  TextColumn get description => text().withLength(max: 120).withDefault(const Constant(''))();
+  TextColumn get note => text().withLength(max: 1000).nullable()();
+  TextColumn get receiptRef => text().nullable()();
+  TextColumn get origin => text()
+      .withDefault(const Constant('manual'))
+      .check(
+        origin.isIn(const [
+          'manual',
+          'recurring',
+          'importCsv',
+          'importJson',
+          'paste',
+          'email',
+          'ai',
+        ]),
+      )();
+  TextColumn get externalRef => text().nullable()();
+  TextColumn get recurringRuleId => text().nullable()();
+  TextColumn get loanId => text().nullable()();
+
+  @override
+  List<String> get customConstraints => [
+    "CHECK ((kind = 'adjustment' AND amount_minor <> 0) OR "
+        "(kind <> 'adjustment' AND amount_minor > 0))",
+    "CHECK ((kind = 'transfer' AND to_account_id IS NOT NULL "
+        'AND to_account_id <> account_id AND to_amount_minor > 0 '
+        'AND to_currency_code IS NOT NULL) OR '
+        "(kind <> 'transfer' AND to_account_id IS NULL "
+        'AND to_amount_minor IS NULL))',
+    "CHECK (income_source_id IS NULL OR kind = 'income')",
+    'CHECK (fx_rate_e8 > 0)',
+  ];
+}
+
+@DataClassName('TransactionTagRow')
+@TableIndex(name: 'idx_tx_tags_tx', columns: {#transactionId})
+class TransactionTags extends Table with SyncColumns {
+  TextColumn get transactionId => text().references(Transactions, #id)();
+  TextColumn get tagId => text().references(Tags, #id)();
+}
+
+@DataClassName('ExchangeRateRow')
+@TableIndex(name: 'idx_fx_pair_date', columns: {#fromCurrency, #toCurrency, #effectiveOn})
+class ExchangeRates extends Table with SyncColumns {
+  TextColumn get fromCurrency => text().withLength(min: 3, max: 3)();
+  TextColumn get toCurrency => text().withLength(min: 3, max: 3)();
+  IntColumn get rateE8 => integer().check(rateE8.isBiggerThanValue(0))();
+  TextColumn get effectiveOn => text()();
+  TextColumn get source =>
+      text().withDefault(const Constant('manual')).check(source.isIn(const ['manual', 'import']))();
+}
+
+/// Local-only key/value metadata (seed version, migration flags).
+@DataClassName('AppMetaRow')
+class AppMeta extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}

@@ -1,0 +1,234 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'providers.dart';
+
+// **************************************************************************
+// RiverpodGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
+
+@ProviderFor(transactionRepository)
+final transactionRepositoryProvider = TransactionRepositoryProvider._();
+
+final class TransactionRepositoryProvider
+    extends $FunctionalProvider<TransactionRepository, TransactionRepository, TransactionRepository>
+    with $Provider<TransactionRepository> {
+  TransactionRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'transactionRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$transactionRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<TransactionRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  TransactionRepository create(Ref ref) {
+    return transactionRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(TransactionRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<TransactionRepository>(value),
+    );
+  }
+}
+
+String _$transactionRepositoryHash() => r'3cd9c8dee6f07b1b388954010ebbcec4c54678ee';
+
+@ProviderFor(transactions)
+final transactionsProvider = TransactionsFamily._();
+
+final class TransactionsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<TransactionEntry>>,
+          List<TransactionEntry>,
+          Stream<List<TransactionEntry>>
+        >
+    with $FutureModifier<List<TransactionEntry>>, $StreamProvider<List<TransactionEntry>> {
+  TransactionsProvider._({required TransactionsFamily super.from, required String? super.argument})
+    : super(
+        retry: null,
+        name: r'transactionsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$transactionsHash();
+
+  @override
+  String toString() {
+    return r'transactionsProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<TransactionEntry>> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<TransactionEntry>> create(Ref ref) {
+    final argument = this.argument as String?;
+    return transactions(ref, accountId: argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is TransactionsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$transactionsHash() => r'fa405a150b984d5dc791e8b7429962186d939641';
+
+final class TransactionsFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<TransactionEntry>>, String?> {
+  TransactionsFamily._()
+    : super(
+        retry: null,
+        name: r'transactionsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  TransactionsProvider call({String? accountId}) =>
+      TransactionsProvider._(argument: accountId, from: this);
+
+  @override
+  String toString() => r'transactionsProvider';
+}
+
+@ProviderFor(transactionById)
+final transactionByIdProvider = TransactionByIdFamily._();
+
+final class TransactionByIdProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<TransactionEntry?>,
+          TransactionEntry?,
+          FutureOr<TransactionEntry?>
+        >
+    with $FutureModifier<TransactionEntry?>, $FutureProvider<TransactionEntry?> {
+  TransactionByIdProvider._({
+    required TransactionByIdFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'transactionByIdProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$transactionByIdHash();
+
+  @override
+  String toString() {
+    return r'transactionByIdProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<TransactionEntry?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<TransactionEntry?> create(Ref ref) {
+    final argument = this.argument as String;
+    return transactionById(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is TransactionByIdProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$transactionByIdHash() => r'2bc9169511ac4964768ddaf732b0493fbf08be8b';
+
+final class TransactionByIdFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<TransactionEntry?>, String> {
+  TransactionByIdFamily._()
+    : super(
+        retry: null,
+        name: r'transactionByIdProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  TransactionByIdProvider call(String id) => TransactionByIdProvider._(argument: id, from: this);
+
+  @override
+  String toString() => r'transactionByIdProvider';
+}
+
+/// Income/expense of the current calendar month in base currency.
+
+@ProviderFor(currentMonthTotals)
+final currentMonthTotalsProvider = CurrentMonthTotalsProvider._();
+
+/// Income/expense of the current calendar month in base currency.
+
+final class CurrentMonthTotalsProvider
+    extends $FunctionalProvider<AsyncValue<PeriodTotals>, PeriodTotals, Stream<PeriodTotals>>
+    with $FutureModifier<PeriodTotals>, $StreamProvider<PeriodTotals> {
+  /// Income/expense of the current calendar month in base currency.
+  CurrentMonthTotalsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'currentMonthTotalsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$currentMonthTotalsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<PeriodTotals> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<PeriodTotals> create(Ref ref) {
+    return currentMonthTotals(ref);
+  }
+}
+
+String _$currentMonthTotalsHash() => r'28ff376f606f44d19d32697aec18397cfe26fa9a';

@@ -1,0 +1,393 @@
+import 'package:drift/drift.dart';
+
+import '../../../core/db/app_database.dart';
+import '../../../core/db/repository_guard.dart';
+import '../../../core/money/currency.dart';
+import '../../../core/money/fx_converter.dart';
+import '../../../core/result/result.dart';
+import '../../../core/utils/clock.dart';
+import '../../../core/utils/dates.dart';
+import '../../../core/utils/id_generator.dart';
+import '../../counterparties/domain/counterparty.dart';
+import '../domain/transaction_entry.dart';
+import '../domain/transaction_repository.dart';
+import '../domain/transaction_validator.dart';
+
+class DriftTransactionRepository implements TransactionRepository {
+  DriftTransactionRepository(this._db, this._clock, this._ids, this._counterparties);
+
+  final AppDatabase _db;
+  final Clock _clock;
+  final IdGenerator _ids;
+  final CounterpartyRepository _counterparties;
+
+  // ---------------------------------------------------------------- reads
+
+  @override
+  Stream<List<TransactionEntry>> watchTransactions({String? accountId, int limit = 500}) {
+    final t = _db.transactions;
+    final c = _db.counterparties;
+    final query = _db.select(t).join([leftOuterJoin(c, c.id.equalsExp(t.counterpartyId))])
+      ..where(t.deletedAt.isNull())
+      ..orderBy([OrderingTerm.desc(t.occurredAt), OrderingTerm.desc(t.id)])
+      ..limit(limit);
+    if (accountId != null) {
+      query.where(t.accountId.equals(accountId) | t.toAccountId.equals(accountId));
+    }
+    return query.watch().asyncMap((rows) async {
+      final ids = [for (final r in rows) r.readTable(t).id];
+      final tags = await _tagsFor(ids);
+      return [
+        for (final r in rows)
+          _mapRow(r.readTable(t), r.readTableOrNull(c)?.name, tags[r.readTable(t).id]),
+      ];
+    });
+  }
+
+  @override
+  Future<TransactionEntry?> getById(String id) async {
+    final t = _db.transactions;
+    final c = _db.counterparties;
+    final row = await (_db.select(t).join([
+      leftOuterJoin(c, c.id.equalsExp(t.counterpartyId)),
+    ])..where(t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
+    if (row == null) return null;
+    final tags = await _tagsFor([id]);
+    return _mapRow(row.readTable(t), row.readTableOrNull(c)?.name, tags[id]);
+  }
+
+  Future<Map<String, List<String>>> _tagsFor(List<String> transactionIds) async {
+    if (transactionIds.isEmpty) return const {};
+    final link = _db.transactionTags;
+    final tag = _db.tags;
+    final rows =
+        await (_db.select(link).join([innerJoin(tag, tag.id.equalsExp(link.tagId))])
+              ..where(link.transactionId.isIn(transactionIds) & link.deletedAt.isNull())
+              ..orderBy([OrderingTerm.asc(tag.name)]))
+            .get();
+    final result = <String, List<String>>{};
+    for (final r in rows) {
+      result.putIfAbsent(r.readTable(link).transactionId, () => []).add(r.readTable(tag).name);
+    }
+    return result;
+  }
+
+  @override
+  Stream<PeriodTotals> watchTotals({required DateTime from, required DateTime to}) {
+    return _db
+        .customSelect(
+          'SELECT '
+          "COALESCE(SUM(CASE WHEN kind = 'income' THEN base_amount_minor END), 0) AS income, "
+          "COALESCE(SUM(CASE WHEN kind = 'expense' THEN base_amount_minor END), 0) AS expense "
+          'FROM transactions '
+          'WHERE deleted_at IS NULL AND occurred_on BETWEEN ?1 AND ?2',
+          variables: [
+            Variable.withString(LocalDates.format(from)),
+            Variable.withString(LocalDates.format(to)),
+          ],
+          readsFrom: {_db.transactions},
+        )
+        .watchSingle()
+        .map(
+          (row) => (
+            incomeBaseMinor: row.read<int>('income'),
+            expenseBaseMinor: row.read<int>('expense'),
+          ),
+        );
+  }
+
+  @override
+  Future<int?> latestRate(String fromCurrency, String toCurrency) async {
+    final r = _db.exchangeRates;
+    final row =
+        await (_db.select(r)
+              ..where(
+                (x) =>
+                    x.deletedAt.isNull() &
+                    x.fromCurrency.equals(fromCurrency) &
+                    x.toCurrency.equals(toCurrency),
+              )
+              ..orderBy([
+                (x) => OrderingTerm.desc(x.effectiveOn),
+                (x) => OrderingTerm.desc(x.createdAt),
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+    return row?.rateE8;
+  }
+
+  // --------------------------------------------------------------- writes
+
+  @override
+  Future<Result<TransactionEntry>> save(TransactionDraft input) =>
+      guardStorage('transaction.save', () async {
+        final draft = _normalize(input);
+        final saved = await _db.transaction<Result<String>>(() => _write(draft));
+        return switch (saved) {
+          Ok(:final value) => _loadOrFail(value),
+          Err(:final failure) => Err(failure),
+        };
+      });
+
+  Future<Result<TransactionEntry>> _loadOrFail(String id) async {
+    final entry = await getById(id);
+    return entry == null ? const Err(NotFoundFailure()) : Ok(entry);
+  }
+
+  TransactionDraft _normalize(TransactionDraft d) {
+    final counterparty = d.counterpartyName?.trim();
+    final note = d.note?.trim();
+    final isTransfer = d.kind == TransactionKind.transfer;
+    return d.copyWith(
+      description: d.description.trim(),
+      note: (note == null || note.isEmpty) ? null : note,
+      tags: TransactionValidator.parseTags(d.tags.join(',')),
+      toAccountId: isTransfer ? d.toAccountId : null,
+      toAmountMinor: isTransfer ? d.toAmountMinor : null,
+      incomeSourceId: d.kind == TransactionKind.income ? d.incomeSourceId : null,
+      paymentMethod: d.kind == TransactionKind.expense ? d.paymentMethod : null,
+      counterpartyName: (isTransfer || counterparty == null || counterparty.isEmpty)
+          ? null
+          : counterparty,
+    );
+  }
+
+  /// Must run inside a DB transaction. Returns the saved id.
+  Future<Result<String>> _write(TransactionDraft d) async {
+    final settings = await _db.select(_db.userSettings).getSingle();
+    final baseCurrency = settings.baseCurrency;
+
+    final accountRows = await (_db.select(_db.accounts)..where((a) => a.deletedAt.isNull())).get();
+    final accounts = <String, AccountFacts>{
+      for (final a in accountRows) a.id: (currencyCode: a.currencyCode, isArchived: a.isArchived),
+    };
+    final errors = TransactionValidator.validate(d, accounts: accounts, baseCurrency: baseCurrency);
+    if (errors.isNotEmpty) return Err(ValidationFailure(errors));
+
+    final currency = Currency.of(accounts[d.accountId]!.currencyCode);
+    final base = Currency.of(baseCurrency);
+    final rate = currency == base ? kFxOne : d.fxRateE8!;
+    final int baseAmount;
+    try {
+      baseAmount = FxConverter.convert(
+        amountMinor: d.amountMinor,
+        from: currency,
+        to: base,
+        rateE8: rate,
+      );
+    } on ArgumentError {
+      return const Err(ValidationFailure({'amount': 'Monto fuera de rango'}));
+    }
+
+    String? toCurrencyCode;
+    int? toAmount;
+    if (d.kind == TransactionKind.transfer) {
+      toCurrencyCode = accounts[d.toAccountId]!.currencyCode;
+      toAmount = toCurrencyCode == currency.code ? d.amountMinor : d.toAmountMinor;
+    }
+
+    String? counterpartyId;
+    final counterpartyName = d.counterpartyName;
+    if (counterpartyName != null) {
+      counterpartyId = await _counterparties.findOrCreate(
+        counterpartyName,
+        d.kind == TransactionKind.income ? CounterpartyType.payer : CounterpartyType.merchant,
+      );
+    }
+
+    final now = _clock.nowUtcMs();
+    final companion = TransactionsCompanion(
+      kind: Value(d.kind.name),
+      status: Value(d.status.name),
+      occurredAt: Value(d.occurredAt.toUtc().millisecondsSinceEpoch),
+      occurredOn: Value(LocalDates.format(d.occurredAt)),
+      accountId: Value(d.accountId),
+      amountMinor: Value(d.amountMinor),
+      currencyCode: Value(currency.code),
+      toAccountId: Value(d.toAccountId),
+      toAmountMinor: Value(toAmount),
+      toCurrencyCode: Value(toCurrencyCode),
+      fxRateE8: Value(rate),
+      baseAmountMinor: Value(baseAmount),
+      categoryId: Value(d.categoryId),
+      incomeSourceId: Value(d.incomeSourceId),
+      counterpartyId: Value(counterpartyId),
+      paymentMethod: Value(d.paymentMethod?.name),
+      description: Value(d.description),
+      note: Value(d.note),
+      origin: Value(d.origin.name),
+      updatedAt: Value(now),
+      syncState: const Value(1),
+    );
+
+    final String id;
+    final existingId = d.id;
+    if (existingId == null) {
+      id = _ids.next();
+      await _db
+          .into(_db.transactions)
+          .insert(companion.copyWith(id: Value(id), createdAt: Value(now)));
+    } else {
+      id = existingId;
+      final count = await (_db.update(
+        _db.transactions,
+      )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).write(companion);
+      if (count == 0) return const Err(NotFoundFailure());
+    }
+
+    await _replaceTags(id, d.tags, now);
+    if (currency != base) {
+      await _rememberRate(currency.code, base.code, rate, d.occurredAt, now);
+    }
+    return Ok(id);
+  }
+
+  Future<void> _replaceTags(String transactionId, List<String> tags, int now) async {
+    await (_db.update(
+      _db.transactionTags,
+    )..where((l) => l.transactionId.equals(transactionId) & l.deletedAt.isNull())).write(
+      TransactionTagsCompanion(
+        deletedAt: Value(now),
+        updatedAt: Value(now),
+        syncState: const Value(1),
+      ),
+    );
+    for (final name in tags) {
+      final tagId = await _findOrCreateTag(name, now);
+      await _db
+          .into(_db.transactionTags)
+          .insert(
+            TransactionTagsCompanion.insert(
+              id: _ids.next(),
+              createdAt: now,
+              updatedAt: now,
+              transactionId: transactionId,
+              tagId: tagId,
+            ),
+          );
+    }
+  }
+
+  Future<String> _findOrCreateTag(String name, int now) async {
+    final existing =
+        await (_db.select(_db.tags)
+              ..where((t) => t.deletedAt.isNull() & t.name.lower().equals(name.toLowerCase()))
+              ..limit(1))
+            .getSingleOrNull();
+    if (existing != null) return existing.id;
+    final id = _ids.next();
+    await _db
+        .into(_db.tags)
+        .insert(TagsCompanion.insert(id: id, createdAt: now, updatedAt: now, name: name));
+    return id;
+  }
+
+  Future<void> _rememberRate(String from, String to, int rate, DateTime on, int now) async {
+    final date = LocalDates.format(on);
+    final sameDay =
+        await (_db.select(_db.exchangeRates)
+              ..where(
+                (x) =>
+                    x.deletedAt.isNull() &
+                    x.fromCurrency.equals(from) &
+                    x.toCurrency.equals(to) &
+                    x.effectiveOn.equals(date) &
+                    x.rateE8.equals(rate),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (sameDay != null) return;
+    await _db
+        .into(_db.exchangeRates)
+        .insert(
+          ExchangeRatesCompanion.insert(
+            id: _ids.next(),
+            createdAt: now,
+            updatedAt: now,
+            fromCurrency: from,
+            toCurrency: to,
+            rateE8: rate,
+            effectiveOn: date,
+          ),
+        );
+  }
+
+  @override
+  Future<Result<void>> delete(String id) => _setDeleted(id, deleted: true);
+
+  @override
+  Future<Result<void>> restore(String id) => _setDeleted(id, deleted: false);
+
+  Future<Result<void>> _setDeleted(String id, {required bool deleted}) =>
+      guardStorage('transaction.delete', () async {
+        final now = _clock.nowUtcMs();
+        final count =
+            await (_db.update(_db.transactions)..where(
+                  (t) =>
+                      t.id.equals(id) & (deleted ? t.deletedAt.isNull() : t.deletedAt.isNotNull()),
+                ))
+                .write(
+                  TransactionsCompanion(
+                    deletedAt: Value(deleted ? now : null),
+                    updatedAt: Value(now),
+                    syncState: const Value(1),
+                  ),
+                );
+        return count == 0 ? const Err(NotFoundFailure()) : const Ok(null);
+      });
+
+  @override
+  Future<Result<void>> adjustBalance({
+    required String accountId,
+    required int currentBalanceMinor,
+    required int targetMinor,
+    required DateTime when,
+    int? fxRateE8,
+  }) async {
+    final difference = targetMinor - currentBalanceMinor;
+    if (difference == 0) return const Ok(null);
+    final result = await save(
+      TransactionDraft(
+        kind: TransactionKind.adjustment,
+        accountId: accountId,
+        amountMinor: difference,
+        occurredAt: when,
+        fxRateE8: fxRateE8,
+        description: 'Ajuste de saldo',
+      ),
+    );
+    return switch (result) {
+      Ok() => const Ok(null),
+      Err(:final failure) => Err(failure),
+    };
+  }
+
+  // ------------------------------------------------------------- mapping
+
+  TransactionEntry _mapRow(TransactionRow r, String? counterpartyName, List<String>? tags) =>
+      TransactionEntry(
+        id: r.id,
+        kind: TransactionKind.values.byName(r.kind),
+        status: TransactionStatus.values.byName(r.status),
+        occurredAt: DateTime.fromMillisecondsSinceEpoch(r.occurredAt, isUtc: true).toLocal(),
+        accountId: r.accountId,
+        amountMinor: r.amountMinor,
+        currencyCode: r.currencyCode,
+        fxRateE8: r.fxRateE8,
+        baseAmountMinor: r.baseAmountMinor,
+        origin: TransactionOrigin.values.byName(r.origin),
+        toAccountId: r.toAccountId,
+        toAmountMinor: r.toAmountMinor,
+        toCurrencyCode: r.toCurrencyCode,
+        categoryId: r.categoryId,
+        incomeSourceId: r.incomeSourceId,
+        counterpartyId: r.counterpartyId,
+        counterpartyName: counterpartyName,
+        paymentMethod: r.paymentMethod == null
+            ? null
+            : PaymentMethod.values.byName(r.paymentMethod!),
+        description: r.description,
+        note: r.note,
+        tags: tags ?? const [],
+      );
+}

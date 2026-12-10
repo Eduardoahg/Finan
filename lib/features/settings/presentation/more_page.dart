@@ -1,0 +1,89 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
+import '../../../core/privacy/privacy_mode.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/common.dart';
+
+class MorePage extends ConsumerWidget {
+  const MorePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = ref.watch(privacyModeProvider);
+    Widget tile(IconData icon, String title, String subtitle, String route) => ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(route),
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Más')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, Insets.xxl),
+        children: [
+          ConstrainedContent(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SectionLabel('Organización'),
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      tile(
+                        Icons.category_outlined,
+                        'Categorías',
+                        'Gastos e ingresos, con subcategorías',
+                        Routes.categories,
+                      ),
+                      const Divider(indent: 56),
+                      tile(
+                        Icons.south_west,
+                        'Fuentes de ingreso',
+                        'Salario, alquileres, freelance y más',
+                        Routes.incomeSources,
+                      ),
+                    ],
+                  ),
+                ),
+                const SectionLabel('App'),
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      tile(
+                        Icons.tune_outlined,
+                        'Preferencias',
+                        'Moneda base, monedas y tema',
+                        Routes.preferences,
+                      ),
+                      const Divider(indent: 56),
+                      SwitchListTile(
+                        secondary: const Icon(Icons.visibility_off_outlined),
+                        title: const Text('Ocultar montos'),
+                        subtitle: const Text('Modo privacidad'),
+                        value: hidden,
+                        onChanged: (_) => ref.read(privacyModeProvider.notifier).toggle(),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: Insets.xl),
+                Text(
+                  'Finan 1.0.0 · Tus datos se guardan solo en este dispositivo.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

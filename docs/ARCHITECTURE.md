@@ -1,0 +1,445 @@
+# Arquitectura — Finan
+
+Versión del documento: 1.0 (2026-12-10). Estado: propuesta pendiente de aprobación.
+
+## 0. Estado inicial del repositorio
+
+- Proyecto `flutter create` limpio: `finan_app`, Flutter 3.50.2 stable, Dart `^3.14.2`.
+- Plataformas generadas: `android/`, `windows/`, `web/`. (No hay `ios/`, `macos/`, `linux/`; fuera de alcance.)
+- Dependencias actuales: `material_ui` (Material desacoplado del framework), `cupertino_icons`, `flutter_lints`.
+- Android: `namespace`/`applicationId` = `com.finanapp.finan_app`, `minSdk = flutter.minSdkVersion`.
+- No es repositorio git todavía → `git init` es la primera tarea de la Fase 1.
+
+**Riesgo a verificar en Fase 1:** algunos paquetes de terceros pueden seguir importando `package:flutter/material.dart`. Antes de fijar cada dependencia se comprueba que compila con el Material desacoplado en las 3 plataformas.
+
+---
+
+## 1. Stack de paquetes
+
+Las versiones exactas se fijan en la Fase 1 con `flutter pub add` (última estable compatible) y quedan bloqueadas en `pubspec.lock`. Columnas: A = Android, W = Windows, Web.
+
+| Propósito | Paquete | A | W | Web | Fase | Notas |
+|---|---|---|---|---|---|---|
+| DB local | `drift`, `drift_flutter` | ✔ | ✔ | ✔ | 1 | `drift_flutter` abre SQLite nativo en A/W y `sqlite3.wasm` + worker en Web (OPFS o IndexedDB). |
+| SQLite nativo | `sqlite3` 3.x (transitivo) | ✔ | ✔ | — | 1 | Los build hooks de `sqlite3` aportan el binario nativo; `sqlite3_flutter_libs` quedó obsoleto (`+eol`) y no se usa. En Android requiere el NDK que pida Flutter. |
+| Codegen DB | `drift_dev`, `build_runner` (dev) | | | | 1 | |
+| Estado | `flutter_riverpod`, `riverpod_annotation`, `riverpod_generator` (dev) | ✔ | ✔ | ✔ | 1 | Riverpod 3. |
+| Modelos | `freezed`, `freezed_annotation`, `json_serializable`, `json_annotation` | ✔ | ✔ | ✔ | 1 | |
+| Navegación | `go_router` | ✔ | ✔ | ✔ | 1 | |
+| i18n / formato | `intl`, `flutter_localizations` | ✔ | ✔ | ✔ | 1 | Delegados vía `GlobalMaterialLocalizations.delegates` de `material_ui` (no los de `flutter_localizations` directamente). El dinero se formatea con nuestro `MoneyFormatter`. |
+| IDs | `uuid` | ✔ | ✔ | ✔ | 1 | UUID v7 (ordenable por tiempo). |
+| Fuente | Inter empaquetada en `assets/fonts/` | ✔ | ✔ | ✔ | 1 | Sin `google_fonts` en runtime (offline + privacidad). |
+| Gráficos | `fl_chart` | ✔ | ✔ | ✔ | 2 | Puro Dart. |
+| CSV | `csv` | ✔ | ✔ | ✔ | 2 | |
+| Archivos | `file_picker`, `file_saver` | ✔ | ✔ | ✔ | 2 | Importar/exportar. |
+| Cripto | `cryptography` | ✔ | ✔ | ✔ | 4 | Argon2id/PBKDF2 para PIN, AES-GCM para respaldos y BYOK en Web. |
+| Almacén seguro | `flutter_secure_storage` | ✔ | ✔ | ⚠ | 4 | A: Keystore. W: DPAPI/Credential Manager. Web: ver §6.3. |
+| Biometría | `local_auth` | ✔ | ✔ | — | 4 | Huella/rostro en Android; Windows Hello opcional. |
+| Nube | `supabase_flutter` | ✔ | ✔ | ✔ | 4 | Auth (PKCE) + Postgres + Realtime. |
+| Conectividad | `connectivity_plus` | ✔ | ✔ | ✔ | 4 | Solo como pista; la verdad es el resultado de la llamada. |
+| HTTP | `http` | ✔ | ✔ | ✔ | 5 | Proveedores de IA y Gmail REST. |
+| Google OAuth | `google_sign_in` (A/Web) + loopback PKCE propio (W) | ✔ | ✔ | ✔ | 5 | Ver §7.2. |
+| Tests | `flutter_test`, `mocktail` | | | | 1 | DB en memoria con `NativeDatabase.memory()`. |
+| Lints | `flutter_lints` + reglas extra | | | | 1 | |
+
+Descartados: `sqflite` (sin Web), `hive`/`isar` (sin SQL relacional ni migraciones robustas), `google_fonts` en runtime, `decimal`/`double` para dinero (usamos `int` + `BigInt`).
+
+---
+
+## 2. Estructura de carpetas
+
+```
+lib/
+  main.dart                     # Solo llama a bootstrap()
+  app/
+    bootstrap.dart              # Zonas de error, lectura de --dart-define, ProviderScope
+    app.dart                    # MaterialApp.router, temas, localización
+    router.dart                 # go_router + shell responsivo
+    env.dart                    # Config tipada desde String.fromEnvironment
+  core/
+    money/                      # Money, Currency (tabla ISO-4217), MoneyParser, MoneyFormatter, FxConverter
+    db/                         # AppDatabase (Drift), tablas, migraciones, conexión por plataforma
+    sync/                       # Motor de sync (Fase 4)
+    security/                   # AppLock, SecureStore, PrivacyMode, redactor de logs (Fase 4)
+    theme/                      # Tokens de color, tipografía, espaciado, AppTheme light/dark
+    widgets/                    # AmountText, AdaptiveScaffold, EmptyState, etc.
+    logging/                    # AppLogger con niveles y redacción
+    result/                     # Result<T>, Failure
+    utils/                      # Clock (inyectable), IdGenerator, fechas
+  features/
+    accounts/      {data,domain,presentation}
+    categories/    {data,domain,presentation}
+    transactions/  {data,domain,presentation}   # ingresos, gastos, transferencias, ajustes
+    income_sources/{data,domain,presentation}
+    dashboard/     (Fase 2)
+    reports/       (Fase 2)
+    backup/        (Fase 2)  # export/import CSV/JSON
+    goals/         (Fase 3)
+    loans/         (Fase 3)
+    recurring/     (Fase 3)
+    auth/          (Fase 4)
+    settings/      (Fase 1+)
+    inbox/         (Fase 5)  # bandeja "Pendientes de revisión"
+    email_import/  (Fase 5)
+    ai_assistant/  (Fase 5)
+test/                           # Espeja lib/
+supabase/
+  migrations/                   # SQL versionado (Fase 4)
+env/
+  example.json                  # Plantilla versionada, sin valores reales
+  dev.json                      # Ignorado por git
+```
+
+Reglas de dependencia: `presentation → domain ← data`. `domain` no importa nada de `data`, Flutter, Drift ni Supabase. `features/x` no importa `features/y/data`; si necesita algo de otra feature lo consume por su interfaz de dominio o por un provider público.
+
+---
+
+## 3. Modelo de dinero y moneda
+
+### 3.1 Value objects (`core/money`)
+
+```dart
+final class Currency {        // tabla estática ISO-4217
+  final String code;          // 'DOP', 'USD'
+  final int exponent;         // dígitos de la unidad mínima: 2, 0, 3
+  final String symbol;
+}
+
+final class Money {
+  final int minor;            // centavos (o unidad mínima)
+  final Currency currency;
+  Money operator +(Money o);  // assert misma moneda, si no → error
+  Money operator -(Money o);
+  Money allocate(...);        // reparto sin perder centavos (cuotas)
+}
+```
+
+- **Parser**: texto → `int`. Acepta separadores según locale, rechaza más decimales que el exponente, rechaza notación científica. Nunca `double.parse`.
+- **Formatter**: separa parte entera/fraccionaria con `~/` y `%`, agrupa la parte entera con `intl`, añade símbolo/código.
+- **Límite**: `|minor| ≤ 10^15` (validado en dominio y `CHECK` en servidor) para quedar lejos de 2^53 en Web.
+
+### 3.2 Tasas de cambio
+
+- `fxRateE8`: cuántas unidades **mayores** de la moneda base equivale 1 unidad mayor de la moneda de la transacción, × 10^8. Ej.: 1 USD = 58.75 DOP → `5875000000`.
+- Conversión: `base = roundHalfEven(amountMinor × fxRateE8 × 10^(expBase − expTx) / 10^8)` calculado con `BigInt`.
+- Al crear una transacción en moneda ≠ base se guarda `fxRateE8` y `baseAmountMinor`. Eso es inmutable: editar la tasa global no toca transacciones existentes. El usuario puede editar la tasa de una transacción concreta (se recalcula solo esa).
+- Tabla `exchange_rates` = historial de tasas introducidas por el usuario (o importadas); la UI propone la más reciente como valor por defecto.
+- Cambio de moneda base (raro): proceso explícito que recalcula `baseAmountMinor` usando `exchange_rates` históricas, con confirmación y respaldo previo. `amountMinor` original nunca cambia.
+
+---
+
+## 4. Esquema de datos
+
+### 4.1 Columnas comunes de sincronización (todas las tablas sincronizables)
+
+| Columna | Drift | Postgres | Notas |
+|---|---|---|---|
+| `id` | `text` (UUID v7) PK | `uuid` PK | Generado en cliente; evita colisiones al fusionar dispositivos. |
+| `user_id` | `text` nullable | `uuid not null references auth.users` | Local: `null` en Modo Solo Local; se asigna al iniciar sesión. |
+| `created_at` | `int` (ms UTC) | `bigint` | |
+| `updated_at` | `int` (ms UTC) | `bigint` | Reloj del cliente; base de last-write-wins (LWW). |
+| `deleted_at` | `int` nullable | `bigint` nullable | Borrado lógico (tombstone). |
+| `server_updated_at` | `int` nullable | `timestamptz not null default now()` | Lo fija un trigger del servidor; cursor de sync incremental. |
+| `sync_state` | `int` (solo local) | — | 0 = sincronizado, 1 = pendiente de subir. |
+
+Todas las consultas de UI filtran `deleted_at IS NULL`. La limpieza física de tombstones locales se hace tras confirmar sync y > 90 días.
+
+### 4.2 Tablas
+
+Tipos indicados en Drift / Postgres. `minor` = `int` / `bigint`. Enums se guardan como `text` con `CHECK`, usando el **nombre del enum Dart** (camelCase: `creditCard`, `piggyBank`, `loanPayable`, `debitCard`, `importCsv`…). Las listas de esta sección usan esos mismos valores.
+
+**`user_settings`** (1 fila por usuario; `id` = id de perfil)
+- `base_currency` text(3) · `secondary_currencies` text (JSON array de códigos) · `locale` text · `first_day_of_week` int · `theme_mode` text(`system|light|dark`).
+- Preferencias de seguridad del dispositivo (PIN, biometría, auto-lock, privacidad) **no** se sincronizan: viven en almacenamiento seguro local.
+
+**`accounts`**
+- `name` text(1–80) · `type` text: `cash|checking|savings|creditCard|investment|piggyBank|loanPayable|loanReceivable`
+- `currency_code` text(3) · `opening_balance_minor` minor (con signo; en tarjeta negativo = deuda) · `opening_date` text(YYYY-MM-DD)
+- `credit_limit_minor` minor nullable · `statement_day` int 1–31 nullable · `payment_due_day` int 1–31 nullable (solo `credit_card`)
+- `institution` text nullable · `last4` text(4) nullable (nunca número completo)
+- `color_token` text · `icon` text · `include_in_net_worth` bool · `is_archived` bool · `sort_order` int
+- Las cuentas `loan*` se crean automáticamente por el módulo de préstamos y se ocultan del listado general.
+
+**Saldo** (calculado, no almacenado): `opening_balance + Σ income − Σ expense − Σ transfer_out + Σ transfer_in + Σ adjustment`. Con índice por `account_id` y vistas agregadas en Drift. Disponible de tarjeta = `credit_limit + saldo`.
+
+**`categories`**
+- `parent_id` text nullable (1 nivel de subcategoría) · `kind` text: `income|expense` · `name` text(1–60) · `icon` · `color_token` · `is_archived` · `sort_order`.
+- Semilla inicial en español (Comida › Supermercado/Restaurantes, Transporte, Vivienda, Salud, Servicios, Ocio, Educación…). Editables.
+
+**`income_sources`** (ingresos flexibles)
+- `name` text(1–80) (ej. "Alquiler apto. Naco") · `kind` text: `salary|rental|freelance|sales|commission|dividend|interest|refund|gift|other`
+- `default_payer_id` → `counterparties` nullable · `default_account_id` → `accounts` nullable · `default_category_id` nullable · `notes` text(≤500) · `is_archived`.
+
+**`counterparties`** (comercios, pagadores, personas)
+- `name` text(1–80) · `type` text: `merchant|payer|person|institution` · `notes` nullable.
+
+**`tags`** — `name` text(1–40) · `color_token`.
+**`transaction_tags`** — `transaction_id` · `tag_id` (con columnas de sync; borrado lógico de la relación).
+
+**`transactions`**
+| Columna | Tipo | Regla |
+|---|---|---|
+| `kind` | text | `income|expense|transfer|adjustment` |
+| `status` | text | `cleared|pending` |
+| `occurred_at` | int ms UTC | |
+| `occurred_on` | text YYYY-MM-DD | Fecha local; clave de reportes. |
+| `account_id` | → accounts | Cuenta origen (o única). |
+| `amount_minor` | minor | `> 0` salvo `adjustment` (con signo, ≠ 0). |
+| `currency_code` | text(3) | = moneda de `account_id`. |
+| `to_account_id` | → accounts nullable | Obligatorio solo en `transfer`, ≠ `account_id`. |
+| `to_amount_minor` | minor nullable | Monto recibido en moneda destino (transferencias multimoneda). |
+| `to_currency_code` | text(3) nullable | |
+| `fx_rate_e8` | int | Tasa moneda tx → base al momento. `100000000` si es la misma. |
+| `base_amount_minor` | minor | Monto en moneda base (inmutable). |
+| `category_id` | nullable | `income`/`expense`. |
+| `income_source_id` | nullable | Solo `income`. |
+| `counterparty_id` | nullable | Comercio (gasto) u origen/pagador (ingreso). |
+| `payment_method` | text nullable | `cash|debitCard|creditCard|bankTransfer|check|mobile|other` |
+| `description` | text(≤120) | |
+| `note` | text(≤1000) nullable | |
+| `receipt_ref` | text nullable | Ruta local a recibo (solo local en v1). |
+| `origin` | text | `manual|recurring|importCsv|importJson|paste|email|ai` |
+| `external_ref` | text nullable | Hash para deduplicar importaciones (único por usuario). |
+| `recurring_rule_id`, `loan_id` | nullable | Trazabilidad. |
+
+Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `transfer` y `adjustment` **excluidos** siempre. Pagar la tarjeta, mover al ahorro, aportar a meta, abonar capital, desembolso de préstamo y cobro de capital prestado son `transfer`.
+
+**`exchange_rates`** — `from_currency` · `to_currency` · `rate_e8` int > 0 · `effective_on` YYYY-MM-DD · `source` text(`manual|import`).
+
+**`savings_goals`** — `name` · `target_minor` > 0 · `currency_code` · `deadline` YYYY-MM-DD nullable · `account_id` nullable (alcancía/cuenta asociada) · `status` (`active|achieved|archived`) · `color_token` · `icon`.
+**`goal_contributions`** — `goal_id` · `transaction_id` (transacción real, normalmente `transfer`) · `amount_minor` (con signo: retiros negativos). Progreso = Σ aportes.
+
+**`loans`**
+- `direction` text: `payable` (yo debo) | `receivable` (me deben) · `counterparty_id` · `account_id` (cuenta `loan_*` asociada, creada automáticamente)
+- `principal_minor` > 0 · `currency_code` · `interest_rate_bp` int ≥ 0 (anual) · `interest_method` text: `none|flat|french`
+- `start_on` · `term_count` int nullable · `frequency` text: `weekly|biweekly|monthly|custom` · `status` (`active|paid|written_off`) · `notes`.
+- Desembolso: `transfer` de `loan_payable` → banco (o banco → `loan_receivable` al prestar). No es ingreso ni gasto.
+
+**`loan_installments`** — `loan_id` · `seq` int · `due_on` · `principal_minor` · `interest_minor` · `fee_minor` · `status` (`due|partial|paid|skipped`). Generado con `Money.allocate` sin perder centavos.
+**`loan_payments`** — `loan_id` · `installment_id` nullable · `principal_tx_id` (transfer banco ↔ cuenta del préstamo) · `interest_tx_id` nullable (`expense` si debo / `income` si me deben) · `fee_tx_id` nullable. Capital restante = saldo de la cuenta `loan*`.
+
+**`recurring_rules`**
+- Plantilla: mismos campos de negocio que `transactions` (`kind`, cuentas, monto, moneda, categoría, fuente, contraparte, descripción).
+- Regla: `frequency` (`daily|weekly|monthly|yearly`) · `interval` int ≥ 1 · `by_month_day` int nullable (−1 = último día) · `start_on` · `end_on` nullable · `max_occurrences` nullable · `next_due_on` · `mode` (`auto_post|ask`).
+- El generador corre al abrir la app y crea ocurrencias vencidas (idempotente por `recurring_rule_id + fecha`). En modo `ask` van a la bandeja de revisión.
+
+**Tablas solo locales (no se sincronizan)**
+- `pending_items` (bandeja de revisión): `source` (`email|paste|csv|ai|recurring`) · `payload_json` (borrador validado) · `confidence_bp` int · `dedupe_hash` · `source_ref_hash` · `status` (`pending|approved|rejected`) · `created_at`. Al aprobar se crea la transacción real en una sola transacción SQL.
+- `processed_messages`: `message_id_hash` (SHA-256), `processed_at`. Evita reprocesar correos; no guarda el cuerpo.
+- `sync_cursors`: `table_name`, `last_server_updated_at`.
+- `app_meta`: versión de semilla, flags de migración.
+
+### 4.3 Índices clave
+`transactions(account_id, occurred_on)`, `transactions(to_account_id)`, `transactions(kind, occurred_on)`, `transactions(category_id)`, único `transactions(user_id, external_ref)` donde no es nulo, `*(sync_state)`, `*(server_updated_at)` en servidor.
+
+---
+
+## 5. Supabase (Fase 4)
+
+### 5.1 Principios
+- Mismo esquema que Drift, columnas en `snake_case`, tipos de §4. Migraciones SQL versionadas en `supabase/migrations/` (explícitas por tabla, sin SQL dinámico).
+- Validación servidor con `CHECK` (enums, `amount_minor > 0`, `currency_code ~ '^[A-Z]{3}$'`, longitudes de texto, `abs(amount) <= 10^15`).
+- FKs con `on delete restrict` (el cliente nunca borra físicamente).
+- Cliente usa solo la clave **anon/publishable**. Es pública por diseño; la protección real es RLS.
+
+### 5.2 Trigger de sync y LWW (aplicado a cada tabla)
+
+```sql
+create or replace function public.sync_guard()
+returns trigger language plpgsql security invoker as $$
+begin
+  if tg_op = 'UPDATE' then
+    -- Last-write-wins: ignora escrituras más antiguas que la versión del servidor
+    if new.updated_at < old.updated_at then
+      return null;
+    end if;
+    -- Inmutables
+    new.id := old.id;
+    new.user_id := old.user_id;
+    new.created_at := old.created_at;
+  end if;
+  new.server_updated_at := now();
+  return new;
+end $$;
+
+create trigger trg_transactions_sync before insert or update on public.transactions
+  for each row execute function public.sync_guard();
+```
+
+### 5.3 RLS (patrón idéntico en todas las tablas sincronizables)
+
+```sql
+alter table public.transactions enable row level security;
+alter table public.transactions force row level security;
+
+create policy transactions_select on public.transactions
+  for select to authenticated using ((select auth.uid()) = user_id);
+create policy transactions_insert on public.transactions
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy transactions_update on public.transactions
+  for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+-- Sin política DELETE: el borrado es lógico (deleted_at).
+
+revoke all on public.transactions from anon;
+```
+
+Tablas que reciben este bloque explícito: `user_settings`, `accounts`, `categories`, `income_sources`, `counterparties`, `tags`, `transaction_tags`, `transactions`, `exchange_rates`, `savings_goals`, `goal_contributions`, `loans`, `loan_installments`, `loan_payments`, `recurring_rules`.
+
+Integridad entre usuarios: un trigger `assert_same_owner` verifica que cada FK (`account_id`, `to_account_id`, `category_id`, …) apunta a una fila con el mismo `user_id`, para que nadie enlace filas ajenas adivinando UUIDs.
+
+Verificación: test SQL (pgTAP o script) que con dos usuarios comprueba que A no puede leer/escribir filas de B; el Security Advisor de Supabase sin alertas.
+
+### 5.4 Límites de la capa gratuita (a tener en cuenta)
+500 MB de DB, 2 proyectos activos, el proyecto se **pausa tras 7 días sin actividad** (se reactiva desde el panel; los datos locales siguen funcionando), Realtime con cuota de conexiones/mensajes. El diseño no depende de Realtime para ser correcto.
+
+---
+
+## 6. Motor de sincronización y seguridad local
+
+### 6.1 Modos
+- **Modo Solo Local** (por defecto, sin cuenta): `user_id = null`, sin red.
+- **Activar nube**: el usuario inicia sesión → se ofrece "subir mis datos locales a esta cuenta". Se asigna `user_id` a todas las filas, `sync_state = 1`, y se hace el primer push. Si la cuenta ya tiene datos de otro dispositivo, los UUID permiten fusionar sin colisiones; duplicados semánticos (misma cuenta creada en 2 equipos) se muestran para fusión manual.
+- **Cerrar sesión**: opción de conservar datos locales (vuelven a modo local) o borrarlos del dispositivo.
+
+### 6.2 Ciclo de sync (incremental, idempotente)
+1. **Push**: por tabla en orden de dependencias (settings → accounts → categories → … → transactions → tablas de enlace), lotes de ≤ 200 filas con `sync_state = 1`, `upsert` por `id`. El trigger LWW descarta escrituras más viejas. Tras éxito, `sync_state = 0` solo si `updated_at` local no cambió durante el envío.
+2. **Pull**: `select … where server_updated_at > cursor − 5 s order by server_updated_at limit 500` (la ventana de solape cubre transacciones concurrentes en el servidor). Upsert local aplicando LWW por `updated_at`; filas locales con `sync_state = 1` y `updated_at` mayor se conservan y se vuelven a subir.
+3. Actualizar `sync_cursors` con el máximo `server_updated_at` recibido.
+4. **Disparadores**: al abrir la app, al volver a primer plano, tras cada mutación (debounce 3 s), cada 5 min en primer plano y por "poke" de Realtime (opcional). Backoff exponencial ante error.
+5. **Conflictos**: LWW por fila con `updated_at` (cliente). Tombstone gana si su `updated_at` es mayor. Para mitigar relojes desfasados se guarda `clock_skew` = hora servidor − hora local (obtenido en cada sync) y se corrige `updated_at` al escribir.
+6. Los saldos nunca se sincronizan: se derivan de las transacciones, así que no hay conflictos de saldo.
+
+### 6.3 Almacenamiento seguro por plataforma
+- **Android**: `flutter_secure_storage` (Keystore). Sesión Supabase persistida a través de un `LocalStorage` personalizado que usa secure storage.
+- **Windows**: `flutter_secure_storage` (DPAPI, ligado al usuario de Windows).
+- **Web**: no existe almacén seguro real en el navegador. Medidas: la sesión Supabase usa el almacenamiento por defecto con PKCE y refresh tokens rotativos; las claves BYOK en Web **no se persisten en claro**: se cifran con AES-GCM usando una clave derivada (Argon2id) del PIN de la app, o se piden en cada sesión. Se documenta al usuario.
+
+### 6.4 Bloqueo y privacidad
+- PIN de 6 dígitos: hash Argon2id + sal en secure storage; intentos limitados con retardo creciente; tras N fallos, espera obligatoria.
+- Biometría (`local_auth`) en Android como atajo al PIN; Windows Hello opcional.
+- Auto-bloqueo al pasar a segundo plano tras X segundos (configurable).
+- Android: `FLAG_SECURE` en `MainActivity` (bloquea capturas y la miniatura en recientes) activable por el usuario. Web/Windows: overlay que oculta contenido al perder foco.
+- Modo privacidad: un toque oculta todos los montos (`AmountText` muestra `••••`).
+- Cifrado en reposo de la DB local (SQLCipher en A/W) se evaluará en Fase 4; requiere cambiar a `sqlcipher_flutter_libs`. En Web no aplica de forma nativa.
+
+### 6.5 Superficie Web
+- CSP estricta en `web/index.html` (`default-src 'self'`; `connect-src` solo Supabase y proveedores de IA configurados; sin `unsafe-eval` salvo lo que exija el runtime de Flutter, verificado).
+- Flutter renderiza en canvas; aun así: prohibido `HtmlElementView` con contenido de usuario, prohibido `innerHTML`, enlaces externos solo `https:` validados.
+- OPFS de `sqlite3.wasm` requiere cabeceras COOP/COEP; sin ellas `drift` cae a IndexedDB (funciona, algo más lento). Hosting gratuito recomendado: Cloudflare Pages (permite `_headers`).
+
+### 6.6 Errores y logs
+- `AppLogger` con niveles; en release solo `warning`+ y sin datos sensibles (redactor que elimina montos, emails, tokens, números largos).
+- `FlutterError.onError` y `PlatformDispatcher.instance.onError` capturan y muestran mensajes genéricos al usuario. Nunca se muestra un stack trace en UI.
+
+---
+
+## 7. Módulo Correo + IA (Fase 5)
+
+### 7.1 Flujo general
+
+```
+ Fuentes                  Extracción                       Validación              Destino
+ ─────────                ───────────                      ──────────              ───────
+ Gmail (opcional) ┐
+ Pegar texto      ├──► 1. Parser local (regex/reglas) ──► Validador de esquema ──► pending_items
+ Subir CSV        ┘       └─ si no reconoce y el usuario     (Dart, estricto)        (bandeja)
+                            lo permite ─► 2. IA (BYOK) ──────────┘                       │
+                                                                                         ▼
+                                                              Usuario aprueba / edita / descarta
+                                                                                         │
+                                                                                         ▼
+                                                                                   transactions
+```
+
+Ningún camino escribe en `transactions` sin pasar por la bandeja y una acción explícita del usuario.
+
+### 7.2 Gmail (opcional)
+- Scope único: `https://www.googleapis.com/auth/gmail.readonly`. OAuth 2.0 Authorization Code + **PKCE**, `state` aleatorio validado.
+  - Android y Web: `google_sign_in` con scope incremental.
+  - Windows: flujo loopback (`http://127.0.0.1:<puerto aleatorio>`) con PKCE y navegador del sistema.
+- Consulta acotada: `from:(<remitentes configurados por el usuario>) newer_than:<N>d`. Lista blanca de remitentes editable; nada fuera de ella se descarga.
+- Se procesa en el dispositivo; se guarda solo `message_id` hasheado y el borrador extraído. El cuerpo del correo no se persiste.
+- Refresh token en secure storage (A/W); en Web solo token de acceso en memoria.
+- **Aviso honesto de costo $0**: `gmail.readonly` es un scope *restringido* de Google. Para uso personal funciona gratis con la app OAuth en modo "Testing" (hasta 100 usuarios de prueba; los tokens caducan cada 7 días y hay que reconectar). Publicarla para el público exige verificación de Google y una auditoría de seguridad de pago. Por eso "Pegar texto / subir CSV" es el camino principal y Gmail un extra.
+
+### 7.3 Parser local determinista
+- Interfaz `BankAlertParser { bool canParse(Source s); ParsedDraft? parse(String text); }`.
+- Un parser por banco/formato (reglas + regex con anclas, sin backtracking catastrófico; tamaño máximo de entrada 20 KB).
+- Extrae: monto (como texto → `MoneyParser`), moneda, fecha, comercio, últimos 4 dígitos (para mapear a cuenta) y tipo (consumo/abono).
+- Tests con fixtures **sintéticos** (nunca correos reales) en `test/fixtures/bank_alerts/`.
+- Importador CSV con asistente de mapeo de columnas y deduplicación por `external_ref = sha256(fecha|monto|descripción|cuenta)`.
+
+### 7.4 Capa de IA agnóstica (BYOK)
+
+```dart
+abstract interface class AiProvider {
+  Future<Result<Map<String, Object?>>> extractJson({
+    required String systemPrompt,
+    required String untrustedText,
+    required Map<String, Object?> jsonSchema,
+  });
+}
+// Implementaciones: GeminiProvider (responseSchema / JSON mode),
+// OpenAiCompatibleProvider (baseUrl configurable, response_format json_schema).
+```
+
+- La clave la aporta el usuario; se guarda cifrada (secure storage en A/W; ver §6.3 en Web). Se envía solo al host del proveedor elegido (HTTPS, host fijo validado).
+- Desactivada por defecto. Consentimiento explícito que explica qué datos salen del dispositivo.
+- **Minimización**: antes de enviar se redactan números de cuenta/tarjeta (salvo últimos 4), correos, teléfonos y direcciones. Para análisis financiero se envían agregados (totales por categoría/mes), no transacciones individuales, salvo que el usuario lo pida.
+
+### 7.5 Defensa contra prompt injection
+1. El texto del correo/alerta es **dato no confiable**. Se envuelve entre delimitadores con un nonce aleatorio (`<<DATA-9f3a…>> … <<END-9f3a…>>`); el system prompt fijo indica que nada dentro es instrucción.
+2. La IA no tiene herramientas, no navega, no puede ejecutar acciones: solo devuelve JSON.
+3. Se exige salida JSON con esquema; luego **validación estricta en Dart** independiente del proveedor:
+   - Solo claves permitidas; tipos exactos; `kind ∈ {income, expense}`; `amount` como string decimal parseado con `MoneyParser` (> 0 y ≤ límite); `currency` ∈ lista ISO soportada; fecha dentro de ±60 días; textos ≤ 120 caracteres sin caracteres de control; `category` debe mapear a una categoría existente o queda vacía.
+   - Cualquier fallo → se descarta la respuesta (se registra "no se pudo interpretar", sin contenido).
+4. El resultado validado se guarda como borrador en `pending_items` marcado con origen `ai` y nivel de confianza. La IA nunca puede: crear cuentas, mover dinero entre cuentas, borrar ni editar transacciones existentes.
+5. Las respuestas de IA se muestran como texto plano (sin Markdown con enlaces ni HTML).
+6. Límite de tamaño de entrada y de llamadas por minuto en cliente para evitar consumo accidental de la cuota gratuita.
+
+### 7.6 Asistente financiero
+Resúmenes mensuales, detección de "fugas" (suscripciones olvidadas, gastos hormiga, subidas de precio) calculadas **primero localmente** con reglas; la IA (si está activa) solo redacta la explicación sobre los agregados ya calculados.
+
+---
+
+## 8. Diseño visual
+
+### 8.1 Tokens de color (iniciales; contraste verificado con herramienta en Fase 1)
+
+| Token | Claro | Oscuro | Uso |
+|---|---|---|---|
+| `background` | `#F6F4EF` (hueso) | `#15191C` (carbón) | Fondo de app |
+| `surface` | `#FCFBF8` | `#1C2125` | Tarjetas, hojas |
+| `surfaceMuted` | `#EEEAE2` | `#252B30` | Campos, chips |
+| `outline` | `#D8D2C7` | `#363E44` | Bordes de 1 px |
+| `textPrimary` | `#1E2421` | `#E9E6E0` | |
+| `textSecondary` | `#59605B` | `#A4AAA6` | |
+| `income` / `primary` | `#1E7355` | `#63C29C` | Ingresos, acento principal |
+| `expense` | `#B0503A` | `#E9967F` | Gastos |
+| `savings` / `transfer` | `#3B587D` | `#93AED0` | Ahorros, transferencias |
+| `warning` / `loan` | `#94600F` | `#E5B562` | Alertas, préstamos |
+| `error` | `#A8322A` | `#F0A39B` | Errores de validación (distinto de gasto) |
+
+Superficies planas con borde de 1 px y elevación mínima (0–1). Radios 12/16. Sin degradados.
+
+### 8.2 Tipografía
+Inter empaquetada. Escala: Display 32, Title 22/18, Body 15/14, Label 13/12. Todos los estilos de monto (`amountLarge`, `amountMedium`, `amountSmall`) con `FontFeature.tabularFigures()` y alineación a la derecha en listas y tablas.
+
+### 8.3 Layout adaptativo
+- Compacto (< 600 dp, Android): `NavigationBar` con 4–5 destinos (Inicio, Movimientos, Cuentas, Planes, Más), FAB "Nuevo movimiento", hojas inferiores para formularios, gestos de deslizar en filas (editar/borrar con deshacer).
+- Medio (600–1023 dp): `NavigationRail`.
+- Expandido (≥ 1024 dp, Windows/Web): barra lateral con secciones, vista lista/detalle dividida, tablas con columnas ordenables, atajos de teclado (`Ctrl+N` nuevo movimiento, `/` buscar).
+
+---
+
+## 9. Respaldo e importación (Fase 2)
+- **JSON**: sobre versionado `{ "format": "finan-backup", "schemaVersion": n, "exportedAt": …, "baseCurrency": …, "tables": { … } }`. Importación con validación completa, resumen previo (dry-run) y upsert por `id` con LWW. Opción de respaldo cifrado (AES-GCM + Argon2id con contraseña) en Fase 4.
+- **CSV**: transacciones en formato plano legible (fecha, tipo, cuenta, monto decimal formateado desde `int`, moneda, tasa, categoría…) y CSV por entidad. Neutralización de CSV injection en exportación.
+
+## 10. Estrategia de pruebas
+- Unitarias: `Money`, parser/formatter, `FxConverter` (redondeo half-even, exponentes 0/2/3), cálculo de saldos, amortización de préstamos, generador de recurrencias, validador de IA, parsers bancarios.
+- Integración: Drift en memoria (repositorios, migraciones con `drift_dev schema`), motor de sync contra un fake de Supabase.
+- Widget/golden: componentes clave en claro/oscuro y en los 3 anchos.
+- Servidor: script de pruebas RLS con dos usuarios.

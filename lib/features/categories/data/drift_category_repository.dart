@@ -1,0 +1,98 @@
+import 'package:drift/drift.dart';
+
+import '../../../core/db/app_database.dart';
+import '../../../core/db/repository_guard.dart';
+import '../../../core/result/result.dart';
+import '../../../core/utils/clock.dart';
+import '../../../core/utils/id_generator.dart';
+import '../domain/category.dart';
+import '../domain/category_repository.dart';
+
+class DriftCategoryRepository implements CategoryRepository {
+  DriftCategoryRepository(this._db, this._clock, this._ids);
+
+  final AppDatabase _db;
+  final Clock _clock;
+  final IdGenerator _ids;
+
+  @override
+  Stream<List<Category>> watchCategories({CategoryKind? kind, bool includeArchived = false}) {
+    final query = _db.select(_db.categories)
+      ..where((c) => c.deletedAt.isNull())
+      ..orderBy([(c) => OrderingTerm.asc(c.sortOrder), (c) => OrderingTerm.asc(c.name)]);
+    if (kind != null) query.where((c) => c.kind.equals(kind.name));
+    if (!includeArchived) query.where((c) => c.isArchived.equals(false));
+    return query.watch().map((rows) => rows.map(_map).toList(growable: false));
+  }
+
+  static Category _map(CategoryRow r) => Category(
+    id: r.id,
+    kind: CategoryKind.values.byName(r.kind),
+    name: r.name,
+    parentId: r.parentId,
+    icon: r.icon,
+    colorToken: r.colorToken,
+    isArchived: r.isArchived,
+    sortOrder: r.sortOrder,
+  );
+
+  @override
+  Future<Result<Category>> save(Category input) => guardStorage('category.save', () async {
+    final category = input.copyWith(name: input.name.trim());
+    if (category.name.isEmpty || category.name.length > 60) {
+      return const Err(ValidationFailure({'name': 'Entre 1 y 60 caracteres'}));
+    }
+    return _db.transaction(() async {
+      final parentId = category.parentId;
+      if (parentId != null) {
+        final parent = await (_db.select(
+          _db.categories,
+        )..where((c) => c.id.equals(parentId) & c.deletedAt.isNull())).getSingleOrNull();
+        if (parent == null || parent.parentId != null || parent.kind != category.kind.name) {
+          return const Err(ValidationFailure({'parent': 'Categoría padre no válida'}));
+        }
+      }
+      final now = _clock.nowUtcMs();
+      final companion = CategoriesCompanion(
+        parentId: Value(parentId),
+        kind: Value(category.kind.name),
+        name: Value(category.name),
+        icon: Value(category.icon),
+        colorToken: Value(category.colorToken),
+        isArchived: Value(category.isArchived),
+        sortOrder: Value(category.sortOrder),
+        updatedAt: Value(now),
+        syncState: const Value(1),
+      );
+      if (category.id.isEmpty) {
+        final created = category.copyWith(id: _ids.next());
+        await _db
+            .into(_db.categories)
+            .insert(companion.copyWith(id: Value(created.id), createdAt: Value(now)));
+        return Ok(created);
+      }
+      final count = await (_db.update(
+        _db.categories,
+      )..where((c) => c.id.equals(category.id) & c.deletedAt.isNull())).write(companion);
+      return count == 0 ? const Err(NotFoundFailure()) : Ok(category);
+    });
+  });
+
+  @override
+  Future<Result<void>> setArchived(String id, {required bool archived}) =>
+      guardStorage('category.archive', () async {
+        final now = _clock.nowUtcMs();
+        // Archiving a parent also archives its subcategories.
+        final count =
+            await (_db.update(_db.categories)
+                  ..where((c) => c.deletedAt.isNull() & (c.id.equals(id) | c.parentId.equals(id))))
+                .write(
+                  CategoriesCompanion(
+                    isArchived: Value(archived),
+                    updatedAt: Value(now),
+                    syncState: const Value(1),
+                  ),
+                );
+        return count == 0 ? const Err(NotFoundFailure()) : const Ok(null);
+      });
+}

@@ -1,0 +1,42 @@
+/// Helpers for the `YYYY-MM-DD` local-date strings stored in the database.
+abstract final class LocalDates {
+  static String format(DateTime date) {
+    final y = date.year.toString().padLeft(4, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  /// Parses `YYYY-MM-DD` into a local midnight [DateTime].
+  static DateTime parse(String value) {
+    final parts = value.split('-');
+    if (parts.length != 3) throw FormatException('Invalid date', value);
+    return DateTime(int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
+  }
+
+  static const _months = [
+    'ene', 'feb', 'mar', 'abr', 'may', 'jun', //
+    'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+  ];
+
+  static const _monthsLong = [
+    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', //
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+  ];
+
+  /// "10 dic 2026"
+  static String short(DateTime date) => '${date.day} ${_months[date.month - 1]} ${date.year}';
+
+  /// "Diciembre 2026"
+  static String monthYear(DateTime date) => '${_monthsLong[date.month - 1]} ${date.year}';
+
+  /// "Hoy", "Ayer" or a short date.
+  static String relative(DateTime date, DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(date.year, date.month, date.day);
+    final diff = today.difference(day).inDays;
+    if (diff == 0) return 'Hoy';
+    if (diff == 1) return 'Ayer';
+    return short(date);
+  }
+}
