@@ -5215,6 +5215,17 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _recurringDueOnMeta = const VerificationMeta(
+    'recurringDueOn',
+  );
+  @override
+  late final GeneratedColumn<String> recurringDueOn = GeneratedColumn<String>(
+    'recurring_due_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _loanIdMeta = const VerificationMeta('loanId');
   @override
   late final GeneratedColumn<String> loanId = GeneratedColumn<String>(
@@ -5255,6 +5266,7 @@ class $TransactionsTable extends Transactions
     origin,
     externalRef,
     recurringRuleId,
+    recurringDueOn,
     loanId,
   ];
   @override
@@ -5501,6 +5513,15 @@ class $TransactionsTable extends Transactions
         ),
       );
     }
+    if (data.containsKey('recurring_due_on')) {
+      context.handle(
+        _recurringDueOnMeta,
+        recurringDueOn.isAcceptableOrUnknown(
+          data['recurring_due_on']!,
+          _recurringDueOnMeta,
+        ),
+      );
+    }
     if (data.containsKey('loan_id')) {
       context.handle(
         _loanIdMeta,
@@ -5632,6 +5653,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}recurring_rule_id'],
       ),
+      recurringDueOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recurring_due_on'],
+      ),
       loanId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}loan_id'],
@@ -5685,6 +5710,11 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final String origin;
   final String? externalRef;
   final String? recurringRuleId;
+
+  /// Local date `YYYY-MM-DD` of the recurring occurrence this row fulfils.
+  /// The unique index includes soft-deleted rows, so a deleted generated
+  /// transaction is never generated again.
+  final String? recurringDueOn;
   final String? loanId;
   const TransactionRow({
     required this.id,
@@ -5716,6 +5746,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     required this.origin,
     this.externalRef,
     this.recurringRuleId,
+    this.recurringDueOn,
     this.loanId,
   });
   @override
@@ -5777,6 +5808,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     }
     if (!nullToAbsent || recurringRuleId != null) {
       map['recurring_rule_id'] = Variable<String>(recurringRuleId);
+    }
+    if (!nullToAbsent || recurringDueOn != null) {
+      map['recurring_due_on'] = Variable<String>(recurringDueOn);
     }
     if (!nullToAbsent || loanId != null) {
       map['loan_id'] = Variable<String>(loanId);
@@ -5841,6 +5875,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       recurringRuleId: recurringRuleId == null && nullToAbsent
           ? const Value.absent()
           : Value(recurringRuleId),
+      recurringDueOn: recurringDueOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recurringDueOn),
       loanId: loanId == null && nullToAbsent
           ? const Value.absent()
           : Value(loanId),
@@ -5882,6 +5919,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       origin: serializer.fromJson<String>(json['origin']),
       externalRef: serializer.fromJson<String?>(json['externalRef']),
       recurringRuleId: serializer.fromJson<String?>(json['recurringRuleId']),
+      recurringDueOn: serializer.fromJson<String?>(json['recurringDueOn']),
       loanId: serializer.fromJson<String?>(json['loanId']),
     );
   }
@@ -5918,6 +5956,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'origin': serializer.toJson<String>(origin),
       'externalRef': serializer.toJson<String?>(externalRef),
       'recurringRuleId': serializer.toJson<String?>(recurringRuleId),
+      'recurringDueOn': serializer.toJson<String?>(recurringDueOn),
       'loanId': serializer.toJson<String?>(loanId),
     };
   }
@@ -5952,6 +5991,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     String? origin,
     Value<String?> externalRef = const Value.absent(),
     Value<String?> recurringRuleId = const Value.absent(),
+    Value<String?> recurringDueOn = const Value.absent(),
     Value<String?> loanId = const Value.absent(),
   }) => TransactionRow(
     id: id ?? this.id,
@@ -5997,6 +6037,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     recurringRuleId: recurringRuleId.present
         ? recurringRuleId.value
         : this.recurringRuleId,
+    recurringDueOn: recurringDueOn.present
+        ? recurringDueOn.value
+        : this.recurringDueOn,
     loanId: loanId.present ? loanId.value : this.loanId,
   );
   TransactionRow copyWithCompanion(TransactionsCompanion data) {
@@ -6064,6 +6107,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       recurringRuleId: data.recurringRuleId.present
           ? data.recurringRuleId.value
           : this.recurringRuleId,
+      recurringDueOn: data.recurringDueOn.present
+          ? data.recurringDueOn.value
+          : this.recurringDueOn,
       loanId: data.loanId.present ? data.loanId.value : this.loanId,
     );
   }
@@ -6100,6 +6146,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('origin: $origin, ')
           ..write('externalRef: $externalRef, ')
           ..write('recurringRuleId: $recurringRuleId, ')
+          ..write('recurringDueOn: $recurringDueOn, ')
           ..write('loanId: $loanId')
           ..write(')'))
         .toString();
@@ -6136,6 +6183,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     origin,
     externalRef,
     recurringRuleId,
+    recurringDueOn,
     loanId,
   ]);
   @override
@@ -6171,6 +6219,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.origin == this.origin &&
           other.externalRef == this.externalRef &&
           other.recurringRuleId == this.recurringRuleId &&
+          other.recurringDueOn == this.recurringDueOn &&
           other.loanId == this.loanId);
 }
 
@@ -6204,6 +6253,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<String> origin;
   final Value<String?> externalRef;
   final Value<String?> recurringRuleId;
+  final Value<String?> recurringDueOn;
   final Value<String?> loanId;
   final Value<int> rowid;
   const TransactionsCompanion({
@@ -6236,6 +6286,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.origin = const Value.absent(),
     this.externalRef = const Value.absent(),
     this.recurringRuleId = const Value.absent(),
+    this.recurringDueOn = const Value.absent(),
     this.loanId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -6269,6 +6320,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.origin = const Value.absent(),
     this.externalRef = const Value.absent(),
     this.recurringRuleId = const Value.absent(),
+    this.recurringDueOn = const Value.absent(),
     this.loanId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -6312,6 +6364,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<String>? origin,
     Expression<String>? externalRef,
     Expression<String>? recurringRuleId,
+    Expression<String>? recurringDueOn,
     Expression<String>? loanId,
     Expression<int>? rowid,
   }) {
@@ -6345,6 +6398,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (origin != null) 'origin': origin,
       if (externalRef != null) 'external_ref': externalRef,
       if (recurringRuleId != null) 'recurring_rule_id': recurringRuleId,
+      if (recurringDueOn != null) 'recurring_due_on': recurringDueOn,
       if (loanId != null) 'loan_id': loanId,
       if (rowid != null) 'rowid': rowid,
     });
@@ -6380,6 +6434,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Value<String>? origin,
     Value<String?>? externalRef,
     Value<String?>? recurringRuleId,
+    Value<String?>? recurringDueOn,
     Value<String?>? loanId,
     Value<int>? rowid,
   }) {
@@ -6413,6 +6468,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       origin: origin ?? this.origin,
       externalRef: externalRef ?? this.externalRef,
       recurringRuleId: recurringRuleId ?? this.recurringRuleId,
+      recurringDueOn: recurringDueOn ?? this.recurringDueOn,
       loanId: loanId ?? this.loanId,
       rowid: rowid ?? this.rowid,
     );
@@ -6508,6 +6564,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     if (recurringRuleId.present) {
       map['recurring_rule_id'] = Variable<String>(recurringRuleId.value);
     }
+    if (recurringDueOn.present) {
+      map['recurring_due_on'] = Variable<String>(recurringDueOn.value);
+    }
     if (loanId.present) {
       map['loan_id'] = Variable<String>(loanId.value);
     }
@@ -6549,6 +6608,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('origin: $origin, ')
           ..write('externalRef: $externalRef, ')
           ..write('recurringRuleId: $recurringRuleId, ')
+          ..write('recurringDueOn: $recurringDueOn, ')
           ..write('loanId: $loanId, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -8069,6 +8129,2176 @@ class AppMetaCompanion extends UpdateCompanion<AppMetaRow> {
   }
 }
 
+class $RecurringRulesTable extends RecurringRules
+    with TableInfo<$RecurringRulesTable, RecurringRuleRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecurringRulesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _serverUpdatedAtMeta = const VerificationMeta(
+    'serverUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> serverUpdatedAt = GeneratedColumn<int>(
+    'server_updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncStateMeta = const VerificationMeta(
+    'syncState',
+  );
+  @override
+  late final GeneratedColumn<int> syncState = GeneratedColumn<int>(
+    'sync_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 80,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    check: () => kind.isIn(const ['income', 'expense', 'transfer']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES accounts (id)',
+    ),
+  );
+  static const VerificationMeta _toAccountIdMeta = const VerificationMeta(
+    'toAccountId',
+  );
+  @override
+  late final GeneratedColumn<String> toAccountId = GeneratedColumn<String>(
+    'to_account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES accounts (id)',
+    ),
+  );
+  static const VerificationMeta _amountMinorMeta = const VerificationMeta(
+    'amountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> amountMinor = GeneratedColumn<int>(
+    'amount_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyCodeMeta = const VerificationMeta(
+    'currencyCode',
+  );
+  @override
+  late final GeneratedColumn<String> currencyCode = GeneratedColumn<String>(
+    'currency_code',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 3,
+      maxTextLength: 3,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toAmountMinorMeta = const VerificationMeta(
+    'toAmountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> toAmountMinor = GeneratedColumn<int>(
+    'to_amount_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES categories (id)',
+    ),
+  );
+  static const VerificationMeta _incomeSourceIdMeta = const VerificationMeta(
+    'incomeSourceId',
+  );
+  @override
+  late final GeneratedColumn<String> incomeSourceId = GeneratedColumn<String>(
+    'income_source_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES income_sources (id)',
+    ),
+  );
+  static const VerificationMeta _counterpartyIdMeta = const VerificationMeta(
+    'counterpartyId',
+  );
+  @override
+  late final GeneratedColumn<String> counterpartyId = GeneratedColumn<String>(
+    'counterparty_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES counterparties (id)',
+    ),
+  );
+  static const VerificationMeta _paymentMethodMeta = const VerificationMeta(
+    'paymentMethod',
+  );
+  @override
+  late final GeneratedColumn<String> paymentMethod = GeneratedColumn<String>(
+    'payment_method',
+    aliasedName,
+    true,
+    check: () => paymentMethod.isIn(const [
+      'cash',
+      'debitCard',
+      'creditCard',
+      'bankTransfer',
+      'check',
+      'mobile',
+      'other',
+    ]),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 120),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 1000),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _frequencyMeta = const VerificationMeta(
+    'frequency',
+  );
+  @override
+  late final GeneratedColumn<String> frequency = GeneratedColumn<String>(
+    'frequency',
+    aliasedName,
+    false,
+    check: () => frequency.isIn(const ['daily', 'weekly', 'monthly', 'yearly']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _intervalMeta = const VerificationMeta(
+    'interval',
+  );
+  @override
+  late final GeneratedColumn<int> interval = GeneratedColumn<int>(
+    'interval',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _byMonthDayMeta = const VerificationMeta(
+    'byMonthDay',
+  );
+  @override
+  late final GeneratedColumn<int> byMonthDay = GeneratedColumn<int>(
+    'by_month_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _startOnMeta = const VerificationMeta(
+    'startOn',
+  );
+  @override
+  late final GeneratedColumn<String> startOn = GeneratedColumn<String>(
+    'start_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endOnMeta = const VerificationMeta('endOn');
+  @override
+  late final GeneratedColumn<String> endOn = GeneratedColumn<String>(
+    'end_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _maxOccurrencesMeta = const VerificationMeta(
+    'maxOccurrences',
+  );
+  @override
+  late final GeneratedColumn<int> maxOccurrences = GeneratedColumn<int>(
+    'max_occurrences',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _occurrenceCountMeta = const VerificationMeta(
+    'occurrenceCount',
+  );
+  @override
+  late final GeneratedColumn<int> occurrenceCount = GeneratedColumn<int>(
+    'occurrence_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _nextDueOnMeta = const VerificationMeta(
+    'nextDueOn',
+  );
+  @override
+  late final GeneratedColumn<String> nextDueOn = GeneratedColumn<String>(
+    'next_due_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _modeMeta = const VerificationMeta('mode');
+  @override
+  late final GeneratedColumn<String> mode = GeneratedColumn<String>(
+    'mode',
+    aliasedName,
+    false,
+    check: () => mode.isIn(const ['autoPost', 'ask']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    check: () => status.isIn(const ['active', 'paused', 'ended']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('active'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    serverUpdatedAt,
+    syncState,
+    name,
+    kind,
+    accountId,
+    toAccountId,
+    amountMinor,
+    currencyCode,
+    toAmountMinor,
+    categoryId,
+    incomeSourceId,
+    counterpartyId,
+    paymentMethod,
+    description,
+    note,
+    frequency,
+    interval,
+    byMonthDay,
+    startOn,
+    endOn,
+    maxOccurrences,
+    occurrenceCount,
+    nextDueOn,
+    mode,
+    status,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'recurring_rules';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RecurringRuleRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('server_updated_at')) {
+      context.handle(
+        _serverUpdatedAtMeta,
+        serverUpdatedAt.isAcceptableOrUnknown(
+          data['server_updated_at']!,
+          _serverUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_state')) {
+      context.handle(
+        _syncStateMeta,
+        syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('to_account_id')) {
+      context.handle(
+        _toAccountIdMeta,
+        toAccountId.isAcceptableOrUnknown(
+          data['to_account_id']!,
+          _toAccountIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('amount_minor')) {
+      context.handle(
+        _amountMinorMeta,
+        amountMinor.isAcceptableOrUnknown(
+          data['amount_minor']!,
+          _amountMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMinorMeta);
+    }
+    if (data.containsKey('currency_code')) {
+      context.handle(
+        _currencyCodeMeta,
+        currencyCode.isAcceptableOrUnknown(
+          data['currency_code']!,
+          _currencyCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyCodeMeta);
+    }
+    if (data.containsKey('to_amount_minor')) {
+      context.handle(
+        _toAmountMinorMeta,
+        toAmountMinor.isAcceptableOrUnknown(
+          data['to_amount_minor']!,
+          _toAmountMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('income_source_id')) {
+      context.handle(
+        _incomeSourceIdMeta,
+        incomeSourceId.isAcceptableOrUnknown(
+          data['income_source_id']!,
+          _incomeSourceIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('counterparty_id')) {
+      context.handle(
+        _counterpartyIdMeta,
+        counterpartyId.isAcceptableOrUnknown(
+          data['counterparty_id']!,
+          _counterpartyIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payment_method')) {
+      context.handle(
+        _paymentMethodMeta,
+        paymentMethod.isAcceptableOrUnknown(
+          data['payment_method']!,
+          _paymentMethodMeta,
+        ),
+      );
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('frequency')) {
+      context.handle(
+        _frequencyMeta,
+        frequency.isAcceptableOrUnknown(data['frequency']!, _frequencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_frequencyMeta);
+    }
+    if (data.containsKey('interval')) {
+      context.handle(
+        _intervalMeta,
+        interval.isAcceptableOrUnknown(data['interval']!, _intervalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_intervalMeta);
+    }
+    if (data.containsKey('by_month_day')) {
+      context.handle(
+        _byMonthDayMeta,
+        byMonthDay.isAcceptableOrUnknown(
+          data['by_month_day']!,
+          _byMonthDayMeta,
+        ),
+      );
+    }
+    if (data.containsKey('start_on')) {
+      context.handle(
+        _startOnMeta,
+        startOn.isAcceptableOrUnknown(data['start_on']!, _startOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startOnMeta);
+    }
+    if (data.containsKey('end_on')) {
+      context.handle(
+        _endOnMeta,
+        endOn.isAcceptableOrUnknown(data['end_on']!, _endOnMeta),
+      );
+    }
+    if (data.containsKey('max_occurrences')) {
+      context.handle(
+        _maxOccurrencesMeta,
+        maxOccurrences.isAcceptableOrUnknown(
+          data['max_occurrences']!,
+          _maxOccurrencesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('occurrence_count')) {
+      context.handle(
+        _occurrenceCountMeta,
+        occurrenceCount.isAcceptableOrUnknown(
+          data['occurrence_count']!,
+          _occurrenceCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('next_due_on')) {
+      context.handle(
+        _nextDueOnMeta,
+        nextDueOn.isAcceptableOrUnknown(data['next_due_on']!, _nextDueOnMeta),
+      );
+    }
+    if (data.containsKey('mode')) {
+      context.handle(
+        _modeMeta,
+        mode.isAcceptableOrUnknown(data['mode']!, _modeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modeMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RecurringRuleRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RecurringRuleRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      serverUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}server_updated_at'],
+      ),
+      syncState: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sync_state'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      toAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_account_id'],
+      ),
+      amountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_minor'],
+      )!,
+      currencyCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency_code'],
+      )!,
+      toAmountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}to_amount_minor'],
+      ),
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      incomeSourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}income_source_id'],
+      ),
+      counterpartyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}counterparty_id'],
+      ),
+      paymentMethod: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payment_method'],
+      ),
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      frequency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}frequency'],
+      )!,
+      interval: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}interval'],
+      )!,
+      byMonthDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}by_month_day'],
+      ),
+      startOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_on'],
+      )!,
+      endOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}end_on'],
+      ),
+      maxOccurrences: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_occurrences'],
+      ),
+      occurrenceCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}occurrence_count'],
+      )!,
+      nextDueOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}next_due_on'],
+      ),
+      mode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mode'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+    );
+  }
+
+  @override
+  $RecurringRulesTable createAlias(String alias) {
+    return $RecurringRulesTable(attachedDatabase, alias);
+  }
+}
+
+class RecurringRuleRow extends DataClass
+    implements Insertable<RecurringRuleRow> {
+  final String id;
+  final String? userId;
+  final int createdAt;
+  final int updatedAt;
+  final int? deletedAt;
+  final int? serverUpdatedAt;
+
+  /// 0 = synced, 1 = pending upload. Local only.
+  final int syncState;
+  final String name;
+  final String kind;
+  final String accountId;
+  final String? toAccountId;
+  final int amountMinor;
+  final String currencyCode;
+  final int? toAmountMinor;
+  final String? categoryId;
+  final String? incomeSourceId;
+  final String? counterpartyId;
+  final String? paymentMethod;
+  final String description;
+  final String? note;
+  final String frequency;
+
+  /// Every N periods.
+  final int interval;
+
+  /// 1-31, or -1 for the last day of the month.
+  final int? byMonthDay;
+
+  /// Local date `YYYY-MM-DD` of the first occurrence.
+  final String startOn;
+
+  /// Local date `YYYY-MM-DD`, inclusive.
+  final String? endOn;
+  final int? maxOccurrences;
+
+  /// Posted plus skipped occurrences.
+  final int occurrenceCount;
+
+  /// Local date `YYYY-MM-DD`; null when the rule has finished.
+  final String? nextDueOn;
+  final String mode;
+  final String status;
+  const RecurringRuleRow({
+    required this.id,
+    this.userId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    this.serverUpdatedAt,
+    required this.syncState,
+    required this.name,
+    required this.kind,
+    required this.accountId,
+    this.toAccountId,
+    required this.amountMinor,
+    required this.currencyCode,
+    this.toAmountMinor,
+    this.categoryId,
+    this.incomeSourceId,
+    this.counterpartyId,
+    this.paymentMethod,
+    required this.description,
+    this.note,
+    required this.frequency,
+    required this.interval,
+    this.byMonthDay,
+    required this.startOn,
+    this.endOn,
+    this.maxOccurrences,
+    required this.occurrenceCount,
+    this.nextDueOn,
+    required this.mode,
+    required this.status,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    if (!nullToAbsent || serverUpdatedAt != null) {
+      map['server_updated_at'] = Variable<int>(serverUpdatedAt);
+    }
+    map['sync_state'] = Variable<int>(syncState);
+    map['name'] = Variable<String>(name);
+    map['kind'] = Variable<String>(kind);
+    map['account_id'] = Variable<String>(accountId);
+    if (!nullToAbsent || toAccountId != null) {
+      map['to_account_id'] = Variable<String>(toAccountId);
+    }
+    map['amount_minor'] = Variable<int>(amountMinor);
+    map['currency_code'] = Variable<String>(currencyCode);
+    if (!nullToAbsent || toAmountMinor != null) {
+      map['to_amount_minor'] = Variable<int>(toAmountMinor);
+    }
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    if (!nullToAbsent || incomeSourceId != null) {
+      map['income_source_id'] = Variable<String>(incomeSourceId);
+    }
+    if (!nullToAbsent || counterpartyId != null) {
+      map['counterparty_id'] = Variable<String>(counterpartyId);
+    }
+    if (!nullToAbsent || paymentMethod != null) {
+      map['payment_method'] = Variable<String>(paymentMethod);
+    }
+    map['description'] = Variable<String>(description);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['frequency'] = Variable<String>(frequency);
+    map['interval'] = Variable<int>(interval);
+    if (!nullToAbsent || byMonthDay != null) {
+      map['by_month_day'] = Variable<int>(byMonthDay);
+    }
+    map['start_on'] = Variable<String>(startOn);
+    if (!nullToAbsent || endOn != null) {
+      map['end_on'] = Variable<String>(endOn);
+    }
+    if (!nullToAbsent || maxOccurrences != null) {
+      map['max_occurrences'] = Variable<int>(maxOccurrences);
+    }
+    map['occurrence_count'] = Variable<int>(occurrenceCount);
+    if (!nullToAbsent || nextDueOn != null) {
+      map['next_due_on'] = Variable<String>(nextDueOn);
+    }
+    map['mode'] = Variable<String>(mode);
+    map['status'] = Variable<String>(status);
+    return map;
+  }
+
+  RecurringRulesCompanion toCompanion(bool nullToAbsent) {
+    return RecurringRulesCompanion(
+      id: Value(id),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      serverUpdatedAt: serverUpdatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverUpdatedAt),
+      syncState: Value(syncState),
+      name: Value(name),
+      kind: Value(kind),
+      accountId: Value(accountId),
+      toAccountId: toAccountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(toAccountId),
+      amountMinor: Value(amountMinor),
+      currencyCode: Value(currencyCode),
+      toAmountMinor: toAmountMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(toAmountMinor),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      incomeSourceId: incomeSourceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(incomeSourceId),
+      counterpartyId: counterpartyId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(counterpartyId),
+      paymentMethod: paymentMethod == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paymentMethod),
+      description: Value(description),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      frequency: Value(frequency),
+      interval: Value(interval),
+      byMonthDay: byMonthDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(byMonthDay),
+      startOn: Value(startOn),
+      endOn: endOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endOn),
+      maxOccurrences: maxOccurrences == null && nullToAbsent
+          ? const Value.absent()
+          : Value(maxOccurrences),
+      occurrenceCount: Value(occurrenceCount),
+      nextDueOn: nextDueOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextDueOn),
+      mode: Value(mode),
+      status: Value(status),
+    );
+  }
+
+  factory RecurringRuleRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RecurringRuleRow(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String?>(json['userId']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      serverUpdatedAt: serializer.fromJson<int?>(json['serverUpdatedAt']),
+      syncState: serializer.fromJson<int>(json['syncState']),
+      name: serializer.fromJson<String>(json['name']),
+      kind: serializer.fromJson<String>(json['kind']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      toAccountId: serializer.fromJson<String?>(json['toAccountId']),
+      amountMinor: serializer.fromJson<int>(json['amountMinor']),
+      currencyCode: serializer.fromJson<String>(json['currencyCode']),
+      toAmountMinor: serializer.fromJson<int?>(json['toAmountMinor']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      incomeSourceId: serializer.fromJson<String?>(json['incomeSourceId']),
+      counterpartyId: serializer.fromJson<String?>(json['counterpartyId']),
+      paymentMethod: serializer.fromJson<String?>(json['paymentMethod']),
+      description: serializer.fromJson<String>(json['description']),
+      note: serializer.fromJson<String?>(json['note']),
+      frequency: serializer.fromJson<String>(json['frequency']),
+      interval: serializer.fromJson<int>(json['interval']),
+      byMonthDay: serializer.fromJson<int?>(json['byMonthDay']),
+      startOn: serializer.fromJson<String>(json['startOn']),
+      endOn: serializer.fromJson<String?>(json['endOn']),
+      maxOccurrences: serializer.fromJson<int?>(json['maxOccurrences']),
+      occurrenceCount: serializer.fromJson<int>(json['occurrenceCount']),
+      nextDueOn: serializer.fromJson<String?>(json['nextDueOn']),
+      mode: serializer.fromJson<String>(json['mode']),
+      status: serializer.fromJson<String>(json['status']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String?>(userId),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'serverUpdatedAt': serializer.toJson<int?>(serverUpdatedAt),
+      'syncState': serializer.toJson<int>(syncState),
+      'name': serializer.toJson<String>(name),
+      'kind': serializer.toJson<String>(kind),
+      'accountId': serializer.toJson<String>(accountId),
+      'toAccountId': serializer.toJson<String?>(toAccountId),
+      'amountMinor': serializer.toJson<int>(amountMinor),
+      'currencyCode': serializer.toJson<String>(currencyCode),
+      'toAmountMinor': serializer.toJson<int?>(toAmountMinor),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'incomeSourceId': serializer.toJson<String?>(incomeSourceId),
+      'counterpartyId': serializer.toJson<String?>(counterpartyId),
+      'paymentMethod': serializer.toJson<String?>(paymentMethod),
+      'description': serializer.toJson<String>(description),
+      'note': serializer.toJson<String?>(note),
+      'frequency': serializer.toJson<String>(frequency),
+      'interval': serializer.toJson<int>(interval),
+      'byMonthDay': serializer.toJson<int?>(byMonthDay),
+      'startOn': serializer.toJson<String>(startOn),
+      'endOn': serializer.toJson<String?>(endOn),
+      'maxOccurrences': serializer.toJson<int?>(maxOccurrences),
+      'occurrenceCount': serializer.toJson<int>(occurrenceCount),
+      'nextDueOn': serializer.toJson<String?>(nextDueOn),
+      'mode': serializer.toJson<String>(mode),
+      'status': serializer.toJson<String>(status),
+    };
+  }
+
+  RecurringRuleRow copyWith({
+    String? id,
+    Value<String?> userId = const Value.absent(),
+    int? createdAt,
+    int? updatedAt,
+    Value<int?> deletedAt = const Value.absent(),
+    Value<int?> serverUpdatedAt = const Value.absent(),
+    int? syncState,
+    String? name,
+    String? kind,
+    String? accountId,
+    Value<String?> toAccountId = const Value.absent(),
+    int? amountMinor,
+    String? currencyCode,
+    Value<int?> toAmountMinor = const Value.absent(),
+    Value<String?> categoryId = const Value.absent(),
+    Value<String?> incomeSourceId = const Value.absent(),
+    Value<String?> counterpartyId = const Value.absent(),
+    Value<String?> paymentMethod = const Value.absent(),
+    String? description,
+    Value<String?> note = const Value.absent(),
+    String? frequency,
+    int? interval,
+    Value<int?> byMonthDay = const Value.absent(),
+    String? startOn,
+    Value<String?> endOn = const Value.absent(),
+    Value<int?> maxOccurrences = const Value.absent(),
+    int? occurrenceCount,
+    Value<String?> nextDueOn = const Value.absent(),
+    String? mode,
+    String? status,
+  }) => RecurringRuleRow(
+    id: id ?? this.id,
+    userId: userId.present ? userId.value : this.userId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    serverUpdatedAt: serverUpdatedAt.present
+        ? serverUpdatedAt.value
+        : this.serverUpdatedAt,
+    syncState: syncState ?? this.syncState,
+    name: name ?? this.name,
+    kind: kind ?? this.kind,
+    accountId: accountId ?? this.accountId,
+    toAccountId: toAccountId.present ? toAccountId.value : this.toAccountId,
+    amountMinor: amountMinor ?? this.amountMinor,
+    currencyCode: currencyCode ?? this.currencyCode,
+    toAmountMinor: toAmountMinor.present
+        ? toAmountMinor.value
+        : this.toAmountMinor,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    incomeSourceId: incomeSourceId.present
+        ? incomeSourceId.value
+        : this.incomeSourceId,
+    counterpartyId: counterpartyId.present
+        ? counterpartyId.value
+        : this.counterpartyId,
+    paymentMethod: paymentMethod.present
+        ? paymentMethod.value
+        : this.paymentMethod,
+    description: description ?? this.description,
+    note: note.present ? note.value : this.note,
+    frequency: frequency ?? this.frequency,
+    interval: interval ?? this.interval,
+    byMonthDay: byMonthDay.present ? byMonthDay.value : this.byMonthDay,
+    startOn: startOn ?? this.startOn,
+    endOn: endOn.present ? endOn.value : this.endOn,
+    maxOccurrences: maxOccurrences.present
+        ? maxOccurrences.value
+        : this.maxOccurrences,
+    occurrenceCount: occurrenceCount ?? this.occurrenceCount,
+    nextDueOn: nextDueOn.present ? nextDueOn.value : this.nextDueOn,
+    mode: mode ?? this.mode,
+    status: status ?? this.status,
+  );
+  RecurringRuleRow copyWithCompanion(RecurringRulesCompanion data) {
+    return RecurringRuleRow(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      serverUpdatedAt: data.serverUpdatedAt.present
+          ? data.serverUpdatedAt.value
+          : this.serverUpdatedAt,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
+      name: data.name.present ? data.name.value : this.name,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      toAccountId: data.toAccountId.present
+          ? data.toAccountId.value
+          : this.toAccountId,
+      amountMinor: data.amountMinor.present
+          ? data.amountMinor.value
+          : this.amountMinor,
+      currencyCode: data.currencyCode.present
+          ? data.currencyCode.value
+          : this.currencyCode,
+      toAmountMinor: data.toAmountMinor.present
+          ? data.toAmountMinor.value
+          : this.toAmountMinor,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      incomeSourceId: data.incomeSourceId.present
+          ? data.incomeSourceId.value
+          : this.incomeSourceId,
+      counterpartyId: data.counterpartyId.present
+          ? data.counterpartyId.value
+          : this.counterpartyId,
+      paymentMethod: data.paymentMethod.present
+          ? data.paymentMethod.value
+          : this.paymentMethod,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      note: data.note.present ? data.note.value : this.note,
+      frequency: data.frequency.present ? data.frequency.value : this.frequency,
+      interval: data.interval.present ? data.interval.value : this.interval,
+      byMonthDay: data.byMonthDay.present
+          ? data.byMonthDay.value
+          : this.byMonthDay,
+      startOn: data.startOn.present ? data.startOn.value : this.startOn,
+      endOn: data.endOn.present ? data.endOn.value : this.endOn,
+      maxOccurrences: data.maxOccurrences.present
+          ? data.maxOccurrences.value
+          : this.maxOccurrences,
+      occurrenceCount: data.occurrenceCount.present
+          ? data.occurrenceCount.value
+          : this.occurrenceCount,
+      nextDueOn: data.nextDueOn.present ? data.nextDueOn.value : this.nextDueOn,
+      mode: data.mode.present ? data.mode.value : this.mode,
+      status: data.status.present ? data.status.value : this.status,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecurringRuleRow(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('syncState: $syncState, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('accountId: $accountId, ')
+          ..write('toAccountId: $toAccountId, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('currencyCode: $currencyCode, ')
+          ..write('toAmountMinor: $toAmountMinor, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('incomeSourceId: $incomeSourceId, ')
+          ..write('counterpartyId: $counterpartyId, ')
+          ..write('paymentMethod: $paymentMethod, ')
+          ..write('description: $description, ')
+          ..write('note: $note, ')
+          ..write('frequency: $frequency, ')
+          ..write('interval: $interval, ')
+          ..write('byMonthDay: $byMonthDay, ')
+          ..write('startOn: $startOn, ')
+          ..write('endOn: $endOn, ')
+          ..write('maxOccurrences: $maxOccurrences, ')
+          ..write('occurrenceCount: $occurrenceCount, ')
+          ..write('nextDueOn: $nextDueOn, ')
+          ..write('mode: $mode, ')
+          ..write('status: $status')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    serverUpdatedAt,
+    syncState,
+    name,
+    kind,
+    accountId,
+    toAccountId,
+    amountMinor,
+    currencyCode,
+    toAmountMinor,
+    categoryId,
+    incomeSourceId,
+    counterpartyId,
+    paymentMethod,
+    description,
+    note,
+    frequency,
+    interval,
+    byMonthDay,
+    startOn,
+    endOn,
+    maxOccurrences,
+    occurrenceCount,
+    nextDueOn,
+    mode,
+    status,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RecurringRuleRow &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.serverUpdatedAt == this.serverUpdatedAt &&
+          other.syncState == this.syncState &&
+          other.name == this.name &&
+          other.kind == this.kind &&
+          other.accountId == this.accountId &&
+          other.toAccountId == this.toAccountId &&
+          other.amountMinor == this.amountMinor &&
+          other.currencyCode == this.currencyCode &&
+          other.toAmountMinor == this.toAmountMinor &&
+          other.categoryId == this.categoryId &&
+          other.incomeSourceId == this.incomeSourceId &&
+          other.counterpartyId == this.counterpartyId &&
+          other.paymentMethod == this.paymentMethod &&
+          other.description == this.description &&
+          other.note == this.note &&
+          other.frequency == this.frequency &&
+          other.interval == this.interval &&
+          other.byMonthDay == this.byMonthDay &&
+          other.startOn == this.startOn &&
+          other.endOn == this.endOn &&
+          other.maxOccurrences == this.maxOccurrences &&
+          other.occurrenceCount == this.occurrenceCount &&
+          other.nextDueOn == this.nextDueOn &&
+          other.mode == this.mode &&
+          other.status == this.status);
+}
+
+class RecurringRulesCompanion extends UpdateCompanion<RecurringRuleRow> {
+  final Value<String> id;
+  final Value<String?> userId;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<int?> serverUpdatedAt;
+  final Value<int> syncState;
+  final Value<String> name;
+  final Value<String> kind;
+  final Value<String> accountId;
+  final Value<String?> toAccountId;
+  final Value<int> amountMinor;
+  final Value<String> currencyCode;
+  final Value<int?> toAmountMinor;
+  final Value<String?> categoryId;
+  final Value<String?> incomeSourceId;
+  final Value<String?> counterpartyId;
+  final Value<String?> paymentMethod;
+  final Value<String> description;
+  final Value<String?> note;
+  final Value<String> frequency;
+  final Value<int> interval;
+  final Value<int?> byMonthDay;
+  final Value<String> startOn;
+  final Value<String?> endOn;
+  final Value<int?> maxOccurrences;
+  final Value<int> occurrenceCount;
+  final Value<String?> nextDueOn;
+  final Value<String> mode;
+  final Value<String> status;
+  final Value<int> rowid;
+  const RecurringRulesCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.serverUpdatedAt = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.name = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.toAccountId = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.currencyCode = const Value.absent(),
+    this.toAmountMinor = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.incomeSourceId = const Value.absent(),
+    this.counterpartyId = const Value.absent(),
+    this.paymentMethod = const Value.absent(),
+    this.description = const Value.absent(),
+    this.note = const Value.absent(),
+    this.frequency = const Value.absent(),
+    this.interval = const Value.absent(),
+    this.byMonthDay = const Value.absent(),
+    this.startOn = const Value.absent(),
+    this.endOn = const Value.absent(),
+    this.maxOccurrences = const Value.absent(),
+    this.occurrenceCount = const Value.absent(),
+    this.nextDueOn = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.status = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RecurringRulesCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required int createdAt,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.serverUpdatedAt = const Value.absent(),
+    this.syncState = const Value.absent(),
+    required String name,
+    required String kind,
+    required String accountId,
+    this.toAccountId = const Value.absent(),
+    required int amountMinor,
+    required String currencyCode,
+    this.toAmountMinor = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.incomeSourceId = const Value.absent(),
+    this.counterpartyId = const Value.absent(),
+    this.paymentMethod = const Value.absent(),
+    this.description = const Value.absent(),
+    this.note = const Value.absent(),
+    required String frequency,
+    required int interval,
+    this.byMonthDay = const Value.absent(),
+    required String startOn,
+    this.endOn = const Value.absent(),
+    this.maxOccurrences = const Value.absent(),
+    this.occurrenceCount = const Value.absent(),
+    this.nextDueOn = const Value.absent(),
+    required String mode,
+    this.status = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name),
+       kind = Value(kind),
+       accountId = Value(accountId),
+       amountMinor = Value(amountMinor),
+       currencyCode = Value(currencyCode),
+       frequency = Value(frequency),
+       interval = Value(interval),
+       startOn = Value(startOn),
+       mode = Value(mode);
+  static Insertable<RecurringRuleRow> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<int>? serverUpdatedAt,
+    Expression<int>? syncState,
+    Expression<String>? name,
+    Expression<String>? kind,
+    Expression<String>? accountId,
+    Expression<String>? toAccountId,
+    Expression<int>? amountMinor,
+    Expression<String>? currencyCode,
+    Expression<int>? toAmountMinor,
+    Expression<String>? categoryId,
+    Expression<String>? incomeSourceId,
+    Expression<String>? counterpartyId,
+    Expression<String>? paymentMethod,
+    Expression<String>? description,
+    Expression<String>? note,
+    Expression<String>? frequency,
+    Expression<int>? interval,
+    Expression<int>? byMonthDay,
+    Expression<String>? startOn,
+    Expression<String>? endOn,
+    Expression<int>? maxOccurrences,
+    Expression<int>? occurrenceCount,
+    Expression<String>? nextDueOn,
+    Expression<String>? mode,
+    Expression<String>? status,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (serverUpdatedAt != null) 'server_updated_at': serverUpdatedAt,
+      if (syncState != null) 'sync_state': syncState,
+      if (name != null) 'name': name,
+      if (kind != null) 'kind': kind,
+      if (accountId != null) 'account_id': accountId,
+      if (toAccountId != null) 'to_account_id': toAccountId,
+      if (amountMinor != null) 'amount_minor': amountMinor,
+      if (currencyCode != null) 'currency_code': currencyCode,
+      if (toAmountMinor != null) 'to_amount_minor': toAmountMinor,
+      if (categoryId != null) 'category_id': categoryId,
+      if (incomeSourceId != null) 'income_source_id': incomeSourceId,
+      if (counterpartyId != null) 'counterparty_id': counterpartyId,
+      if (paymentMethod != null) 'payment_method': paymentMethod,
+      if (description != null) 'description': description,
+      if (note != null) 'note': note,
+      if (frequency != null) 'frequency': frequency,
+      if (interval != null) 'interval': interval,
+      if (byMonthDay != null) 'by_month_day': byMonthDay,
+      if (startOn != null) 'start_on': startOn,
+      if (endOn != null) 'end_on': endOn,
+      if (maxOccurrences != null) 'max_occurrences': maxOccurrences,
+      if (occurrenceCount != null) 'occurrence_count': occurrenceCount,
+      if (nextDueOn != null) 'next_due_on': nextDueOn,
+      if (mode != null) 'mode': mode,
+      if (status != null) 'status': status,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RecurringRulesCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? userId,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int?>? deletedAt,
+    Value<int?>? serverUpdatedAt,
+    Value<int>? syncState,
+    Value<String>? name,
+    Value<String>? kind,
+    Value<String>? accountId,
+    Value<String?>? toAccountId,
+    Value<int>? amountMinor,
+    Value<String>? currencyCode,
+    Value<int?>? toAmountMinor,
+    Value<String?>? categoryId,
+    Value<String?>? incomeSourceId,
+    Value<String?>? counterpartyId,
+    Value<String?>? paymentMethod,
+    Value<String>? description,
+    Value<String?>? note,
+    Value<String>? frequency,
+    Value<int>? interval,
+    Value<int?>? byMonthDay,
+    Value<String>? startOn,
+    Value<String?>? endOn,
+    Value<int?>? maxOccurrences,
+    Value<int>? occurrenceCount,
+    Value<String?>? nextDueOn,
+    Value<String>? mode,
+    Value<String>? status,
+    Value<int>? rowid,
+  }) {
+    return RecurringRulesCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      serverUpdatedAt: serverUpdatedAt ?? this.serverUpdatedAt,
+      syncState: syncState ?? this.syncState,
+      name: name ?? this.name,
+      kind: kind ?? this.kind,
+      accountId: accountId ?? this.accountId,
+      toAccountId: toAccountId ?? this.toAccountId,
+      amountMinor: amountMinor ?? this.amountMinor,
+      currencyCode: currencyCode ?? this.currencyCode,
+      toAmountMinor: toAmountMinor ?? this.toAmountMinor,
+      categoryId: categoryId ?? this.categoryId,
+      incomeSourceId: incomeSourceId ?? this.incomeSourceId,
+      counterpartyId: counterpartyId ?? this.counterpartyId,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      description: description ?? this.description,
+      note: note ?? this.note,
+      frequency: frequency ?? this.frequency,
+      interval: interval ?? this.interval,
+      byMonthDay: byMonthDay ?? this.byMonthDay,
+      startOn: startOn ?? this.startOn,
+      endOn: endOn ?? this.endOn,
+      maxOccurrences: maxOccurrences ?? this.maxOccurrences,
+      occurrenceCount: occurrenceCount ?? this.occurrenceCount,
+      nextDueOn: nextDueOn ?? this.nextDueOn,
+      mode: mode ?? this.mode,
+      status: status ?? this.status,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (serverUpdatedAt.present) {
+      map['server_updated_at'] = Variable<int>(serverUpdatedAt.value);
+    }
+    if (syncState.present) {
+      map['sync_state'] = Variable<int>(syncState.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (toAccountId.present) {
+      map['to_account_id'] = Variable<String>(toAccountId.value);
+    }
+    if (amountMinor.present) {
+      map['amount_minor'] = Variable<int>(amountMinor.value);
+    }
+    if (currencyCode.present) {
+      map['currency_code'] = Variable<String>(currencyCode.value);
+    }
+    if (toAmountMinor.present) {
+      map['to_amount_minor'] = Variable<int>(toAmountMinor.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (incomeSourceId.present) {
+      map['income_source_id'] = Variable<String>(incomeSourceId.value);
+    }
+    if (counterpartyId.present) {
+      map['counterparty_id'] = Variable<String>(counterpartyId.value);
+    }
+    if (paymentMethod.present) {
+      map['payment_method'] = Variable<String>(paymentMethod.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (frequency.present) {
+      map['frequency'] = Variable<String>(frequency.value);
+    }
+    if (interval.present) {
+      map['interval'] = Variable<int>(interval.value);
+    }
+    if (byMonthDay.present) {
+      map['by_month_day'] = Variable<int>(byMonthDay.value);
+    }
+    if (startOn.present) {
+      map['start_on'] = Variable<String>(startOn.value);
+    }
+    if (endOn.present) {
+      map['end_on'] = Variable<String>(endOn.value);
+    }
+    if (maxOccurrences.present) {
+      map['max_occurrences'] = Variable<int>(maxOccurrences.value);
+    }
+    if (occurrenceCount.present) {
+      map['occurrence_count'] = Variable<int>(occurrenceCount.value);
+    }
+    if (nextDueOn.present) {
+      map['next_due_on'] = Variable<String>(nextDueOn.value);
+    }
+    if (mode.present) {
+      map['mode'] = Variable<String>(mode.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecurringRulesCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('syncState: $syncState, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('accountId: $accountId, ')
+          ..write('toAccountId: $toAccountId, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('currencyCode: $currencyCode, ')
+          ..write('toAmountMinor: $toAmountMinor, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('incomeSourceId: $incomeSourceId, ')
+          ..write('counterpartyId: $counterpartyId, ')
+          ..write('paymentMethod: $paymentMethod, ')
+          ..write('description: $description, ')
+          ..write('note: $note, ')
+          ..write('frequency: $frequency, ')
+          ..write('interval: $interval, ')
+          ..write('byMonthDay: $byMonthDay, ')
+          ..write('startOn: $startOn, ')
+          ..write('endOn: $endOn, ')
+          ..write('maxOccurrences: $maxOccurrences, ')
+          ..write('occurrenceCount: $occurrenceCount, ')
+          ..write('nextDueOn: $nextDueOn, ')
+          ..write('mode: $mode, ')
+          ..write('status: $status, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RecurringPendingNoticesTable extends RecurringPendingNotices
+    with TableInfo<$RecurringPendingNoticesTable, RecurringPendingNoticeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecurringPendingNoticesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _ruleIdMeta = const VerificationMeta('ruleId');
+  @override
+  late final GeneratedColumn<String> ruleId = GeneratedColumn<String>(
+    'rule_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueOnMeta = const VerificationMeta('dueOn');
+  @override
+  late final GeneratedColumn<String> dueOn = GeneratedColumn<String>(
+    'due_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _enteredOnMeta = const VerificationMeta(
+    'enteredOn',
+  );
+  @override
+  late final GeneratedColumn<String> enteredOn = GeneratedColumn<String>(
+    'entered_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noticesSentMeta = const VerificationMeta(
+    'noticesSent',
+  );
+  @override
+  late final GeneratedColumn<int> noticesSent = GeneratedColumn<int>(
+    'notices_sent',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(noticesSent).isBetweenValues(0, 4),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _resolvedAtMeta = const VerificationMeta(
+    'resolvedAt',
+  );
+  @override
+  late final GeneratedColumn<int> resolvedAt = GeneratedColumn<int>(
+    'resolved_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _resolutionMeta = const VerificationMeta(
+    'resolution',
+  );
+  @override
+  late final GeneratedColumn<String> resolution = GeneratedColumn<String>(
+    'resolution',
+    aliasedName,
+    true,
+    check: () =>
+        resolution.isNull() |
+        resolution.isIn(const ['posted', 'skipped', 'expired']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    ruleId,
+    dueOn,
+    enteredOn,
+    reason,
+    noticesSent,
+    resolvedAt,
+    resolution,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'recurring_pending_notices';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RecurringPendingNoticeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('rule_id')) {
+      context.handle(
+        _ruleIdMeta,
+        ruleId.isAcceptableOrUnknown(data['rule_id']!, _ruleIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ruleIdMeta);
+    }
+    if (data.containsKey('due_on')) {
+      context.handle(
+        _dueOnMeta,
+        dueOn.isAcceptableOrUnknown(data['due_on']!, _dueOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueOnMeta);
+    }
+    if (data.containsKey('entered_on')) {
+      context.handle(
+        _enteredOnMeta,
+        enteredOn.isAcceptableOrUnknown(data['entered_on']!, _enteredOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_enteredOnMeta);
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reasonMeta);
+    }
+    if (data.containsKey('notices_sent')) {
+      context.handle(
+        _noticesSentMeta,
+        noticesSent.isAcceptableOrUnknown(
+          data['notices_sent']!,
+          _noticesSentMeta,
+        ),
+      );
+    }
+    if (data.containsKey('resolved_at')) {
+      context.handle(
+        _resolvedAtMeta,
+        resolvedAt.isAcceptableOrUnknown(data['resolved_at']!, _resolvedAtMeta),
+      );
+    }
+    if (data.containsKey('resolution')) {
+      context.handle(
+        _resolutionMeta,
+        resolution.isAcceptableOrUnknown(data['resolution']!, _resolutionMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {ruleId, dueOn};
+  @override
+  RecurringPendingNoticeRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RecurringPendingNoticeRow(
+      ruleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rule_id'],
+      )!,
+      dueOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}due_on'],
+      )!,
+      enteredOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entered_on'],
+      )!,
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      )!,
+      noticesSent: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}notices_sent'],
+      )!,
+      resolvedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}resolved_at'],
+      ),
+      resolution: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}resolution'],
+      ),
+    );
+  }
+
+  @override
+  $RecurringPendingNoticesTable createAlias(String alias) {
+    return $RecurringPendingNoticesTable(attachedDatabase, alias);
+  }
+}
+
+class RecurringPendingNoticeRow extends DataClass
+    implements Insertable<RecurringPendingNoticeRow> {
+  final String ruleId;
+
+  /// Local date `YYYY-MM-DD` of the occurrence.
+  final String dueOn;
+  final String enteredOn;
+  final String reason;
+  final int noticesSent;
+  final int? resolvedAt;
+  final String? resolution;
+  const RecurringPendingNoticeRow({
+    required this.ruleId,
+    required this.dueOn,
+    required this.enteredOn,
+    required this.reason,
+    required this.noticesSent,
+    this.resolvedAt,
+    this.resolution,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['rule_id'] = Variable<String>(ruleId);
+    map['due_on'] = Variable<String>(dueOn);
+    map['entered_on'] = Variable<String>(enteredOn);
+    map['reason'] = Variable<String>(reason);
+    map['notices_sent'] = Variable<int>(noticesSent);
+    if (!nullToAbsent || resolvedAt != null) {
+      map['resolved_at'] = Variable<int>(resolvedAt);
+    }
+    if (!nullToAbsent || resolution != null) {
+      map['resolution'] = Variable<String>(resolution);
+    }
+    return map;
+  }
+
+  RecurringPendingNoticesCompanion toCompanion(bool nullToAbsent) {
+    return RecurringPendingNoticesCompanion(
+      ruleId: Value(ruleId),
+      dueOn: Value(dueOn),
+      enteredOn: Value(enteredOn),
+      reason: Value(reason),
+      noticesSent: Value(noticesSent),
+      resolvedAt: resolvedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(resolvedAt),
+      resolution: resolution == null && nullToAbsent
+          ? const Value.absent()
+          : Value(resolution),
+    );
+  }
+
+  factory RecurringPendingNoticeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RecurringPendingNoticeRow(
+      ruleId: serializer.fromJson<String>(json['ruleId']),
+      dueOn: serializer.fromJson<String>(json['dueOn']),
+      enteredOn: serializer.fromJson<String>(json['enteredOn']),
+      reason: serializer.fromJson<String>(json['reason']),
+      noticesSent: serializer.fromJson<int>(json['noticesSent']),
+      resolvedAt: serializer.fromJson<int?>(json['resolvedAt']),
+      resolution: serializer.fromJson<String?>(json['resolution']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'ruleId': serializer.toJson<String>(ruleId),
+      'dueOn': serializer.toJson<String>(dueOn),
+      'enteredOn': serializer.toJson<String>(enteredOn),
+      'reason': serializer.toJson<String>(reason),
+      'noticesSent': serializer.toJson<int>(noticesSent),
+      'resolvedAt': serializer.toJson<int?>(resolvedAt),
+      'resolution': serializer.toJson<String?>(resolution),
+    };
+  }
+
+  RecurringPendingNoticeRow copyWith({
+    String? ruleId,
+    String? dueOn,
+    String? enteredOn,
+    String? reason,
+    int? noticesSent,
+    Value<int?> resolvedAt = const Value.absent(),
+    Value<String?> resolution = const Value.absent(),
+  }) => RecurringPendingNoticeRow(
+    ruleId: ruleId ?? this.ruleId,
+    dueOn: dueOn ?? this.dueOn,
+    enteredOn: enteredOn ?? this.enteredOn,
+    reason: reason ?? this.reason,
+    noticesSent: noticesSent ?? this.noticesSent,
+    resolvedAt: resolvedAt.present ? resolvedAt.value : this.resolvedAt,
+    resolution: resolution.present ? resolution.value : this.resolution,
+  );
+  RecurringPendingNoticeRow copyWithCompanion(
+    RecurringPendingNoticesCompanion data,
+  ) {
+    return RecurringPendingNoticeRow(
+      ruleId: data.ruleId.present ? data.ruleId.value : this.ruleId,
+      dueOn: data.dueOn.present ? data.dueOn.value : this.dueOn,
+      enteredOn: data.enteredOn.present ? data.enteredOn.value : this.enteredOn,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      noticesSent: data.noticesSent.present
+          ? data.noticesSent.value
+          : this.noticesSent,
+      resolvedAt: data.resolvedAt.present
+          ? data.resolvedAt.value
+          : this.resolvedAt,
+      resolution: data.resolution.present
+          ? data.resolution.value
+          : this.resolution,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecurringPendingNoticeRow(')
+          ..write('ruleId: $ruleId, ')
+          ..write('dueOn: $dueOn, ')
+          ..write('enteredOn: $enteredOn, ')
+          ..write('reason: $reason, ')
+          ..write('noticesSent: $noticesSent, ')
+          ..write('resolvedAt: $resolvedAt, ')
+          ..write('resolution: $resolution')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    ruleId,
+    dueOn,
+    enteredOn,
+    reason,
+    noticesSent,
+    resolvedAt,
+    resolution,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RecurringPendingNoticeRow &&
+          other.ruleId == this.ruleId &&
+          other.dueOn == this.dueOn &&
+          other.enteredOn == this.enteredOn &&
+          other.reason == this.reason &&
+          other.noticesSent == this.noticesSent &&
+          other.resolvedAt == this.resolvedAt &&
+          other.resolution == this.resolution);
+}
+
+class RecurringPendingNoticesCompanion
+    extends UpdateCompanion<RecurringPendingNoticeRow> {
+  final Value<String> ruleId;
+  final Value<String> dueOn;
+  final Value<String> enteredOn;
+  final Value<String> reason;
+  final Value<int> noticesSent;
+  final Value<int?> resolvedAt;
+  final Value<String?> resolution;
+  final Value<int> rowid;
+  const RecurringPendingNoticesCompanion({
+    this.ruleId = const Value.absent(),
+    this.dueOn = const Value.absent(),
+    this.enteredOn = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.noticesSent = const Value.absent(),
+    this.resolvedAt = const Value.absent(),
+    this.resolution = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RecurringPendingNoticesCompanion.insert({
+    required String ruleId,
+    required String dueOn,
+    required String enteredOn,
+    required String reason,
+    this.noticesSent = const Value.absent(),
+    this.resolvedAt = const Value.absent(),
+    this.resolution = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : ruleId = Value(ruleId),
+       dueOn = Value(dueOn),
+       enteredOn = Value(enteredOn),
+       reason = Value(reason);
+  static Insertable<RecurringPendingNoticeRow> custom({
+    Expression<String>? ruleId,
+    Expression<String>? dueOn,
+    Expression<String>? enteredOn,
+    Expression<String>? reason,
+    Expression<int>? noticesSent,
+    Expression<int>? resolvedAt,
+    Expression<String>? resolution,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (ruleId != null) 'rule_id': ruleId,
+      if (dueOn != null) 'due_on': dueOn,
+      if (enteredOn != null) 'entered_on': enteredOn,
+      if (reason != null) 'reason': reason,
+      if (noticesSent != null) 'notices_sent': noticesSent,
+      if (resolvedAt != null) 'resolved_at': resolvedAt,
+      if (resolution != null) 'resolution': resolution,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RecurringPendingNoticesCompanion copyWith({
+    Value<String>? ruleId,
+    Value<String>? dueOn,
+    Value<String>? enteredOn,
+    Value<String>? reason,
+    Value<int>? noticesSent,
+    Value<int?>? resolvedAt,
+    Value<String?>? resolution,
+    Value<int>? rowid,
+  }) {
+    return RecurringPendingNoticesCompanion(
+      ruleId: ruleId ?? this.ruleId,
+      dueOn: dueOn ?? this.dueOn,
+      enteredOn: enteredOn ?? this.enteredOn,
+      reason: reason ?? this.reason,
+      noticesSent: noticesSent ?? this.noticesSent,
+      resolvedAt: resolvedAt ?? this.resolvedAt,
+      resolution: resolution ?? this.resolution,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (ruleId.present) {
+      map['rule_id'] = Variable<String>(ruleId.value);
+    }
+    if (dueOn.present) {
+      map['due_on'] = Variable<String>(dueOn.value);
+    }
+    if (enteredOn.present) {
+      map['entered_on'] = Variable<String>(enteredOn.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (noticesSent.present) {
+      map['notices_sent'] = Variable<int>(noticesSent.value);
+    }
+    if (resolvedAt.present) {
+      map['resolved_at'] = Variable<int>(resolvedAt.value);
+    }
+    if (resolution.present) {
+      map['resolution'] = Variable<String>(resolution.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecurringPendingNoticesCompanion(')
+          ..write('ruleId: $ruleId, ')
+          ..write('dueOn: $dueOn, ')
+          ..write('enteredOn: $enteredOn, ')
+          ..write('reason: $reason, ')
+          ..write('noticesSent: $noticesSent, ')
+          ..write('resolvedAt: $resolvedAt, ')
+          ..write('resolution: $resolution, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -8084,6 +10314,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $ExchangeRatesTable exchangeRates = $ExchangeRatesTable(this);
   late final $AppMetaTable appMeta = $AppMetaTable(this);
+  late final $RecurringRulesTable recurringRules = $RecurringRulesTable(this);
+  late final $RecurringPendingNoticesTable recurringPendingNotices =
+      $RecurringPendingNoticesTable(this);
   late final Index idxAccountsType = Index(
     'idx_accounts_type',
     'CREATE INDEX idx_accounts_type ON accounts (type)',
@@ -8112,6 +10345,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_tx_sync',
     'CREATE INDEX idx_tx_sync ON transactions (sync_state)',
   );
+  late final Index idxTxRecurringOccurrence = Index(
+    'idx_tx_recurring_occurrence',
+    'CREATE UNIQUE INDEX idx_tx_recurring_occurrence ON transactions (recurring_rule_id, recurring_due_on)',
+  );
   late final Index idxTxTagsTx = Index(
     'idx_tx_tags_tx',
     'CREATE INDEX idx_tx_tags_tx ON transaction_tags (transaction_id)',
@@ -8119,6 +10356,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxFxPairDate = Index(
     'idx_fx_pair_date',
     'CREATE INDEX idx_fx_pair_date ON exchange_rates (from_currency, to_currency, effective_on)',
+  );
+  late final Index idxRulesDue = Index(
+    'idx_rules_due',
+    'CREATE INDEX idx_rules_due ON recurring_rules (status, next_due_on)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -8135,6 +10376,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     transactionTags,
     exchangeRates,
     appMeta,
+    recurringRules,
+    recurringPendingNotices,
     idxAccountsType,
     idxCategoriesKind,
     idxTxAccountDate,
@@ -8142,8 +10385,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxTxKindDate,
     idxTxCategory,
     idxTxSync,
+    idxTxRecurringOccurrence,
     idxTxTagsTx,
     idxFxPairDate,
+    idxRulesDue,
   ];
 }
 
@@ -8609,6 +10854,42 @@ final class $$AccountsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$RecurringRulesTable, List<RecurringRuleRow>>
+  _outgoingRulesTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.recurringRules,
+    aliasName: 'accounts__id__recurring_rules__account_id',
+  );
+
+  $$RecurringRulesTableProcessedTableManager get outgoingRules {
+    final manager = $$RecurringRulesTableTableManager(
+      $_db,
+      $_db.recurringRules,
+    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_outgoingRulesTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$RecurringRulesTable, List<RecurringRuleRow>>
+  _incomingRulesTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.recurringRules,
+    aliasName: 'accounts__id__recurring_rules__to_account_id',
+  );
+
+  $$RecurringRulesTableProcessedTableManager get incomingRules {
+    final manager = $$RecurringRulesTableTableManager(
+      $_db,
+      $_db.recurringRules,
+    ).filter((f) => f.toAccountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_incomingRulesTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$AccountsTableFilterComposer
@@ -8796,6 +11077,56 @@ class $$AccountsTableFilterComposer
           }) => $$TransactionsTableFilterComposer(
             $db: $db,
             $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> outgoingRules(
+    Expression<bool> Function($$RecurringRulesTableFilterComposer f) f,
+  ) {
+    final $$RecurringRulesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableFilterComposer(
+            $db: $db,
+            $table: $db.recurringRules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> incomingRules(
+    Expression<bool> Function($$RecurringRulesTableFilterComposer f) f,
+  ) {
+    final $$RecurringRulesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.toAccountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableFilterComposer(
+            $db: $db,
+            $table: $db.recurringRules,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9097,6 +11428,56 @@ class $$AccountsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> outgoingRules<T extends Object>(
+    Expression<T> Function($$RecurringRulesTableAnnotationComposer a) f,
+  ) {
+    final $$RecurringRulesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recurringRules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> incomingRules<T extends Object>(
+    Expression<T> Function($$RecurringRulesTableAnnotationComposer a) f,
+  ) {
+    final $$RecurringRulesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.toAccountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recurringRules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$AccountsTableTableManager
@@ -9116,6 +11497,8 @@ class $$AccountsTableTableManager
             bool incomeSourcesRefs,
             bool outgoingTransactions,
             bool incomingTransactions,
+            bool outgoingRules,
+            bool incomingRules,
           })
         > {
   $$AccountsTableTableManager(_$AppDatabase db, $AccountsTable table)
@@ -9242,6 +11625,8 @@ class $$AccountsTableTableManager
                 incomeSourcesRefs = false,
                 outgoingTransactions = false,
                 incomingTransactions = false,
+                outgoingRules = false,
+                incomingRules = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -9249,6 +11634,8 @@ class $$AccountsTableTableManager
                     if (incomeSourcesRefs) db.incomeSources,
                     if (outgoingTransactions) db.transactions,
                     if (incomingTransactions) db.transactions,
+                    if (outgoingRules) db.recurringRules,
+                    if (incomingRules) db.recurringRules,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -9313,6 +11700,46 @@ class $$AccountsTableTableManager
                           referencedColumn: 'to_account_id',
                           typedResults: items,
                         ),
+                      if (outgoingRules)
+                        await $_getPrefetchedDataByColumns<
+                          AccountRow,
+                          $AccountsTable,
+                          RecurringRuleRow,
+                          $RecurringRulesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableReferences
+                              ._outgoingRulesTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).outgoingRules,
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
+                          typedResults: items,
+                        ),
+                      if (incomingRules)
+                        await $_getPrefetchedDataByColumns<
+                          AccountRow,
+                          $AccountsTable,
+                          RecurringRuleRow,
+                          $RecurringRulesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableReferences
+                              ._incomingRulesTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).incomingRules,
+                          currentColumn: 'id',
+                          referencedColumn: 'to_account_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -9337,6 +11764,8 @@ typedef $$AccountsTableProcessedTableManager =
         bool incomeSourcesRefs,
         bool outgoingTransactions,
         bool incomingTransactions,
+        bool outgoingRules,
+        bool incomingRules,
       })
     >;
 typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
@@ -9426,6 +11855,24 @@ final class $$CategoriesTableReferences
     ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_transactionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$RecurringRulesTable, List<RecurringRuleRow>>
+  _recurringRulesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.recurringRules,
+    aliasName: 'categories__id__recurring_rules__category_id',
+  );
+
+  $$RecurringRulesTableProcessedTableManager get recurringRulesRefs {
+    final manager = $$RecurringRulesTableTableManager(
+      $_db,
+      $_db.recurringRules,
+    ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_recurringRulesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -9570,6 +12017,31 @@ class $$CategoriesTableFilterComposer
           }) => $$TransactionsTableFilterComposer(
             $db: $db,
             $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> recurringRulesRefs(
+    Expression<bool> Function($$RecurringRulesTableFilterComposer f) f,
+  ) {
+    final $$RecurringRulesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableFilterComposer(
+            $db: $db,
+            $table: $db.recurringRules,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9804,6 +12276,31 @@ class $$CategoriesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> recurringRulesRefs<T extends Object>(
+    Expression<T> Function($$RecurringRulesTableAnnotationComposer a) f,
+  ) {
+    final $$RecurringRulesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recurringRules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CategoriesTableTableManager
@@ -9823,6 +12320,7 @@ class $$CategoriesTableTableManager
             bool parentId,
             bool incomeSourcesRefs,
             bool transactionsRefs,
+            bool recurringRulesRefs,
           })
         > {
   $$CategoriesTableTableManager(_$AppDatabase db, $CategoriesTable table)
@@ -9917,12 +12415,14 @@ class $$CategoriesTableTableManager
                 parentId = false,
                 incomeSourcesRefs = false,
                 transactionsRefs = false,
+                recurringRulesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (incomeSourcesRefs) db.incomeSources,
                     if (transactionsRefs) db.transactions,
+                    if (recurringRulesRefs) db.recurringRules,
                   ],
                   addJoins:
                       <
@@ -9996,6 +12496,26 @@ class $$CategoriesTableTableManager
                           referencedColumn: 'category_id',
                           typedResults: items,
                         ),
+                      if (recurringRulesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CategoryRow,
+                          $CategoriesTable,
+                          RecurringRuleRow,
+                          $RecurringRulesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CategoriesTableReferences
+                              ._recurringRulesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CategoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recurringRulesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -10020,6 +12540,7 @@ typedef $$CategoriesTableProcessedTableManager =
         bool parentId,
         bool incomeSourcesRefs,
         bool transactionsRefs,
+        bool recurringRulesRefs,
       })
     >;
 typedef $$CounterpartiesTableCreateCompanionBuilder =
@@ -10091,6 +12612,24 @@ final class $$CounterpartiesTableReferences
     ).filter((f) => f.counterpartyId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_transactionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$RecurringRulesTable, List<RecurringRuleRow>>
+  _recurringRulesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.recurringRules,
+    aliasName: 'counterparties__id__recurring_rules__counterparty_id',
+  );
+
+  $$RecurringRulesTableProcessedTableManager get recurringRulesRefs {
+    final manager = $$RecurringRulesTableTableManager(
+      $_db,
+      $_db.recurringRules,
+    ).filter((f) => f.counterpartyId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_recurringRulesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -10197,6 +12736,31 @@ class $$CounterpartiesTableFilterComposer
           }) => $$TransactionsTableFilterComposer(
             $db: $db,
             $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> recurringRulesRefs(
+    Expression<bool> Function($$RecurringRulesTableFilterComposer f) f,
+  ) {
+    final $$RecurringRulesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.counterpartyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableFilterComposer(
+            $db: $db,
+            $table: $db.recurringRules,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -10357,6 +12921,31 @@ class $$CounterpartiesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> recurringRulesRefs<T extends Object>(
+    Expression<T> Function($$RecurringRulesTableAnnotationComposer a) f,
+  ) {
+    final $$RecurringRulesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.counterpartyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recurringRules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CounterpartiesTableTableManager
@@ -10375,6 +12964,7 @@ class $$CounterpartiesTableTableManager
           PrefetchHooks Function({
             bool incomeSourcesRefs,
             bool transactionsRefs,
+            bool recurringRulesRefs,
           })
         > {
   $$CounterpartiesTableTableManager(
@@ -10451,12 +13041,17 @@ class $$CounterpartiesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({incomeSourcesRefs = false, transactionsRefs = false}) {
+              ({
+                incomeSourcesRefs = false,
+                transactionsRefs = false,
+                recurringRulesRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (incomeSourcesRefs) db.incomeSources,
                     if (transactionsRefs) db.transactions,
+                    if (recurringRulesRefs) db.recurringRules,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -10501,6 +13096,26 @@ class $$CounterpartiesTableTableManager
                           referencedColumn: 'counterparty_id',
                           typedResults: items,
                         ),
+                      if (recurringRulesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CounterpartyRow,
+                          $CounterpartiesTable,
+                          RecurringRuleRow,
+                          $RecurringRulesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CounterpartiesTableReferences
+                              ._recurringRulesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CounterpartiesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recurringRulesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'counterparty_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -10521,7 +13136,11 @@ typedef $$CounterpartiesTableProcessedTableManager =
       $$CounterpartiesTableUpdateCompanionBuilder,
       (CounterpartyRow, $$CounterpartiesTableReferences),
       CounterpartyRow,
-      PrefetchHooks Function({bool incomeSourcesRefs, bool transactionsRefs})
+      PrefetchHooks Function({
+        bool incomeSourcesRefs,
+        bool transactionsRefs,
+        bool recurringRulesRefs,
+      })
     >;
 typedef $$IncomeSourcesTableCreateCompanionBuilder =
     IncomeSourcesCompanion Function({
@@ -10635,6 +13254,24 @@ final class $$IncomeSourcesTableReferences
     ).filter((f) => f.incomeSourceId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_transactionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$RecurringRulesTable, List<RecurringRuleRow>>
+  _recurringRulesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.recurringRules,
+    aliasName: 'income_sources__id__recurring_rules__income_source_id',
+  );
+
+  $$RecurringRulesTableProcessedTableManager get recurringRulesRefs {
+    final manager = $$RecurringRulesTableTableManager(
+      $_db,
+      $_db.recurringRules,
+    ).filter((f) => f.incomeSourceId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_recurringRulesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -10790,6 +13427,31 @@ class $$IncomeSourcesTableFilterComposer
           }) => $$TransactionsTableFilterComposer(
             $db: $db,
             $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> recurringRulesRefs(
+    Expression<bool> Function($$RecurringRulesTableFilterComposer f) f,
+  ) {
+    final $$RecurringRulesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.incomeSourceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableFilterComposer(
+            $db: $db,
+            $table: $db.recurringRules,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11073,6 +13735,31 @@ class $$IncomeSourcesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> recurringRulesRefs<T extends Object>(
+    Expression<T> Function($$RecurringRulesTableAnnotationComposer a) f,
+  ) {
+    final $$RecurringRulesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.incomeSourceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recurringRules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$IncomeSourcesTableTableManager
@@ -11093,6 +13780,7 @@ class $$IncomeSourcesTableTableManager
             bool defaultAccountId,
             bool defaultCategoryId,
             bool transactionsRefs,
+            bool recurringRulesRefs,
           })
         > {
   $$IncomeSourcesTableTableManager(_$AppDatabase db, $IncomeSourcesTable table)
@@ -11188,11 +13876,13 @@ class $$IncomeSourcesTableTableManager
                 defaultAccountId = false,
                 defaultCategoryId = false,
                 transactionsRefs = false,
+                recurringRulesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (transactionsRefs) db.transactions,
+                    if (recurringRulesRefs) db.recurringRules,
                   ],
                   addJoins:
                       <
@@ -11268,6 +13958,26 @@ class $$IncomeSourcesTableTableManager
                           referencedColumn: 'income_source_id',
                           typedResults: items,
                         ),
+                      if (recurringRulesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          IncomeSourceRow,
+                          $IncomeSourcesTable,
+                          RecurringRuleRow,
+                          $RecurringRulesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$IncomeSourcesTableReferences
+                              ._recurringRulesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$IncomeSourcesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recurringRulesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'income_source_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -11293,6 +14003,7 @@ typedef $$IncomeSourcesTableProcessedTableManager =
         bool defaultAccountId,
         bool defaultCategoryId,
         bool transactionsRefs,
+        bool recurringRulesRefs,
       })
     >;
 typedef $$TagsTableCreateCompanionBuilder = TagsCompanion Function({
@@ -11707,6 +14418,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<String> origin,
       Value<String?> externalRef,
       Value<String?> recurringRuleId,
+      Value<String?> recurringDueOn,
       Value<String?> loanId,
       Value<int> rowid,
     });
@@ -11741,6 +14453,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String> origin,
       Value<String?> externalRef,
       Value<String?> recurringRuleId,
+      Value<String?> recurringDueOn,
       Value<String?> loanId,
       Value<int> rowid,
     });
@@ -11983,6 +14696,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get recurringRuleId => $composableBuilder(
     column: $table.recurringRuleId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recurringDueOn => $composableBuilder(
+    column: $table.recurringDueOn,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12261,6 +14979,11 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get recurringDueOn => $composableBuilder(
+    column: $table.recurringDueOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get loanId => $composableBuilder(
     column: $table.loanId,
     builder: (column) => ColumnOrderings(column),
@@ -12489,6 +15212,11 @@ class $$TransactionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get recurringDueOn => $composableBuilder(
+    column: $table.recurringDueOn,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get loanId =>
       $composableBuilder(column: $table.loanId, builder: (column) => column);
 
@@ -12697,6 +15425,7 @@ class $$TransactionsTableTableManager
                 Value<String> origin = const Value.absent(),
                 Value<String?> externalRef = const Value.absent(),
                 Value<String?> recurringRuleId = const Value.absent(),
+                Value<String?> recurringDueOn = const Value.absent(),
                 Value<String?> loanId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion(
@@ -12729,6 +15458,7 @@ class $$TransactionsTableTableManager
                 origin: origin,
                 externalRef: externalRef,
                 recurringRuleId: recurringRuleId,
+                recurringDueOn: recurringDueOn,
                 loanId: loanId,
                 rowid: rowid,
               ),
@@ -12763,6 +15493,7 @@ class $$TransactionsTableTableManager
                 Value<String> origin = const Value.absent(),
                 Value<String?> externalRef = const Value.absent(),
                 Value<String?> recurringRuleId = const Value.absent(),
+                Value<String?> recurringDueOn = const Value.absent(),
                 Value<String?> loanId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion.insert(
@@ -12795,6 +15526,7 @@ class $$TransactionsTableTableManager
                 origin: origin,
                 externalRef: externalRef,
                 recurringRuleId: recurringRuleId,
+                recurringDueOn: recurringDueOn,
                 loanId: loanId,
                 rowid: rowid,
               ),
@@ -13921,6 +16653,1453 @@ typedef $$AppMetaTableProcessedTableManager =
       AppMetaRow,
       PrefetchHooks Function()
     >;
+typedef $$RecurringRulesTableCreateCompanionBuilder =
+    RecurringRulesCompanion Function({
+      required String id,
+      Value<String?> userId,
+      required int createdAt,
+      required int updatedAt,
+      Value<int?> deletedAt,
+      Value<int?> serverUpdatedAt,
+      Value<int> syncState,
+      required String name,
+      required String kind,
+      required String accountId,
+      Value<String?> toAccountId,
+      required int amountMinor,
+      required String currencyCode,
+      Value<int?> toAmountMinor,
+      Value<String?> categoryId,
+      Value<String?> incomeSourceId,
+      Value<String?> counterpartyId,
+      Value<String?> paymentMethod,
+      Value<String> description,
+      Value<String?> note,
+      required String frequency,
+      required int interval,
+      Value<int?> byMonthDay,
+      required String startOn,
+      Value<String?> endOn,
+      Value<int?> maxOccurrences,
+      Value<int> occurrenceCount,
+      Value<String?> nextDueOn,
+      required String mode,
+      Value<String> status,
+      Value<int> rowid,
+    });
+typedef $$RecurringRulesTableUpdateCompanionBuilder =
+    RecurringRulesCompanion Function({
+      Value<String> id,
+      Value<String?> userId,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int?> deletedAt,
+      Value<int?> serverUpdatedAt,
+      Value<int> syncState,
+      Value<String> name,
+      Value<String> kind,
+      Value<String> accountId,
+      Value<String?> toAccountId,
+      Value<int> amountMinor,
+      Value<String> currencyCode,
+      Value<int?> toAmountMinor,
+      Value<String?> categoryId,
+      Value<String?> incomeSourceId,
+      Value<String?> counterpartyId,
+      Value<String?> paymentMethod,
+      Value<String> description,
+      Value<String?> note,
+      Value<String> frequency,
+      Value<int> interval,
+      Value<int?> byMonthDay,
+      Value<String> startOn,
+      Value<String?> endOn,
+      Value<int?> maxOccurrences,
+      Value<int> occurrenceCount,
+      Value<String?> nextDueOn,
+      Value<String> mode,
+      Value<String> status,
+      Value<int> rowid,
+    });
+
+final class $$RecurringRulesTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $RecurringRulesTable, RecurringRuleRow> {
+  $$RecurringRulesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $AccountsTable _accountIdTable(_$AppDatabase db) =>
+      db.accounts.createAlias('recurring_rules__account_id__accounts__id');
+
+  $$AccountsTableProcessedTableManager get accountId {
+    final $_column = $_itemColumn<String>('account_id')!;
+
+    final manager = $$AccountsTableTableManager(
+      $_db,
+      $_db.accounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $AccountsTable _toAccountIdTable(_$AppDatabase db) =>
+      db.accounts.createAlias('recurring_rules__to_account_id__accounts__id');
+
+  $$AccountsTableProcessedTableManager? get toAccountId {
+    final $_column = $_itemColumn<String>('to_account_id');
+    if ($_column == null) return null;
+    final manager = $$AccountsTableTableManager(
+      $_db,
+      $_db.accounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_toAccountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CategoriesTable _categoryIdTable(_$AppDatabase db) =>
+      db.categories.createAlias('recurring_rules__category_id__categories__id');
+
+  $$CategoriesTableProcessedTableManager? get categoryId {
+    final $_column = $_itemColumn<String>('category_id');
+    if ($_column == null) return null;
+    final manager = $$CategoriesTableTableManager(
+      $_db,
+      $_db.categories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $IncomeSourcesTable _incomeSourceIdTable(_$AppDatabase db) => db
+      .incomeSources
+      .createAlias('recurring_rules__income_source_id__income_sources__id');
+
+  $$IncomeSourcesTableProcessedTableManager? get incomeSourceId {
+    final $_column = $_itemColumn<String>('income_source_id');
+    if ($_column == null) return null;
+    final manager = $$IncomeSourcesTableTableManager(
+      $_db,
+      $_db.incomeSources,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_incomeSourceIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CounterpartiesTable _counterpartyIdTable(_$AppDatabase db) => db
+      .counterparties
+      .createAlias('recurring_rules__counterparty_id__counterparties__id');
+
+  $$CounterpartiesTableProcessedTableManager? get counterpartyId {
+    final $_column = $_itemColumn<String>('counterparty_id');
+    if ($_column == null) return null;
+    final manager = $$CounterpartiesTableTableManager(
+      $_db,
+      $_db.counterparties,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_counterpartyIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$RecurringRulesTableFilterComposer
+    extends Composer<_$AppDatabase, $RecurringRulesTable> {
+  $$RecurringRulesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currencyCode => $composableBuilder(
+    column: $table.currencyCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get toAmountMinor => $composableBuilder(
+    column: $table.toAmountMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentMethod => $composableBuilder(
+    column: $table.paymentMethod,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get frequency => $composableBuilder(
+    column: $table.frequency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get interval => $composableBuilder(
+    column: $table.interval,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get byMonthDay => $composableBuilder(
+    column: $table.byMonthDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startOn => $composableBuilder(
+    column: $table.startOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endOn => $composableBuilder(
+    column: $table.endOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxOccurrences => $composableBuilder(
+    column: $table.maxOccurrences,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get occurrenceCount => $composableBuilder(
+    column: $table.occurrenceCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nextDueOn => $composableBuilder(
+    column: $table.nextDueOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$AccountsTableFilterComposer get accountId {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AccountsTableFilterComposer get toAccountId {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.toAccountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CategoriesTableFilterComposer get categoryId {
+    final $$CategoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$IncomeSourcesTableFilterComposer get incomeSourceId {
+    final $$IncomeSourcesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.incomeSourceId,
+      referencedTable: $db.incomeSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IncomeSourcesTableFilterComposer(
+            $db: $db,
+            $table: $db.incomeSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CounterpartiesTableFilterComposer get counterpartyId {
+    final $$CounterpartiesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.counterpartyId,
+      referencedTable: $db.counterparties,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CounterpartiesTableFilterComposer(
+            $db: $db,
+            $table: $db.counterparties,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecurringRulesTableOrderingComposer
+    extends Composer<_$AppDatabase, $RecurringRulesTable> {
+  $$RecurringRulesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currencyCode => $composableBuilder(
+    column: $table.currencyCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get toAmountMinor => $composableBuilder(
+    column: $table.toAmountMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paymentMethod => $composableBuilder(
+    column: $table.paymentMethod,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get frequency => $composableBuilder(
+    column: $table.frequency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get interval => $composableBuilder(
+    column: $table.interval,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get byMonthDay => $composableBuilder(
+    column: $table.byMonthDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startOn => $composableBuilder(
+    column: $table.startOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endOn => $composableBuilder(
+    column: $table.endOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get maxOccurrences => $composableBuilder(
+    column: $table.maxOccurrences,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get occurrenceCount => $composableBuilder(
+    column: $table.occurrenceCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nextDueOn => $composableBuilder(
+    column: $table.nextDueOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$AccountsTableOrderingComposer get accountId {
+    final $$AccountsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableOrderingComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AccountsTableOrderingComposer get toAccountId {
+    final $$AccountsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.toAccountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableOrderingComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CategoriesTableOrderingComposer get categoryId {
+    final $$CategoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$IncomeSourcesTableOrderingComposer get incomeSourceId {
+    final $$IncomeSourcesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.incomeSourceId,
+      referencedTable: $db.incomeSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IncomeSourcesTableOrderingComposer(
+            $db: $db,
+            $table: $db.incomeSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CounterpartiesTableOrderingComposer get counterpartyId {
+    final $$CounterpartiesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.counterpartyId,
+      referencedTable: $db.counterparties,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CounterpartiesTableOrderingComposer(
+            $db: $db,
+            $table: $db.counterparties,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecurringRulesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RecurringRulesTable> {
+  $$RecurringRulesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currencyCode => $composableBuilder(
+    column: $table.currencyCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get toAmountMinor => $composableBuilder(
+    column: $table.toAmountMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paymentMethod => $composableBuilder(
+    column: $table.paymentMethod,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get frequency =>
+      $composableBuilder(column: $table.frequency, builder: (column) => column);
+
+  GeneratedColumn<int> get interval =>
+      $composableBuilder(column: $table.interval, builder: (column) => column);
+
+  GeneratedColumn<int> get byMonthDay => $composableBuilder(
+    column: $table.byMonthDay,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get startOn =>
+      $composableBuilder(column: $table.startOn, builder: (column) => column);
+
+  GeneratedColumn<String> get endOn =>
+      $composableBuilder(column: $table.endOn, builder: (column) => column);
+
+  GeneratedColumn<int> get maxOccurrences => $composableBuilder(
+    column: $table.maxOccurrences,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get occurrenceCount => $composableBuilder(
+    column: $table.occurrenceCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nextDueOn =>
+      $composableBuilder(column: $table.nextDueOn, builder: (column) => column);
+
+  GeneratedColumn<String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  $$AccountsTableAnnotationComposer get accountId {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AccountsTableAnnotationComposer get toAccountId {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.toAccountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CategoriesTableAnnotationComposer get categoryId {
+    final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$IncomeSourcesTableAnnotationComposer get incomeSourceId {
+    final $$IncomeSourcesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.incomeSourceId,
+      referencedTable: $db.incomeSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IncomeSourcesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.incomeSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CounterpartiesTableAnnotationComposer get counterpartyId {
+    final $$CounterpartiesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.counterpartyId,
+      referencedTable: $db.counterparties,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CounterpartiesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.counterparties,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecurringRulesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RecurringRulesTable,
+          RecurringRuleRow,
+          $$RecurringRulesTableFilterComposer,
+          $$RecurringRulesTableOrderingComposer,
+          $$RecurringRulesTableAnnotationComposer,
+          $$RecurringRulesTableCreateCompanionBuilder,
+          $$RecurringRulesTableUpdateCompanionBuilder,
+          (RecurringRuleRow, $$RecurringRulesTableReferences),
+          RecurringRuleRow,
+          PrefetchHooks Function({
+            bool accountId,
+            bool toAccountId,
+            bool categoryId,
+            bool incomeSourceId,
+            bool counterpartyId,
+          })
+        > {
+  $$RecurringRulesTableTableManager(
+    _$AppDatabase db,
+    $RecurringRulesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RecurringRulesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RecurringRulesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RecurringRulesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int?> deletedAt = const Value.absent(),
+                Value<int?> serverUpdatedAt = const Value.absent(),
+                Value<int> syncState = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<String?> toAccountId = const Value.absent(),
+                Value<int> amountMinor = const Value.absent(),
+                Value<String> currencyCode = const Value.absent(),
+                Value<int?> toAmountMinor = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> incomeSourceId = const Value.absent(),
+                Value<String?> counterpartyId = const Value.absent(),
+                Value<String?> paymentMethod = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String> frequency = const Value.absent(),
+                Value<int> interval = const Value.absent(),
+                Value<int?> byMonthDay = const Value.absent(),
+                Value<String> startOn = const Value.absent(),
+                Value<String?> endOn = const Value.absent(),
+                Value<int?> maxOccurrences = const Value.absent(),
+                Value<int> occurrenceCount = const Value.absent(),
+                Value<String?> nextDueOn = const Value.absent(),
+                Value<String> mode = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RecurringRulesCompanion(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                serverUpdatedAt: serverUpdatedAt,
+                syncState: syncState,
+                name: name,
+                kind: kind,
+                accountId: accountId,
+                toAccountId: toAccountId,
+                amountMinor: amountMinor,
+                currencyCode: currencyCode,
+                toAmountMinor: toAmountMinor,
+                categoryId: categoryId,
+                incomeSourceId: incomeSourceId,
+                counterpartyId: counterpartyId,
+                paymentMethod: paymentMethod,
+                description: description,
+                note: note,
+                frequency: frequency,
+                interval: interval,
+                byMonthDay: byMonthDay,
+                startOn: startOn,
+                endOn: endOn,
+                maxOccurrences: maxOccurrences,
+                occurrenceCount: occurrenceCount,
+                nextDueOn: nextDueOn,
+                mode: mode,
+                status: status,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> userId = const Value.absent(),
+                required int createdAt,
+                required int updatedAt,
+                Value<int?> deletedAt = const Value.absent(),
+                Value<int?> serverUpdatedAt = const Value.absent(),
+                Value<int> syncState = const Value.absent(),
+                required String name,
+                required String kind,
+                required String accountId,
+                Value<String?> toAccountId = const Value.absent(),
+                required int amountMinor,
+                required String currencyCode,
+                Value<int?> toAmountMinor = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> incomeSourceId = const Value.absent(),
+                Value<String?> counterpartyId = const Value.absent(),
+                Value<String?> paymentMethod = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                required String frequency,
+                required int interval,
+                Value<int?> byMonthDay = const Value.absent(),
+                required String startOn,
+                Value<String?> endOn = const Value.absent(),
+                Value<int?> maxOccurrences = const Value.absent(),
+                Value<int> occurrenceCount = const Value.absent(),
+                Value<String?> nextDueOn = const Value.absent(),
+                required String mode,
+                Value<String> status = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RecurringRulesCompanion.insert(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                serverUpdatedAt: serverUpdatedAt,
+                syncState: syncState,
+                name: name,
+                kind: kind,
+                accountId: accountId,
+                toAccountId: toAccountId,
+                amountMinor: amountMinor,
+                currencyCode: currencyCode,
+                toAmountMinor: toAmountMinor,
+                categoryId: categoryId,
+                incomeSourceId: incomeSourceId,
+                counterpartyId: counterpartyId,
+                paymentMethod: paymentMethod,
+                description: description,
+                note: note,
+                frequency: frequency,
+                interval: interval,
+                byMonthDay: byMonthDay,
+                startOn: startOn,
+                endOn: endOn,
+                maxOccurrences: maxOccurrences,
+                occurrenceCount: occurrenceCount,
+                nextDueOn: nextDueOn,
+                mode: mode,
+                status: status,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RecurringRulesTable, RecurringRuleRow>(table),
+                  $$RecurringRulesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                accountId = false,
+                toAccountId = false,
+                categoryId = false,
+                incomeSourceId = false,
+                counterpartyId = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (accountId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.accountId,
+                            referencedTable: $$RecurringRulesTableReferences
+                                ._accountIdTable(db),
+                            referencedColumn: $$RecurringRulesTableReferences
+                                ._accountIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (toAccountId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.toAccountId,
+                            referencedTable: $$RecurringRulesTableReferences
+                                ._toAccountIdTable(db),
+                            referencedColumn: $$RecurringRulesTableReferences
+                                ._toAccountIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (categoryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.categoryId,
+                            referencedTable: $$RecurringRulesTableReferences
+                                ._categoryIdTable(db),
+                            referencedColumn: $$RecurringRulesTableReferences
+                                ._categoryIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (incomeSourceId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.incomeSourceId,
+                            referencedTable: $$RecurringRulesTableReferences
+                                ._incomeSourceIdTable(db),
+                            referencedColumn: $$RecurringRulesTableReferences
+                                ._incomeSourceIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (counterpartyId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.counterpartyId,
+                            referencedTable: $$RecurringRulesTableReferences
+                                ._counterpartyIdTable(db),
+                            referencedColumn: $$RecurringRulesTableReferences
+                                ._counterpartyIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$RecurringRulesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RecurringRulesTable,
+      RecurringRuleRow,
+      $$RecurringRulesTableFilterComposer,
+      $$RecurringRulesTableOrderingComposer,
+      $$RecurringRulesTableAnnotationComposer,
+      $$RecurringRulesTableCreateCompanionBuilder,
+      $$RecurringRulesTableUpdateCompanionBuilder,
+      (RecurringRuleRow, $$RecurringRulesTableReferences),
+      RecurringRuleRow,
+      PrefetchHooks Function({
+        bool accountId,
+        bool toAccountId,
+        bool categoryId,
+        bool incomeSourceId,
+        bool counterpartyId,
+      })
+    >;
+typedef $$RecurringPendingNoticesTableCreateCompanionBuilder =
+    RecurringPendingNoticesCompanion Function({
+      required String ruleId,
+      required String dueOn,
+      required String enteredOn,
+      required String reason,
+      Value<int> noticesSent,
+      Value<int?> resolvedAt,
+      Value<String?> resolution,
+      Value<int> rowid,
+    });
+typedef $$RecurringPendingNoticesTableUpdateCompanionBuilder =
+    RecurringPendingNoticesCompanion Function({
+      Value<String> ruleId,
+      Value<String> dueOn,
+      Value<String> enteredOn,
+      Value<String> reason,
+      Value<int> noticesSent,
+      Value<int?> resolvedAt,
+      Value<String?> resolution,
+      Value<int> rowid,
+    });
+
+class $$RecurringPendingNoticesTableFilterComposer
+    extends Composer<_$AppDatabase, $RecurringPendingNoticesTable> {
+  $$RecurringPendingNoticesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get ruleId => $composableBuilder(
+    column: $table.ruleId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dueOn => $composableBuilder(
+    column: $table.dueOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get enteredOn => $composableBuilder(
+    column: $table.enteredOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get noticesSent => $composableBuilder(
+    column: $table.noticesSent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get resolvedAt => $composableBuilder(
+    column: $table.resolvedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get resolution => $composableBuilder(
+    column: $table.resolution,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RecurringPendingNoticesTableOrderingComposer
+    extends Composer<_$AppDatabase, $RecurringPendingNoticesTable> {
+  $$RecurringPendingNoticesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get ruleId => $composableBuilder(
+    column: $table.ruleId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dueOn => $composableBuilder(
+    column: $table.dueOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get enteredOn => $composableBuilder(
+    column: $table.enteredOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get noticesSent => $composableBuilder(
+    column: $table.noticesSent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get resolvedAt => $composableBuilder(
+    column: $table.resolvedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get resolution => $composableBuilder(
+    column: $table.resolution,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RecurringPendingNoticesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RecurringPendingNoticesTable> {
+  $$RecurringPendingNoticesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get ruleId =>
+      $composableBuilder(column: $table.ruleId, builder: (column) => column);
+
+  GeneratedColumn<String> get dueOn =>
+      $composableBuilder(column: $table.dueOn, builder: (column) => column);
+
+  GeneratedColumn<String> get enteredOn =>
+      $composableBuilder(column: $table.enteredOn, builder: (column) => column);
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<int> get noticesSent => $composableBuilder(
+    column: $table.noticesSent,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get resolvedAt => $composableBuilder(
+    column: $table.resolvedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get resolution => $composableBuilder(
+    column: $table.resolution,
+    builder: (column) => column,
+  );
+}
+
+class $$RecurringPendingNoticesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RecurringPendingNoticesTable,
+          RecurringPendingNoticeRow,
+          $$RecurringPendingNoticesTableFilterComposer,
+          $$RecurringPendingNoticesTableOrderingComposer,
+          $$RecurringPendingNoticesTableAnnotationComposer,
+          $$RecurringPendingNoticesTableCreateCompanionBuilder,
+          $$RecurringPendingNoticesTableUpdateCompanionBuilder,
+          (
+            RecurringPendingNoticeRow,
+            BaseReferences<
+              _$AppDatabase,
+              $RecurringPendingNoticesTable,
+              RecurringPendingNoticeRow
+            >,
+          ),
+          RecurringPendingNoticeRow,
+          PrefetchHooks Function()
+        > {
+  $$RecurringPendingNoticesTableTableManager(
+    _$AppDatabase db,
+    $RecurringPendingNoticesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RecurringPendingNoticesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$RecurringPendingNoticesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$RecurringPendingNoticesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> ruleId = const Value.absent(),
+                Value<String> dueOn = const Value.absent(),
+                Value<String> enteredOn = const Value.absent(),
+                Value<String> reason = const Value.absent(),
+                Value<int> noticesSent = const Value.absent(),
+                Value<int?> resolvedAt = const Value.absent(),
+                Value<String?> resolution = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RecurringPendingNoticesCompanion(
+                ruleId: ruleId,
+                dueOn: dueOn,
+                enteredOn: enteredOn,
+                reason: reason,
+                noticesSent: noticesSent,
+                resolvedAt: resolvedAt,
+                resolution: resolution,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String ruleId,
+                required String dueOn,
+                required String enteredOn,
+                required String reason,
+                Value<int> noticesSent = const Value.absent(),
+                Value<int?> resolvedAt = const Value.absent(),
+                Value<String?> resolution = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RecurringPendingNoticesCompanion.insert(
+                ruleId: ruleId,
+                dueOn: dueOn,
+                enteredOn: enteredOn,
+                reason: reason,
+                noticesSent: noticesSent,
+                resolvedAt: resolvedAt,
+                resolution: resolution,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $RecurringPendingNoticesTable,
+                    RecurringPendingNoticeRow
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $RecurringPendingNoticesTable,
+                    RecurringPendingNoticeRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RecurringPendingNoticesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RecurringPendingNoticesTable,
+      RecurringPendingNoticeRow,
+      $$RecurringPendingNoticesTableFilterComposer,
+      $$RecurringPendingNoticesTableOrderingComposer,
+      $$RecurringPendingNoticesTableAnnotationComposer,
+      $$RecurringPendingNoticesTableCreateCompanionBuilder,
+      $$RecurringPendingNoticesTableUpdateCompanionBuilder,
+      (
+        RecurringPendingNoticeRow,
+        BaseReferences<
+          _$AppDatabase,
+          $RecurringPendingNoticesTable,
+          RecurringPendingNoticeRow
+        >,
+      ),
+      RecurringPendingNoticeRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -13944,4 +18123,11 @@ class $AppDatabaseManager {
       $$ExchangeRatesTableTableManager(_db, _db.exchangeRates);
   $$AppMetaTableTableManager get appMeta =>
       $$AppMetaTableTableManager(_db, _db.appMeta);
+  $$RecurringRulesTableTableManager get recurringRules =>
+      $$RecurringRulesTableTableManager(_db, _db.recurringRules);
+  $$RecurringPendingNoticesTableTableManager get recurringPendingNotices =>
+      $$RecurringPendingNoticesTableTableManager(
+        _db,
+        _db.recurringPendingNotices,
+      );
 }

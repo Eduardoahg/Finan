@@ -3,6 +3,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../logging/app_logger.dart';
+import 'app_database.steps.dart';
 import 'seed.dart';
 import 'tables.dart';
 
@@ -20,6 +21,8 @@ part 'app_database.g.dart';
     TransactionTags,
     ExchangeRates,
     AppMeta,
+    RecurringRules,
+    RecurringPendingNotices,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -49,13 +52,22 @@ class AppDatabase extends _$AppDatabase {
   final Seeder _seeder;
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
     },
+    onUpgrade: stepByStep(
+      from1To2: (m, schema) async {
+        await m.createTable(schema.recurringRules);
+        await m.createTable(schema.recurringPendingNotices);
+        await m.addColumn(schema.transactions, schema.transactions.recurringDueOn);
+        await m.createIndex(schema.idxTxRecurringOccurrence);
+        await m.createIndex(schema.idxRulesDue);
+      },
+    ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
       if (details.wasCreated) {

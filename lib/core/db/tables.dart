@@ -135,6 +135,11 @@ class Tags extends Table with SyncColumns {
 @TableIndex(name: 'idx_tx_kind_date', columns: {#kind, #occurredOn})
 @TableIndex(name: 'idx_tx_category', columns: {#categoryId})
 @TableIndex(name: 'idx_tx_sync', columns: {#syncState})
+@TableIndex(
+  name: 'idx_tx_recurring_occurrence',
+  columns: {#recurringRuleId, #recurringDueOn},
+  unique: true,
+)
 class Transactions extends Table with SyncColumns {
   TextColumn get kind =>
       text().check(kind.isIn(const ['income', 'expense', 'transfer', 'adjustment']))();
@@ -193,6 +198,11 @@ class Transactions extends Table with SyncColumns {
       )();
   TextColumn get externalRef => text().nullable()();
   TextColumn get recurringRuleId => text().nullable()();
+
+  /// Local date `YYYY-MM-DD` of the recurring occurrence this row fulfils.
+  /// The unique index includes soft-deleted rows, so a deleted generated
+  /// transaction is never generated again.
+  TextColumn get recurringDueOn => text().nullable()();
   TextColumn get loanId => text().nullable()();
 
   @override
@@ -225,6 +235,96 @@ class ExchangeRates extends Table with SyncColumns {
   TextColumn get effectiveOn => text()();
   TextColumn get source =>
       text().withDefault(const Constant('manual')).check(source.isIn(const ['manual', 'import']))();
+}
+
+@DataClassName('RecurringRuleRow')
+@TableIndex(name: 'idx_rules_due', columns: {#status, #nextDueOn})
+class RecurringRules extends Table with SyncColumns {
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  TextColumn get kind => text().check(kind.isIn(const ['income', 'expense', 'transfer']))();
+  @ReferenceName('outgoingRules')
+  TextColumn get accountId => text().references(Accounts, #id)();
+  @ReferenceName('incomingRules')
+  TextColumn get toAccountId => text().nullable().references(Accounts, #id)();
+  IntColumn get amountMinor => integer()();
+  TextColumn get currencyCode => text().withLength(min: 3, max: 3)();
+  IntColumn get toAmountMinor => integer().nullable()();
+  TextColumn get categoryId => text().nullable().references(Categories, #id)();
+  TextColumn get incomeSourceId => text().nullable().references(IncomeSources, #id)();
+  TextColumn get counterpartyId => text().nullable().references(Counterparties, #id)();
+  TextColumn get paymentMethod => text().nullable().check(
+    paymentMethod.isIn(const [
+      'cash',
+      'debitCard',
+      'creditCard',
+      'bankTransfer',
+      'check',
+      'mobile',
+      'other',
+    ]),
+  )();
+  TextColumn get description => text().withLength(max: 120).withDefault(const Constant(''))();
+  TextColumn get note => text().withLength(max: 1000).nullable()();
+  TextColumn get frequency =>
+      text().check(frequency.isIn(const ['daily', 'weekly', 'monthly', 'yearly']))();
+
+  /// Every N periods.
+  IntColumn get interval => integer()();
+
+  /// 1-31, or -1 for the last day of the month.
+  IntColumn get byMonthDay => integer().nullable()();
+
+  /// Local date `YYYY-MM-DD` of the first occurrence.
+  TextColumn get startOn => text()();
+
+  /// Local date `YYYY-MM-DD`, inclusive.
+  TextColumn get endOn => text().nullable()();
+  IntColumn get maxOccurrences => integer().nullable()();
+
+  /// Posted plus skipped occurrences.
+  IntColumn get occurrenceCount => integer().withDefault(const Constant(0))();
+
+  /// Local date `YYYY-MM-DD`; null when the rule has finished.
+  TextColumn get nextDueOn => text().nullable()();
+  TextColumn get mode => text().check(mode.isIn(const ['autoPost', 'ask']))();
+  TextColumn get status => text()
+      .withDefault(const Constant('active'))
+      .check(status.isIn(const ['active', 'paused', 'ended']))();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (amount_minor > 0)',
+    'CHECK ("interval" >= 1)',
+    "CHECK ((kind = 'transfer' AND to_account_id IS NOT NULL "
+        'AND to_account_id <> account_id) OR '
+        "(kind <> 'transfer' AND to_account_id IS NULL))",
+    "CHECK (to_amount_minor IS NULL OR (kind = 'transfer' AND to_amount_minor > 0))",
+    "CHECK (income_source_id IS NULL OR kind = 'income')",
+    'CHECK (by_month_day IS NULL OR by_month_day = -1 OR by_month_day BETWEEN 1 AND 31)',
+    'CHECK (max_occurrences IS NULL OR max_occurrences >= 1)',
+    'CHECK (occurrence_count >= 0)',
+  ];
+}
+
+/// Local-only (never synced): one row per recurring occurrence that was not
+/// posted automatically and needs the user's attention.
+@DataClassName('RecurringPendingNoticeRow')
+class RecurringPendingNotices extends Table {
+  TextColumn get ruleId => text()();
+
+  /// Local date `YYYY-MM-DD` of the occurrence.
+  TextColumn get dueOn => text()();
+  TextColumn get enteredOn => text()();
+  TextColumn get reason => text()();
+  IntColumn get noticesSent =>
+      integer().withDefault(const Constant(0)).check(noticesSent.isBetweenValues(0, 4))();
+  IntColumn get resolvedAt => integer().nullable()();
+  TextColumn get resolution => text().nullable().check(
+    resolution.isNull() | resolution.isIn(const ['posted', 'skipped', 'expired']),
+  )();
+
+  @override
+  Set<Column<Object>> get primaryKey => {ruleId, dueOn};
 }
 
 /// Local-only key/value metadata (seed version, migration flags).
