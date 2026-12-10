@@ -23,6 +23,9 @@ part 'app_database.g.dart';
     AppMeta,
     RecurringRules,
     RecurringPendingNotices,
+    Loans,
+    LoanInstallments,
+    LoanPayments,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -52,7 +55,7 @@ class AppDatabase extends _$AppDatabase {
   final Seeder _seeder;
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -66,6 +69,16 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.transactions, schema.transactions.recurringDueOn);
         await m.createIndex(schema.idxTxRecurringOccurrence);
         await m.createIndex(schema.idxRulesDue);
+      },
+      from2To3: (m, schema) async {
+        await m.createTable(schema.loans);
+        await m.createTable(schema.loanInstallments);
+        await m.createTable(schema.loanPayments);
+        await m.createIndex(schema.idxLoansStatus);
+        await m.createIndex(schema.idxInstallmentSeq);
+        await m.createIndex(schema.idxInstallmentDue);
+        await m.createIndex(schema.idxLoanPaymentsLoan);
+        await m.createIndex(schema.idxTxLoan);
       },
     ),
     beforeOpen: (details) async {

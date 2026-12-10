@@ -60,4 +60,56 @@ void main() {
     );
     await db.close();
   });
+
+  test('v2 -> v3 conserva reglas y transacciones', () async {
+    final schema = await verifier.schemaAt(2);
+    schema.rawDatabase
+      ..execute(_insertAccount)
+      ..execute(
+        'INSERT INTO recurring_rules (id, created_at, updated_at, name, kind, '
+        'account_id, amount_minor, currency_code, frequency, "interval", '
+        "start_on, mode) VALUES ('r1', 1, 1, 'Renta', 'expense', 'a1', 500, "
+        "'DOP', 'monthly', 1, '2026-01-01', 'ask')",
+      )
+      ..execute(_insertTx('t1', ruleId: 'r1', dueOn: '2026-02-01'));
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 3);
+
+    final rule = await db
+        .customSelect('SELECT id, name, amount_minor FROM recurring_rules')
+        .getSingle();
+    expect(rule.read<String>('name'), 'Renta');
+    expect(rule.read<int>('amount_minor'), 500);
+    final tx = await db
+        .customSelect('SELECT id, recurring_rule_id, recurring_due_on, loan_id FROM transactions')
+        .getSingle();
+    expect(tx.read<String>('recurring_rule_id'), 'r1');
+    expect(tx.read<String>('recurring_due_on'), '2026-02-01');
+    expect(tx.data['loan_id'], isNull);
+    await db.close();
+  });
+
+  test('cuota con seq repetido en el mismo prestamo falla', () async {
+    final schema = await verifier.schemaAt(2);
+    schema.rawDatabase.execute(_insertAccount);
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 3);
+
+    await db.customStatement(
+      'INSERT INTO loans (id, created_at, updated_at, name, direction, account_id, '
+      'principal_minor, currency_code, interest_rate_bp, interest_method, start_on, '
+      "term_count, frequency) VALUES ('l1', 1, 1, 'Prestamo', 'payable', 'a1', 1000, "
+      "'DOP', 0, 'none', '2026-01-01', 2, 'monthly')",
+    );
+    String inst(String id, int seq) =>
+        'INSERT INTO loan_installments (id, created_at, updated_at, loan_id, seq, '
+        "due_on, principal_minor, interest_minor, status) VALUES ('$id', 1, 1, 'l1', "
+        "$seq, '2026-02-01', 500, 0, 'due')";
+    await db.customStatement(inst('i1', 1));
+    await expectLater(db.customStatement(inst('i2', 1)), throwsA(isA<SqliteException>()));
+    await db.customStatement(inst('i3', 2));
+    await db.close();
+  });
 }

@@ -211,13 +211,14 @@ Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `tran
 **`goal_contributions`** — `goal_id` · `transaction_id` (transacción real, normalmente `transfer`) · `amount_minor` (con signo: retiros negativos). Progreso = Σ aportes.
 
 **`loans`**
-- `direction` text: `payable` (yo debo) | `receivable` (me deben) · `counterparty_id` · `account_id` (cuenta `loan_*` asociada, creada automáticamente)
-- `principal_minor` > 0 · `currency_code` · `interest_rate_bp` int ≥ 0 (anual) · `interest_method` text: `none|flat|french`
-- `start_on` · `term_count` int nullable · `frequency` text: `weekly|biweekly|monthly|custom` · `status` (`active|paid|written_off`) · `notes`.
+- `name` text(1–80) · `direction` text: `payable` (yo debo) | `receivable` (me deben) · `counterparty_id` · `account_id` (cuenta `loan_*` asociada, creada automáticamente)
+- `payment_account_id` nullable: cuenta desde la que se pagan (o a la que llegan) las cuotas. Puede ser de otra moneda que el préstamo; la moneda del préstamo es la de su cuenta `loan_*`, y cada pago registra cuánto salió o entró en la cuenta de pago (tasa implícita).
+- `principal_minor` > 0 · `currency_code` · `interest_rate_bp` int 0–100 000 (anual) · `interest_method` text: `none|flat|french`
+- `start_on` · `term_count` int nullable (1–600; null = sin plazo, solo con `interest_method = none`) · `frequency` text: `weekly|biweekly|monthly|custom` · `interval_days` int nullable (1–366; no nulo si y solo si `custom`) · `first_due_on` nullable (primera cuota; por defecto `start_on` + un período) · `status` (`active|paid|writtenOff`) · `notes`.
 - Desembolso: `transfer` de `loan_payable` → banco (o banco → `loan_receivable` al prestar). No es ingreso ni gasto.
 
-**`loan_installments`** — `loan_id` · `seq` int · `due_on` · `principal_minor` · `interest_minor` · `fee_minor` · `status` (`due|partial|paid|skipped`). Generado con `Money.allocate` sin perder centavos.
-**`loan_payments`** — `loan_id` · `installment_id` nullable · `principal_tx_id` (transfer banco ↔ cuenta del préstamo) · `interest_tx_id` nullable (`expense` si debo / `income` si me deben) · `fee_tx_id` nullable. Capital restante = saldo de la cuenta `loan*`.
+**`loan_installments`** — `loan_id` · `seq` int ≥ 1 · `due_on` · `principal_minor` · `interest_minor` · `fee_minor` (≥ 0) · `paid_minor` int ≥ 0, por defecto 0 (monto ya pagado de esa cuota, en la moneda del préstamo) · `status` (`due|partial|paid|skipped`). Generado con `Money.allocate` sin perder centavos. Índice único `(loan_id, seq)`.
+**`loan_payments`** — `loan_id` · `installment_id` nullable · `paid_on` YYYY-MM-DD · `kind` (`installment|extra|disbursement|writeOff`) · `principal_tx_id` (transfer banco ↔ cuenta del préstamo) · `interest_tx_id` nullable (`expense` si debo / `income` si me deben) · `fee_tx_id` nullable. Capital restante = saldo de la cuenta `loan*`. Las transacciones llevan `loan_id` (índice `idx_tx_loan`).
 
 **`recurring_rules`**
 - Plantilla: mismos campos de negocio que `transactions` (`kind`, cuentas, monto, moneda, categoría, fuente, contraparte, descripción).

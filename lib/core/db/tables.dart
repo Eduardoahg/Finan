@@ -135,6 +135,7 @@ class Tags extends Table with SyncColumns {
 @TableIndex(name: 'idx_tx_kind_date', columns: {#kind, #occurredOn})
 @TableIndex(name: 'idx_tx_category', columns: {#categoryId})
 @TableIndex(name: 'idx_tx_sync', columns: {#syncState})
+@TableIndex(name: 'idx_tx_loan', columns: {#loanId})
 @TableIndex(
   name: 'idx_tx_recurring_occurrence',
   columns: {#recurringRuleId, #recurringDueOn},
@@ -304,6 +305,97 @@ class RecurringRules extends Table with SyncColumns {
     'CHECK (max_occurrences IS NULL OR max_occurrences >= 1)',
     'CHECK (occurrence_count >= 0)',
   ];
+}
+
+@DataClassName('LoanRow')
+@TableIndex(name: 'idx_loans_status', columns: {#status})
+class Loans extends Table with SyncColumns {
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  TextColumn get direction => text().check(direction.isIn(const ['payable', 'receivable']))();
+  TextColumn get counterpartyId => text().nullable().references(Counterparties, #id)();
+
+  /// Hidden `loanPayable` / `loanReceivable` account; its currency is the loan's.
+  @ReferenceName('loanAccountLoans')
+  TextColumn get accountId => text().references(Accounts, #id)();
+
+  /// Account the installments are paid from (or received in); may use another currency.
+  @ReferenceName('paymentAccountLoans')
+  TextColumn get paymentAccountId => text().nullable().references(Accounts, #id)();
+  IntColumn get principalMinor => integer()();
+  TextColumn get currencyCode => text().withLength(min: 3, max: 3)();
+
+  /// Nominal annual rate in basis points (1 % = 100 bp).
+  IntColumn get interestRateBp => integer()();
+  TextColumn get interestMethod =>
+      text().check(interestMethod.isIn(const ['none', 'flat', 'french']))();
+
+  /// Local date `YYYY-MM-DD`.
+  TextColumn get startOn => text()();
+
+  /// Null = open-ended loan (only with `interest_method = none`).
+  IntColumn get termCount => integer().nullable()();
+  TextColumn get frequency =>
+      text().check(frequency.isIn(const ['weekly', 'biweekly', 'monthly', 'custom']))();
+
+  /// Days between installments; only for `custom`.
+  IntColumn get intervalDays => integer().nullable()();
+
+  /// Local date `YYYY-MM-DD` of the first installment; null = start + one period.
+  TextColumn get firstDueOn => text().nullable()();
+  TextColumn get status => text()
+      .withDefault(const Constant('active'))
+      .check(status.isIn(const ['active', 'paid', 'writtenOff']))();
+  TextColumn get notes => text().withLength(max: 1000).nullable()();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (principal_minor > 0)',
+    'CHECK (interest_rate_bp BETWEEN 0 AND 100000)',
+    'CHECK (term_count IS NULL OR term_count BETWEEN 1 AND 600)',
+    "CHECK (term_count IS NOT NULL OR interest_method = 'none')",
+    "CHECK ((frequency = 'custom') = (interval_days IS NOT NULL))",
+    'CHECK (interval_days IS NULL OR interval_days BETWEEN 1 AND 366)',
+  ];
+}
+
+@DataClassName('LoanInstallmentRow')
+@TableIndex(name: 'idx_installment_seq', columns: {#loanId, #seq}, unique: true)
+@TableIndex(name: 'idx_installment_due', columns: {#status, #dueOn})
+class LoanInstallments extends Table with SyncColumns {
+  TextColumn get loanId => text().references(Loans, #id)();
+  IntColumn get seq => integer().check(seq.isBiggerOrEqualValue(1))();
+
+  /// Local date `YYYY-MM-DD`.
+  TextColumn get dueOn => text()();
+  IntColumn get principalMinor => integer().check(principalMinor.isBiggerOrEqualValue(0))();
+  IntColumn get interestMinor => integer().check(interestMinor.isBiggerOrEqualValue(0))();
+  IntColumn get feeMinor =>
+      integer().withDefault(const Constant(0)).check(feeMinor.isBiggerOrEqualValue(0))();
+
+  /// Amount already paid toward this installment, in the loan currency.
+  IntColumn get paidMinor =>
+      integer().withDefault(const Constant(0)).check(paidMinor.isBiggerOrEqualValue(0))();
+  TextColumn get status => text()
+      .withDefault(const Constant('due'))
+      .check(status.isIn(const ['due', 'partial', 'paid', 'skipped']))();
+}
+
+@DataClassName('LoanPaymentRow')
+@TableIndex(name: 'idx_loan_payments_loan', columns: {#loanId})
+class LoanPayments extends Table with SyncColumns {
+  TextColumn get loanId => text().references(Loans, #id)();
+  TextColumn get installmentId => text().nullable().references(LoanInstallments, #id)();
+
+  /// Local date `YYYY-MM-DD`.
+  TextColumn get paidOn => text()();
+  @ReferenceName('principalPayments')
+  TextColumn get principalTxId => text().nullable().references(Transactions, #id)();
+  @ReferenceName('interestPayments')
+  TextColumn get interestTxId => text().nullable().references(Transactions, #id)();
+  @ReferenceName('feePayments')
+  TextColumn get feeTxId => text().nullable().references(Transactions, #id)();
+  TextColumn get kind =>
+      text().check(kind.isIn(const ['installment', 'extra', 'disbursement', 'writeOff']))();
 }
 
 /// Local-only (never synced): one row per recurring occurrence that was not

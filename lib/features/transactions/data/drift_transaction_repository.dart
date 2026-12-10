@@ -289,6 +289,7 @@ class DriftTransactionRepository implements TransactionRepository {
       externalRef: Value(d.externalRef),
       recurringRuleId: Value(d.recurringRuleId),
       recurringDueOn: Value(d.recurringDueOn),
+      loanId: Value(d.loanId),
       updatedAt: Value(now),
       syncState: const Value(1),
     );
@@ -303,7 +304,8 @@ class DriftTransactionRepository implements TransactionRepository {
     } else {
       id = existingId;
       // Provenance is fixed at insert: an edit (e.g. from the form, which
-      // does not carry these fields) must not unlink a recurring occurrence.
+      // does not carry these fields) must not unlink a recurring occurrence
+      // or a loan payment.
       final count =
           await (_db.update(
             _db.transactions,
@@ -313,6 +315,7 @@ class DriftTransactionRepository implements TransactionRepository {
               externalRef: const Value.absent(),
               recurringRuleId: const Value.absent(),
               recurringDueOn: const Value.absent(),
+              loanId: const Value.absent(),
             ),
           );
       if (count == 0) return const Err(NotFoundFailure());
@@ -475,5 +478,6 @@ class DriftTransactionRepository implements TransactionRepository {
         externalRef: r.externalRef,
         recurringRuleId: r.recurringRuleId,
         recurringDueOn: r.recurringDueOn,
+        loanId: r.loanId,
       );
 }

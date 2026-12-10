@@ -62,6 +62,7 @@ abstract class TransactionEntry with _$TransactionEntry {
 
     /// Local date `YYYY-MM-DD` of the recurring occurrence this row fulfils.
     String? recurringDueOn,
+    String? loanId,
   }) = _TransactionEntry;
 }
 
@@ -99,6 +100,7 @@ abstract class TransactionDraft with _$TransactionDraft {
 
     /// Local date `YYYY-MM-DD` of the recurring occurrence this row fulfils.
     String? recurringDueOn,
+    String? loanId,
   }) = _TransactionDraft;
 
   factory TransactionDraft.fromEntry(TransactionEntry e) => TransactionDraft(
@@ -122,5 +124,6 @@ abstract class TransactionDraft with _$TransactionDraft {
     externalRef: e.externalRef,
     recurringRuleId: e.recurringRuleId,
     recurringDueOn: e.recurringDueOn,
+    loanId: e.loanId,
   );
 }
