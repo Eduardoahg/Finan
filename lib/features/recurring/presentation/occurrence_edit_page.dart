@@ -30,18 +30,21 @@ class _OccurrenceEditPageState extends ConsumerState<OccurrenceEditPage> {
     final rules = ref.watch(recurringRulesProvider);
     _rule ??= rules.value?.where((r) => r.id == widget.ruleId).firstOrNull;
     final rule = _rule;
-    if (rule == null) {
+    final prefill = rule == null
+        ? null
+        : occurrencePrefill(rule, widget.dueOn, ref.read(clockProvider).now());
+    if (rule == null || prefill == null) {
       return Scaffold(
         appBar: AppBar(),
         body: Center(
-          child: rules.isLoading
+          child: rule == null && rules.isLoading
               ? const CircularProgressIndicator()
               : Text(context.l10n.recurringNotFound),
         ),
       );
     }
     return TransactionFormPage(
-      prefill: occurrencePrefill(rule, widget.dueOn, ref.read(clockProvider).now()),
+      prefill: prefill,
       onSubmitDraft: (draft) =>
           ref.read(recurringRepositoryProvider).post(rule.id, widget.dueOn, edited: draft),
     );
