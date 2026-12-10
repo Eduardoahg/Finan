@@ -11,7 +11,7 @@ enum RecurringMode { autoPost, ask }
 enum RecurringStatus { active, paused, ended }
 
 /// When a rule fires. Dates are local `YYYY-MM-DD` strings.
-/// [byMonthDay]: 1..31 or -1 (last day); monthly only.
+/// [byMonthDay]: 1..31 or -1 (last day); monthly/yearly only.
 @freezed
 abstract class RecurringSchedule with _$RecurringSchedule {
   const factory RecurringSchedule({

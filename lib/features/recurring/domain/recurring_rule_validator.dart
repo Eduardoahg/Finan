@@ -60,8 +60,9 @@ abstract final class RecurringRuleValidator {
 
     final day = s.byMonthDay;
     if (day != null) {
-      if (s.frequency != RecurrenceFrequency.monthly) {
-        errors['byMonthDay'] = 'El día del mes solo aplica a reglas mensuales';
+      if (s.frequency != RecurrenceFrequency.monthly &&
+          s.frequency != RecurrenceFrequency.yearly) {
+        errors['byMonthDay'] = 'El día del mes solo aplica a reglas mensuales o anuales';
       } else if (day != -1 && (day < 1 || day > 31)) {
         errors['byMonthDay'] = 'Día del mes no válido';
       }

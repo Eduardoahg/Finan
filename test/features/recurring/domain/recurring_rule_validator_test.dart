@@ -1,3 +1,4 @@
+import 'package:finan_app/core/money/money.dart';
 import 'package:finan_app/features/recurring/domain/recurring_rule.dart';
 import 'package:finan_app/features/recurring/domain/recurring_rule_validator.dart';
 import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
@@ -123,5 +124,36 @@ void main() {
 
   test('monto <= 0 -> amount', () {
     expect(run(draft(amountMinor: 0)), contains('amount'));
+  });
+
+  test('yearly con byMonthDay es valido; daily y weekly no', () {
+    expect(
+      run(draft(schedule: sched(f: RecurrenceFrequency.yearly, day: 15))),
+      isEmpty,
+    );
+    expect(
+      run(draft(schedule: sched(f: RecurrenceFrequency.daily, day: 15))),
+      contains('byMonthDay'),
+    );
+    expect(
+      run(draft(schedule: sched(f: RecurrenceFrequency.weekly, day: 15))),
+      contains('byMonthDay'),
+    );
+  });
+
+  test('interval 1 y 999 validos, 1000 invalido', () {
+    expect(run(draft(schedule: sched(interval: 1))), isEmpty);
+    expect(run(draft(schedule: sched(interval: 999))), isEmpty);
+    expect(run(draft(schedule: sched(interval: 1000))), contains('interval'));
+  });
+
+  test('destino archivado -> toAccount', () {
+    final e = run(draft(kind: TransactionKind.transfer, toAccountId: 'old'));
+    expect(e, contains('toAccount'));
+  });
+
+  test('monto sobre kMaxAbsMinor -> amount', () {
+    expect(run(draft(amountMinor: kMaxAbsMinor + 1)), contains('amount'));
+    expect(run(draft(amountMinor: kMaxAbsMinor)), isEmpty);
   });
 }
