@@ -33,6 +33,10 @@ abstract interface class TransactionRepository {
   /// Most recent stored rate from → to, if any.
   Future<int?> latestRate(String fromCurrency, String toCurrency);
 
+  /// Most recent non-deleted rate from → to with `effectiveOn` <= [onDate]
+  /// (local `YYYY-MM-DD`), if any.
+  Future<({int rateE8, String effectiveOn})?> rateOnOrBefore(String from, String to, String onDate);
+
   /// Creates an adjustment so that the account balance becomes [targetMinor].
   Future<Result<void>> adjustBalance({
     required String accountId,

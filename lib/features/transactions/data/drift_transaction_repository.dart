@@ -156,18 +156,48 @@ class DriftTransactionRepository implements TransactionRepository {
     return row?.rateE8;
   }
 
+  @override
+  Future<({int rateE8, String effectiveOn})?> rateOnOrBefore(
+    String from,
+    String to,
+    String onDate,
+  ) async {
+    final r = _db.exchangeRates;
+    final row =
+        await (_db.select(r)
+              ..where(
+                (x) =>
+                    x.deletedAt.isNull() &
+                    x.fromCurrency.equals(from) &
+                    x.toCurrency.equals(to) &
+                    x.effectiveOn.isSmallerOrEqualValue(onDate),
+              )
+              ..orderBy([
+                (x) => OrderingTerm.desc(x.effectiveOn),
+                (x) => OrderingTerm.desc(x.createdAt),
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+    return row == null ? null : (rateE8: row.rateE8, effectiveOn: row.effectiveOn);
+  }
+
   // --------------------------------------------------------------- writes
 
   @override
   Future<Result<TransactionEntry>> save(TransactionDraft input) =>
       guardStorage('transaction.save', () async {
-        final draft = _normalize(input);
-        final saved = await _db.transaction<Result<String>>(() => _write(draft));
+        final saved = await _db.transaction<Result<String>>(() => writeInCurrentTransaction(input));
         return switch (saved) {
           Ok(:final value) => _loadOrFail(value),
           Err(:final failure) => Err(failure),
         };
       });
+
+  /// Normalizes and writes [input] without opening a DB transaction or
+  /// guarding storage errors: the caller must already be inside
+  /// `_db.transaction`. Returns the saved id.
+  Future<Result<String>> writeInCurrentTransaction(TransactionDraft input) =>
+      _write(_normalize(input));
 
   Future<Result<TransactionEntry>> _loadOrFail(String id) async {
     final entry = await getById(id);
@@ -257,6 +287,8 @@ class DriftTransactionRepository implements TransactionRepository {
       note: Value(d.note),
       origin: Value(d.origin.name),
       externalRef: Value(d.externalRef),
+      recurringRuleId: Value(d.recurringRuleId),
+      recurringDueOn: Value(d.recurringDueOn),
       updatedAt: Value(now),
       syncState: const Value(1),
     );
@@ -277,7 +309,7 @@ class DriftTransactionRepository implements TransactionRepository {
     }
 
     await _replaceTags(id, d.tags, now);
-    if (currency != base) {
+    if (currency != base && d.origin != TransactionOrigin.recurring) {
       await _rememberRate(currency.code, base.code, rate, d.occurredAt, now);
     }
     return Ok(id);
@@ -431,5 +463,7 @@ class DriftTransactionRepository implements TransactionRepository {
         note: r.note,
         tags: tags ?? const [],
         externalRef: r.externalRef,
+        recurringRuleId: r.recurringRuleId,
+        recurringDueOn: r.recurringDueOn,
       );
 }

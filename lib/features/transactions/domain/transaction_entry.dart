@@ -58,6 +58,10 @@ abstract class TransactionEntry with _$TransactionEntry {
     String? note,
     @Default(<String>[]) List<String> tags,
     String? externalRef,
+    String? recurringRuleId,
+
+    /// Local date `YYYY-MM-DD` of the recurring occurrence this row fulfils.
+    String? recurringDueOn,
   }) = _TransactionEntry;
 }
 
@@ -91,6 +95,10 @@ abstract class TransactionDraft with _$TransactionDraft {
 
     /// Stable key of the imported line, used to skip duplicates.
     String? externalRef,
+    String? recurringRuleId,
+
+    /// Local date `YYYY-MM-DD` of the recurring occurrence this row fulfils.
+    String? recurringDueOn,
   }) = _TransactionDraft;
 
   factory TransactionDraft.fromEntry(TransactionEntry e) => TransactionDraft(
@@ -112,5 +120,7 @@ abstract class TransactionDraft with _$TransactionDraft {
     tags: e.tags,
     origin: e.origin,
     externalRef: e.externalRef,
+    recurringRuleId: e.recurringRuleId,
+    recurringDueOn: e.recurringDueOn,
   );
 }
