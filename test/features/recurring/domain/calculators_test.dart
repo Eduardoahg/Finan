@@ -193,6 +193,30 @@ void main() {
       expect(_on(r, '2027-01-28'), 40000);
     });
 
+    test('open pending item that is still the rule head is counted once', () {
+      // The repository keeps nextDueOn on the open item until it resolves.
+      final rule = _rule('rent',
+          amount: 30000, start: '2026-12-28', nextDueOn: '2026-12-28');
+      final r = ProjectionCalculator.project(
+        accounts: {'a1': _acc(100000)},
+        rules: [rule],
+        pending: const [
+          PendingOccurrence(
+            ruleId: 'rent',
+            dueOn: '2026-12-28',
+            enteredOn: '2026-12-28',
+            reason: PendingReason.awaitingConfirmation,
+            noticesSent: 0,
+          ),
+        ],
+        futureDated: const [],
+        today: today,
+      )['a1']!;
+      expect(r.daily[0].balanceMinor, 70000);
+      expect(_on(r, '2027-01-27'), 70000);
+      expect(_on(r, '2027-01-28'), 40000);
+    });
+
     test('paused rules are ignored', () {
       final r = ProjectionCalculator.project(
         accounts: {'a1': _acc(100000)},

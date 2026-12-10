@@ -102,6 +102,9 @@ abstract final class ProjectionCalculator {
     }
 
     final byId = {for (final r in rules) r.id: r};
+    // Open items stay at or after the rule head until they resolve, so the
+    // schedule walk below must skip them.
+    final parked = {for (final p in pending) (p.ruleId, p.dueOn)};
     for (final p in pending) {
       final r = byId[p.ruleId];
       if (r == null) continue;
@@ -114,6 +117,7 @@ abstract final class ProjectionCalculator {
       // Overdue, not yet generated occurrences land on today (see `apply`).
       final from = due.compareTo(today) < 0 ? due : today;
       for (final date in Schedule.between(r.schedule, from: from, to: last, startingAt: due)) {
+        if (parked.contains((r.id, date))) continue;
         move(date, r.kind, r.accountId, r.amountMinor, r.toAccountId, r.toAmountMinor);
       }
     }
