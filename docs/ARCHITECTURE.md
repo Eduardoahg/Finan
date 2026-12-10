@@ -218,7 +218,7 @@ Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `tran
 - Desembolso: `transfer` de `loan_payable` → banco (o banco → `loan_receivable` al prestar). No es ingreso ni gasto.
 
 **`loan_installments`** — `loan_id` · `seq` int ≥ 1 · `due_on` · `principal_minor` · `interest_minor` · `fee_minor` (≥ 0) · `paid_minor` int ≥ 0, por defecto 0 (monto ya pagado de esa cuota, en la moneda del préstamo) · `status` (`due|partial|paid|skipped`). Generado con `Money.allocate` sin perder centavos. Índice único `(loan_id, seq)`.
-**`loan_payments`** — `loan_id` · `installment_id` nullable · `paid_on` YYYY-MM-DD · `kind` (`installment|extra|disbursement|writeOff`) · `principal_tx_id` (transfer banco ↔ cuenta del préstamo) · `interest_tx_id` nullable (`expense` si debo / `income` si me deben) · `fee_tx_id` nullable. Capital restante = saldo de la cuenta `loan*`. Las transacciones llevan `loan_id` (índice `idx_tx_loan`).
+**`loan_payments`** — `loan_id` · `installment_id` nullable · `paid_on` YYYY-MM-DD · `kind` (`installment|extra|disbursement|writeOff`) · `principal_tx_id` (transfer banco ↔ cuenta del préstamo) · `interest_tx_id` nullable (`expense` si debo / `income` si me deben) · `fee_tx_id` nullable · `principal_minor`, `interest_minor`, `fee_minor` int ≥ 0, por defecto 0 (lo aplicado por el pago, en la moneda del préstamo; permite revertirlo exacto aunque las transacciones estén en la moneda de la cuenta de pago). Capital restante = saldo de la cuenta `loan*`. Las transacciones llevan `loan_id` (índice `idx_tx_loan`).
 
 **`recurring_rules`**
 - Plantilla: mismos campos de negocio que `transactions` (`kind`, cuentas, monto, moneda, categoría, fuente, contraparte, descripción).

@@ -10173,6 +10173,33 @@ class LoanPayments extends Table
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL CHECK (kind IN (\'installment\', \'extra\', \'disbursement\', \'writeOff\'))',
   );
+  late final GeneratedColumn<int> principalMinor = GeneratedColumn<int>(
+    'principal_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0 CHECK (principal_minor >= 0)',
+    defaultValue: const CustomExpression('0'),
+  );
+  late final GeneratedColumn<int> interestMinor = GeneratedColumn<int>(
+    'interest_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0 CHECK (interest_minor >= 0)',
+    defaultValue: const CustomExpression('0'),
+  );
+  late final GeneratedColumn<int> feeMinor = GeneratedColumn<int>(
+    'fee_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0 CHECK (fee_minor >= 0)',
+    defaultValue: const CustomExpression('0'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -10189,6 +10216,9 @@ class LoanPayments extends Table
     interestTxId,
     feeTxId,
     kind,
+    principalMinor,
+    interestMinor,
+    feeMinor,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -10257,6 +10287,18 @@ class LoanPayments extends Table
         DriftSqlType.string,
         data['${effectivePrefix}kind'],
       )!,
+      principalMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}principal_minor'],
+      )!,
+      interestMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}interest_minor'],
+      )!,
+      feeMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fee_minor'],
+      )!,
     );
   }
 
@@ -10287,6 +10329,9 @@ class LoanPaymentsData extends DataClass
   final String? interestTxId;
   final String? feeTxId;
   final String kind;
+  final int principalMinor;
+  final int interestMinor;
+  final int feeMinor;
   const LoanPaymentsData({
     required this.id,
     this.userId,
@@ -10302,6 +10347,9 @@ class LoanPaymentsData extends DataClass
     this.interestTxId,
     this.feeTxId,
     required this.kind,
+    required this.principalMinor,
+    required this.interestMinor,
+    required this.feeMinor,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -10334,6 +10382,9 @@ class LoanPaymentsData extends DataClass
       map['fee_tx_id'] = Variable<String>(feeTxId);
     }
     map['kind'] = Variable<String>(kind);
+    map['principal_minor'] = Variable<int>(principalMinor);
+    map['interest_minor'] = Variable<int>(interestMinor);
+    map['fee_minor'] = Variable<int>(feeMinor);
     return map;
   }
 
@@ -10367,6 +10418,9 @@ class LoanPaymentsData extends DataClass
           ? const Value.absent()
           : Value(feeTxId),
       kind: Value(kind),
+      principalMinor: Value(principalMinor),
+      interestMinor: Value(interestMinor),
+      feeMinor: Value(feeMinor),
     );
   }
 
@@ -10390,6 +10444,9 @@ class LoanPaymentsData extends DataClass
       interestTxId: serializer.fromJson<String?>(json['interestTxId']),
       feeTxId: serializer.fromJson<String?>(json['feeTxId']),
       kind: serializer.fromJson<String>(json['kind']),
+      principalMinor: serializer.fromJson<int>(json['principalMinor']),
+      interestMinor: serializer.fromJson<int>(json['interestMinor']),
+      feeMinor: serializer.fromJson<int>(json['feeMinor']),
     );
   }
   @override
@@ -10410,6 +10467,9 @@ class LoanPaymentsData extends DataClass
       'interestTxId': serializer.toJson<String?>(interestTxId),
       'feeTxId': serializer.toJson<String?>(feeTxId),
       'kind': serializer.toJson<String>(kind),
+      'principalMinor': serializer.toJson<int>(principalMinor),
+      'interestMinor': serializer.toJson<int>(interestMinor),
+      'feeMinor': serializer.toJson<int>(feeMinor),
     };
   }
 
@@ -10428,6 +10488,9 @@ class LoanPaymentsData extends DataClass
     Value<String?> interestTxId = const Value.absent(),
     Value<String?> feeTxId = const Value.absent(),
     String? kind,
+    int? principalMinor,
+    int? interestMinor,
+    int? feeMinor,
   }) => LoanPaymentsData(
     id: id ?? this.id,
     userId: userId.present ? userId.value : this.userId,
@@ -10449,6 +10512,9 @@ class LoanPaymentsData extends DataClass
     interestTxId: interestTxId.present ? interestTxId.value : this.interestTxId,
     feeTxId: feeTxId.present ? feeTxId.value : this.feeTxId,
     kind: kind ?? this.kind,
+    principalMinor: principalMinor ?? this.principalMinor,
+    interestMinor: interestMinor ?? this.interestMinor,
+    feeMinor: feeMinor ?? this.feeMinor,
   );
   LoanPaymentsData copyWithCompanion(LoanPaymentsCompanion data) {
     return LoanPaymentsData(
@@ -10474,6 +10540,13 @@ class LoanPaymentsData extends DataClass
           : this.interestTxId,
       feeTxId: data.feeTxId.present ? data.feeTxId.value : this.feeTxId,
       kind: data.kind.present ? data.kind.value : this.kind,
+      principalMinor: data.principalMinor.present
+          ? data.principalMinor.value
+          : this.principalMinor,
+      interestMinor: data.interestMinor.present
+          ? data.interestMinor.value
+          : this.interestMinor,
+      feeMinor: data.feeMinor.present ? data.feeMinor.value : this.feeMinor,
     );
   }
 
@@ -10493,7 +10566,10 @@ class LoanPaymentsData extends DataClass
           ..write('principalTxId: $principalTxId, ')
           ..write('interestTxId: $interestTxId, ')
           ..write('feeTxId: $feeTxId, ')
-          ..write('kind: $kind')
+          ..write('kind: $kind, ')
+          ..write('principalMinor: $principalMinor, ')
+          ..write('interestMinor: $interestMinor, ')
+          ..write('feeMinor: $feeMinor')
           ..write(')'))
         .toString();
   }
@@ -10514,6 +10590,9 @@ class LoanPaymentsData extends DataClass
     interestTxId,
     feeTxId,
     kind,
+    principalMinor,
+    interestMinor,
+    feeMinor,
   );
   @override
   bool operator ==(Object other) =>
@@ -10532,7 +10611,10 @@ class LoanPaymentsData extends DataClass
           other.principalTxId == this.principalTxId &&
           other.interestTxId == this.interestTxId &&
           other.feeTxId == this.feeTxId &&
-          other.kind == this.kind);
+          other.kind == this.kind &&
+          other.principalMinor == this.principalMinor &&
+          other.interestMinor == this.interestMinor &&
+          other.feeMinor == this.feeMinor);
 }
 
 class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentsData> {
@@ -10550,6 +10632,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentsData> {
   final Value<String?> interestTxId;
   final Value<String?> feeTxId;
   final Value<String> kind;
+  final Value<int> principalMinor;
+  final Value<int> interestMinor;
+  final Value<int> feeMinor;
   final Value<int> rowid;
   const LoanPaymentsCompanion({
     this.id = const Value.absent(),
@@ -10566,6 +10651,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentsData> {
     this.interestTxId = const Value.absent(),
     this.feeTxId = const Value.absent(),
     this.kind = const Value.absent(),
+    this.principalMinor = const Value.absent(),
+    this.interestMinor = const Value.absent(),
+    this.feeMinor = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LoanPaymentsCompanion.insert({
@@ -10583,6 +10671,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentsData> {
     this.interestTxId = const Value.absent(),
     this.feeTxId = const Value.absent(),
     required String kind,
+    this.principalMinor = const Value.absent(),
+    this.interestMinor = const Value.absent(),
+    this.feeMinor = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -10605,6 +10696,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentsData> {
     Expression<String>? interestTxId,
     Expression<String>? feeTxId,
     Expression<String>? kind,
+    Expression<int>? principalMinor,
+    Expression<int>? interestMinor,
+    Expression<int>? feeMinor,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -10622,6 +10716,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentsData> {
       if (interestTxId != null) 'interest_tx_id': interestTxId,
       if (feeTxId != null) 'fee_tx_id': feeTxId,
       if (kind != null) 'kind': kind,
+      if (principalMinor != null) 'principal_minor': principalMinor,
+      if (interestMinor != null) 'interest_minor': interestMinor,
+      if (feeMinor != null) 'fee_minor': feeMinor,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -10641,6 +10738,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentsData> {
     Value<String?>? interestTxId,
     Value<String?>? feeTxId,
     Value<String>? kind,
+    Value<int>? principalMinor,
+    Value<int>? interestMinor,
+    Value<int>? feeMinor,
     Value<int>? rowid,
   }) {
     return LoanPaymentsCompanion(
@@ -10658,6 +10758,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentsData> {
       interestTxId: interestTxId ?? this.interestTxId,
       feeTxId: feeTxId ?? this.feeTxId,
       kind: kind ?? this.kind,
+      principalMinor: principalMinor ?? this.principalMinor,
+      interestMinor: interestMinor ?? this.interestMinor,
+      feeMinor: feeMinor ?? this.feeMinor,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -10707,6 +10810,15 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentsData> {
     if (kind.present) {
       map['kind'] = Variable<String>(kind.value);
     }
+    if (principalMinor.present) {
+      map['principal_minor'] = Variable<int>(principalMinor.value);
+    }
+    if (interestMinor.present) {
+      map['interest_minor'] = Variable<int>(interestMinor.value);
+    }
+    if (feeMinor.present) {
+      map['fee_minor'] = Variable<int>(feeMinor.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -10730,6 +10842,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentsData> {
           ..write('interestTxId: $interestTxId, ')
           ..write('feeTxId: $feeTxId, ')
           ..write('kind: $kind, ')
+          ..write('principalMinor: $principalMinor, ')
+          ..write('interestMinor: $interestMinor, ')
+          ..write('feeMinor: $feeMinor, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

@@ -112,4 +112,35 @@ void main() {
     await db.customStatement(inst('i3', 2));
     await db.close();
   });
+  test('pago de prestamo: montos por defecto 0 y no negativos', () async {
+    final schema = await verifier.schemaAt(2);
+    schema.rawDatabase.execute(_insertAccount);
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 3);
+
+    await db.customStatement(
+      'INSERT INTO loans (id, created_at, updated_at, name, direction, account_id, '
+      'principal_minor, currency_code, interest_rate_bp, interest_method, start_on, '
+      "frequency) VALUES ('l1', 1, 1, 'Prestamo', 'payable', 'a1', 1000, "
+      "'DOP', 0, 'none', '2026-01-01', 'monthly')",
+    );
+    await db.customStatement(
+      'INSERT INTO loan_payments (id, created_at, updated_at, loan_id, paid_on, kind) '
+      "VALUES ('p1', 1, 1, 'l1', '2026-02-01', 'extra')",
+    );
+    final row = await db
+        .customSelect('SELECT principal_minor, interest_minor, fee_minor FROM loan_payments')
+        .getSingle();
+    expect(row.read<int>('principal_minor'), 0);
+    expect(row.read<int>('interest_minor'), 0);
+    expect(row.read<int>('fee_minor'), 0);
+    for (final column in ['principal_minor', 'interest_minor', 'fee_minor']) {
+      await expectLater(
+        db.customStatement('UPDATE loan_payments SET $column = -1'),
+        throwsA(isA<SqliteException>()),
+      );
+    }
+    await db.close();
+  });
 }

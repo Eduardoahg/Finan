@@ -3610,6 +3610,93 @@
                 }
               }
             ]
+          },
+          {
+            "name": "principal_minor",
+            "getter_name": "principalMinor",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "principalMinor",
+                        "tag": "principalMinor"
+                      },
+                      ").isBiggerOrEqualValue(0)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "interest_minor",
+            "getter_name": "interestMinor",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "interestMinor",
+                        "tag": "interestMinor"
+                      },
+                      ").isBiggerOrEqualValue(0)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "fee_minor",
+            "getter_name": "feeMinor",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "feeMinor",
+                        "tag": "feeMinor"
+                      },
+                      ").isBiggerOrEqualValue(0)"
+                    ]
+                  }
+                }
+              }
+            ]
           }
         ],
         "is_virtual": false,
@@ -4089,7 +4176,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"loan_payments\" (\"id\" TEXT NOT NULL, \"user_id\" TEXT NULL, \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"server_updated_at\" INTEGER NULL, \"sync_state\" INTEGER NOT NULL DEFAULT 1, \"loan_id\" TEXT NOT NULL REFERENCES loans (id), \"installment_id\" TEXT NULL REFERENCES loan_installments (id), \"paid_on\" TEXT NOT NULL, \"principal_tx_id\" TEXT NULL REFERENCES transactions (id), \"interest_tx_id\" TEXT NULL REFERENCES transactions (id), \"fee_tx_id\" TEXT NULL REFERENCES transactions (id), \"kind\" TEXT NOT NULL CHECK(\"kind\" IN ('installment', 'extra', 'disbursement', 'writeOff')), PRIMARY KEY (\"id\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"loan_payments\" (\"id\" TEXT NOT NULL, \"user_id\" TEXT NULL, \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"server_updated_at\" INTEGER NULL, \"sync_state\" INTEGER NOT NULL DEFAULT 1, \"loan_id\" TEXT NOT NULL REFERENCES loans (id), \"installment_id\" TEXT NULL REFERENCES loan_installments (id), \"paid_on\" TEXT NOT NULL, \"principal_tx_id\" TEXT NULL REFERENCES transactions (id), \"interest_tx_id\" TEXT NULL REFERENCES transactions (id), \"fee_tx_id\" TEXT NULL REFERENCES transactions (id), \"kind\" TEXT NOT NULL CHECK(\"kind\" IN ('installment', 'extra', 'disbursement', 'writeOff')), \"principal_minor\" INTEGER NOT NULL DEFAULT 0 CHECK(\"principal_minor\" >= 0), \"interest_minor\" INTEGER NOT NULL DEFAULT 0 CHECK(\"interest_minor\" >= 0), \"fee_minor\" INTEGER NOT NULL DEFAULT 0 CHECK(\"fee_minor\" >= 0), PRIMARY KEY (\"id\"));"
         }
       ]
     },

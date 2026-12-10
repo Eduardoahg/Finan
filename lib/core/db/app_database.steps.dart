@@ -1984,6 +1984,9 @@ final class Schema3 extends i0.VersionedSchema {
         _column_106,
         _column_107,
         _column_108,
+        _column_109,
+        _column_110,
+        _column_100,
       ],
       attachedDatabase: database,
     ),
@@ -2314,6 +2317,12 @@ class Shape14 extends i0.VersionedTable {
       columnsByName['fee_tx_id']! as i1.GeneratedColumn<String>;
   i1.GeneratedColumn<String> get kind =>
       columnsByName['kind']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get principalMinor =>
+      columnsByName['principal_minor']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get interestMinor =>
+      columnsByName['interest_minor']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get feeMinor =>
+      columnsByName['fee_minor']! as i1.GeneratedColumn<int>;
 }
 
 i1.GeneratedColumn<String> _column_103(String aliasedName) =>
@@ -2363,6 +2372,24 @@ i1.GeneratedColumn<String> _column_108(String aliasedName) =>
       false,
       type: i1.DriftSqlType.string,
       $customConstraints: 'NOT NULL CHECK (kind IN (\'installment\', \'extra\', \'disbursement\', \'writeOff\'))',
+    );
+i1.GeneratedColumn<int> _column_109(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'principal_minor',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 0 CHECK (principal_minor >= 0)',
+      defaultValue: const i1.CustomExpression('0'),
+    );
+i1.GeneratedColumn<int> _column_110(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'interest_minor',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 0 CHECK (interest_minor >= 0)',
+      defaultValue: const i1.CustomExpression('0'),
     );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,

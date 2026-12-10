@@ -12651,6 +12651,45 @@ class $LoanPaymentsTable extends LoanPayments
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _principalMinorMeta = const VerificationMeta(
+    'principalMinor',
+  );
+  @override
+  late final GeneratedColumn<int> principalMinor = GeneratedColumn<int>(
+    'principal_minor',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(principalMinor).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _interestMinorMeta = const VerificationMeta(
+    'interestMinor',
+  );
+  @override
+  late final GeneratedColumn<int> interestMinor = GeneratedColumn<int>(
+    'interest_minor',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(interestMinor).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _feeMinorMeta = const VerificationMeta(
+    'feeMinor',
+  );
+  @override
+  late final GeneratedColumn<int> feeMinor = GeneratedColumn<int>(
+    'fee_minor',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(feeMinor).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -12667,6 +12706,9 @@ class $LoanPaymentsTable extends LoanPayments
     interestTxId,
     feeTxId,
     kind,
+    principalMinor,
+    interestMinor,
+    feeMinor,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -12785,6 +12827,30 @@ class $LoanPaymentsTable extends LoanPayments
     } else if (isInserting) {
       context.missing(_kindMeta);
     }
+    if (data.containsKey('principal_minor')) {
+      context.handle(
+        _principalMinorMeta,
+        principalMinor.isAcceptableOrUnknown(
+          data['principal_minor']!,
+          _principalMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('interest_minor')) {
+      context.handle(
+        _interestMinorMeta,
+        interestMinor.isAcceptableOrUnknown(
+          data['interest_minor']!,
+          _interestMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fee_minor')) {
+      context.handle(
+        _feeMinorMeta,
+        feeMinor.isAcceptableOrUnknown(data['fee_minor']!, _feeMinorMeta),
+      );
+    }
     return context;
   }
 
@@ -12850,6 +12916,18 @@ class $LoanPaymentsTable extends LoanPayments
         DriftSqlType.string,
         data['${effectivePrefix}kind'],
       )!,
+      principalMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}principal_minor'],
+      )!,
+      interestMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}interest_minor'],
+      )!,
+      feeMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fee_minor'],
+      )!,
     );
   }
 
@@ -12878,6 +12956,12 @@ class LoanPaymentRow extends DataClass implements Insertable<LoanPaymentRow> {
   final String? interestTxId;
   final String? feeTxId;
   final String kind;
+
+  /// Amounts applied by this payment, in the loan currency (the transactions
+  /// may be in the payment account's currency). Used to revert it exactly.
+  final int principalMinor;
+  final int interestMinor;
+  final int feeMinor;
   const LoanPaymentRow({
     required this.id,
     this.userId,
@@ -12893,6 +12977,9 @@ class LoanPaymentRow extends DataClass implements Insertable<LoanPaymentRow> {
     this.interestTxId,
     this.feeTxId,
     required this.kind,
+    required this.principalMinor,
+    required this.interestMinor,
+    required this.feeMinor,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -12925,6 +13012,9 @@ class LoanPaymentRow extends DataClass implements Insertable<LoanPaymentRow> {
       map['fee_tx_id'] = Variable<String>(feeTxId);
     }
     map['kind'] = Variable<String>(kind);
+    map['principal_minor'] = Variable<int>(principalMinor);
+    map['interest_minor'] = Variable<int>(interestMinor);
+    map['fee_minor'] = Variable<int>(feeMinor);
     return map;
   }
 
@@ -12958,6 +13048,9 @@ class LoanPaymentRow extends DataClass implements Insertable<LoanPaymentRow> {
           ? const Value.absent()
           : Value(feeTxId),
       kind: Value(kind),
+      principalMinor: Value(principalMinor),
+      interestMinor: Value(interestMinor),
+      feeMinor: Value(feeMinor),
     );
   }
 
@@ -12981,6 +13074,9 @@ class LoanPaymentRow extends DataClass implements Insertable<LoanPaymentRow> {
       interestTxId: serializer.fromJson<String?>(json['interestTxId']),
       feeTxId: serializer.fromJson<String?>(json['feeTxId']),
       kind: serializer.fromJson<String>(json['kind']),
+      principalMinor: serializer.fromJson<int>(json['principalMinor']),
+      interestMinor: serializer.fromJson<int>(json['interestMinor']),
+      feeMinor: serializer.fromJson<int>(json['feeMinor']),
     );
   }
   @override
@@ -13001,6 +13097,9 @@ class LoanPaymentRow extends DataClass implements Insertable<LoanPaymentRow> {
       'interestTxId': serializer.toJson<String?>(interestTxId),
       'feeTxId': serializer.toJson<String?>(feeTxId),
       'kind': serializer.toJson<String>(kind),
+      'principalMinor': serializer.toJson<int>(principalMinor),
+      'interestMinor': serializer.toJson<int>(interestMinor),
+      'feeMinor': serializer.toJson<int>(feeMinor),
     };
   }
 
@@ -13019,6 +13118,9 @@ class LoanPaymentRow extends DataClass implements Insertable<LoanPaymentRow> {
     Value<String?> interestTxId = const Value.absent(),
     Value<String?> feeTxId = const Value.absent(),
     String? kind,
+    int? principalMinor,
+    int? interestMinor,
+    int? feeMinor,
   }) => LoanPaymentRow(
     id: id ?? this.id,
     userId: userId.present ? userId.value : this.userId,
@@ -13040,6 +13142,9 @@ class LoanPaymentRow extends DataClass implements Insertable<LoanPaymentRow> {
     interestTxId: interestTxId.present ? interestTxId.value : this.interestTxId,
     feeTxId: feeTxId.present ? feeTxId.value : this.feeTxId,
     kind: kind ?? this.kind,
+    principalMinor: principalMinor ?? this.principalMinor,
+    interestMinor: interestMinor ?? this.interestMinor,
+    feeMinor: feeMinor ?? this.feeMinor,
   );
   LoanPaymentRow copyWithCompanion(LoanPaymentsCompanion data) {
     return LoanPaymentRow(
@@ -13065,6 +13170,13 @@ class LoanPaymentRow extends DataClass implements Insertable<LoanPaymentRow> {
           : this.interestTxId,
       feeTxId: data.feeTxId.present ? data.feeTxId.value : this.feeTxId,
       kind: data.kind.present ? data.kind.value : this.kind,
+      principalMinor: data.principalMinor.present
+          ? data.principalMinor.value
+          : this.principalMinor,
+      interestMinor: data.interestMinor.present
+          ? data.interestMinor.value
+          : this.interestMinor,
+      feeMinor: data.feeMinor.present ? data.feeMinor.value : this.feeMinor,
     );
   }
 
@@ -13084,7 +13196,10 @@ class LoanPaymentRow extends DataClass implements Insertable<LoanPaymentRow> {
           ..write('principalTxId: $principalTxId, ')
           ..write('interestTxId: $interestTxId, ')
           ..write('feeTxId: $feeTxId, ')
-          ..write('kind: $kind')
+          ..write('kind: $kind, ')
+          ..write('principalMinor: $principalMinor, ')
+          ..write('interestMinor: $interestMinor, ')
+          ..write('feeMinor: $feeMinor')
           ..write(')'))
         .toString();
   }
@@ -13105,6 +13220,9 @@ class LoanPaymentRow extends DataClass implements Insertable<LoanPaymentRow> {
     interestTxId,
     feeTxId,
     kind,
+    principalMinor,
+    interestMinor,
+    feeMinor,
   );
   @override
   bool operator ==(Object other) =>
@@ -13123,7 +13241,10 @@ class LoanPaymentRow extends DataClass implements Insertable<LoanPaymentRow> {
           other.principalTxId == this.principalTxId &&
           other.interestTxId == this.interestTxId &&
           other.feeTxId == this.feeTxId &&
-          other.kind == this.kind);
+          other.kind == this.kind &&
+          other.principalMinor == this.principalMinor &&
+          other.interestMinor == this.interestMinor &&
+          other.feeMinor == this.feeMinor);
 }
 
 class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentRow> {
@@ -13141,6 +13262,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentRow> {
   final Value<String?> interestTxId;
   final Value<String?> feeTxId;
   final Value<String> kind;
+  final Value<int> principalMinor;
+  final Value<int> interestMinor;
+  final Value<int> feeMinor;
   final Value<int> rowid;
   const LoanPaymentsCompanion({
     this.id = const Value.absent(),
@@ -13157,6 +13281,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentRow> {
     this.interestTxId = const Value.absent(),
     this.feeTxId = const Value.absent(),
     this.kind = const Value.absent(),
+    this.principalMinor = const Value.absent(),
+    this.interestMinor = const Value.absent(),
+    this.feeMinor = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LoanPaymentsCompanion.insert({
@@ -13174,6 +13301,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentRow> {
     this.interestTxId = const Value.absent(),
     this.feeTxId = const Value.absent(),
     required String kind,
+    this.principalMinor = const Value.absent(),
+    this.interestMinor = const Value.absent(),
+    this.feeMinor = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -13196,6 +13326,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentRow> {
     Expression<String>? interestTxId,
     Expression<String>? feeTxId,
     Expression<String>? kind,
+    Expression<int>? principalMinor,
+    Expression<int>? interestMinor,
+    Expression<int>? feeMinor,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -13213,6 +13346,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentRow> {
       if (interestTxId != null) 'interest_tx_id': interestTxId,
       if (feeTxId != null) 'fee_tx_id': feeTxId,
       if (kind != null) 'kind': kind,
+      if (principalMinor != null) 'principal_minor': principalMinor,
+      if (interestMinor != null) 'interest_minor': interestMinor,
+      if (feeMinor != null) 'fee_minor': feeMinor,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -13232,6 +13368,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentRow> {
     Value<String?>? interestTxId,
     Value<String?>? feeTxId,
     Value<String>? kind,
+    Value<int>? principalMinor,
+    Value<int>? interestMinor,
+    Value<int>? feeMinor,
     Value<int>? rowid,
   }) {
     return LoanPaymentsCompanion(
@@ -13249,6 +13388,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentRow> {
       interestTxId: interestTxId ?? this.interestTxId,
       feeTxId: feeTxId ?? this.feeTxId,
       kind: kind ?? this.kind,
+      principalMinor: principalMinor ?? this.principalMinor,
+      interestMinor: interestMinor ?? this.interestMinor,
+      feeMinor: feeMinor ?? this.feeMinor,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -13298,6 +13440,15 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentRow> {
     if (kind.present) {
       map['kind'] = Variable<String>(kind.value);
     }
+    if (principalMinor.present) {
+      map['principal_minor'] = Variable<int>(principalMinor.value);
+    }
+    if (interestMinor.present) {
+      map['interest_minor'] = Variable<int>(interestMinor.value);
+    }
+    if (feeMinor.present) {
+      map['fee_minor'] = Variable<int>(feeMinor.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -13321,6 +13472,9 @@ class LoanPaymentsCompanion extends UpdateCompanion<LoanPaymentRow> {
           ..write('interestTxId: $interestTxId, ')
           ..write('feeTxId: $feeTxId, ')
           ..write('kind: $kind, ')
+          ..write('principalMinor: $principalMinor, ')
+          ..write('interestMinor: $interestMinor, ')
+          ..write('feeMinor: $feeMinor, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -23383,6 +23537,9 @@ typedef $$LoanPaymentsTableCreateCompanionBuilder =
       Value<String?> interestTxId,
       Value<String?> feeTxId,
       required String kind,
+      Value<int> principalMinor,
+      Value<int> interestMinor,
+      Value<int> feeMinor,
       Value<int> rowid,
     });
 typedef $$LoanPaymentsTableUpdateCompanionBuilder =
@@ -23401,6 +23558,9 @@ typedef $$LoanPaymentsTableUpdateCompanionBuilder =
       Value<String?> interestTxId,
       Value<String?> feeTxId,
       Value<String> kind,
+      Value<int> principalMinor,
+      Value<int> interestMinor,
+      Value<int> feeMinor,
       Value<int> rowid,
     });
 
@@ -23548,6 +23708,21 @@ class $$LoanPaymentsTableFilterComposer
 
   ColumnFilters<String> get kind => $composableBuilder(
     column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get principalMinor => $composableBuilder(
+    column: $table.principalMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get interestMinor => $composableBuilder(
+    column: $table.interestMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get feeMinor => $composableBuilder(
+    column: $table.feeMinor,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -23721,6 +23896,21 @@ class $$LoanPaymentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get principalMinor => $composableBuilder(
+    column: $table.principalMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get interestMinor => $composableBuilder(
+    column: $table.interestMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get feeMinor => $composableBuilder(
+    column: $table.feeMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$LoansTableOrderingComposer get loanId {
     final $$LoansTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -23874,6 +24064,19 @@ class $$LoanPaymentsTableAnnotationComposer
 
   GeneratedColumn<String> get kind =>
       $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get principalMinor => $composableBuilder(
+    column: $table.principalMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get interestMinor => $composableBuilder(
+    column: $table.interestMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get feeMinor =>
+      $composableBuilder(column: $table.feeMinor, builder: (column) => column);
 
   $$LoansTableAnnotationComposer get loanId {
     final $$LoansTableAnnotationComposer composer = $composerBuilder(
@@ -24039,6 +24242,9 @@ class $$LoanPaymentsTableTableManager
                 Value<String?> interestTxId = const Value.absent(),
                 Value<String?> feeTxId = const Value.absent(),
                 Value<String> kind = const Value.absent(),
+                Value<int> principalMinor = const Value.absent(),
+                Value<int> interestMinor = const Value.absent(),
+                Value<int> feeMinor = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LoanPaymentsCompanion(
                 id: id,
@@ -24055,6 +24261,9 @@ class $$LoanPaymentsTableTableManager
                 interestTxId: interestTxId,
                 feeTxId: feeTxId,
                 kind: kind,
+                principalMinor: principalMinor,
+                interestMinor: interestMinor,
+                feeMinor: feeMinor,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -24073,6 +24282,9 @@ class $$LoanPaymentsTableTableManager
                 Value<String?> interestTxId = const Value.absent(),
                 Value<String?> feeTxId = const Value.absent(),
                 required String kind,
+                Value<int> principalMinor = const Value.absent(),
+                Value<int> interestMinor = const Value.absent(),
+                Value<int> feeMinor = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LoanPaymentsCompanion.insert(
                 id: id,
@@ -24089,6 +24301,9 @@ class $$LoanPaymentsTableTableManager
                 interestTxId: interestTxId,
                 feeTxId: feeTxId,
                 kind: kind,
+                principalMinor: principalMinor,
+                interestMinor: interestMinor,
+                feeMinor: feeMinor,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

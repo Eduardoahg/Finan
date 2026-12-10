@@ -396,6 +396,15 @@ class LoanPayments extends Table with SyncColumns {
   TextColumn get feeTxId => text().nullable().references(Transactions, #id)();
   TextColumn get kind =>
       text().check(kind.isIn(const ['installment', 'extra', 'disbursement', 'writeOff']))();
+
+  /// Amounts applied by this payment, in the loan currency (the transactions
+  /// may be in the payment account's currency). Used to revert it exactly.
+  IntColumn get principalMinor =>
+      integer().withDefault(const Constant(0)).check(principalMinor.isBiggerOrEqualValue(0))();
+  IntColumn get interestMinor =>
+      integer().withDefault(const Constant(0)).check(interestMinor.isBiggerOrEqualValue(0))();
+  IntColumn get feeMinor =>
+      integer().withDefault(const Constant(0)).check(feeMinor.isBiggerOrEqualValue(0))();
 }
 
 /// Local-only (never synced): one row per recurring occurrence that was not

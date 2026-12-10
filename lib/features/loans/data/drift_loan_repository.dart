@@ -167,6 +167,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
                 interestTxId: r.interestTxId,
                 feeTxId: r.feeTxId,
                 kind: LoanPaymentKind.values.byName(r.kind),
+                principalMinor: r.principalMinor,
+                interestMinor: r.interestMinor,
+                feeMinor: r.feeMinor,
               ),
           ],
         );

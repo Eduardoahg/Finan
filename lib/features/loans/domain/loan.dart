@@ -75,6 +75,11 @@ abstract class LoanPayment with _$LoanPayment {
     String? interestTxId,
     String? feeTxId,
     required LoanPaymentKind kind,
+
+    /// Amounts applied by this payment, in the loan currency.
+    @Default(0) int principalMinor,
+    @Default(0) int interestMinor,
+    @Default(0) int feeMinor,
   }) = _LoanPayment;
 }
 

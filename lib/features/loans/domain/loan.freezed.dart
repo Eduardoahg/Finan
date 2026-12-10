@@ -621,7 +621,8 @@ as InstallmentStatus,
 /// @nodoc
 mixin _$LoanPayment {
 
- String get id; String get loanId; String? get installmentId; String get paidOn; String? get principalTxId; String? get interestTxId; String? get feeTxId; LoanPaymentKind get kind;
+ String get id; String get loanId; String? get installmentId; String get paidOn; String? get principalTxId; String? get interestTxId; String? get feeTxId; LoanPaymentKind get kind;/// Amounts applied by this payment, in the loan currency.
+ int get principalMinor; int get interestMinor; int get feeMinor;
 /// Create a copy of LoanPayment
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -633,20 +634,20 @@ $LoanPaymentCopyWith<LoanPayment> get copyWith => _$LoanPaymentCopyWithImpl<Loan
 @override
 bool operator ==(Object other) {
   final _this = this as LoanPayment;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoanPayment&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.loanId, _this.loanId) || other.loanId == _this.loanId)&&(identical(other.installmentId, _this.installmentId) || other.installmentId == _this.installmentId)&&(identical(other.paidOn, _this.paidOn) || other.paidOn == _this.paidOn)&&(identical(other.principalTxId, _this.principalTxId) || other.principalTxId == _this.principalTxId)&&(identical(other.interestTxId, _this.interestTxId) || other.interestTxId == _this.interestTxId)&&(identical(other.feeTxId, _this.feeTxId) || other.feeTxId == _this.feeTxId)&&(identical(other.kind, _this.kind) || other.kind == _this.kind));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoanPayment&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.loanId, _this.loanId) || other.loanId == _this.loanId)&&(identical(other.installmentId, _this.installmentId) || other.installmentId == _this.installmentId)&&(identical(other.paidOn, _this.paidOn) || other.paidOn == _this.paidOn)&&(identical(other.principalTxId, _this.principalTxId) || other.principalTxId == _this.principalTxId)&&(identical(other.interestTxId, _this.interestTxId) || other.interestTxId == _this.interestTxId)&&(identical(other.feeTxId, _this.feeTxId) || other.feeTxId == _this.feeTxId)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.principalMinor, _this.principalMinor) || other.principalMinor == _this.principalMinor)&&(identical(other.interestMinor, _this.interestMinor) || other.interestMinor == _this.interestMinor)&&(identical(other.feeMinor, _this.feeMinor) || other.feeMinor == _this.feeMinor));
 }
 
 
 @override
 int get hashCode {
   final _this = this as LoanPayment;
-  return Object.hash(runtimeType,_this.id,_this.loanId,_this.installmentId,_this.paidOn,_this.principalTxId,_this.interestTxId,_this.feeTxId,_this.kind);
+  return Object.hash(runtimeType,_this.id,_this.loanId,_this.installmentId,_this.paidOn,_this.principalTxId,_this.interestTxId,_this.feeTxId,_this.kind,_this.principalMinor,_this.interestMinor,_this.feeMinor);
 }
 
 @override
 String toString() {
   final _this = this as LoanPayment;
-  return 'LoanPayment(id: ${_this.id}, loanId: ${_this.loanId}, installmentId: ${_this.installmentId}, paidOn: ${_this.paidOn}, principalTxId: ${_this.principalTxId}, interestTxId: ${_this.interestTxId}, feeTxId: ${_this.feeTxId}, kind: ${_this.kind})';
+  return 'LoanPayment(id: ${_this.id}, loanId: ${_this.loanId}, installmentId: ${_this.installmentId}, paidOn: ${_this.paidOn}, principalTxId: ${_this.principalTxId}, interestTxId: ${_this.interestTxId}, feeTxId: ${_this.feeTxId}, kind: ${_this.kind}, principalMinor: ${_this.principalMinor}, interestMinor: ${_this.interestMinor}, feeMinor: ${_this.feeMinor})';
 }
 
 
@@ -657,7 +658,7 @@ abstract mixin class $LoanPaymentCopyWith<$Res>  {
   factory $LoanPaymentCopyWith(LoanPayment value, $Res Function(LoanPayment) _then) = _$LoanPaymentCopyWithImpl;
 @useResult
 $Res call({
- String id, String loanId, String? installmentId, String paidOn, String? principalTxId, String? interestTxId, String? feeTxId, LoanPaymentKind kind
+ String id, String loanId, String? installmentId, String paidOn, String? principalTxId, String? interestTxId, String? feeTxId, LoanPaymentKind kind, int principalMinor, int interestMinor, int feeMinor
 });
 
 
@@ -674,7 +675,7 @@ class _$LoanPaymentCopyWithImpl<$Res>
 
 /// Create a copy of LoanPayment
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? loanId = null,Object? installmentId = freezed,Object? paidOn = null,Object? principalTxId = freezed,Object? interestTxId = freezed,Object? feeTxId = freezed,Object? kind = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? loanId = null,Object? installmentId = freezed,Object? paidOn = null,Object? principalTxId = freezed,Object? interestTxId = freezed,Object? feeTxId = freezed,Object? kind = null,Object? principalMinor = null,Object? interestMinor = null,Object? feeMinor = null,}) {
   return _then(LoanPayment(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,loanId: null == loanId ? _self.loanId : loanId // ignore: cast_nullable_to_non_nullable
@@ -684,7 +685,10 @@ as String,principalTxId: freezed == principalTxId ? _self.principalTxId : princi
 as String?,interestTxId: freezed == interestTxId ? _self.interestTxId : interestTxId // ignore: cast_nullable_to_non_nullable
 as String?,feeTxId: freezed == feeTxId ? _self.feeTxId : feeTxId // ignore: cast_nullable_to_non_nullable
 as String?,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
-as LoanPaymentKind,
+as LoanPaymentKind,principalMinor: null == principalMinor ? _self.principalMinor : principalMinor // ignore: cast_nullable_to_non_nullable
+as int,interestMinor: null == interestMinor ? _self.interestMinor : interestMinor // ignore: cast_nullable_to_non_nullable
+as int,feeMinor: null == feeMinor ? _self.feeMinor : feeMinor // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 
@@ -769,10 +773,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String loanId,  String? installmentId,  String paidOn,  String? principalTxId,  String? interestTxId,  String? feeTxId,  LoanPaymentKind kind)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String loanId,  String? installmentId,  String paidOn,  String? principalTxId,  String? interestTxId,  String? feeTxId,  LoanPaymentKind kind,  int principalMinor,  int interestMinor,  int feeMinor)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LoanPayment() when $default != null:
-return $default(_that.id,_that.loanId,_that.installmentId,_that.paidOn,_that.principalTxId,_that.interestTxId,_that.feeTxId,_that.kind);case _:
+return $default(_that.id,_that.loanId,_that.installmentId,_that.paidOn,_that.principalTxId,_that.interestTxId,_that.feeTxId,_that.kind,_that.principalMinor,_that.interestMinor,_that.feeMinor);case _:
   return orElse();
 
 }
@@ -790,10 +794,10 @@ return $default(_that.id,_that.loanId,_that.installmentId,_that.paidOn,_that.pri
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String loanId,  String? installmentId,  String paidOn,  String? principalTxId,  String? interestTxId,  String? feeTxId,  LoanPaymentKind kind)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String loanId,  String? installmentId,  String paidOn,  String? principalTxId,  String? interestTxId,  String? feeTxId,  LoanPaymentKind kind,  int principalMinor,  int interestMinor,  int feeMinor)  $default,) {final _that = this;
 switch (_that) {
 case _LoanPayment():
-return $default(_that.id,_that.loanId,_that.installmentId,_that.paidOn,_that.principalTxId,_that.interestTxId,_that.feeTxId,_that.kind);case _:
+return $default(_that.id,_that.loanId,_that.installmentId,_that.paidOn,_that.principalTxId,_that.interestTxId,_that.feeTxId,_that.kind,_that.principalMinor,_that.interestMinor,_that.feeMinor);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -810,10 +814,10 @@ return $default(_that.id,_that.loanId,_that.installmentId,_that.paidOn,_that.pri
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String loanId,  String? installmentId,  String paidOn,  String? principalTxId,  String? interestTxId,  String? feeTxId,  LoanPaymentKind kind)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String loanId,  String? installmentId,  String paidOn,  String? principalTxId,  String? interestTxId,  String? feeTxId,  LoanPaymentKind kind,  int principalMinor,  int interestMinor,  int feeMinor)?  $default,) {final _that = this;
 switch (_that) {
 case _LoanPayment() when $default != null:
-return $default(_that.id,_that.loanId,_that.installmentId,_that.paidOn,_that.principalTxId,_that.interestTxId,_that.feeTxId,_that.kind);case _:
+return $default(_that.id,_that.loanId,_that.installmentId,_that.paidOn,_that.principalTxId,_that.interestTxId,_that.feeTxId,_that.kind,_that.principalMinor,_that.interestMinor,_that.feeMinor);case _:
   return null;
 
 }
@@ -825,7 +829,7 @@ return $default(_that.id,_that.loanId,_that.installmentId,_that.paidOn,_that.pri
 
 
 class _LoanPayment implements LoanPayment {
-  const _LoanPayment({required this.id, required this.loanId, this.installmentId, required this.paidOn, this.principalTxId, this.interestTxId, this.feeTxId, required this.kind});
+  const _LoanPayment({required this.id, required this.loanId, this.installmentId, required this.paidOn, this.principalTxId, this.interestTxId, this.feeTxId, required this.kind, this.principalMinor = 0, this.interestMinor = 0, this.feeMinor = 0});
   
 
 @override final  String id;
@@ -836,6 +840,10 @@ class _LoanPayment implements LoanPayment {
 @override final  String? interestTxId;
 @override final  String? feeTxId;
 @override final  LoanPaymentKind kind;
+/// Amounts applied by this payment, in the loan currency.
+@override@JsonKey() final  int principalMinor;
+@override@JsonKey() final  int interestMinor;
+@override@JsonKey() final  int feeMinor;
 
 /// Create a copy of LoanPayment
 /// with the given fields replaced by the non-null parameter values.
@@ -847,18 +855,18 @@ _$LoanPaymentCopyWith<_LoanPayment> get copyWith => __$LoanPaymentCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoanPayment&&(identical(other.id, id) || other.id == id)&&(identical(other.loanId, loanId) || other.loanId == loanId)&&(identical(other.installmentId, installmentId) || other.installmentId == installmentId)&&(identical(other.paidOn, paidOn) || other.paidOn == paidOn)&&(identical(other.principalTxId, principalTxId) || other.principalTxId == principalTxId)&&(identical(other.interestTxId, interestTxId) || other.interestTxId == interestTxId)&&(identical(other.feeTxId, feeTxId) || other.feeTxId == feeTxId)&&(identical(other.kind, kind) || other.kind == kind));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoanPayment&&(identical(other.id, id) || other.id == id)&&(identical(other.loanId, loanId) || other.loanId == loanId)&&(identical(other.installmentId, installmentId) || other.installmentId == installmentId)&&(identical(other.paidOn, paidOn) || other.paidOn == paidOn)&&(identical(other.principalTxId, principalTxId) || other.principalTxId == principalTxId)&&(identical(other.interestTxId, interestTxId) || other.interestTxId == interestTxId)&&(identical(other.feeTxId, feeTxId) || other.feeTxId == feeTxId)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.principalMinor, principalMinor) || other.principalMinor == principalMinor)&&(identical(other.interestMinor, interestMinor) || other.interestMinor == interestMinor)&&(identical(other.feeMinor, feeMinor) || other.feeMinor == feeMinor));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,loanId,installmentId,paidOn,principalTxId,interestTxId,feeTxId,kind);
+    return Object.hash(runtimeType,id,loanId,installmentId,paidOn,principalTxId,interestTxId,feeTxId,kind,principalMinor,interestMinor,feeMinor);
 }
 
 @override
 String toString() {
-    return 'LoanPayment(id: $id, loanId: $loanId, installmentId: $installmentId, paidOn: $paidOn, principalTxId: $principalTxId, interestTxId: $interestTxId, feeTxId: $feeTxId, kind: $kind)';
+    return 'LoanPayment(id: $id, loanId: $loanId, installmentId: $installmentId, paidOn: $paidOn, principalTxId: $principalTxId, interestTxId: $interestTxId, feeTxId: $feeTxId, kind: $kind, principalMinor: $principalMinor, interestMinor: $interestMinor, feeMinor: $feeMinor)';
 }
 
 
@@ -869,7 +877,7 @@ abstract mixin class _$LoanPaymentCopyWith<$Res> implements $LoanPaymentCopyWith
   factory _$LoanPaymentCopyWith(_LoanPayment value, $Res Function(_LoanPayment) _then) = __$LoanPaymentCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String loanId, String? installmentId, String paidOn, String? principalTxId, String? interestTxId, String? feeTxId, LoanPaymentKind kind
+ String id, String loanId, String? installmentId, String paidOn, String? principalTxId, String? interestTxId, String? feeTxId, LoanPaymentKind kind, int principalMinor, int interestMinor, int feeMinor
 });
 
 
@@ -886,7 +894,7 @@ class __$LoanPaymentCopyWithImpl<$Res>
 
 /// Create a copy of LoanPayment
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? loanId = null,Object? installmentId = freezed,Object? paidOn = null,Object? principalTxId = freezed,Object? interestTxId = freezed,Object? feeTxId = freezed,Object? kind = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? loanId = null,Object? installmentId = freezed,Object? paidOn = null,Object? principalTxId = freezed,Object? interestTxId = freezed,Object? feeTxId = freezed,Object? kind = null,Object? principalMinor = null,Object? interestMinor = null,Object? feeMinor = null,}) {
   return _then(_LoanPayment(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,loanId: null == loanId ? _self.loanId : loanId // ignore: cast_nullable_to_non_nullable
@@ -896,7 +904,10 @@ as String,principalTxId: freezed == principalTxId ? _self.principalTxId : princi
 as String?,interestTxId: freezed == interestTxId ? _self.interestTxId : interestTxId // ignore: cast_nullable_to_non_nullable
 as String?,feeTxId: freezed == feeTxId ? _self.feeTxId : feeTxId // ignore: cast_nullable_to_non_nullable
 as String?,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
-as LoanPaymentKind,
+as LoanPaymentKind,principalMinor: null == principalMinor ? _self.principalMinor : principalMinor // ignore: cast_nullable_to_non_nullable
+as int,interestMinor: null == interestMinor ? _self.interestMinor : interestMinor // ignore: cast_nullable_to_non_nullable
+as int,feeMinor: null == feeMinor ? _self.feeMinor : feeMinor // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 
