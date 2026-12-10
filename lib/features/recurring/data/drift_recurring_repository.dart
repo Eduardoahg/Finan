@@ -25,6 +25,8 @@ const _maxRateAgeDays = 30;
 /// Occurrences posted per rule per generator run.
 const _maxPerRun = 60;
 
+const _outOfOrder = ValidationFailure({'dueOn': 'Primero resuelve la ocurrencia anterior'});
+
 /// Thrown inside a DB transaction to roll it back; never leaves this file.
 class _Rollback implements Exception {
   const _Rollback(this.failure);
@@ -150,6 +152,7 @@ class DriftRecurringRepository implements RecurringRepository {
         ruleId = existing.id;
         await (_db.update(_db.recurringRules)..where((r) => r.id.equals(ruleId))).write(companion);
       }
+      if (existing != null) await _closeOffSchedule(ruleId, schedule);
       return _loadOrFail(ruleId);
     }),
   );
@@ -289,8 +292,8 @@ class DriftRecurringRepository implements RecurringRepository {
   @override
   Future<Result<void>> skip(String ruleId, String dueOn) =>
       guardStorage('recurring.skip', () async {
-        await _resolveWithoutPosting(ruleId, dueOn, 'skipped');
-        return const Ok(null);
+        final done = await _resolveWithoutPosting(ruleId, dueOn, 'skipped');
+        return done ? const Ok(null) : const Err(_outOfOrder);
       });
 
   /// One transaction: reread the rule, insert the movement, advance the
@@ -302,7 +305,12 @@ class DriftRecurringRepository implements RecurringRepository {
       return await _db.transaction<_Outcome>(() async {
         final rule = await getById(ruleId);
         if (rule == null) return const _Failed(NotFoundFailure());
-        if (rule.nextDueOn != dueOn) return const _AlreadyDone();
+        final head = rule.nextDueOn;
+        if (head == null || dueOn.compareTo(head) < 0) {
+          await _closeNotice(ruleId, dueOn, 'skipped');
+          return const _AlreadyDone();
+        }
+        if (dueOn != head) return const _Failed(_outOfOrder);
 
         final TransactionDraft draft;
         if (edited != null) {
@@ -343,16 +351,34 @@ class DriftRecurringRepository implements RecurringRepository {
 
   /// Advances the rule past [dueOn] without inserting a movement. Also used
   /// for the duplicate case. If the rule no longer waits on [dueOn], only the
-  /// stale inbox item is closed.
-  Future<void> _resolveWithoutPosting(String ruleId, String dueOn, String resolution) =>
+  /// stale inbox item is closed. Returns false, writing nothing, when
+  /// [dueOn] is later than the rule's next occurrence: occurrences resolve
+  /// in chronological order.
+  Future<bool> _resolveWithoutPosting(String ruleId, String dueOn, String resolution) =>
       _db.transaction(() async {
         final rule = await getById(ruleId);
-        if (rule != null && rule.nextDueOn == dueOn) {
+        final head = rule?.nextDueOn;
+        if (rule != null && head != null && dueOn.compareTo(head) > 0) return false;
+        if (rule != null && head == dueOn) {
           await _advance(rule, dueOn, resolution);
         } else {
           await _closeNotice(ruleId, dueOn, resolution);
         }
+        return true;
       });
+
+  /// After a calendar edit, closes open items whose date is no longer an
+  /// occurrence of the rule.
+  Future<void> _closeOffSchedule(String ruleId, RecurringSchedule schedule) async {
+    final open = await (_db.select(
+      _db.recurringPendingNotices,
+    )..where((n) => n.ruleId.equals(ruleId) & n.resolvedAt.isNull())).get();
+    for (final item in open) {
+      if (Schedule.firstOnOrAfter(schedule, item.dueOn) != item.dueOn) {
+        await _closeNotice(ruleId, item.dueOn, 'skipped');
+      }
+    }
+  }
 
   Future<void> _advance(RecurringRule rule, String dueOn, String resolution) async {
     final next = Schedule.firstAfter(rule.schedule, dueOn);
@@ -582,8 +608,7 @@ class DriftRecurringRepository implements RecurringRepository {
     var count = 0;
     for (final item in open) {
       if (!NoticePolicy.isExpired(item.enteredOn, now)) continue;
-      await _resolveWithoutPosting(item.ruleId, item.dueOn, 'expired');
-      count++;
+      if (await _resolveWithoutPosting(item.ruleId, item.dueOn, 'expired')) count++;
     }
     return count;
   }

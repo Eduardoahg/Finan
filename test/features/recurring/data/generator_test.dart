@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:finan_app/core/db/app_database.dart';
+import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/features/recurring/domain/pending_occurrence.dart';
 import 'package:finan_app/features/recurring/domain/recurring_repository.dart';
 import 'package:finan_app/features/recurring/domain/recurring_rule.dart';
@@ -263,5 +264,94 @@ void main() {
     expect(skipped.single.dueOn, '2026-12-05');
     expect((await f.repo.getById(rule.id))!.occurrenceCount, 1);
     expect(await f.allTransactions(), isEmpty);
+  });
+
+  group('orden cronologico', () {
+    Future<String> askRule() async {
+      final acc = await f.newAccount('DOP');
+      final rule = ok(
+        await f.repo.save(f.draft(acc.id, startOn: '2026-11-05', mode: RecurringMode.ask)),
+      );
+      await f.repo.runGenerator(); // items 2026-11-05 and 2026-12-05
+      return rule.id;
+    }
+
+    test('post del 2do item ask: Err y nada escrito', () async {
+      final id = await askRule();
+      final r = await f.repo.post(id, '2026-12-05');
+      expect(r, isA<Err<String>>());
+      expect((r as Err<String>).failure, isA<ValidationFailure>());
+      expect(await f.allTransactions(), isEmpty);
+      final rule = (await f.repo.getById(id))!;
+      expect(rule.nextDueOn, '2026-11-05');
+      expect(rule.occurrenceCount, 0);
+      expect(await f.repo.watchPending().first, hasLength(2));
+    });
+
+    test('skip del 2do item ask: Err y el item sigue abierto', () async {
+      final id = await askRule();
+      expect(await f.repo.skip(id, '2026-12-05'), isA<Err<void>>());
+      expect(await f.repo.watchPending().first, hasLength(2));
+      expect((await f.repo.getById(id))!.nextDueOn, '2026-11-05');
+    });
+
+    test('resolver en orden: skip del 1ro y post del 2do', () async {
+      final id = await askRule();
+      ok(await f.repo.skip(id, '2026-11-05'));
+      expect(ok(await f.repo.post(id, '2026-12-05')), isNotEmpty);
+      final rule = (await f.repo.getById(id))!;
+      expect(rule.nextDueOn, '2027-01-05');
+      expect(rule.occurrenceCount, 2);
+      expect(await f.repo.watchPending().first, isEmpty);
+    });
+
+    test(
+      'reanudar con 3 fechas pausadas: skip del 1ro, el generador no autopublica la saltada',
+      () async {
+        final acc = await f.newAccount('DOP');
+        final rule = ok(
+          await f.repo.save(
+            f.draft(acc.id, startOn: '2026-12-05', frequency: RecurrenceFrequency.weekly),
+          ),
+        );
+        ok(await f.repo.pause(rule.id));
+        f.clock.current = DateTime(2026, 12, 20, 9);
+        ok(await f.repo.resume(rule.id));
+        ok(await f.repo.skip(rule.id, '2026-12-05'));
+        expect((await f.repo.runGenerator()).posted, 0);
+        expect(await f.allTransactions(), isEmpty);
+        final current = (await f.repo.getById(rule.id))!;
+        expect(current.nextDueOn, '2026-12-12');
+        expect(current.occurrenceCount, 1);
+        expect((await f.repo.watchPending().first).map((p) => p.dueOn), [
+          '2026-12-12',
+          '2026-12-19',
+        ]);
+      },
+    );
+
+    test('editar el calendario cierra el item de una fecha que ya no existe', () async {
+      final id = await askRule();
+      final acc = (await f.repo.getById(id))!.accountId;
+      // Quarterly from 2026-11-05: 2026-12-05 is no longer an occurrence.
+      ok(
+        await f.repo.save(
+          f
+              .draft(acc, startOn: '2026-11-05', mode: RecurringMode.ask)
+              .copyWith(
+                id: id,
+                schedule: const RecurringSchedule(
+                  frequency: RecurrenceFrequency.monthly,
+                  interval: 3,
+                  startOn: '2026-11-05',
+                ),
+              ),
+        ),
+      );
+      final pending = await f.repo.watchPending().first;
+      expect(pending.map((p) => p.dueOn), ['2026-11-05']);
+      final closed = (await f.notices()).singleWhere((n) => n.dueOn == '2026-12-05');
+      expect(closed.resolution, 'skipped');
+    });
   });
 }
