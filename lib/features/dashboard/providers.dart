@@ -10,7 +10,9 @@ part 'providers.g.dart';
 
 @riverpod
 NetWorthSummary? netWorth(Ref ref) {
-  final accounts = ref.watch(accountsProvider(includeArchived: true)).value;
+  final accounts = ref
+      .watch(accountsProvider(includeArchived: true, includeLoanAccounts: true))
+      .value;
   final settings = ref.watch(appSettingsProvider).value;
   final rates = ref.watch(latestRatesToBaseProvider).value;
   if (accounts == null || settings == null || rates == null) return null;

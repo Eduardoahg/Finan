@@ -17,16 +17,23 @@ AccountRepository accountRepository(Ref ref) => DriftAccountRepository(
 );
 
 @riverpod
-Stream<List<AccountWithBalance>> accounts(Ref ref, {bool includeArchived = false}) =>
-    ref.watch(accountRepositoryProvider).watchAccounts(includeArchived: includeArchived);
+Stream<List<AccountWithBalance>> accounts(
+  Ref ref, {
+  bool includeArchived = false,
+  bool includeLoanAccounts = false,
+}) => ref
+    .watch(accountRepositoryProvider)
+    .watchAccounts(includeArchived: includeArchived, includeLoanAccounts: includeLoanAccounts);
 
 @riverpod
 Stream<AccountWithBalance?> account(Ref ref, String id) =>
     ref.watch(accountRepositoryProvider).watchAccount(id);
 
-/// All accounts (archived included) by id, for labels in lists.
+/// All accounts (archived and loan accounts included) by id, for labels.
 @riverpod
 Map<String, Account> accountsById(Ref ref) {
-  final list = ref.watch(accountsProvider(includeArchived: true)).value ?? const [];
+  final list =
+      ref.watch(accountsProvider(includeArchived: true, includeLoanAccounts: true)).value ??
+      const [];
   return {for (final a in list) a.account.id: a.account};
 }

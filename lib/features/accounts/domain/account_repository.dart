@@ -2,7 +2,12 @@ import '../../../core/result/result.dart';
 import 'account.dart';
 
 abstract interface class AccountRepository {
-  Stream<List<AccountWithBalance>> watchAccounts({bool includeArchived = false});
+  /// Loan accounts (`loanPayable` / `loanReceivable`) are hidden unless
+  /// [includeLoanAccounts] is true; they are managed through loans.
+  Stream<List<AccountWithBalance>> watchAccounts({
+    bool includeArchived = false,
+    bool includeLoanAccounts = false,
+  });
 
   Stream<AccountWithBalance?> watchAccount(String id);
 

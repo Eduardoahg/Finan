@@ -53,7 +53,7 @@ final class NetWorthProvider
   }
 }
 
-String _$netWorthHash() => r'5290c30636b92b23e468ba65889093e7c1d6ab83';
+String _$netWorthHash() => r'c77032533de3ffba00dad42da1dbf9940a8455c9';
 
 @ProviderFor(upcomingPayments)
 final upcomingPaymentsProvider = UpcomingPaymentsProvider._();

@@ -56,7 +56,11 @@ abstract final class LoanValidator {
       errors['firstDueOn'] = 'La primera cuota no puede ser anterior al inicio';
     }
 
-    if (d.alreadyPaidCount < 0 || (term != null && d.alreadyPaidCount >= term)) {
+    // A running loan needs a schedule to count installments against, and its
+    // disbursement happened before the app: no disbursement transfer.
+    if (d.alreadyPaidCount < 0 ||
+        (term != null && d.alreadyPaidCount >= term) ||
+        (d.alreadyPaidCount > 0 && (term == null || d.recordDisbursement))) {
       errors['alreadyPaid'] = 'Cuotas ya pagadas no válidas';
     }
 

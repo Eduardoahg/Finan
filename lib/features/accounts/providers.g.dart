@@ -71,7 +71,7 @@ final class AccountsProvider
         $StreamProvider<List<AccountWithBalance>> {
   AccountsProvider._({
     required AccountsFamily super.from,
-    required bool super.argument,
+    required ({bool includeArchived, bool includeLoanAccounts}) super.argument,
   }) : super(
          retry: null,
          name: r'accountsProvider',
@@ -87,7 +87,7 @@ final class AccountsProvider
   String toString() {
     return r'accountsProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -98,8 +98,13 @@ final class AccountsProvider
 
   @override
   Stream<List<AccountWithBalance>> create(Ref ref) {
-    final argument = this.argument as bool;
-    return accounts(ref, includeArchived: argument);
+    final argument =
+        this.argument as ({bool includeArchived, bool includeLoanAccounts});
+    return accounts(
+      ref,
+      includeArchived: argument.includeArchived,
+      includeLoanAccounts: argument.includeLoanAccounts,
+    );
   }
 
   @override
@@ -113,10 +118,14 @@ final class AccountsProvider
   }
 }
 
-String _$accountsHash() => r'4a9e882657979beed8717114e56da7dfc6b84512';
+String _$accountsHash() => r'3bb4823b983adcce50435fba92f7111aa590a0b4';
 
 final class AccountsFamily extends $Family
-    with $FunctionalFamilyOverride<Stream<List<AccountWithBalance>>, bool> {
+    with
+        $FunctionalFamilyOverride<
+          Stream<List<AccountWithBalance>>,
+          ({bool includeArchived, bool includeLoanAccounts})
+        > {
   AccountsFamily._()
     : super(
         retry: null,
@@ -126,8 +135,16 @@ final class AccountsFamily extends $Family
         isAutoDispose: true,
       );
 
-  AccountsProvider call({bool includeArchived = false}) =>
-      AccountsProvider._(argument: includeArchived, from: this);
+  AccountsProvider call({
+    bool includeArchived = false,
+    bool includeLoanAccounts = false,
+  }) => AccountsProvider._(
+    argument: (
+      includeArchived: includeArchived,
+      includeLoanAccounts: includeLoanAccounts,
+    ),
+    from: this,
+  );
 
   @override
   String toString() => r'accountsProvider';
@@ -210,12 +227,12 @@ final class AccountFamily extends $Family
   String toString() => r'accountProvider';
 }
 
-/// All accounts (archived included) by id, for labels in lists.
+/// All accounts (archived and loan accounts included) by id, for labels.
 
 @ProviderFor(accountsById)
 final accountsByIdProvider = AccountsByIdProvider._();
 
-/// All accounts (archived included) by id, for labels in lists.
+/// All accounts (archived and loan accounts included) by id, for labels.
 
 final class AccountsByIdProvider
     extends
@@ -225,7 +242,7 @@ final class AccountsByIdProvider
           Map<String, Account>
         >
     with $Provider<Map<String, Account>> {
-  /// All accounts (archived included) by id, for labels in lists.
+  /// All accounts (archived and loan accounts included) by id, for labels.
   AccountsByIdProvider._()
     : super(
         from: null,
@@ -260,4 +277,4 @@ final class AccountsByIdProvider
   }
 }
 
-String _$accountsByIdHash() => r'6eaafd9710cd5686ca10d73d29a938f2ac911334';
+String _$accountsByIdHash() => r'51deddfcfcbee81be9ca44fcd837592a1e264ac9';

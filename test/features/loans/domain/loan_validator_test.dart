@@ -105,6 +105,20 @@ void main() {
     expect(_v(_draft(alreadyPaidCount: 11)), isEmpty);
   });
 
+  test('alreadyPaid needs a term and no disbursement', () {
+    expect(
+      _v(
+        _draft(alreadyPaidCount: 1, termCount: null, method: InterestMethod.none),
+      ).keys,
+      contains('alreadyPaid'),
+    );
+    expect(
+      _v(_draft(alreadyPaidCount: 1, paymentAccountId: 'dop', recordDisbursement: true)).keys,
+      contains('alreadyPaid'),
+    );
+    expect(_v(_draft(alreadyPaidCount: 1, paymentAccountId: 'dop')), isEmpty);
+  });
+
   test('payment account', () {
     expect(_v(_draft(paymentAccountId: 'old')).keys, contains('paymentAccount'));
     expect(_v(_draft(paymentAccountId: 'nope')).keys, contains('paymentAccount'));

@@ -40,13 +40,17 @@ FROM accounts a
 ''';
 
   @override
-  Stream<List<AccountWithBalance>> watchAccounts({bool includeArchived = false}) {
+  Stream<List<AccountWithBalance>> watchAccounts({
+    bool includeArchived = false,
+    bool includeLoanAccounts = false,
+  }) {
     return _db
         .customSelect(
           '$_balanceSelect'
           'WHERE a.deleted_at IS NULL AND (?1 = 1 OR a.is_archived = 0) '
+          "AND (?2 = 1 OR a.type NOT IN ('loanPayable', 'loanReceivable')) "
           'ORDER BY a.sort_order, a.name COLLATE NOCASE',
-          variables: [Variable.withBool(includeArchived)],
+          variables: [Variable.withBool(includeArchived), Variable.withBool(includeLoanAccounts)],
           readsFrom: {_db.accounts, _db.transactions},
         )
         .watch()
