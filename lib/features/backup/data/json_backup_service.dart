@@ -286,15 +286,19 @@ class JsonBackupService {
         throw _ImportRejected('Moneda no soportada en $table');
       }
     }
-    if (table == 'recurringRules') {
-      for (final key in const ['startOn', 'endOn', 'nextDueOn']) {
-        final value = json[key];
-        if (value != null && (value is! String || !_isLocalDate(value))) {
-          throw _ImportRejected('Fecha no válida en $table');
-        }
+    for (final key in _dateKeys[table] ?? const <String>[]) {
+      final value = json[key];
+      if (value != null && (value is! String || !_isLocalDate(value))) {
+        throw _ImportRejected('Fecha no válida en $table');
       }
     }
   }
+
+  /// Local `YYYY-MM-DD` columns compared as text, so their format matters.
+  static const _dateKeys = {
+    'recurringRules': ['startOn', 'endOn', 'nextDueOn'],
+    'transactions': ['recurringDueOn'],
+  };
 
   static final RegExp _datePattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 

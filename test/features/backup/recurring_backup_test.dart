@@ -167,4 +167,16 @@ void main() {
     await expectRejected((r) => r['nextDueOn'] = '2026-13-45');
     await expectRejected((r) => r['interval'] = 'x');
   });
+
+  test('rejects a transaction with a malformed recurringDueOn without writing', () async {
+    await source.seed();
+    final decoded = jsonDecode(await source.backup.exportJson()) as Map<String, dynamic>;
+    final txs = (decoded['tables'] as Map<String, dynamic>)['transactions'] as List<dynamic>;
+    (txs.first as Map<String, dynamic>)['recurringDueOn'] = '2026-2-5';
+
+    final target = _Env();
+    addTearDown(target.db.close);
+    expect(await target.backup.import(jsonEncode(decoded)), isA<Err<ImportSummary>>());
+    expect(await target.db.select(target.db.transactions).get(), isEmpty);
+  });
 }
