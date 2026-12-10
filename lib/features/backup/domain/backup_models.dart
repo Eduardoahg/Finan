@@ -2,7 +2,7 @@
 const String kBackupFormat = 'finan-backup';
 
 /// Version of the backup layout. Bump when tables or columns change.
-const int kBackupSchemaVersion = 1;
+const int kBackupSchemaVersion = 2;
 
 /// Largest backup or CSV file the app will read (bytes).
 const int kMaxImportBytes = 20 * 1024 * 1024;

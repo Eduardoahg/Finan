@@ -39,6 +39,8 @@ class JsonBackupService {
     (name: 'incomeSources', table: _db.incomeSources, fromJson: IncomeSourceRow.fromJson),
     (name: 'tags', table: _db.tags, fromJson: TagRow.fromJson),
     (name: 'exchangeRates', table: _db.exchangeRates, fromJson: ExchangeRateRow.fromJson),
+    // Before transactions: they reference rules via recurring_rule_id.
+    (name: 'recurringRules', table: _db.recurringRules, fromJson: RecurringRuleRow.fromJson),
     (name: 'transactions', table: _db.transactions, fromJson: TransactionRow.fromJson),
     (name: 'transactionTags', table: _db.transactionTags, fromJson: TransactionTagRow.fromJson),
   ];
@@ -284,6 +286,27 @@ class JsonBackupService {
         throw _ImportRejected('Moneda no soportada en $table');
       }
     }
+    if (table == 'recurringRules') {
+      for (final key in const ['startOn', 'endOn', 'nextDueOn']) {
+        final value = json[key];
+        if (value != null && (value is! String || !_isLocalDate(value))) {
+          throw _ImportRejected('Fecha no válida en $table');
+        }
+      }
+    }
+  }
+
+  static final RegExp _datePattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+  /// Strict `YYYY-MM-DD` that also round-trips through [DateTime].
+  static bool _isLocalDate(String value) {
+    if (!_datePattern.hasMatch(value)) return false;
+    final d = DateTime.utc(
+      int.parse(value.substring(0, 4)),
+      int.parse(value.substring(5, 7)),
+      int.parse(value.substring(8, 10)),
+    );
+    return d.toIso8601String().startsWith(value);
   }
 }
 
