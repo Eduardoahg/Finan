@@ -28,7 +28,12 @@ abstract interface class NoticeTexts {
 
 /// Builds the OS notices for open pending items.
 abstract final class NoticeBuilder {
-  /// Only notices strictly after [now]. [baseCurrency] feeds the rate reasons.
+  /// Upper bound of notices handed to the OS (Android caps alarms per app).
+  static const maxScheduled = 64;
+
+  /// Only notices strictly after [now], for the oldest open item of each
+  /// rule (the only one that can be resolved), soonest first and at most
+  /// [maxScheduled]. [baseCurrency] feeds the rate reasons.
   static List<ScheduledNotice> build(
     List<(PendingOccurrence, RecurringRule)> items, {
     required DateTime now,
@@ -37,8 +42,15 @@ abstract final class NoticeBuilder {
     required MoneyFormatter formatter,
     String baseCurrency = '',
   }) {
+    final heads = <String, (PendingOccurrence, RecurringRule)>{};
+    for (final entry in items) {
+      final current = heads[entry.$1.ruleId];
+      if (current == null || entry.$1.dueOn.compareTo(current.$1.dueOn) < 0) {
+        heads[entry.$1.ruleId] = entry;
+      }
+    }
     final out = <ScheduledNotice>[];
-    for (final (item, rule) in items) {
+    for (final (item, rule) in heads.values) {
       final date = LocalDates.short(LocalDates.parse(item.dueOn));
       final reason = texts.reason(item.reason, from: rule.currencyCode, to: baseCurrency);
       for (final stage in NoticeStage.values) {
@@ -65,7 +77,8 @@ abstract final class NoticeBuilder {
         );
       }
     }
-    return out;
+    out.sort((a, b) => a.at.compareTo(b.at));
+    return out.length > maxScheduled ? out.sublist(0, maxScheduled) : out;
   }
 
   /// FNV-1a 32-bit of `ruleId|dueOn|stage`, masked to a positive int.

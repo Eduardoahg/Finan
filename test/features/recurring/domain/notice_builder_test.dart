@@ -1,5 +1,6 @@
 import 'package:finan_app/core/money/currency.dart';
 import 'package:finan_app/core/money/money_formatter.dart';
+import 'package:finan_app/core/utils/dates.dart';
 import 'package:finan_app/features/recurring/domain/notice_builder.dart';
 import 'package:finan_app/features/recurring/domain/notice_policy.dart';
 import 'package:finan_app/features/recurring/domain/notification_scheduler.dart';
@@ -89,4 +90,52 @@ void main() {
     expect(_build(now: DateTime(2026, 12, 26)), hasLength(3));
     expect(_build(now: DateTime(2027, 2)), isEmpty);
   });
+
+  test('solo el item abierto más antiguo de cada regla recibe avisos', () {
+    const later = PendingOccurrence(
+      ruleId: 'rule-1',
+      dueOn: '2027-01-01',
+      enteredOn: '2026-12-10',
+      reason: PendingReason.missingRate,
+      noticesSent: 0,
+    );
+    final list = NoticeBuilder.build(
+      [(later, _rule), (_item, _rule)],
+      now: DateTime(2026, 12, 10, 8),
+      privacyMode: false,
+      texts: _Texts(),
+      formatter: const MoneyFormatter(),
+    );
+    expect(list, hasLength(4));
+    expect(list.first.id, NoticeBuilder.noticeId('rule-1', '2026-12-01', NoticeStage.first));
+  });
+
+  test('como máximo maxScheduled avisos, los más próximos', () {
+    final items = [
+      for (var i = 0; i < 30; i++)
+        (
+          PendingOccurrence(
+            ruleId: 'r$i',
+            dueOn: '2026-12-01',
+            enteredOn: LocalDates.format(DateTime(2026, 12, 10 + i)),
+            reason: PendingReason.missingRate,
+            noticesSent: 0,
+          ),
+          _rule.copyWith(id: 'r$i'),
+        ),
+    ];
+    final list = NoticeBuilder.build(
+      items,
+      now: DateTime(2026, 12, 10, 8),
+      privacyMode: false,
+      texts: _Texts(),
+      formatter: const MoneyFormatter(),
+    );
+    expect(list, hasLength(NoticeBuilder.maxScheduled));
+    for (var i = 1; i < list.length; i++) {
+      expect(list[i].at.isBefore(list[i - 1].at), isFalse);
+    }
+    expect(list.first.id, NoticeBuilder.noticeId('r0', '2026-12-01', NoticeStage.first));
+  });
 }
+
