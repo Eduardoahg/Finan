@@ -139,6 +139,7 @@ void main() {
 
     expect((await query(tester, f.allTransactions)).single.amountMinor, 1200);
     expect(find.textContaining('subió 20 %'), findsOneWidget);
+    expect(find.byIcon(Icons.trending_up), findsOneWidget);
     await tester.tap(find.text('Actualizar monto de la regla'));
     await tester.pumpAndSettle();
     final rule = (await query(tester, () => f.db.select(f.db.recurringRules).get())).single;
@@ -225,6 +226,20 @@ void main() {
     final chart = tester.getTopLeft(find.byType(SegmentedButton<UpcomingChart>));
     final pending = tester.getTopLeft(find.widgetWithText(FilledButton, 'Registrar'));
     expect(chart.dx, lessThan(pending.dx));
+    await dispose(tester, f);
+  });
+
+  testWidgets('Editar con monto menor muestra "bajó" con icono', (tester) async {
+    final f = await seed(tester, startOn: '2026-12-05', mode: RecurringMode.ask);
+    await openUpcoming(tester);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Editar'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Monto'), '5');
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('bajó 50 %'), findsOneWidget);
+    expect(find.byIcon(Icons.trending_down), findsOneWidget);
     await dispose(tester, f);
   });
 }

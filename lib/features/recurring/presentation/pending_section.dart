@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/result/result.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../../transactions/domain/transaction_entry.dart';
@@ -128,7 +129,13 @@ class PendingSection extends ConsumerWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(l10n.upcomingPriceChanged(rule.name, change)),
+          content: Row(
+            children: [
+              Icon(bp > 0 ? Icons.trending_up : Icons.trending_down, size: 20),
+              const SizedBox(width: Insets.sm),
+              Expanded(child: Text(l10n.upcomingPriceChanged(rule.name, change))),
+            ],
+          ),
           duration: const Duration(seconds: 10),
           action: SnackBarAction(
             label: l10n.upcomingUpdateRuleAmount,
