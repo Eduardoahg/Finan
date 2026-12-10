@@ -82,6 +82,12 @@ void main() {
     expect(e, contains('toAmount'));
   });
 
+  test('transfer con categoria -> category', () {
+    final d = draft(kind: TransactionKind.transfer, toAccountId: 'b').copyWith(categoryId: 'c');
+    expect(run(d), contains('category'));
+    expect(run(draft().copyWith(categoryId: 'c')), isNot(contains('category')));
+  });
+
   test('destino en gasto -> toAccount', () {
     expect(run(draft(toAccountId: 'b')), contains('toAccount'));
   });

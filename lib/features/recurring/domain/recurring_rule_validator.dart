@@ -49,6 +49,9 @@ abstract final class RecurringRuleValidator {
       if (toAmount != null && (toAmount <= 0 || toAmount > kMaxAbsMinor)) {
         errors['toAmount'] = 'Monto recibido no válido';
       }
+      if (d.categoryId != null) {
+        errors['category'] = 'Las transferencias no llevan categoría';
+      }
     } else if (d.toAccountId != null || d.toAmountMinor != null) {
       errors['toAccount'] = 'Solo las transferencias tienen cuenta destino';
     }
