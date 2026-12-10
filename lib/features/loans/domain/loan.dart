@@ -1,0 +1,104 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'loan.freezed.dart';
+
+/// [payable] = the user owes; [receivable] = the user lent.
+enum LoanDirection { payable, receivable }
+
+enum InterestMethod { none, flat, french }
+
+enum LoanFrequency { weekly, biweekly, monthly, custom }
+
+enum LoanStatus { active, paid, writtenOff }
+
+enum InstallmentStatus { due, partial, paid, skipped }
+
+enum LoanPaymentKind { installment, extra, disbursement, writeOff }
+
+enum ExtraPaymentMode { reduceTerm, lowerInstallment }
+
+/// A stored loan. Amounts are integer minor units in [currencyCode].
+/// Dates are local `YYYY-MM-DD` strings.
+@freezed
+abstract class Loan with _$Loan {
+  const factory Loan({
+    required String id,
+    required String name,
+    required LoanDirection direction,
+    String? counterpartyId,
+    String? counterpartyName,
+    required String accountId,
+    String? paymentAccountId,
+    required int principalMinor,
+    required String currencyCode,
+    required int interestRateBp,
+    required InterestMethod interestMethod,
+    required String startOn,
+    int? termCount,
+    required LoanFrequency frequency,
+    int? intervalDays,
+    String? firstDueOn,
+    required LoanStatus status,
+    String? notes,
+    required int remainingPrincipalMinor,
+  }) = _Loan;
+}
+
+/// One scheduled installment. [paidMinor] is the amount already applied.
+@freezed
+abstract class LoanInstallment with _$LoanInstallment {
+  const LoanInstallment._();
+
+  const factory LoanInstallment({
+    required String id,
+    required String loanId,
+    required int seq,
+    required String dueOn,
+    required int principalMinor,
+    required int interestMinor,
+    @Default(0) int feeMinor,
+    @Default(0) int paidMinor,
+    required InstallmentStatus status,
+  }) = _LoanInstallment;
+
+  int get totalMinor => principalMinor + interestMinor + feeMinor;
+}
+
+@freezed
+abstract class LoanPayment with _$LoanPayment {
+  const factory LoanPayment({
+    required String id,
+    required String loanId,
+    String? installmentId,
+    required String paidOn,
+    String? principalTxId,
+    String? interestTxId,
+    String? feeTxId,
+    required LoanPaymentKind kind,
+  }) = _LoanPayment;
+}
+
+/// User input for creating/editing a loan.
+@freezed
+abstract class LoanDraft with _$LoanDraft {
+  const factory LoanDraft({
+    String? id,
+    required String name,
+    required LoanDirection direction,
+    String? counterpartyName,
+    required String currencyCode,
+    required int principalMinor,
+    required int interestRateBp,
+    required InterestMethod interestMethod,
+    int? termCount,
+    required LoanFrequency frequency,
+    int? intervalDays,
+    required String startOn,
+    String? firstDueOn,
+    String? paymentAccountId,
+    String? notes,
+    @Default(false) bool recordDisbursement,
+    int? disbursementAccountAmountMinor,
+    @Default(0) int alreadyPaidCount,
+  }) = _LoanDraft;
+}
