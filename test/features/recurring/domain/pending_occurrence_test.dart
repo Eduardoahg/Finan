@@ -8,7 +8,6 @@ void main() {
       'toAmount': PendingReason.missingToAmount,
       'account': PendingReason.accountMissing,
       'toAccount': PendingReason.accountMissing,
-      'category': PendingReason.categoryMissing,
     };
     cases.forEach((key, reason) {
       test('$key -> $reason', () {
@@ -18,6 +17,10 @@ void main() {
 
     test('empty map -> invalid', () {
       expect(PendingReason.fromValidation({}), PendingReason.invalid);
+    });
+
+    test('category means "transfer with category", not a missing one -> invalid', () {
+      expect(PendingReason.fromValidation({'category': 'x'}), PendingReason.invalid);
     });
 
     test('unmapped key -> invalid', () {
@@ -33,7 +36,7 @@ void main() {
 
     test('several mapped keys -> highest priority', () {
       expect(
-        PendingReason.fromValidation({'category': 'x', 'fxRate': 'y'}),
+        PendingReason.fromValidation({'toAccount': 'x', 'fxRate': 'y'}),
         PendingReason.missingRate,
       );
     });

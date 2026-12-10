@@ -19,7 +19,9 @@ enum PendingReason {
   /// an empty map, yields [invalid]. The validators do not distinguish an
   /// archived account from a missing one by key, so both map to
   /// [accountMissing]; callers that know better set [accountArchived]
-  /// directly.
+  /// directly. `category` is not mapped: validators emit it for a transfer
+  /// that carries a category, which is invalid data, while a deleted
+  /// category is detected from state as [categoryMissing].
   static PendingReason fromValidation(Map<String, String> errors) {
     if (errors.isEmpty) return invalid;
     final reasons = <PendingReason>{};
@@ -39,10 +41,9 @@ enum PendingReason {
     'toAmount': missingToAmount,
     'account': accountMissing,
     'toAccount': accountMissing,
-    'category': categoryMissing,
   };
 
-  static const _priority = [missingRate, missingToAmount, accountMissing, categoryMissing];
+  static const _priority = [missingRate, missingToAmount, accountMissing];
 }
 
 /// An occurrence waiting in the inbox. Dates are local `YYYY-MM-DD`.
