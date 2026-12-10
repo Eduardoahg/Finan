@@ -493,6 +493,558 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'datos incompletos'**
   String get recurringReasonInvalid;
+
+  /// No description provided for @recurringTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Recurrencias'**
+  String get recurringTitle;
+
+  /// No description provided for @recurringMoreSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Alquiler, suscripciones, nómina y cuotas'**
+  String get recurringMoreSubtitle;
+
+  /// No description provided for @recurringNew.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva recurrencia'**
+  String get recurringNew;
+
+  /// No description provided for @recurringEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar recurrencia'**
+  String get recurringEdit;
+
+  /// No description provided for @recurringMakeRecurring.
+  ///
+  /// In es, this message translates to:
+  /// **'Hacer recurrente'**
+  String get recurringMakeRecurring;
+
+  /// No description provided for @recurringAddAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Recurrencia'**
+  String get recurringAddAction;
+
+  /// No description provided for @recurringEmptyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Automatiza lo que se repite'**
+  String get recurringEmptyTitle;
+
+  /// No description provided for @recurringEmptyMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Alquiler, suscripciones, nómina o cuotas: crea una recurrencia y Finan registra cada movimiento o te avisa para confirmarlo.'**
+  String get recurringEmptyMessage;
+
+  /// No description provided for @recurringEmptyAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear recurrencia'**
+  String get recurringEmptyAction;
+
+  /// No description provided for @recurringLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar las recurrencias'**
+  String get recurringLoadError;
+
+  /// No description provided for @recurringGroupExpense.
+  ///
+  /// In es, this message translates to:
+  /// **'Gastos'**
+  String get recurringGroupExpense;
+
+  /// No description provided for @recurringGroupIncome.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresos'**
+  String get recurringGroupIncome;
+
+  /// No description provided for @recurringGroupTransfer.
+  ///
+  /// In es, this message translates to:
+  /// **'Transferencias'**
+  String get recurringGroupTransfer;
+
+  /// No description provided for @recurringNextDue.
+  ///
+  /// In es, this message translates to:
+  /// **'Próximo: {date}'**
+  String recurringNextDue(String date);
+
+  /// No description provided for @recurringNoNextDue.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin próximos vencimientos'**
+  String get recurringNoNextDue;
+
+  /// No description provided for @recurringModeAuto.
+  ///
+  /// In es, this message translates to:
+  /// **'Automática'**
+  String get recurringModeAuto;
+
+  /// No description provided for @recurringModeAsk.
+  ///
+  /// In es, this message translates to:
+  /// **'Por confirmar'**
+  String get recurringModeAsk;
+
+  /// No description provided for @recurringStatusPaused.
+  ///
+  /// In es, this message translates to:
+  /// **'Pausada'**
+  String get recurringStatusPaused;
+
+  /// No description provided for @recurringStatusEnded.
+  ///
+  /// In es, this message translates to:
+  /// **'Finalizada'**
+  String get recurringStatusEnded;
+
+  /// No description provided for @recurringPause.
+  ///
+  /// In es, this message translates to:
+  /// **'Pausar'**
+  String get recurringPause;
+
+  /// No description provided for @recurringResume.
+  ///
+  /// In es, this message translates to:
+  /// **'Reanudar'**
+  String get recurringResume;
+
+  /// No description provided for @recurringDelete.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrar'**
+  String get recurringDelete;
+
+  /// No description provided for @recurringMenuTooltip.
+  ///
+  /// In es, this message translates to:
+  /// **'Opciones de {name}'**
+  String recurringMenuTooltip(String name);
+
+  /// No description provided for @recurringPaused.
+  ///
+  /// In es, this message translates to:
+  /// **'Recurrencia pausada'**
+  String get recurringPaused;
+
+  /// No description provided for @recurringResumed.
+  ///
+  /// In es, this message translates to:
+  /// **'Recurrencia reanudada'**
+  String get recurringResumed;
+
+  /// No description provided for @recurringDeleted.
+  ///
+  /// In es, this message translates to:
+  /// **'Recurrencia borrada'**
+  String get recurringDeleted;
+
+  /// No description provided for @recurringSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Recurrencia guardada'**
+  String get recurringSaved;
+
+  /// No description provided for @recurringDeleteTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Borrar recurrencia?'**
+  String get recurringDeleteTitle;
+
+  /// No description provided for @recurringDeleteBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Se dejará de repetir \"{name}\". Los movimientos que ya se registraron se conservan.'**
+  String recurringDeleteBody(String name);
+
+  /// No description provided for @recurringBackdatedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Movimientos atrasados'**
+  String get recurringBackdatedTitle;
+
+  /// No description provided for @recurringBackdatedBody.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{Se registrará 1 movimiento atrasado} other{Se registrarán {count} movimientos atrasados}}'**
+  String recurringBackdatedBody(int count);
+
+  /// No description provided for @recurringBackdatedConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar y guardar'**
+  String get recurringBackdatedConfirm;
+
+  /// No description provided for @recurringCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get recurringCancel;
+
+  /// No description provided for @recurringNotFound.
+  ///
+  /// In es, this message translates to:
+  /// **'La recurrencia no existe'**
+  String get recurringNotFound;
+
+  /// No description provided for @recurringTransactionNotFound.
+  ///
+  /// In es, this message translates to:
+  /// **'El movimiento no existe'**
+  String get recurringTransactionNotFound;
+
+  /// No description provided for @recurringFormLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar el formulario'**
+  String get recurringFormLoadError;
+
+  /// No description provided for @recurringFieldName.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get recurringFieldName;
+
+  /// No description provided for @recurringFieldNameHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. Netflix, Alquiler'**
+  String get recurringFieldNameHint;
+
+  /// No description provided for @recurringFieldAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto'**
+  String get recurringFieldAmount;
+
+  /// No description provided for @recurringFieldAmountSent.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto enviado'**
+  String get recurringFieldAmountSent;
+
+  /// No description provided for @recurringFieldAmountReceived.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto recibido'**
+  String get recurringFieldAmountReceived;
+
+  /// No description provided for @recurringFieldAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta'**
+  String get recurringFieldAccount;
+
+  /// No description provided for @recurringSelectAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona una cuenta'**
+  String get recurringSelectAccount;
+
+  /// No description provided for @recurringFieldFromAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Desde la cuenta'**
+  String get recurringFieldFromAccount;
+
+  /// No description provided for @recurringFieldToAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Hacia la cuenta'**
+  String get recurringFieldToAccount;
+
+  /// No description provided for @recurringFieldCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Categoría'**
+  String get recurringFieldCategory;
+
+  /// No description provided for @recurringNoCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin categoría'**
+  String get recurringNoCategory;
+
+  /// No description provided for @recurringFieldDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Descripción (opcional)'**
+  String get recurringFieldDescription;
+
+  /// No description provided for @recurringKindExpense.
+  ///
+  /// In es, this message translates to:
+  /// **'Gasto'**
+  String get recurringKindExpense;
+
+  /// No description provided for @recurringKindIncome.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingreso'**
+  String get recurringKindIncome;
+
+  /// No description provided for @recurringKindTransfer.
+  ///
+  /// In es, this message translates to:
+  /// **'Transferencia'**
+  String get recurringKindTransfer;
+
+  /// No description provided for @recurringSectionSchedule.
+  ///
+  /// In es, this message translates to:
+  /// **'Frecuencia'**
+  String get recurringSectionSchedule;
+
+  /// No description provided for @recurringFrequencyDaily.
+  ///
+  /// In es, this message translates to:
+  /// **'Diaria'**
+  String get recurringFrequencyDaily;
+
+  /// No description provided for @recurringFrequencyWeekly.
+  ///
+  /// In es, this message translates to:
+  /// **'Semanal'**
+  String get recurringFrequencyWeekly;
+
+  /// No description provided for @recurringFrequencyMonthly.
+  ///
+  /// In es, this message translates to:
+  /// **'Mensual'**
+  String get recurringFrequencyMonthly;
+
+  /// No description provided for @recurringFrequencyYearly.
+  ///
+  /// In es, this message translates to:
+  /// **'Anual'**
+  String get recurringFrequencyYearly;
+
+  /// No description provided for @recurringFieldFrequency.
+  ///
+  /// In es, this message translates to:
+  /// **'Se repite'**
+  String get recurringFieldFrequency;
+
+  /// No description provided for @recurringFieldInterval.
+  ///
+  /// In es, this message translates to:
+  /// **'Repetir cada'**
+  String get recurringFieldInterval;
+
+  /// No description provided for @recurringUnitDays.
+  ///
+  /// In es, this message translates to:
+  /// **'días'**
+  String get recurringUnitDays;
+
+  /// No description provided for @recurringUnitWeeks.
+  ///
+  /// In es, this message translates to:
+  /// **'semanas'**
+  String get recurringUnitWeeks;
+
+  /// No description provided for @recurringUnitMonths.
+  ///
+  /// In es, this message translates to:
+  /// **'meses'**
+  String get recurringUnitMonths;
+
+  /// No description provided for @recurringUnitYears.
+  ///
+  /// In es, this message translates to:
+  /// **'años'**
+  String get recurringUnitYears;
+
+  /// No description provided for @recurringFieldMonthDay.
+  ///
+  /// In es, this message translates to:
+  /// **'Día del mes'**
+  String get recurringFieldMonthDay;
+
+  /// No description provided for @recurringMonthDayHelper.
+  ///
+  /// In es, this message translates to:
+  /// **'Vacío: el día de la fecha de inicio'**
+  String get recurringMonthDayHelper;
+
+  /// No description provided for @recurringLastDay.
+  ///
+  /// In es, this message translates to:
+  /// **'Último día del mes'**
+  String get recurringLastDay;
+
+  /// No description provided for @recurringFieldStart.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicio'**
+  String get recurringFieldStart;
+
+  /// No description provided for @recurringStartFromTransaction.
+  ///
+  /// In es, this message translates to:
+  /// **'El movimiento original cuenta como la primera vez'**
+  String get recurringStartFromTransaction;
+
+  /// No description provided for @recurringFieldEnd.
+  ///
+  /// In es, this message translates to:
+  /// **'Termina'**
+  String get recurringFieldEnd;
+
+  /// No description provided for @recurringEndNever.
+  ///
+  /// In es, this message translates to:
+  /// **'Nunca'**
+  String get recurringEndNever;
+
+  /// No description provided for @recurringEndOnDate.
+  ///
+  /// In es, this message translates to:
+  /// **'En una fecha'**
+  String get recurringEndOnDate;
+
+  /// No description provided for @recurringEndAfterCount.
+  ///
+  /// In es, this message translates to:
+  /// **'Después de N veces'**
+  String get recurringEndAfterCount;
+
+  /// No description provided for @recurringFieldEndDate.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha final'**
+  String get recurringFieldEndDate;
+
+  /// No description provided for @recurringFieldEndCount.
+  ///
+  /// In es, this message translates to:
+  /// **'Número de veces'**
+  String get recurringFieldEndCount;
+
+  /// No description provided for @recurringSectionMode.
+  ///
+  /// In es, this message translates to:
+  /// **'Al llegar la fecha'**
+  String get recurringSectionMode;
+
+  /// No description provided for @recurringModeAutoOption.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar automáticamente'**
+  String get recurringModeAutoOption;
+
+  /// No description provided for @recurringModeAskOption.
+  ///
+  /// In es, this message translates to:
+  /// **'Pedirme confirmación'**
+  String get recurringModeAskOption;
+
+  /// No description provided for @recurringTransferNote.
+  ///
+  /// In es, this message translates to:
+  /// **'Las transferencias no cuentan como ingreso ni gasto.'**
+  String get recurringTransferNote;
+
+  /// No description provided for @recurringInvalidNumber.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica un número entero'**
+  String get recurringInvalidNumber;
+
+  /// No description provided for @recurringSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get recurringSave;
+
+  /// No description provided for @recurringSaveChanges.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar cambios'**
+  String get recurringSaveChanges;
+
+  /// No description provided for @scheduleEveryDay.
+  ///
+  /// In es, this message translates to:
+  /// **'cada día'**
+  String get scheduleEveryDay;
+
+  /// No description provided for @scheduleEveryNDays.
+  ///
+  /// In es, this message translates to:
+  /// **'cada {n} días'**
+  String scheduleEveryNDays(int n);
+
+  /// No description provided for @scheduleEveryWeek.
+  ///
+  /// In es, this message translates to:
+  /// **'cada semana'**
+  String get scheduleEveryWeek;
+
+  /// No description provided for @scheduleEveryNWeeks.
+  ///
+  /// In es, this message translates to:
+  /// **'cada {n} semanas'**
+  String scheduleEveryNWeeks(int n);
+
+  /// No description provided for @scheduleEveryMonthDay.
+  ///
+  /// In es, this message translates to:
+  /// **'cada mes, día {day}'**
+  String scheduleEveryMonthDay(String day);
+
+  /// No description provided for @scheduleEveryNMonthsDay.
+  ///
+  /// In es, this message translates to:
+  /// **'cada {n} meses, día {day}'**
+  String scheduleEveryNMonthsDay(String day, int n);
+
+  /// No description provided for @scheduleEveryMonthLast.
+  ///
+  /// In es, this message translates to:
+  /// **'cada mes, último día'**
+  String get scheduleEveryMonthLast;
+
+  /// No description provided for @scheduleEveryNMonthsLast.
+  ///
+  /// In es, this message translates to:
+  /// **'cada {n} meses, último día'**
+  String scheduleEveryNMonthsLast(int n);
+
+  /// No description provided for @scheduleEveryYearOn.
+  ///
+  /// In es, this message translates to:
+  /// **'cada año, el {date}'**
+  String scheduleEveryYearOn(String date);
+
+  /// No description provided for @scheduleEveryNYearsOn.
+  ///
+  /// In es, this message translates to:
+  /// **'cada {n} años, el {date}'**
+  String scheduleEveryNYearsOn(String date, int n);
+
+  /// No description provided for @scheduleEveryYearLast.
+  ///
+  /// In es, this message translates to:
+  /// **'cada año, último día de {month}'**
+  String scheduleEveryYearLast(String month);
+
+  /// No description provided for @scheduleEveryNYearsLast.
+  ///
+  /// In es, this message translates to:
+  /// **'cada {n} años, último día de {month}'**
+  String scheduleEveryNYearsLast(String month, int n);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

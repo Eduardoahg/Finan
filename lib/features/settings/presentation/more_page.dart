@@ -6,6 +6,7 @@ import '../../../app/router.dart';
 import '../../../core/privacy/privacy_mode.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/l10n.dart';
 
 class MorePage extends ConsumerWidget {
   const MorePage({super.key});
@@ -47,6 +48,13 @@ class MorePage extends ConsumerWidget {
                         'Fuentes de ingreso',
                         'Salario, alquileres, freelance y más',
                         Routes.incomeSources,
+                      ),
+                      const Divider(indent: 56),
+                      tile(
+                        Icons.event_repeat_outlined,
+                        context.l10n.recurringTitle,
+                        context.l10n.recurringMoreSubtitle,
+                        Routes.recurring,
                       ),
                     ],
                   ),

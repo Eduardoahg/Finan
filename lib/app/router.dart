@@ -12,6 +12,8 @@ import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/exchange_rates/presentation/exchange_rates_page.dart';
 import '../features/income_sources/presentation/income_source_form_page.dart';
 import '../features/income_sources/presentation/income_sources_page.dart';
+import '../features/recurring/presentation/recurring_rule_form_page.dart';
+import '../features/recurring/presentation/recurring_rules_page.dart';
 import '../features/reports/presentation/reports_page.dart';
 import '../features/settings/presentation/more_page.dart';
 import '../features/settings/presentation/preferences_page.dart';
@@ -45,6 +47,13 @@ abstract final class Routes {
   static const exchangeRates = '/more/exchange-rates';
   static const backup = '/more/backup';
   static const csvImport = '/more/backup/csv';
+  static const recurring = '/more/recurring';
+  static const newRecurring = '/more/recurring/new';
+  static String editRecurring(String id) => '/more/recurring/$id';
+
+  /// Opens the rule form prefilled from a transaction ("Hacer recurrente").
+  static String recurringFromTransaction(String transactionId) =>
+      Uri(path: newRecurring, queryParameters: {'tx': transactionId}).toString();
 }
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -141,6 +150,25 @@ final routerProvider = Provider<GoRouter>((ref) {
                         parentNavigatorKey: _rootKey,
                         builder: (context, state) =>
                             IncomeSourceFormPage(sourceId: state.pathParameters['id']),
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'recurring',
+                    builder: (context, state) => const RecurringRulesPage(),
+                    routes: [
+                      GoRoute(
+                        path: 'new',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) => RecurringRuleFormPage(
+                          fromTransactionId: state.uri.queryParameters['tx'],
+                        ),
+                      ),
+                      GoRoute(
+                        path: ':id',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) =>
+                            RecurringRuleFormPage(ruleId: state.pathParameters['id']),
                       ),
                     ],
                   ),

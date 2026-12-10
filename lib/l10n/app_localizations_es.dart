@@ -239,4 +239,313 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recurringReasonInvalid => 'datos incompletos';
+
+  @override
+  String get recurringTitle => 'Recurrencias';
+
+  @override
+  String get recurringMoreSubtitle => 'Alquiler, suscripciones, nómina y cuotas';
+
+  @override
+  String get recurringNew => 'Nueva recurrencia';
+
+  @override
+  String get recurringEdit => 'Editar recurrencia';
+
+  @override
+  String get recurringMakeRecurring => 'Hacer recurrente';
+
+  @override
+  String get recurringAddAction => 'Recurrencia';
+
+  @override
+  String get recurringEmptyTitle => 'Automatiza lo que se repite';
+
+  @override
+  String get recurringEmptyMessage =>
+      'Alquiler, suscripciones, nómina o cuotas: crea una recurrencia y Finan registra cada movimiento o te avisa para confirmarlo.';
+
+  @override
+  String get recurringEmptyAction => 'Crear recurrencia';
+
+  @override
+  String get recurringLoadError => 'No se pudieron cargar las recurrencias';
+
+  @override
+  String get recurringGroupExpense => 'Gastos';
+
+  @override
+  String get recurringGroupIncome => 'Ingresos';
+
+  @override
+  String get recurringGroupTransfer => 'Transferencias';
+
+  @override
+  String recurringNextDue(String date) {
+    return 'Próximo: $date';
+  }
+
+  @override
+  String get recurringNoNextDue => 'Sin próximos vencimientos';
+
+  @override
+  String get recurringModeAuto => 'Automática';
+
+  @override
+  String get recurringModeAsk => 'Por confirmar';
+
+  @override
+  String get recurringStatusPaused => 'Pausada';
+
+  @override
+  String get recurringStatusEnded => 'Finalizada';
+
+  @override
+  String get recurringPause => 'Pausar';
+
+  @override
+  String get recurringResume => 'Reanudar';
+
+  @override
+  String get recurringDelete => 'Borrar';
+
+  @override
+  String recurringMenuTooltip(String name) {
+    return 'Opciones de $name';
+  }
+
+  @override
+  String get recurringPaused => 'Recurrencia pausada';
+
+  @override
+  String get recurringResumed => 'Recurrencia reanudada';
+
+  @override
+  String get recurringDeleted => 'Recurrencia borrada';
+
+  @override
+  String get recurringSaved => 'Recurrencia guardada';
+
+  @override
+  String get recurringDeleteTitle => '¿Borrar recurrencia?';
+
+  @override
+  String recurringDeleteBody(String name) {
+    return 'Se dejará de repetir \"$name\". Los movimientos que ya se registraron se conservan.';
+  }
+
+  @override
+  String get recurringBackdatedTitle => 'Movimientos atrasados';
+
+  @override
+  String recurringBackdatedBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se registrarán $count movimientos atrasados',
+      one: 'Se registrará 1 movimiento atrasado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recurringBackdatedConfirm => 'Registrar y guardar';
+
+  @override
+  String get recurringCancel => 'Cancelar';
+
+  @override
+  String get recurringNotFound => 'La recurrencia no existe';
+
+  @override
+  String get recurringTransactionNotFound => 'El movimiento no existe';
+
+  @override
+  String get recurringFormLoadError => 'No se pudo cargar el formulario';
+
+  @override
+  String get recurringFieldName => 'Nombre';
+
+  @override
+  String get recurringFieldNameHint => 'Ej. Netflix, Alquiler';
+
+  @override
+  String get recurringFieldAmount => 'Monto';
+
+  @override
+  String get recurringFieldAmountSent => 'Monto enviado';
+
+  @override
+  String get recurringFieldAmountReceived => 'Monto recibido';
+
+  @override
+  String get recurringFieldAccount => 'Cuenta';
+
+  @override
+  String get recurringSelectAccount => 'Selecciona una cuenta';
+
+  @override
+  String get recurringFieldFromAccount => 'Desde la cuenta';
+
+  @override
+  String get recurringFieldToAccount => 'Hacia la cuenta';
+
+  @override
+  String get recurringFieldCategory => 'Categoría';
+
+  @override
+  String get recurringNoCategory => 'Sin categoría';
+
+  @override
+  String get recurringFieldDescription => 'Descripción (opcional)';
+
+  @override
+  String get recurringKindExpense => 'Gasto';
+
+  @override
+  String get recurringKindIncome => 'Ingreso';
+
+  @override
+  String get recurringKindTransfer => 'Transferencia';
+
+  @override
+  String get recurringSectionSchedule => 'Frecuencia';
+
+  @override
+  String get recurringFrequencyDaily => 'Diaria';
+
+  @override
+  String get recurringFrequencyWeekly => 'Semanal';
+
+  @override
+  String get recurringFrequencyMonthly => 'Mensual';
+
+  @override
+  String get recurringFrequencyYearly => 'Anual';
+
+  @override
+  String get recurringFieldFrequency => 'Se repite';
+
+  @override
+  String get recurringFieldInterval => 'Repetir cada';
+
+  @override
+  String get recurringUnitDays => 'días';
+
+  @override
+  String get recurringUnitWeeks => 'semanas';
+
+  @override
+  String get recurringUnitMonths => 'meses';
+
+  @override
+  String get recurringUnitYears => 'años';
+
+  @override
+  String get recurringFieldMonthDay => 'Día del mes';
+
+  @override
+  String get recurringMonthDayHelper => 'Vacío: el día de la fecha de inicio';
+
+  @override
+  String get recurringLastDay => 'Último día del mes';
+
+  @override
+  String get recurringFieldStart => 'Inicio';
+
+  @override
+  String get recurringStartFromTransaction => 'El movimiento original cuenta como la primera vez';
+
+  @override
+  String get recurringFieldEnd => 'Termina';
+
+  @override
+  String get recurringEndNever => 'Nunca';
+
+  @override
+  String get recurringEndOnDate => 'En una fecha';
+
+  @override
+  String get recurringEndAfterCount => 'Después de N veces';
+
+  @override
+  String get recurringFieldEndDate => 'Fecha final';
+
+  @override
+  String get recurringFieldEndCount => 'Número de veces';
+
+  @override
+  String get recurringSectionMode => 'Al llegar la fecha';
+
+  @override
+  String get recurringModeAutoOption => 'Registrar automáticamente';
+
+  @override
+  String get recurringModeAskOption => 'Pedirme confirmación';
+
+  @override
+  String get recurringTransferNote => 'Las transferencias no cuentan como ingreso ni gasto.';
+
+  @override
+  String get recurringInvalidNumber => 'Indica un número entero';
+
+  @override
+  String get recurringSave => 'Guardar';
+
+  @override
+  String get recurringSaveChanges => 'Guardar cambios';
+
+  @override
+  String get scheduleEveryDay => 'cada día';
+
+  @override
+  String scheduleEveryNDays(int n) {
+    return 'cada $n días';
+  }
+
+  @override
+  String get scheduleEveryWeek => 'cada semana';
+
+  @override
+  String scheduleEveryNWeeks(int n) {
+    return 'cada $n semanas';
+  }
+
+  @override
+  String scheduleEveryMonthDay(String day) {
+    return 'cada mes, día $day';
+  }
+
+  @override
+  String scheduleEveryNMonthsDay(String day, int n) {
+    return 'cada $n meses, día $day';
+  }
+
+  @override
+  String get scheduleEveryMonthLast => 'cada mes, último día';
+
+  @override
+  String scheduleEveryNMonthsLast(int n) {
+    return 'cada $n meses, último día';
+  }
+
+  @override
+  String scheduleEveryYearOn(String date) {
+    return 'cada año, el $date';
+  }
+
+  @override
+  String scheduleEveryNYearsOn(String date, int n) {
+    return 'cada $n años, el $date';
+  }
+
+  @override
+  String scheduleEveryYearLast(String month) {
+    return 'cada año, último día de $month';
+  }
+
+  @override
+  String scheduleEveryNYearsLast(String month, int n) {
+    return 'cada $n años, último día de $month';
+  }
 }

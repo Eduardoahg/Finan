@@ -8,6 +8,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
+import '../../../l10n/l10n.dart';
 import '../../accounts/providers.dart';
 import '../../categories/domain/category.dart';
 import '../../categories/providers.dart';
@@ -121,6 +122,14 @@ class TransactionDetailPanel extends ConsumerWidget {
                 ),
               ],
             ),
+            if (e.recurringRuleId == null && e.kind != TransactionKind.adjustment) ...[
+              const SizedBox(height: Insets.sm),
+              TextButton.icon(
+                onPressed: () => context.push(Routes.recurringFromTransaction(e.id)),
+                icon: const Icon(Icons.event_repeat_outlined),
+                label: Text(context.l10n.recurringMakeRecurring),
+              ),
+            ],
           ],
         ),
       ),
