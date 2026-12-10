@@ -548,4 +548,175 @@ class AppLocalizationsEs extends AppLocalizations {
   String scheduleEveryNYearsLast(String month, int n) {
     return 'cada $n años, último día de $month';
   }
+
+  @override
+  String get upcomingTitle => 'Próximos';
+
+  @override
+  String get upcomingLoadError => 'No se pudieron cargar los próximos movimientos';
+
+  @override
+  String get upcomingPendingTitle => 'Por confirmar';
+
+  @override
+  String get upcomingActionPost => 'Registrar';
+
+  @override
+  String get upcomingActionEdit => 'Editar';
+
+  @override
+  String get upcomingActionSkip => 'Saltar';
+
+  @override
+  String get upcomingResolvePreviousFirst => 'Primero resuelve la ocurrencia anterior';
+
+  @override
+  String upcomingNoticeSent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Te avisamos $count veces, no lo dejes pasar',
+      one: 'Te avisamos 1 vez, no lo dejes pasar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get upcomingPosted => 'Movimiento registrado';
+
+  @override
+  String get upcomingSkipped => 'Ocurrencia omitida';
+
+  @override
+  String upcomingPriceUp(String percent) {
+    return 'subió $percent %';
+  }
+
+  @override
+  String upcomingPriceDown(String percent) {
+    return 'bajó $percent %';
+  }
+
+  @override
+  String upcomingPriceChanged(String name, String change) {
+    return 'El monto de $name $change';
+  }
+
+  @override
+  String get upcomingUpdateRuleAmount => 'Actualizar monto de la regla';
+
+  @override
+  String get upcomingRuleUpdated => 'Monto de la regla actualizado';
+
+  @override
+  String get upcomingChartProjection => 'Saldo';
+
+  @override
+  String get upcomingChartCalendar => 'Calendario';
+
+  @override
+  String get upcomingChartByCategory => 'Categorías';
+
+  @override
+  String get upcomingChartAccount => 'Cuenta';
+
+  @override
+  String upcomingNegativeOn(String date) {
+    return 'Quedaría en negativo el $date';
+  }
+
+  @override
+  String get upcomingNoNegative => 'Sin saldo negativo en los próximos 90 días';
+
+  @override
+  String get upcomingNoAccounts => 'Crea una cuenta para ver la proyección';
+
+  @override
+  String get upcomingHeatLess => 'Menos';
+
+  @override
+  String get upcomingHeatMore => 'Más';
+
+  @override
+  String upcomingHeatCell(String date, String amount) {
+    return '$date: $amount';
+  }
+
+  @override
+  String get upcomingHeatNone => 'sin salidas';
+
+  @override
+  String get upcomingHeatSemantics => 'Salidas por día de las próximas 13 semanas';
+
+  @override
+  String get upcomingRange30 => '30 días';
+
+  @override
+  String get upcomingRange90 => '90 días';
+
+  @override
+  String get upcomingCategoriesEmpty => 'No hay salidas previstas en este periodo';
+
+  @override
+  String upcomingMissingRates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count salidas sin tasa no se cuentan',
+      one: '1 salida sin tasa no se cuenta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get upcomingListTitle => 'Próximos 90 días';
+
+  @override
+  String get upcomingListEmpty => 'No hay vencimientos en los próximos 90 días';
+
+  @override
+  String get upcomingSubscriptionsTitle => 'Suscripciones';
+
+  @override
+  String get upcomingSubscriptionsPerYear => 'al año';
+
+  @override
+  String get upcomingSubscriptionsTotal => 'Total al año';
+
+  @override
+  String upcomingWithoutRate(int count) {
+    return '$count sin tasa';
+  }
+
+  @override
+  String get upcomingAutoSkippedLink => 'Omitidas automáticamente';
+
+  @override
+  String get upcomingAutoSkippedMessage =>
+      'Estas ocurrencias pasaron 47 días sin confirmar y se omitieron.';
+
+  @override
+  String get upcomingAutoSkippedEmpty => 'Nada se ha omitido automáticamente';
+
+  @override
+  String get upcomingWeekTitle => 'Próximos 7 días';
+
+  @override
+  String get upcomingWeekOutflows => 'Salidas';
+
+  @override
+  String upcomingWeekPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count por confirmar',
+      one: '1 por confirmar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String upcomingWeekNegative(String account, String date) {
+    return '$account quedaría en negativo el $date';
+  }
 }

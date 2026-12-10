@@ -12,8 +12,11 @@ import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/exchange_rates/presentation/exchange_rates_page.dart';
 import '../features/income_sources/presentation/income_source_form_page.dart';
 import '../features/income_sources/presentation/income_sources_page.dart';
+import '../features/recurring/presentation/auto_skipped_page.dart';
+import '../features/recurring/presentation/occurrence_edit_page.dart';
 import '../features/recurring/presentation/recurring_rule_form_page.dart';
 import '../features/recurring/presentation/recurring_rules_page.dart';
+import '../features/recurring/presentation/upcoming_page.dart';
 import '../features/reports/presentation/reports_page.dart';
 import '../features/settings/presentation/more_page.dart';
 import '../features/settings/presentation/preferences_page.dart';
@@ -25,6 +28,12 @@ import 'shell.dart';
 /// Route paths, so navigation never uses string literals in widgets.
 abstract final class Routes {
   static const home = '/home';
+  static const upcoming = '/home/upcoming';
+  static const autoSkipped = '/home/upcoming/skipped';
+
+  /// Edits a pending occurrence in the transaction form before posting it.
+  static String editOccurrence(String ruleId, String dueOn) =>
+      Uri(path: '/home/upcoming/edit', queryParameters: {'rule': ruleId, 'due': dueOn}).toString();
   static const reports = '/reports';
   static const transactions = '/transactions';
   static String newTransaction({TransactionKind? kind, String? accountId}) => Uri(
@@ -68,7 +77,30 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(path: Routes.home, builder: (context, state) => const DashboardPage()),
+              GoRoute(
+                path: Routes.home,
+                builder: (context, state) => const DashboardPage(),
+                routes: [
+                  GoRoute(
+                    path: 'upcoming',
+                    builder: (context, state) => const UpcomingPage(),
+                    routes: [
+                      GoRoute(
+                        path: 'skipped',
+                        builder: (context, state) => const AutoSkippedPage(),
+                      ),
+                      GoRoute(
+                        path: 'edit',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) => OccurrenceEditPage(
+                          ruleId: state.uri.queryParameters['rule'] ?? '',
+                          dueOn: state.uri.queryParameters['due'] ?? '',
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(

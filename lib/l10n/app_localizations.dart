@@ -1045,6 +1045,270 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'cada {n} años, último día de {month}'**
   String scheduleEveryNYearsLast(String month, int n);
+
+  /// No description provided for @upcomingTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Próximos'**
+  String get upcomingTitle;
+
+  /// No description provided for @upcomingLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los próximos movimientos'**
+  String get upcomingLoadError;
+
+  /// No description provided for @upcomingPendingTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Por confirmar'**
+  String get upcomingPendingTitle;
+
+  /// No description provided for @upcomingActionPost.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar'**
+  String get upcomingActionPost;
+
+  /// No description provided for @upcomingActionEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar'**
+  String get upcomingActionEdit;
+
+  /// No description provided for @upcomingActionSkip.
+  ///
+  /// In es, this message translates to:
+  /// **'Saltar'**
+  String get upcomingActionSkip;
+
+  /// No description provided for @upcomingResolvePreviousFirst.
+  ///
+  /// In es, this message translates to:
+  /// **'Primero resuelve la ocurrencia anterior'**
+  String get upcomingResolvePreviousFirst;
+
+  /// No description provided for @upcomingNoticeSent.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{Te avisamos 1 vez, no lo dejes pasar} other{Te avisamos {count} veces, no lo dejes pasar}}'**
+  String upcomingNoticeSent(int count);
+
+  /// No description provided for @upcomingPosted.
+  ///
+  /// In es, this message translates to:
+  /// **'Movimiento registrado'**
+  String get upcomingPosted;
+
+  /// No description provided for @upcomingSkipped.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocurrencia omitida'**
+  String get upcomingSkipped;
+
+  /// No description provided for @upcomingPriceUp.
+  ///
+  /// In es, this message translates to:
+  /// **'subió {percent} %'**
+  String upcomingPriceUp(String percent);
+
+  /// No description provided for @upcomingPriceDown.
+  ///
+  /// In es, this message translates to:
+  /// **'bajó {percent} %'**
+  String upcomingPriceDown(String percent);
+
+  /// No description provided for @upcomingPriceChanged.
+  ///
+  /// In es, this message translates to:
+  /// **'El monto de {name} {change}'**
+  String upcomingPriceChanged(String name, String change);
+
+  /// No description provided for @upcomingUpdateRuleAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Actualizar monto de la regla'**
+  String get upcomingUpdateRuleAmount;
+
+  /// No description provided for @upcomingRuleUpdated.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto de la regla actualizado'**
+  String get upcomingRuleUpdated;
+
+  /// No description provided for @upcomingChartProjection.
+  ///
+  /// In es, this message translates to:
+  /// **'Saldo'**
+  String get upcomingChartProjection;
+
+  /// No description provided for @upcomingChartCalendar.
+  ///
+  /// In es, this message translates to:
+  /// **'Calendario'**
+  String get upcomingChartCalendar;
+
+  /// No description provided for @upcomingChartByCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Categorías'**
+  String get upcomingChartByCategory;
+
+  /// No description provided for @upcomingChartAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta'**
+  String get upcomingChartAccount;
+
+  /// No description provided for @upcomingNegativeOn.
+  ///
+  /// In es, this message translates to:
+  /// **'Quedaría en negativo el {date}'**
+  String upcomingNegativeOn(String date);
+
+  /// No description provided for @upcomingNoNegative.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin saldo negativo en los próximos 90 días'**
+  String get upcomingNoNegative;
+
+  /// No description provided for @upcomingNoAccounts.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea una cuenta para ver la proyección'**
+  String get upcomingNoAccounts;
+
+  /// No description provided for @upcomingHeatLess.
+  ///
+  /// In es, this message translates to:
+  /// **'Menos'**
+  String get upcomingHeatLess;
+
+  /// No description provided for @upcomingHeatMore.
+  ///
+  /// In es, this message translates to:
+  /// **'Más'**
+  String get upcomingHeatMore;
+
+  /// No description provided for @upcomingHeatCell.
+  ///
+  /// In es, this message translates to:
+  /// **'{date}: {amount}'**
+  String upcomingHeatCell(String date, String amount);
+
+  /// No description provided for @upcomingHeatNone.
+  ///
+  /// In es, this message translates to:
+  /// **'sin salidas'**
+  String get upcomingHeatNone;
+
+  /// No description provided for @upcomingHeatSemantics.
+  ///
+  /// In es, this message translates to:
+  /// **'Salidas por día de las próximas 13 semanas'**
+  String get upcomingHeatSemantics;
+
+  /// No description provided for @upcomingRange30.
+  ///
+  /// In es, this message translates to:
+  /// **'30 días'**
+  String get upcomingRange30;
+
+  /// No description provided for @upcomingRange90.
+  ///
+  /// In es, this message translates to:
+  /// **'90 días'**
+  String get upcomingRange90;
+
+  /// No description provided for @upcomingCategoriesEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay salidas previstas en este periodo'**
+  String get upcomingCategoriesEmpty;
+
+  /// No description provided for @upcomingMissingRates.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 salida sin tasa no se cuenta} other{{count} salidas sin tasa no se cuentan}}'**
+  String upcomingMissingRates(int count);
+
+  /// No description provided for @upcomingListTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Próximos 90 días'**
+  String get upcomingListTitle;
+
+  /// No description provided for @upcomingListEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay vencimientos en los próximos 90 días'**
+  String get upcomingListEmpty;
+
+  /// No description provided for @upcomingSubscriptionsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Suscripciones'**
+  String get upcomingSubscriptionsTitle;
+
+  /// No description provided for @upcomingSubscriptionsPerYear.
+  ///
+  /// In es, this message translates to:
+  /// **'al año'**
+  String get upcomingSubscriptionsPerYear;
+
+  /// No description provided for @upcomingSubscriptionsTotal.
+  ///
+  /// In es, this message translates to:
+  /// **'Total al año'**
+  String get upcomingSubscriptionsTotal;
+
+  /// No description provided for @upcomingWithoutRate.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} sin tasa'**
+  String upcomingWithoutRate(int count);
+
+  /// No description provided for @upcomingAutoSkippedLink.
+  ///
+  /// In es, this message translates to:
+  /// **'Omitidas automáticamente'**
+  String get upcomingAutoSkippedLink;
+
+  /// No description provided for @upcomingAutoSkippedMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Estas ocurrencias pasaron 47 días sin confirmar y se omitieron.'**
+  String get upcomingAutoSkippedMessage;
+
+  /// No description provided for @upcomingAutoSkippedEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'Nada se ha omitido automáticamente'**
+  String get upcomingAutoSkippedEmpty;
+
+  /// No description provided for @upcomingWeekTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Próximos 7 días'**
+  String get upcomingWeekTitle;
+
+  /// No description provided for @upcomingWeekOutflows.
+  ///
+  /// In es, this message translates to:
+  /// **'Salidas'**
+  String get upcomingWeekOutflows;
+
+  /// No description provided for @upcomingWeekPending.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 por confirmar} other{{count} por confirmar}}'**
+  String upcomingWeekPending(int count);
+
+  /// No description provided for @upcomingWeekNegative.
+  ///
+  /// In es, this message translates to:
+  /// **'{account} quedaría en negativo el {date}'**
+  String upcomingWeekNegative(String account, String date);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

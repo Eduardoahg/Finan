@@ -31,11 +31,20 @@ class TransactionFormPage extends ConsumerWidget {
     this.transactionId,
     this.initialKind,
     this.initialAccountId,
+    this.prefill,
+    this.onSubmitDraft,
   });
 
   final String? transactionId;
   final TransactionKind? initialKind;
   final String? initialAccountId;
+
+  /// Prefills a new movement from a draft (e.g. a pending occurrence).
+  final TransactionDraft? prefill;
+
+  /// Replaces the default save: the form hands the validated draft to the
+  /// caller and, on success, pops with that draft.
+  final Future<Result<Object?>> Function(TransactionDraft draft)? onSubmitDraft;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,8 +57,10 @@ class TransactionFormPage extends ConsumerWidget {
     if (id == null) {
       return _TransactionForm(
         initial: null,
-        initialKind: initialKind ?? TransactionKind.expense,
-        initialAccountId: initialAccountId,
+        initialKind: prefill?.kind ?? initialKind ?? TransactionKind.expense,
+        initialAccountId: prefill?.accountId ?? initialAccountId,
+        prefill: prefill,
+        onSubmitDraft: onSubmitDraft,
         baseCurrency: settings.baseCurrency,
         accounts: [for (final a in accounts) a.account],
       );
@@ -80,8 +91,12 @@ class _TransactionForm extends ConsumerStatefulWidget {
     required this.initialAccountId,
     required this.baseCurrency,
     required this.accounts,
+    this.prefill,
+    this.onSubmitDraft,
   });
 
+  final TransactionDraft? prefill;
+  final Future<Result<Object?>> Function(TransactionDraft draft)? onSubmitDraft;
   final TransactionEntry? initial;
   final TransactionKind initialKind;
   final String? initialAccountId;
@@ -162,7 +177,30 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       _note.text = e.note ?? '';
       _tags.text = e.tags.join(', ');
     } else {
+      final p = widget.prefill;
+      if (p != null) _applyPrefill(p);
       _prefillRate();
+    }
+  }
+
+  void _applyPrefill(TransactionDraft p) {
+    _date = p.occurredAt;
+    _status = p.status;
+    _toAccountId = p.toAccountId;
+    _categoryId = p.categoryId;
+    _incomeSourceId = p.incomeSourceId;
+    _paymentMethod = p.paymentMethod;
+    _counterparty.text = p.counterpartyName ?? '';
+    _description.text = p.description;
+    _note.text = p.note ?? '';
+    _tags.text = p.tags.join(', ');
+    final account = _byId[p.accountId];
+    if (account != null) {
+      _amount.text = _formatter.toEditableText(p.amountMinor, account.currency);
+    }
+    final toAccount = _byId[p.toAccountId];
+    if (p.toAmountMinor != null && toAccount != null) {
+      _toAmount.text = _formatter.toEditableText(p.toAmountMinor!, toAccount.currency);
     }
   }
 
@@ -259,13 +297,16 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     );
 
     setState(() => _saving = true);
-    final result = await ref.read(transactionRepositoryProvider).save(draft);
+    final submit = widget.onSubmitDraft;
+    final Result<Object?> result = submit != null
+        ? await submit(draft)
+        : await ref.read(transactionRepositoryProvider).save(draft);
     if (!mounted) return;
     setState(() => _saving = false);
     switch (result) {
       case Ok():
         ref.invalidate(transactionByIdProvider);
-        context.pop();
+        context.pop(submit == null ? null : draft);
         showMessage(context, _isEdit ? 'Movimiento actualizado' : 'Movimiento guardado');
       case Err(:final failure):
         setState(() => _errors = handleFailure(context, failure));

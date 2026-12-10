@@ -14,6 +14,7 @@ import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/presentation/account_visuals.dart';
 import '../../accounts/providers.dart';
+import '../../recurring/presentation/upcoming_week_card.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import '../../transactions/presentation/transactions_page.dart';
 import '../../transactions/providers.dart';
@@ -35,7 +36,11 @@ class DashboardPage extends ConsumerWidget {
       const MonthSummaryCard(),
       const _ByTypeCard(),
     ];
-    final right = <Widget>[const _UpcomingPaymentsCard(), const _RecentCard()];
+    final right = <Widget>[
+      const _UpcomingPaymentsCard(),
+      const UpcomingWeekCard(),
+      const _RecentCard(),
+    ];
 
     return Scaffold(
       appBar: AppBar(

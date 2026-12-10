@@ -69,7 +69,16 @@ class RecurringRulesPage extends ConsumerWidget {
     final l10n = context.l10n;
     final rules = ref.watch(recurringRulesProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.recurringTitle)),
+      appBar: AppBar(
+        title: Text(l10n.recurringTitle),
+        actions: [
+          IconButton(
+            tooltip: l10n.upcomingTitle,
+            icon: const Icon(Icons.event_outlined),
+            onPressed: () => context.push(Routes.upcoming),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         // Other shell branches also keep a FAB alive; avoid Hero tag clashes.
         heroTag: 'recurring-add',
