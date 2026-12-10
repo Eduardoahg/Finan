@@ -557,9 +557,14 @@ class DriftRecurringRepository implements RecurringRepository {
               .map((row) => row.read(r.id)!)
               .get();
       for (final id in ids) {
-        final result = await _processRule(id, today);
-        posted += result.posted;
-        blocked += result.blocked;
+        // One unreadable rule must not stop the others.
+        try {
+          final result = await _processRule(id, today);
+          posted += result.posted;
+          blocked += result.blocked;
+        } on Object catch (error, stackTrace) {
+          AppLogger.error('Recurring rule failed', error, stackTrace);
+        }
       }
       expired = await _expireNotices();
       await _notices.updateSent();

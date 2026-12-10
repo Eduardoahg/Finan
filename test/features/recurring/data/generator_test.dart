@@ -36,6 +36,23 @@ void main() {
     expect(await f.allTransactions(), hasLength(2));
   });
 
+  test('una regla corrupta no detiene a las demás', () async {
+    final acc = await f.newAccount('DOP');
+    final broken = ok(await f.repo.save(f.draft(acc.id, startOn: '2026-11-05')));
+    await f.db.customStatement('PRAGMA ignore_check_constraints = ON');
+    await f.db.customStatement("UPDATE recurring_rules SET kind = 'bogus' WHERE id = ?", [
+      broken.id,
+    ]);
+    await f.db.customStatement('PRAGMA ignore_check_constraints = OFF');
+    final good = ok(await f.repo.save(f.draft(acc.id, startOn: '2026-11-05')));
+
+    final report = await f.repo.runGenerator();
+
+    expect(report.posted, 2);
+    final txs = await f.allTransactions();
+    expect(txs.every((t) => t.recurringRuleId == good.id), isTrue);
+  });
+
   test('transaccion generada borrada no se recrea', () async {
     final acc = await f.newAccount('DOP');
     final rule = ok(await f.repo.save(f.draft(acc.id, startOn: '2026-12-05')));
