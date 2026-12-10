@@ -52,7 +52,7 @@ abstract final class Amortization {
     return intervalDays;
   }
 
-  /// Rate per period as an exact fraction (num, den).
+  /// Rate per period as an exact fraction (nu, den).
   static (BigInt, BigInt) _rate(int rateBp, LoanFrequency f, int? intervalDays) {
     final bp = BigInt.from(rateBp);
     switch (f) {
@@ -80,10 +80,10 @@ abstract final class Amortization {
 
   /// French level payment for [balance] over [n] periods, half-even.
   static int _frenchPayment(int balance, (BigInt, BigInt) r, int n) {
-    final num = r.$1;
+    final nu = r.$1;
     final den = r.$2;
-    final grow = (den + num).pow(n);
-    final numerator = BigInt.from(balance) * num * grow;
+    final grow = (den + nu).pow(n);
+    final numerator = BigInt.from(balance) * nu * grow;
     final denominator = den * (grow - den.pow(n));
     return divRoundHalfEven(numerator, denominator).toInt();
   }
