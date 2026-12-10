@@ -1,3 +1,4 @@
+import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/features/counterparties/data/drift_counterparty_repository.dart';
 import 'package:finan_app/features/recurring/data/drift_recurring_repository.dart';
@@ -34,8 +35,12 @@ void main() {
   late RecurringFixture f;
   late _Recorder scheduler;
   late DriftRecurringRepository repo;
+  var privacy = false;
+  var envThrows = false;
 
   setUp(() {
+    privacy = false;
+    envThrows = false;
     f = RecurringFixture(DateTime(2026, 12, 10, 8));
     scheduler = _Recorder();
     repo = DriftRecurringRepository(
@@ -45,7 +50,10 @@ void main() {
       f.txs,
       DriftCounterpartyRepository(f.db, f.clock, IdGenerator()),
       scheduler: scheduler,
-      noticeEnvironment: () => NoticeEnvironment(privacyMode: false, texts: _Texts()),
+      noticeEnvironment: () {
+        if (envThrows) throw StateError('boom');
+        return NoticeEnvironment(privacyMode: privacy, texts: _Texts());
+      },
     );
   });
   tearDown(() => f.close());
@@ -104,5 +112,29 @@ void main() {
     final row = (await f.notices()).single;
     expect(row.noticesSent, 1);
     expect(row.resolvedAt, isNull);
+    // The day-15 notice already fired: it must not be scheduled again.
+    expect(scheduler.calls.last, hasLength(3));
+    expect(
+      scheduler.calls.last.every((n) => n.title != 'T' || n.at.isAfter(DateTime(2026, 12, 25, 9))),
+      isTrue,
+    );
+  });
+
+  test('privacidad activada: syncNotices quita el monto del lastChance', () async {
+    await askRule();
+    await repo.runGenerator();
+    final withAmount = scheduler.calls.last.last.body;
+    privacy = true;
+    await repo.syncNotices();
+    final body = scheduler.calls.last.last.body;
+    expect(body.split('|'), hasLength(withAmount.split('|').length - 1));
+  });
+
+  test('environment que lanza no rompe skip', () async {
+    final id = await askRule();
+    await repo.runGenerator();
+    envThrows = true;
+    expect(await repo.skip(id, '2026-12-01'), isA<Ok<void>>());
+    await repo.syncNotices();
   });
 }

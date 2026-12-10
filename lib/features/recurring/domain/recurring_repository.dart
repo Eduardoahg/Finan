@@ -43,6 +43,10 @@ abstract interface class RecurringRepository {
   /// concurrently.
   Future<GeneratorReport> runGenerator();
 
+  /// Rebuilds and reschedules the OS notices (e.g. after privacy mode
+  /// changes). Never throws.
+  Future<void> syncNotices();
+
   Stream<List<PendingOccurrence>> watchPending();
 
   /// History of occurrences that expired and were skipped automatically.

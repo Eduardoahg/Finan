@@ -39,9 +39,10 @@ class NoticeSync {
   /// Builds the notices of every open item and replaces the OS schedule.
   /// [items] are the open items with their rules. Failures are logged only.
   Future<void> sync(Future<List<(PendingOccurrence, RecurringRule)>> Function() items) async {
-    final env = _environment?.call();
-    if (env == null) return;
+    final environment = _environment;
+    if (environment == null) return;
     try {
+      final env = environment();
       final base = (await _db.select(_db.userSettings).getSingle()).baseCurrency;
       final list = NoticeBuilder.build(
         await items(),

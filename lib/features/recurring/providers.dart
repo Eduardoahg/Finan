@@ -26,7 +26,7 @@ RecurringRepository recurringRepository(Ref ref) {
   final clock = ref.watch(clockProvider);
   final ids = ref.watch(idGeneratorProvider);
   final counterparties = ref.watch(counterpartyRepositoryProvider);
-  return DriftRecurringRepository(
+  final repo = DriftRecurringRepository(
     db,
     clock,
     ids,
@@ -40,6 +40,9 @@ RecurringRepository recurringRepository(Ref ref) {
       formatter: const MoneyFormatter(),
     ),
   );
+  // Notices already scheduled may carry amounts; rebuild when privacy flips.
+  ref.listen(privacyModeProvider, (_, _) => repo.syncNotices());
+  return repo;
 }
 
 @Riverpod(keepAlive: true)

@@ -86,6 +86,9 @@ class DriftRecurringRepository implements RecurringRepository {
     return result;
   }
 
+  @override
+  Future<void> syncNotices() => _notices.sync(_openItems);
+
   /// Open inbox items paired with their live rules.
   Future<List<(PendingOccurrence, RecurringRule)>> _openItems() async {
     final n = _db.recurringPendingNotices;

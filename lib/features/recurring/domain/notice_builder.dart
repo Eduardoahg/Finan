@@ -42,6 +42,7 @@ abstract final class NoticeBuilder {
       final date = LocalDates.short(LocalDates.parse(item.dueOn));
       final reason = texts.reason(item.reason, from: rule.currencyCode, to: baseCurrency);
       for (final stage in NoticeStage.values) {
+        if (stage.index < item.noticesSent) continue;
         final at = NoticePolicy.noticeAt(item.enteredOn, stage);
         if (!at.isAfter(now)) continue;
         final last = stage == NoticeStage.lastChance;
