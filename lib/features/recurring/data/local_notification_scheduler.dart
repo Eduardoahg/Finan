@@ -85,8 +85,18 @@ class LocalNotificationScheduler implements NotificationScheduler {
     }
   }
 
+  /// Tail of the sync queue: syncs run one at a time, in call order, so a
+  /// cancelAll never interleaves with another sync's schedules.
+  Future<void> _queue = Future<void>.value();
+
   @override
-  Future<void> sync(List<ScheduledNotice> notices) async {
+  Future<void> sync(List<ScheduledNotice> notices) {
+    final run = _queue.then((_) => _syncNow(notices));
+    _queue = run;
+    return run;
+  }
+
+  Future<void> _syncNow(List<ScheduledNotice> notices) async {
     try {
       if (!await (_ready ??= _init())) return;
       if (!_plugin.diffable) {
@@ -132,8 +142,7 @@ class FlutterNotificationPlugin implements NotificationPlugin {
   @override
   Future<void> initialize() async {
     tzdata.initializeTimeZones();
-    final zone = await FlutterTimezone.getLocalTimezone();
-    tz.setLocalLocation(tz.getLocation(zone.identifier));
+    tz.setLocalLocation(await _localLocation());
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -144,6 +153,17 @@ class FlutterNotificationPlugin implements NotificationPlugin {
         ),
       ),
     );
+  }
+
+  /// Device zone, or UTC when the OS reports a zone the database lacks.
+  static Future<tz.Location> _localLocation() async {
+    try {
+      final zone = await FlutterTimezone.getLocalTimezone();
+      return tz.getLocation(zone.identifier);
+    } on Object catch (e, s) {
+      AppLogger.error('Time zone lookup failed, using UTC', e, s);
+      return tz.UTC;
+    }
   }
 
   @override

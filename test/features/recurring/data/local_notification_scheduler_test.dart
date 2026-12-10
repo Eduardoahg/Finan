@@ -120,6 +120,16 @@ void main() {
     expect(plugin.windowsToasts, [2]);
   });
 
+  test('concurrent syncs run one after another (Windows: no duplicates)', () async {
+    plugin.diffableMode = false;
+    await Future.wait([
+      scheduler.sync([notice(1, at), notice(2, at)]),
+      scheduler.sync([notice(1, at), notice(2, at)]),
+    ]);
+
+    expect(plugin.windowsToasts, [1, 2]);
+  });
+
   test('skips notices in the past', () async {
     await scheduler.sync([notice(1, now.subtract(const Duration(hours: 1)))]);
 
