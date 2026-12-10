@@ -201,6 +201,7 @@ Tipos indicados en Drift / Postgres. `minor` = `int` / `bigint`. Enums se guarda
 | `origin` | text | `manual|recurring|importCsv|importJson|paste|email|ai` |
 | `external_ref` | text nullable | Hash para deduplicar importaciones (único por usuario). |
 | `recurring_rule_id`, `loan_id` | nullable | Trazabilidad. |
+| `recurring_due_on` | text nullable | Fecha de la ocurrencia recurrente que lo originó (Fase 3). Único junto a `recurring_rule_id` (incluye borrados): una ocurrencia nunca se registra dos veces. |
 
 Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `transfer` y `adjustment` **excluidos** siempre. Pagar la tarjeta, mover al ahorro, aportar a meta, abonar capital, desembolso de préstamo y cobro de capital prestado son `transfer`.
 
@@ -220,11 +221,12 @@ Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `tran
 
 **`recurring_rules`**
 - Plantilla: mismos campos de negocio que `transactions` (`kind`, cuentas, monto, moneda, categoría, fuente, contraparte, descripción).
-- Regla: `frequency` (`daily|weekly|monthly|yearly`) · `interval` int ≥ 1 · `by_month_day` int nullable (−1 = último día) · `start_on` · `end_on` nullable · `max_occurrences` nullable · `next_due_on` · `mode` (`auto_post|ask`).
-- El generador corre al abrir la app y crea ocurrencias vencidas (idempotente por `recurring_rule_id + fecha`). En modo `ask` van a la bandeja de revisión.
+- Regla: `frequency` (`daily|weekly|monthly|yearly`) · `interval` int ≥ 1 · `by_month_day` int nullable (−1 = último día) · `start_on` · `end_on` nullable · `max_occurrences` nullable · `occurrence_count` int ≥ 0 · `next_due_on` nullable (null = regla terminada) · `mode` (`autoPost|ask`) · `status` (`active|paused|ended`).
+- El generador corre al abrir la app (y al volver a primer plano) y crea las ocurrencias vencidas de las reglas `autoPost`. Es idempotente porque cada ocurrencia se inserta en la misma transacción SQL que avanza `next_due_on`.
+- Modo `ask` (decisión Fase 3, 2026-12-10): **no** usa `pending_items`. El generador no crea nada; las fechas vencidas se calculan desde `next_due_on` y se muestran en "Por confirmar" (Registrar / Editar / Saltar). Registrar o saltar avanza `next_due_on`. `pending_items` sigue siendo de la Fase 5 (correo, pegado, CSV, IA).
 
 **Tablas solo locales (no se sincronizan)**
-- `pending_items` (bandeja de revisión): `source` (`email|paste|csv|ai|recurring`) · `payload_json` (borrador validado) · `confidence_bp` int · `dedupe_hash` · `source_ref_hash` · `status` (`pending|approved|rejected`) · `created_at`. Al aprobar se crea la transacción real en una sola transacción SQL.
+- `pending_items` (bandeja de revisión): `source` (`email|paste|csv|ai`) · `payload_json` (borrador validado) · `confidence_bp` int · `dedupe_hash` · `source_ref_hash` · `status` (`pending|approved|rejected`) · `created_at`. Al aprobar se crea la transacción real en una sola transacción SQL.
 - `processed_messages`: `message_id_hash` (SHA-256), `processed_at`. Evita reprocesar correos; no guarda el cuerpo.
 - `sync_cursors`: `table_name`, `last_server_updated_at`.
 - `app_meta`: versión de semilla, flags de migración.

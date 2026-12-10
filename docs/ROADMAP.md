@@ -64,7 +64,7 @@ Tareas
 2. **Deudas que debo**: alta con capital, tasa (bp), método (sin interés, interés fijo, francés), plazo, frecuencia; calendario de cuotas; registrar pago dividiendo capital (transferencia) e interés (gasto); capital restante.
 3. **Dinero que me deben**: préstamo a terceros, abonos parciales, saldo pendiente, intereses cobrados como ingreso.
 4. Metas: objetivo, fecha límite, progreso visual, aportes/retiros vinculados a transacciones reales, ritmo sugerido para llegar a tiempo.
-5. Recurrencias: alquileres, suscripciones, nómina, cuotas; modo automático o "preguntar"; generador idempotente al abrir la app; vista de próximos movimientos.
+5. Recurrencias: alquileres, suscripciones, nómina, cuotas; modo automático o "preguntar"; generador idempotente al abrir la app; vista de próximos movimientos. Extras acordados (2026-12-10): saldo proyectado a 90 días, costo anual de suscripciones, detector de cambio de precio, selector de gráfica. "Por confirmar" con avisos a los 15/25/30/45 días (en la app y notificación del sistema en Android/Windows) y salto automático 48 h después del último. Diseño: `docs/superpowers/specs/2026-12-10-phase3-recurrences-design.md`.
 6. Alertas locales en la app (cuota próxima, tarjeta por vencer, meta atrasada) con color ámbar.
 
 Criterios de aceptación
