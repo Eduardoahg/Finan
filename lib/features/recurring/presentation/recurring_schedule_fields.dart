@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/recurring_rule.dart';
@@ -129,7 +130,7 @@ class RecurringScheduleFields extends StatelessWidget {
           child: DateField(label: l10n.recurringFieldStart, value: start, onChanged: onStart),
         ),
         if (startLocked) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: Insets.xs),
           Text(l10n.recurringStartFromTransaction, style: text.bodySmall),
         ],
         formGap,
@@ -164,9 +165,9 @@ class RecurringScheduleFields extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 24),
+        const SizedBox(height: Insets.xl),
         Text(l10n.recurringSectionMode, style: text.titleSmall),
-        const SizedBox(height: 8),
+        const SizedBox(height: Insets.sm),
         SegmentedButton<RecurringMode>(
           segments: [
             ButtonSegment(
