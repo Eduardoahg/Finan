@@ -105,6 +105,7 @@ void main() {
       privacyMode: false,
       texts: _Texts(),
       formatter: const MoneyFormatter(),
+      baseCurrency: 'DOP',
     );
     expect(list, hasLength(4));
     expect(list.first.id, NoticeBuilder.noticeId('rule-1', '2026-12-01', NoticeStage.first));
@@ -130,6 +131,7 @@ void main() {
       privacyMode: false,
       texts: _Texts(),
       formatter: const MoneyFormatter(),
+      baseCurrency: 'DOP',
     );
     expect(list, hasLength(NoticeBuilder.maxScheduled));
     for (var i = 1; i < list.length; i++) {

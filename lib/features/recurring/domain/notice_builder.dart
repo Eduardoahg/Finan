@@ -40,7 +40,7 @@ abstract final class NoticeBuilder {
     required bool privacyMode,
     required NoticeTexts texts,
     required MoneyFormatter formatter,
-    String baseCurrency = '',
+    required String baseCurrency,
   }) {
     final heads = <String, (PendingOccurrence, RecurringRule)>{};
     for (final entry in items) {
