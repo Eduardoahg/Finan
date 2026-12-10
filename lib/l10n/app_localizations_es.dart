@@ -189,4 +189,54 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get periodThisYear => 'Este año';
+
+  @override
+  String get recurringNoticeTitle => 'Tienes un movimiento por confirmar';
+
+  @override
+  String recurringNoticeBody(String name, String date, String reason) {
+    return '$name, $date: $reason';
+  }
+
+  @override
+  String get recurringNoticeLastChanceTitle => 'Última oportunidad: se perderá en 48 h';
+
+  @override
+  String recurringNoticeLastChanceBody(String name, String date, String amount, String reason) {
+    return '$name, $date, $amount: $reason';
+  }
+
+  @override
+  String get recurringReasonPaused => 'la regla estaba pausada';
+
+  @override
+  String get recurringReasonAwaiting => 'esperando tu confirmación';
+
+  @override
+  String recurringReasonMissingRate(String from, String to) {
+    return 'sin tasa $from→$to';
+  }
+
+  @override
+  String recurringReasonStaleRate(String from, String to) {
+    return 'la tasa $from→$to es muy antigua';
+  }
+
+  @override
+  String get recurringReasonMissingToAmount => 'falta el monto de destino';
+
+  @override
+  String get recurringReasonAccountArchived => 'cuenta archivada';
+
+  @override
+  String get recurringReasonAccountMissing => 'cuenta no disponible';
+
+  @override
+  String get recurringReasonCategoryMissing => 'categoría no disponible';
+
+  @override
+  String get recurringReasonCurrencyMismatch => 'la moneda de la cuenta cambió';
+
+  @override
+  String get recurringReasonInvalid => 'datos incompletos';
 }

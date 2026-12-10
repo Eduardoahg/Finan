@@ -1,0 +1,82 @@
+import '../../../core/money/currency.dart';
+import '../../../core/money/money_formatter.dart';
+import '../../../core/utils/dates.dart';
+import 'notice_policy.dart';
+import 'notification_scheduler.dart';
+import 'pending_occurrence.dart';
+import 'recurring_rule.dart';
+
+/// Notice texts. Domain-side contract; presentation implements it from
+/// `AppLocalizations` so the domain never imports Flutter.
+abstract interface class NoticeTexts {
+  /// Title of the day 15/25/30 notices.
+  String title();
+
+  /// Title of the last-chance (day 45) notice.
+  String lastChanceTitle();
+
+  /// Body without amount: rule [name], short [date], lowercase [reason].
+  String body(String name, String date, String reason);
+
+  /// Body with amount, only for last-chance and never in privacy mode.
+  String lastChanceBody(String name, String date, String reason, String amount);
+
+  /// Lowercase reason fragment. [from] and [to] are currency codes, used by
+  /// rate reasons only (rule currency to base currency).
+  String reason(PendingReason reason, {required String from, required String to});
+}
+
+/// Builds the OS notices for open pending items.
+abstract final class NoticeBuilder {
+  /// Only notices strictly after [now]. [baseCurrency] feeds the rate reasons.
+  static List<ScheduledNotice> build(
+    List<(PendingOccurrence, RecurringRule)> items, {
+    required DateTime now,
+    required bool privacyMode,
+    required NoticeTexts texts,
+    required MoneyFormatter formatter,
+    String baseCurrency = '',
+  }) {
+    final out = <ScheduledNotice>[];
+    for (final (item, rule) in items) {
+      final date = LocalDates.short(LocalDates.parse(item.dueOn));
+      final reason = texts.reason(item.reason, from: rule.currencyCode, to: baseCurrency);
+      for (final stage in NoticeStage.values) {
+        final at = NoticePolicy.noticeAt(item.enteredOn, stage);
+        if (!at.isAfter(now)) continue;
+        final last = stage == NoticeStage.lastChance;
+        final currency = Currency.tryParse(rule.currencyCode);
+        final showAmount = last && !privacyMode && currency != null;
+        out.add(
+          ScheduledNotice(
+            id: noticeId(item.ruleId, item.dueOn, stage),
+            at: at,
+            title: last ? texts.lastChanceTitle() : texts.title(),
+            body: showAmount
+                ? texts.lastChanceBody(
+                    rule.name,
+                    date,
+                    reason,
+                    formatter.formatMinor(rule.amountMinor, currency),
+                  )
+                : texts.body(rule.name, date, reason),
+          ),
+        );
+      }
+    }
+    return out;
+  }
+
+  /// FNV-1a 32-bit of `ruleId|dueOn|stage`, masked to a positive int.
+  static int noticeId(String ruleId, String dueOn, NoticeStage s) {
+    var h = 0x811c9dc5;
+    for (final unit in '$ruleId|$dueOn|${s.name}'.codeUnits) {
+      h = _mul((h ^ (unit & 0xff)) & 0xffffffff);
+      h = _mul((h ^ (unit >> 8)) & 0xffffffff);
+    }
+    return h & 0x7fffffff;
+  }
+
+  /// `h * 0x01000193 mod 2^32` without exceeding 2^53 (Web ints).
+  static int _mul(int h) => ((h << 24) + h * 0x193) & 0xffffffff;
+}

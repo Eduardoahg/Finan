@@ -12,12 +12,15 @@ import '../../counterparties/domain/counterparty.dart';
 import '../../transactions/data/drift_transaction_repository.dart';
 import '../../transactions/domain/transaction_entry.dart';
 import '../../transactions/domain/transaction_validator.dart';
+import '../domain/notice_environment.dart';
 import '../domain/notice_policy.dart';
+import '../domain/notification_scheduler.dart';
 import '../domain/pending_occurrence.dart';
 import '../domain/recurring_repository.dart';
 import '../domain/recurring_rule.dart';
 import '../domain/recurring_rule_validator.dart';
 import '../domain/schedule.dart';
+import 'notice_sync.dart';
 
 /// Rates older than this (vs. the occurrence date) are not trusted.
 const _maxRateAgeDays = 30;
@@ -57,13 +60,47 @@ final class _Failed extends _Outcome {
 }
 
 class DriftRecurringRepository implements RecurringRepository {
-  DriftRecurringRepository(this._db, this._clock, this._ids, this._txs, this._counterparties);
+  /// [noticeEnvironment] resolves privacy mode, texts and formatter at sync
+  /// time. Without it no notices are scheduled.
+  DriftRecurringRepository(
+    this._db,
+    this._clock,
+    this._ids,
+    this._txs,
+    this._counterparties, {
+    NotificationScheduler scheduler = const NoopNotificationScheduler(),
+    NoticeEnvironment Function()? noticeEnvironment,
+  }) : _notices = NoticeSync(_db, _clock, scheduler, noticeEnvironment);
 
   final AppDatabase _db;
   final Clock _clock;
   final IdGenerator _ids;
   final DriftTransactionRepository _txs;
   final CounterpartyRepository _counterparties;
+  final NoticeSync _notices;
+
+  /// [guardStorage] plus a notice sync after a successful mutation.
+  Future<Result<T>> _guardSync<T>(String op, Future<Result<T>> Function() body) async {
+    final result = await guardStorage(op, body);
+    if (result is Ok<T>) await _notices.sync(_openItems);
+    return result;
+  }
+
+  /// Open inbox items paired with their live rules.
+  Future<List<(PendingOccurrence, RecurringRule)>> _openItems() async {
+    final n = _db.recurringPendingNotices;
+    final rows =
+        await (_db.select(n)
+              ..where((x) => x.resolvedAt.isNull())
+              ..orderBy([(x) => OrderingTerm.asc(x.enteredOn), (x) => OrderingTerm.asc(x.dueOn)]))
+            .get();
+    final out = <(PendingOccurrence, RecurringRule)>[];
+    for (final row in rows) {
+      final rule = await getById(row.ruleId);
+      if (rule != null) out.add((_mapNotice(row), rule));
+    }
+    return out;
+  }
 
   String get _today => LocalDates.format(_clock.now());
 
@@ -115,7 +152,7 @@ class DriftRecurringRepository implements RecurringRepository {
   // --------------------------------------------------------------- writes
 
   @override
-  Future<Result<RecurringRule>> save(RecurringRuleDraft draft) => guardStorage(
+  Future<Result<RecurringRule>> save(RecurringRuleDraft draft) => _guardSync(
     'recurring.save',
     () => _db.transaction(() async {
       final prepared = await _prepare(draft);
@@ -207,7 +244,7 @@ class DriftRecurringRepository implements RecurringRepository {
   );
 
   @override
-  Future<Result<void>> pause(String id) => guardStorage('recurring.pause', () async {
+  Future<Result<void>> pause(String id) => _guardSync('recurring.pause', () async {
     await (_db.update(_db.recurringRules)
           ..where((r) => r.id.equals(id) & r.deletedAt.isNull() & r.status.equals('active')))
         .write(_statusUpdate('paused'));
@@ -215,7 +252,7 @@ class DriftRecurringRepository implements RecurringRepository {
   });
 
   @override
-  Future<Result<void>> resume(String id) => guardStorage(
+  Future<Result<void>> resume(String id) => _guardSync(
     'recurring.resume',
     () => _db.transaction(() async {
       final row =
@@ -246,7 +283,7 @@ class DriftRecurringRepository implements RecurringRepository {
   );
 
   @override
-  Future<Result<void>> delete(String id) => guardStorage(
+  Future<Result<void>> delete(String id) => _guardSync(
     'recurring.delete',
     () => _db.transaction(() async {
       final now = _clock.nowUtcMs();
@@ -277,7 +314,7 @@ class DriftRecurringRepository implements RecurringRepository {
 
   @override
   Future<Result<String>> post(String ruleId, String dueOn, {TransactionDraft? edited}) =>
-      guardStorage('recurring.post', () async {
+      _guardSync('recurring.post', () async {
         final outcome = await _tryPost(ruleId, dueOn, edited: edited);
         return switch (outcome) {
           _Posted(:final id) => Ok(id),
@@ -290,11 +327,10 @@ class DriftRecurringRepository implements RecurringRepository {
       });
 
   @override
-  Future<Result<void>> skip(String ruleId, String dueOn) =>
-      guardStorage('recurring.skip', () async {
-        final done = await _resolveWithoutPosting(ruleId, dueOn, 'skipped');
-        return done ? const Ok(null) : const Err(_outOfOrder);
-      });
+  Future<Result<void>> skip(String ruleId, String dueOn) => _guardSync('recurring.skip', () async {
+    final done = await _resolveWithoutPosting(ruleId, dueOn, 'skipped');
+    return done ? const Ok(null) : const Err(_outOfOrder);
+  });
 
   /// One transaction: reread the rule, insert the movement, advance the
   /// rule and close the inbox item. A UNIQUE violation on the occurrence
@@ -523,6 +559,8 @@ class DriftRecurringRepository implements RecurringRepository {
         blocked += result.blocked;
       }
       expired = await _expireNotices();
+      await _notices.updateSent();
+      await _notices.sync(_openItems);
     } on Object catch (error, stackTrace) {
       AppLogger.error('Recurring generator failed', error, stackTrace);
     }

@@ -13,12 +13,7 @@ part of 'providers.dart';
 final recurringRepositoryProvider = RecurringRepositoryProvider._();
 
 final class RecurringRepositoryProvider
-    extends
-        $FunctionalProvider<
-          RecurringRepository,
-          RecurringRepository,
-          RecurringRepository
-        >
+    extends $FunctionalProvider<RecurringRepository, RecurringRepository, RecurringRepository>
     with $Provider<RecurringRepository> {
   RecurringRepositoryProvider._()
     : super(
@@ -36,9 +31,8 @@ final class RecurringRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<RecurringRepository> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<RecurringRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   RecurringRepository create(Ref ref) {
@@ -54,19 +48,13 @@ final class RecurringRepositoryProvider
   }
 }
 
-String _$recurringRepositoryHash() =>
-    r'b85c49fd0e08785923987b09113827baa3bbcb4a';
+String _$recurringRepositoryHash() => r'39f5f00f1f5b40ee15baa32df3371327ea90d232';
 
 @ProviderFor(notificationScheduler)
 final notificationSchedulerProvider = NotificationSchedulerProvider._();
 
 final class NotificationSchedulerProvider
-    extends
-        $FunctionalProvider<
-          NotificationScheduler,
-          NotificationScheduler,
-          NotificationScheduler
-        >
+    extends $FunctionalProvider<NotificationScheduler, NotificationScheduler, NotificationScheduler>
     with $Provider<NotificationScheduler> {
   NotificationSchedulerProvider._()
     : super(
@@ -84,9 +72,8 @@ final class NotificationSchedulerProvider
 
   @$internal
   @override
-  $ProviderElement<NotificationScheduler> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<NotificationScheduler> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   NotificationScheduler create(Ref ref) {
@@ -102,8 +89,7 @@ final class NotificationSchedulerProvider
   }
 }
 
-String _$notificationSchedulerHash() =>
-    r'5be678166d9eea575167250ecc882771b2963ec5';
+String _$notificationSchedulerHash() => r'5be678166d9eea575167250ecc882771b2963ec5';
 
 @ProviderFor(recurringRules)
 final recurringRulesProvider = RecurringRulesProvider._();
@@ -115,9 +101,7 @@ final class RecurringRulesProvider
           List<RecurringRule>,
           Stream<List<RecurringRule>>
         >
-    with
-        $FutureModifier<List<RecurringRule>>,
-        $StreamProvider<List<RecurringRule>> {
+    with $FutureModifier<List<RecurringRule>>, $StreamProvider<List<RecurringRule>> {
   RecurringRulesProvider._()
     : super(
         from: null,
@@ -134,9 +118,8 @@ final class RecurringRulesProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<RecurringRule>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  $StreamProviderElement<List<RecurringRule>> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
 
   @override
   Stream<List<RecurringRule>> create(Ref ref) {
@@ -156,9 +139,7 @@ final class PendingOccurrencesProvider
           List<PendingOccurrence>,
           Stream<List<PendingOccurrence>>
         >
-    with
-        $FutureModifier<List<PendingOccurrence>>,
-        $StreamProvider<List<PendingOccurrence>> {
+    with $FutureModifier<List<PendingOccurrence>>, $StreamProvider<List<PendingOccurrence>> {
   PendingOccurrencesProvider._()
     : super(
         from: null,
@@ -175,9 +156,8 @@ final class PendingOccurrencesProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<PendingOccurrence>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  $StreamProviderElement<List<PendingOccurrence>> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
 
   @override
   Stream<List<PendingOccurrence>> create(Ref ref) {
@@ -185,8 +165,7 @@ final class PendingOccurrencesProvider
   }
 }
 
-String _$pendingOccurrencesHash() =>
-    r'0d1f891b7af0b59de3639a6ca0a22581c9791ffb';
+String _$pendingOccurrencesHash() => r'0d1f891b7af0b59de3639a6ca0a22581c9791ffb';
 
 @ProviderFor(autoSkipped)
 final autoSkippedProvider = AutoSkippedProvider._();
@@ -198,9 +177,7 @@ final class AutoSkippedProvider
           List<PendingOccurrence>,
           Stream<List<PendingOccurrence>>
         >
-    with
-        $FutureModifier<List<PendingOccurrence>>,
-        $StreamProvider<List<PendingOccurrence>> {
+    with $FutureModifier<List<PendingOccurrence>>, $StreamProvider<List<PendingOccurrence>> {
   AutoSkippedProvider._()
     : super(
         from: null,
@@ -217,9 +194,8 @@ final class AutoSkippedProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<PendingOccurrence>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  $StreamProviderElement<List<PendingOccurrence>> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
 
   @override
   Stream<List<PendingOccurrence>> create(Ref ref) {

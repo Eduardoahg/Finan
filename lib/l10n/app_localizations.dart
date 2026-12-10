@@ -409,6 +409,90 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Este año'**
   String get periodThisYear;
+
+  /// No description provided for @recurringNoticeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tienes un movimiento por confirmar'**
+  String get recurringNoticeTitle;
+
+  /// No description provided for @recurringNoticeBody.
+  ///
+  /// In es, this message translates to:
+  /// **'{name}, {date}: {reason}'**
+  String recurringNoticeBody(String name, String date, String reason);
+
+  /// No description provided for @recurringNoticeLastChanceTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Última oportunidad: se perderá en 48 h'**
+  String get recurringNoticeLastChanceTitle;
+
+  /// No description provided for @recurringNoticeLastChanceBody.
+  ///
+  /// In es, this message translates to:
+  /// **'{name}, {date}, {amount}: {reason}'**
+  String recurringNoticeLastChanceBody(String name, String date, String amount, String reason);
+
+  /// No description provided for @recurringReasonPaused.
+  ///
+  /// In es, this message translates to:
+  /// **'la regla estaba pausada'**
+  String get recurringReasonPaused;
+
+  /// No description provided for @recurringReasonAwaiting.
+  ///
+  /// In es, this message translates to:
+  /// **'esperando tu confirmación'**
+  String get recurringReasonAwaiting;
+
+  /// No description provided for @recurringReasonMissingRate.
+  ///
+  /// In es, this message translates to:
+  /// **'sin tasa {from}→{to}'**
+  String recurringReasonMissingRate(String from, String to);
+
+  /// No description provided for @recurringReasonStaleRate.
+  ///
+  /// In es, this message translates to:
+  /// **'la tasa {from}→{to} es muy antigua'**
+  String recurringReasonStaleRate(String from, String to);
+
+  /// No description provided for @recurringReasonMissingToAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'falta el monto de destino'**
+  String get recurringReasonMissingToAmount;
+
+  /// No description provided for @recurringReasonAccountArchived.
+  ///
+  /// In es, this message translates to:
+  /// **'cuenta archivada'**
+  String get recurringReasonAccountArchived;
+
+  /// No description provided for @recurringReasonAccountMissing.
+  ///
+  /// In es, this message translates to:
+  /// **'cuenta no disponible'**
+  String get recurringReasonAccountMissing;
+
+  /// No description provided for @recurringReasonCategoryMissing.
+  ///
+  /// In es, this message translates to:
+  /// **'categoría no disponible'**
+  String get recurringReasonCategoryMissing;
+
+  /// No description provided for @recurringReasonCurrencyMismatch.
+  ///
+  /// In es, this message translates to:
+  /// **'la moneda de la cuenta cambió'**
+  String get recurringReasonCurrencyMismatch;
+
+  /// No description provided for @recurringReasonInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'datos incompletos'**
+  String get recurringReasonInvalid;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
