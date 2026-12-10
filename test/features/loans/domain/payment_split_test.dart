@@ -1,0 +1,154 @@
+import 'package:finan_app/features/loans/domain/loan.dart';
+import 'package:finan_app/features/loans/domain/payment_split.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+LoanInstallment inst({int principal = 8000, int interest = 1500, int fee = 500, int paid = 0}) =>
+    LoanInstallment(
+      id: 'i1',
+      loanId: 'l1',
+      seq: 1,
+      dueOn: '2026-01-01',
+      principalMinor: principal,
+      interestMinor: interest,
+      feeMinor: fee,
+      paidMinor: paid,
+      status: paid > 0 ? InstallmentStatus.partial : InstallmentStatus.due,
+    );
+
+int sum(SplitParts p) => p.feeMinor + p.interestMinor + p.principalMinor;
+
+void main() {
+  group('propose', () {
+    test('exact payment of a fresh installment', () {
+      final r = PaymentSplit.propose(installment: inst(), amountMinor: 10000);
+      expect(r.parts, (feeMinor: 500, interestMinor: 1500, principalMinor: 8000));
+      expect(r.excessMinor, 0);
+    });
+
+    test('partial covers fee, then interest, then part of principal', () {
+      final r = PaymentSplit.propose(installment: inst(), amountMinor: 3000);
+      expect(r.parts, (feeMinor: 500, interestMinor: 1500, principalMinor: 1000));
+      expect(r.excessMinor, 0);
+    });
+
+    test('partial inside the fee only', () {
+      final r = PaymentSplit.propose(installment: inst(), amountMinor: 300);
+      expect(r.parts, (feeMinor: 300, interestMinor: 0, principalMinor: 0));
+    });
+
+    test('partial inside the interest', () {
+      final r = PaymentSplit.propose(installment: inst(), amountMinor: 1000);
+      expect(r.parts, (feeMinor: 500, interestMinor: 500, principalMinor: 0));
+    });
+
+    test('overpay leaves excess', () {
+      final r = PaymentSplit.propose(installment: inst(), amountMinor: 12500);
+      expect(r.parts, (feeMinor: 500, interestMinor: 1500, principalMinor: 8000));
+      expect(r.excessMinor, 2500);
+    });
+
+    test('prior paid inside the fee proposes the rest', () {
+      final r = PaymentSplit.propose(installment: inst(paid: 200), amountMinor: 10000);
+      expect(r.parts, (feeMinor: 300, interestMinor: 1500, principalMinor: 8000));
+      expect(r.excessMinor, 200);
+    });
+
+    test('prior paid inside the interest proposes the rest', () {
+      final r = PaymentSplit.propose(installment: inst(paid: 1000), amountMinor: 9000);
+      expect(r.parts, (feeMinor: 0, interestMinor: 1000, principalMinor: 8000));
+      expect(r.excessMinor, 0);
+    });
+
+    test('prior paid inside the principal proposes the rest', () {
+      final r = PaymentSplit.propose(installment: inst(paid: 4000), amountMinor: 6000);
+      expect(r.parts, (feeMinor: 0, interestMinor: 0, principalMinor: 6000));
+      expect(r.excessMinor, 0);
+    });
+
+    test('prior paid with a smaller new amount', () {
+      final r = PaymentSplit.propose(installment: inst(paid: 1000), amountMinor: 1200);
+      expect(r.parts, (feeMinor: 0, interestMinor: 1000, principalMinor: 200));
+    });
+
+    test('non-positive amount throws', () {
+      expect(() => PaymentSplit.propose(installment: inst(), amountMinor: 0), throwsArgumentError);
+      expect(() => PaymentSplit.propose(installment: inst(), amountMinor: -5), throwsArgumentError);
+    });
+  });
+
+  group('toAccountCurrency', () {
+    test('USD to DOP with residue sums to the account amount', () {
+      final r = PaymentSplit.toAccountCurrency(
+        parts: (feeMinor: 0, interestMinor: 1333, principalMinor: 8667),
+        accountAmountMinor: 589999,
+      );
+      expect(sum(r), 589999);
+      expect(r.feeMinor, 0);
+      // 1333 * 589999 / 10000 = 78646.8667 -> 78647
+      expect(r.interestMinor, 78647);
+      expect(r.principalMinor, 589999 - 78647);
+    });
+
+    test('zero parts stay zero', () {
+      final r = PaymentSplit.toAccountCurrency(
+        parts: (feeMinor: 0, interestMinor: 0, principalMinor: 10000),
+        accountAmountMinor: 589999,
+      );
+      expect(r, (feeMinor: 0, interestMinor: 0, principalMinor: 589999));
+    });
+
+    test('principal zero puts residue on interest', () {
+      final r = PaymentSplit.toAccountCurrency(
+        parts: (feeMinor: 1, interestMinor: 1, principalMinor: 0),
+        accountAmountMinor: 3,
+      );
+      // fee_c = round(1.5) = 2 (half-even), interest takes A - fee_c = 1.
+      expect(r.principalMinor, 0);
+      expect(sum(r), 3);
+      expect(r.interestMinor, 3 - r.feeMinor);
+    });
+
+    test('only fee: all goes to fee', () {
+      final r = PaymentSplit.toAccountCurrency(
+        parts: (feeMinor: 7, interestMinor: 0, principalMinor: 0),
+        accountAmountMinor: 100,
+      );
+      expect(r, (feeMinor: 100, interestMinor: 0, principalMinor: 0));
+    });
+
+    test('A = 1 never yields negative parts', () {
+      for (final parts in <SplitParts>[
+        (feeMinor: 1, interestMinor: 1, principalMinor: 1),
+        (feeMinor: 1, interestMinor: 1, principalMinor: 0),
+        (feeMinor: 1, interestMinor: 0, principalMinor: 1),
+        (feeMinor: 0, interestMinor: 1, principalMinor: 1),
+        (feeMinor: 5, interestMinor: 5, principalMinor: 1),
+        (feeMinor: 3, interestMinor: 3, principalMinor: 2),
+      ]) {
+        final r = PaymentSplit.toAccountCurrency(parts: parts, accountAmountMinor: 1);
+        expect(r.feeMinor, greaterThanOrEqualTo(0));
+        expect(r.interestMinor, greaterThanOrEqualTo(0));
+        expect(r.principalMinor, greaterThanOrEqualTo(0));
+        expect(sum(r), 1);
+        if (parts.principalMinor == 0) expect(r.principalMinor, 0);
+      }
+    });
+
+    test('invalid inputs throw', () {
+      expect(
+        () => PaymentSplit.toAccountCurrency(
+          parts: (feeMinor: 0, interestMinor: 0, principalMinor: 0),
+          accountAmountMinor: 10,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => PaymentSplit.toAccountCurrency(
+          parts: (feeMinor: 1, interestMinor: 1, principalMinor: 1),
+          accountAmountMinor: 0,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+}
