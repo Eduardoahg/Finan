@@ -5,9 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../features/accounts/presentation/account_detail_page.dart';
 import '../features/accounts/presentation/account_form_page.dart';
 import '../features/accounts/presentation/accounts_page.dart';
+import '../features/backup/presentation/backup_page.dart';
+import '../features/backup/presentation/csv_import_page.dart';
 import '../features/categories/presentation/categories_page.dart';
+import '../features/dashboard/presentation/dashboard_page.dart';
+import '../features/exchange_rates/presentation/exchange_rates_page.dart';
 import '../features/income_sources/presentation/income_source_form_page.dart';
 import '../features/income_sources/presentation/income_sources_page.dart';
+import '../features/reports/presentation/reports_page.dart';
 import '../features/settings/presentation/more_page.dart';
 import '../features/settings/presentation/preferences_page.dart';
 import '../features/transactions/domain/transaction_entry.dart';
@@ -17,6 +22,8 @@ import 'shell.dart';
 
 /// Route paths, so navigation never uses string literals in widgets.
 abstract final class Routes {
+  static const home = '/home';
+  static const reports = '/reports';
   static const transactions = '/transactions';
   static String newTransaction({TransactionKind? kind, String? accountId}) => Uri(
     path: '/transactions/new',
@@ -35,6 +42,9 @@ abstract final class Routes {
   static const newIncomeSource = '/more/income-sources/new';
   static String editIncomeSource(String id) => '/more/income-sources/$id';
   static const preferences = '/more/preferences';
+  static const exchangeRates = '/more/exchange-rates';
+  static const backup = '/more/backup';
+  static const csvImport = '/more/backup/csv';
 }
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -42,11 +52,16 @@ final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     navigatorKey: _rootKey,
-    initialLocation: Routes.transactions,
+    initialLocation: Routes.home,
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AdaptiveShell(shell: shell),
         branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: Routes.home, builder: (context, state) => const DashboardPage()),
+            ],
+          ),
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -102,6 +117,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
+              GoRoute(path: Routes.reports, builder: (context, state) => const ReportsPage()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
               GoRoute(
                 path: Routes.more,
                 builder: (context, state) => const MorePage(),
@@ -127,6 +147,21 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'preferences',
                     builder: (context, state) => const PreferencesPage(),
+                  ),
+                  GoRoute(
+                    path: 'exchange-rates',
+                    builder: (context, state) => const ExchangeRatesPage(),
+                  ),
+                  GoRoute(
+                    path: 'backup',
+                    builder: (context, state) => const BackupPage(),
+                    routes: [
+                      GoRoute(
+                        path: 'csv',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) => const CsvImportPage(),
+                      ),
+                    ],
                   ),
                 ],
               ),

@@ -13,7 +13,12 @@ part of 'providers.dart';
 final settingsRepositoryProvider = SettingsRepositoryProvider._();
 
 final class SettingsRepositoryProvider
-    extends $FunctionalProvider<SettingsRepository, SettingsRepository, SettingsRepository>
+    extends
+        $FunctionalProvider<
+          SettingsRepository,
+          SettingsRepository,
+          SettingsRepository
+        >
     with $Provider<SettingsRepository> {
   SettingsRepositoryProvider._()
     : super(
@@ -31,8 +36,9 @@ final class SettingsRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<SettingsRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<SettingsRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   SettingsRepository create(Ref ref) {
@@ -48,13 +54,19 @@ final class SettingsRepositoryProvider
   }
 }
 
-String _$settingsRepositoryHash() => r'5041a6c348bad89f732fa7565f0e8e797e2f84ed';
+String _$settingsRepositoryHash() =>
+    r'5041a6c348bad89f732fa7565f0e8e797e2f84ed';
 
 @ProviderFor(appSettings)
 final appSettingsProvider = AppSettingsProvider._();
 
 final class AppSettingsProvider
-    extends $FunctionalProvider<AsyncValue<AppSettings>, AppSettings, Stream<AppSettings>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<AppSettings>,
+          AppSettings,
+          Stream<AppSettings>
+        >
     with $FutureModifier<AppSettings>, $StreamProvider<AppSettings> {
   AppSettingsProvider._()
     : super(
@@ -72,8 +84,9 @@ final class AppSettingsProvider
 
   @$internal
   @override
-  $StreamProviderElement<AppSettings> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<AppSettings> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<AppSettings> create(Ref ref) {

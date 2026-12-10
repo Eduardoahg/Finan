@@ -14,7 +14,11 @@ final incomeSourceRepositoryProvider = IncomeSourceRepositoryProvider._();
 
 final class IncomeSourceRepositoryProvider
     extends
-        $FunctionalProvider<IncomeSourceRepository, IncomeSourceRepository, IncomeSourceRepository>
+        $FunctionalProvider<
+          IncomeSourceRepository,
+          IncomeSourceRepository,
+          IncomeSourceRepository
+        >
     with $Provider<IncomeSourceRepository> {
   IncomeSourceRepositoryProvider._()
     : super(
@@ -32,8 +36,9 @@ final class IncomeSourceRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<IncomeSourceRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<IncomeSourceRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   IncomeSourceRepository create(Ref ref) {
@@ -49,7 +54,8 @@ final class IncomeSourceRepositoryProvider
   }
 }
 
-String _$incomeSourceRepositoryHash() => r'8d3a159a5b1fa2b87b6758579f4ec77345befaad';
+String _$incomeSourceRepositoryHash() =>
+    r'8d3a159a5b1fa2b87b6758579f4ec77345befaad';
 
 @ProviderFor(incomeSources)
 final incomeSourcesProvider = IncomeSourcesFamily._();
@@ -61,15 +67,19 @@ final class IncomeSourcesProvider
           List<IncomeSource>,
           Stream<List<IncomeSource>>
         >
-    with $FutureModifier<List<IncomeSource>>, $StreamProvider<List<IncomeSource>> {
-  IncomeSourcesProvider._({required IncomeSourcesFamily super.from, required bool super.argument})
-    : super(
-        retry: null,
-        name: r'incomeSourcesProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+    with
+        $FutureModifier<List<IncomeSource>>,
+        $StreamProvider<List<IncomeSource>> {
+  IncomeSourcesProvider._({
+    required IncomeSourcesFamily super.from,
+    required bool super.argument,
+  }) : super(
+         retry: null,
+         name: r'incomeSourcesProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$incomeSourcesHash();
@@ -83,8 +93,9 @@ final class IncomeSourcesProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<IncomeSource>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<List<IncomeSource>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<List<IncomeSource>> create(Ref ref) {
@@ -150,8 +161,9 @@ final class IncomeSourcesByIdProvider
 
   @$internal
   @override
-  $ProviderElement<Map<String, IncomeSource>> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<Map<String, IncomeSource>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   Map<String, IncomeSource> create(Ref ref) {

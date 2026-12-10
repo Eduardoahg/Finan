@@ -35,6 +35,8 @@ Criterios de aceptación
 
 ## Fase 2 — Dashboard, reportes, multimoneda y exportación
 
+Estado: implementada el 2026-12-10. Textos en ARB: infraestructura `gen-l10n` lista y extraídos navegación, Inicio y Reportes; el resto de pantallas se migra de forma incremental (regla en CLAUDE.md: todo texto nuevo va al ARB). El atajo `/` para buscar queda pendiente (`Ctrl+N` sí está).
+
 **Objetivo:** visión clara del dinero y portabilidad de datos.
 
 Tareas

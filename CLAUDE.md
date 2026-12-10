@@ -8,7 +8,7 @@ Si una decisión contradice esos documentos, se actualiza el documento primero.
 
 - Flutter 3.50.x stable, Dart SDK `^3.14`. Paquete raíz: `finan_app`.
 - Material está desacoplado del framework: importar `package:material_ui/material_ui.dart`, **no** `package:flutter/material.dart`.
-- Idioma de UI: español. Los textos aún están en los widgets; extraerlos a ARB queda pendiente. Código, identificadores y commits en inglés.
+- Idioma de UI: español. Textos en `lib/l10n/app_es.arb` (`gen-l10n`), se leen con `context.l10n`. Todo texto nuevo va al ARB; varias pantallas (Fase 1, filtros, respaldo, tasas) aún tienen textos en línea y se migran al tocarlas. Código, identificadores y commits en inglés.
 - Localización Material: `GlobalMaterialLocalizations.delegates` de `material_ui`.
 - Android necesita el NDK que pide Flutter (`ndkVersion = flutter.ndkVersion`); se instala con `android sdk install ndk/<versión>`.
 

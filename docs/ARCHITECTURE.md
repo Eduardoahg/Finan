@@ -428,15 +428,30 @@ Superficies planas con borde de 1 px y elevación mínima (0–1). Radios 12/16.
 Inter empaquetada. Escala: Display 32, Title 22/18, Body 15/14, Label 13/12. Todos los estilos de monto (`amountLarge`, `amountMedium`, `amountSmall`) con `FontFeature.tabularFigures()` y alineación a la derecha en listas y tablas.
 
 ### 8.3 Layout adaptativo
-- Compacto (< 600 dp, Android): `NavigationBar` con 4–5 destinos (Inicio, Movimientos, Cuentas, Planes, Más), FAB "Nuevo movimiento", hojas inferiores para formularios, gestos de deslizar en filas (editar/borrar con deshacer).
+- Compacto (< 600 dp, Android): `NavigationBar` con 5 destinos (Inicio, Movimientos, Cuentas, Reportes, Más; "Planes" se suma en Fase 3), FAB "Nuevo movimiento", hojas inferiores para formularios, gestos de deslizar en filas (editar/borrar con deshacer).
 - Medio (600–1023 dp): `NavigationRail`.
-- Expandido (≥ 1024 dp, Windows/Web): barra lateral con secciones, vista lista/detalle dividida, tablas con columnas ordenables, atajos de teclado (`Ctrl+N` nuevo movimiento, `/` buscar).
+- Expandido (≥ 1024 dp, Windows/Web): barra lateral con secciones, vista lista/detalle dividida, tablas con columnas ordenables, atajos de teclado (`Ctrl+N` nuevo movimiento; `/` buscar pendiente). En Movimientos: tabla paginada con columnas ordenables a partir de 1024 dp y panel de detalle a la derecha a partir de 1280 dp.
 
 ---
 
 ## 9. Respaldo e importación (Fase 2)
-- **JSON**: sobre versionado `{ "format": "finan-backup", "schemaVersion": n, "exportedAt": …, "baseCurrency": …, "tables": { … } }`. Importación con validación completa, resumen previo (dry-run) y upsert por `id` con LWW. Opción de respaldo cifrado (AES-GCM + Argon2id con contraseña) en Fase 4.
-- **CSV**: transacciones en formato plano legible (fecha, tipo, cuenta, monto decimal formateado desde `int`, moneda, tasa, categoría…) y CSV por entidad. Neutralización de CSV injection en exportación.
+- **JSON** (`JsonBackupService`): sobre versionado `{ "format": "finan-backup", "schemaVersion": n, "appVersion", "exportedAt", "baseCurrency", "tables": { … } }` con todas las filas de las tablas sincronizables, incluidos los registros borrados (tombstones). El `toJson()` de Drift garantiza que los nombres de campo coinciden con el esquema.
+  - Validación: formato, versión, tamaño (≤ 20 MB, ≤ 500 000 filas), cada fila con `id` y `updatedAt`, monedas soportadas. Los `CHECK` y claves foráneas de la DB son la última barrera: cualquier violación aborta todo.
+  - Todo ocurre en una única transacción. La vista previa (dry-run) ejecuta la importación real y la revierte con una excepción centinela, así el resumen coincide exactamente con lo que se aplicaría.
+  - Modo **restaurar** (dispositivo sin cuentas, movimientos ni fuentes): borra la semilla y deja la DB idéntica al respaldo.
+  - Modo **fusionar**: upsert por `id` con LWW (`updatedAt` mayor gana; empate conserva lo local). Las categorías entrantes se reasignan a las locales con mismo tipo + nombre + padre para no duplicar la semilla. Se rechaza si la moneda base difiere.
+  - Orden: preferencias → cuentas → categorías (raíces primero) → contrapartes → fuentes → etiquetas → tasas → movimientos → enlaces de etiquetas. Las filas importadas quedan con `syncState = 1` (pendientes de subir en Fase 4).
+  - Respaldo cifrado (AES-GCM + Argon2id con contraseña) en Fase 4.
+- **CSV exportación** (`CsvService`): una fila por movimiento vivo, encabezados en español, montos decimales formateados desde `int` sin separador de miles, UTF-8 con BOM y CRLF (Excel). Toda celda que empiece por `= + - @ \t \r` se prefija con `'`, salvo números puros como `-12.50`.
+- **CSV importación** (extractos bancarios): delimitador autodetectado, UTF-8 o Latin-1; el usuario asigna columnas (fecha, descripción, monto con signo o débito/crédito), formato de fecha (AAAA-MM-DD, DD/MM/AAAA, MM/DD/AAAA), separador decimal e inversión de signo. Montos como `(45.00)`, `RD$ -1,234.50` o `1.234,50` se parsean a `int` sin `double`. Descripciones saneadas (sin caracteres de control, ≤ 120). Máx. 20 000 filas. Deduplicación por `externalRef = csv|cuenta|fecha|monto|descripción#n` (n = ocurrencia dentro del archivo, para que dos compras idénticas el mismo día no se pierdan). Cada línea pasa por el mismo validador que la captura manual; origen `importCsv`. Vista previa obligatoria antes de guardar.
+
+## 9.1 Reportes y gráficos (Fase 2)
+- Consultas SQL estáticas y parametrizadas sobre `base_amount_minor`; transferencias y ajustes excluidos por tipo.
+- Verde (ingreso) y terracota (gasto) no se distinguen bien con protanopia (ΔE 4.4 medido), así que el color nunca es la única señal: el gráfico mensual es de barras espejo (ingresos sobre la línea cero, gastos debajo) con leyenda, tooltip con los tres valores y vista de tabla. Desgloses por categoría y fuente: barras horizontales de un solo tono con etiqueta, porcentaje y monto. Un solo eje.
+- `fl_chart` recibe `double` solo como geometría; todas las etiquetas se formatean desde los enteros (`compactAmount`, `MoneyFormatter`).
+
+## 9.2 Textos (l10n)
+- `gen-l10n` con `l10n.yaml`; plantilla `lib/l10n/app_es.arb`; acceso con `context.l10n` (`lib/l10n/l10n.dart`). Los archivos generados viven en `lib/l10n/` y no se editan a mano. El dominio no contiene textos de UI (p. ej. `ReportPeriod` sin etiquetas).
 
 ## 10. Estrategia de pruebas
 - Unitarias: `Money`, parser/formatter, `FxConverter` (redondeo half-even, exponentes 0/2/3), cálculo de saldos, amortización de préstamos, generador de recurrencias, validador de IA, parsers bancarios.

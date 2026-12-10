@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,18 +6,26 @@ import 'package:material_ui/material_ui.dart';
 import '../core/privacy/privacy_mode.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
+import '../l10n/l10n.dart';
+import 'router.dart';
 
 class _Destination {
   const _Destination(this.label, this.icon, this.selectedIcon);
-  final String label;
+  final String Function(AppLocalizations) label;
   final IconData icon;
   final IconData selectedIcon;
 }
 
-const _destinations = [
-  _Destination('Movimientos', Icons.receipt_long_outlined, Icons.receipt_long),
-  _Destination('Cuentas', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet),
-  _Destination('Más', Icons.tune_outlined, Icons.tune),
+final _destinations = [
+  _Destination((l) => l.navHome, Icons.home_outlined, Icons.home),
+  _Destination((l) => l.navTransactions, Icons.receipt_long_outlined, Icons.receipt_long),
+  _Destination(
+    (l) => l.navAccounts,
+    Icons.account_balance_wallet_outlined,
+    Icons.account_balance_wallet,
+  ),
+  _Destination((l) => l.navReports, Icons.insights_outlined, Icons.insights),
+  _Destination((l) => l.navMore, Icons.tune_outlined, Icons.tune),
 ];
 
 /// Adaptive navigation: bottom bar (< 600), rail (600–1023), extended
@@ -29,7 +38,15 @@ class AdaptiveShell extends ConsumerWidget {
   void _go(int index) => shell.goBranch(index, initialLocation: index == shell.currentIndex);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => CallbackShortcuts(
+    bindings: {
+      const SingleActivator(LogicalKeyboardKey.keyN, control: true): () =>
+          context.push(Routes.newTransaction()),
+    },
+    child: Focus(autofocus: true, child: _layout(context, ref)),
+  );
+
+  Widget _layout(BuildContext context, WidgetRef ref) {
     final width = MediaQuery.sizeOf(context).width;
     final colors = context.finanColors;
 
@@ -53,7 +70,7 @@ class AdaptiveShell extends ConsumerWidget {
                     NavigationDestination(
                       icon: Icon(d.icon),
                       selectedIcon: Icon(d.selectedIcon),
-                      label: d.label,
+                      label: d.label(context.l10n),
                     ),
                 ],
               ),
@@ -89,7 +106,7 @@ class AdaptiveShell extends ConsumerWidget {
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: Insets.lg),
                     child: IconButton(
-                      tooltip: hidden ? 'Mostrar montos' : 'Ocultar montos',
+                      tooltip: hidden ? context.l10n.privacyShow : context.l10n.privacyHide,
                       onPressed: ref.read(privacyModeProvider.notifier).toggle,
                       icon: Icon(
                         hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
@@ -103,7 +120,7 @@ class AdaptiveShell extends ConsumerWidget {
                   NavigationRailDestination(
                     icon: Icon(d.icon),
                     selectedIcon: Icon(d.selectedIcon),
-                    label: Text(d.label),
+                    label: Text(d.label(context.l10n)),
                   ),
               ],
             ),
@@ -161,7 +178,7 @@ class PrivacyToggleButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hidden = ref.watch(privacyModeProvider);
     return IconButton(
-      tooltip: hidden ? 'Mostrar montos' : 'Ocultar montos',
+      tooltip: hidden ? context.l10n.privacyShow : context.l10n.privacyHide,
       onPressed: ref.read(privacyModeProvider.notifier).toggle,
       icon: Icon(hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined),
     );

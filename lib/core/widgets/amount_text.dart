@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../money/currency.dart';
 import '../money/money_formatter.dart';
 import '../privacy/privacy_mode.dart';
@@ -70,7 +71,7 @@ class AmountText extends ConsumerWidget {
       textAlign: textAlign,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      semanticsLabel: hidden ? 'Monto oculto' : null,
+      semanticsLabel: hidden ? context.l10n.amountHidden : null,
     );
   }
 }

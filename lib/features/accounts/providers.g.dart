@@ -13,7 +13,12 @@ part of 'providers.dart';
 final accountRepositoryProvider = AccountRepositoryProvider._();
 
 final class AccountRepositoryProvider
-    extends $FunctionalProvider<AccountRepository, AccountRepository, AccountRepository>
+    extends
+        $FunctionalProvider<
+          AccountRepository,
+          AccountRepository,
+          AccountRepository
+        >
     with $Provider<AccountRepository> {
   AccountRepositoryProvider._()
     : super(
@@ -31,8 +36,9 @@ final class AccountRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<AccountRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<AccountRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   AccountRepository create(Ref ref) {
@@ -60,15 +66,19 @@ final class AccountsProvider
           List<AccountWithBalance>,
           Stream<List<AccountWithBalance>>
         >
-    with $FutureModifier<List<AccountWithBalance>>, $StreamProvider<List<AccountWithBalance>> {
-  AccountsProvider._({required AccountsFamily super.from, required bool super.argument})
-    : super(
-        retry: null,
-        name: r'accountsProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+    with
+        $FutureModifier<List<AccountWithBalance>>,
+        $StreamProvider<List<AccountWithBalance>> {
+  AccountsProvider._({
+    required AccountsFamily super.from,
+    required bool super.argument,
+  }) : super(
+         retry: null,
+         name: r'accountsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$accountsHash();
@@ -82,8 +92,9 @@ final class AccountsProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<AccountWithBalance>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<List<AccountWithBalance>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<List<AccountWithBalance>> create(Ref ref) {
@@ -132,15 +143,19 @@ final class AccountProvider
           AccountWithBalance?,
           Stream<AccountWithBalance?>
         >
-    with $FutureModifier<AccountWithBalance?>, $StreamProvider<AccountWithBalance?> {
-  AccountProvider._({required AccountFamily super.from, required String super.argument})
-    : super(
-        retry: null,
-        name: r'accountProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+    with
+        $FutureModifier<AccountWithBalance?>,
+        $StreamProvider<AccountWithBalance?> {
+  AccountProvider._({
+    required AccountFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'accountProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$accountHash();
@@ -154,8 +169,9 @@ final class AccountProvider
 
   @$internal
   @override
-  $StreamProviderElement<AccountWithBalance?> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<AccountWithBalance?> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<AccountWithBalance?> create(Ref ref) {
@@ -187,7 +203,8 @@ final class AccountFamily extends $Family
         isAutoDispose: true,
       );
 
-  AccountProvider call(String id) => AccountProvider._(argument: id, from: this);
+  AccountProvider call(String id) =>
+      AccountProvider._(argument: id, from: this);
 
   @override
   String toString() => r'accountProvider';
@@ -201,7 +218,12 @@ final accountsByIdProvider = AccountsByIdProvider._();
 /// All accounts (archived included) by id, for labels in lists.
 
 final class AccountsByIdProvider
-    extends $FunctionalProvider<Map<String, Account>, Map<String, Account>, Map<String, Account>>
+    extends
+        $FunctionalProvider<
+          Map<String, Account>,
+          Map<String, Account>,
+          Map<String, Account>
+        >
     with $Provider<Map<String, Account>> {
   /// All accounts (archived included) by id, for labels in lists.
   AccountsByIdProvider._()
@@ -220,8 +242,9 @@ final class AccountsByIdProvider
 
   @$internal
   @override
-  $ProviderElement<Map<String, Account>> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<Map<String, Account>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   Map<String, Account> create(Ref ref) {

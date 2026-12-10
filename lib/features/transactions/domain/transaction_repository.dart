@@ -1,11 +1,19 @@
 import '../../../core/result/result.dart';
 import 'transaction_entry.dart';
+import 'transaction_filter.dart';
 
 /// Income and expense totals in base currency (transfers excluded).
 typedef PeriodTotals = ({int incomeBaseMinor, int expenseBaseMinor});
 
 abstract interface class TransactionRepository {
-  Stream<List<TransactionEntry>> watchTransactions({String? accountId, int limit = 500});
+  /// Newest first. SQL applies dates, kinds, accounts, categories, sources
+  /// and amounts; text, tags and counterparty are applied by the caller via
+  /// [TransactionFilter.matchesInMemory].
+  Stream<List<TransactionEntry>> watchTransactions({
+    String? accountId,
+    TransactionFilter filter = const TransactionFilter(),
+    int limit = 500,
+  });
 
   Future<TransactionEntry?> getById(String id);
 
@@ -18,6 +26,9 @@ abstract interface class TransactionRepository {
 
   /// Totals for local dates in [from, to] inclusive.
   Stream<PeriodTotals> watchTotals({required DateTime from, required DateTime to});
+
+  /// Which of [refs] already exist as `externalRef` (import dedupe).
+  Future<Set<String>> existingExternalRefs(Iterable<String> refs);
 
   /// Most recent stored rate from → to, if any.
   Future<int?> latestRate(String fromCurrency, String toCurrency);

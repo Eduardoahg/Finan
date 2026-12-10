@@ -57,6 +57,7 @@ abstract class TransactionEntry with _$TransactionEntry {
     @Default('') String description,
     String? note,
     @Default(<String>[]) List<String> tags,
+    String? externalRef,
   }) = _TransactionEntry;
 }
 
@@ -87,6 +88,9 @@ abstract class TransactionDraft with _$TransactionDraft {
     String? note,
     @Default(<String>[]) List<String> tags,
     @Default(TransactionOrigin.manual) TransactionOrigin origin,
+
+    /// Stable key of the imported line, used to skip duplicates.
+    String? externalRef,
   }) = _TransactionDraft;
 
   factory TransactionDraft.fromEntry(TransactionEntry e) => TransactionDraft(
@@ -107,5 +111,6 @@ abstract class TransactionDraft with _$TransactionDraft {
     note: e.note,
     tags: e.tags,
     origin: e.origin,
+    externalRef: e.externalRef,
   );
 }

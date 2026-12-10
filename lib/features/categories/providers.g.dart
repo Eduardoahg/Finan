@@ -13,7 +13,12 @@ part of 'providers.dart';
 final categoryRepositoryProvider = CategoryRepositoryProvider._();
 
 final class CategoryRepositoryProvider
-    extends $FunctionalProvider<CategoryRepository, CategoryRepository, CategoryRepository>
+    extends
+        $FunctionalProvider<
+          CategoryRepository,
+          CategoryRepository,
+          CategoryRepository
+        >
     with $Provider<CategoryRepository> {
   CategoryRepositoryProvider._()
     : super(
@@ -31,8 +36,9 @@ final class CategoryRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<CategoryRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<CategoryRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   CategoryRepository create(Ref ref) {
@@ -48,13 +54,19 @@ final class CategoryRepositoryProvider
   }
 }
 
-String _$categoryRepositoryHash() => r'c23de103e24e6ba21ffff50cb8642bc7f96c6ee1';
+String _$categoryRepositoryHash() =>
+    r'c23de103e24e6ba21ffff50cb8642bc7f96c6ee1';
 
 @ProviderFor(categories)
 final categoriesProvider = CategoriesFamily._();
 
 final class CategoriesProvider
-    extends $FunctionalProvider<AsyncValue<List<Category>>, List<Category>, Stream<List<Category>>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Category>>,
+          List<Category>,
+          Stream<List<Category>>
+        >
     with $FutureModifier<List<Category>>, $StreamProvider<List<Category>> {
   CategoriesProvider._({
     required CategoriesFamily super.from,
@@ -79,13 +91,19 @@ final class CategoriesProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<Category>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<List<Category>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<List<Category>> create(Ref ref) {
-    final argument = this.argument as ({CategoryKind? kind, bool includeArchived});
-    return categories(ref, kind: argument.kind, includeArchived: argument.includeArchived);
+    final argument =
+        this.argument as ({CategoryKind? kind, bool includeArchived});
+    return categories(
+      ref,
+      kind: argument.kind,
+      includeArchived: argument.includeArchived,
+    );
   }
 
   @override
@@ -117,7 +135,10 @@ final class CategoriesFamily extends $Family
       );
 
   CategoriesProvider call({CategoryKind? kind, bool includeArchived = false}) =>
-      CategoriesProvider._(argument: (kind: kind, includeArchived: includeArchived), from: this);
+      CategoriesProvider._(
+        argument: (kind: kind, includeArchived: includeArchived),
+        from: this,
+      );
 
   @override
   String toString() => r'categoriesProvider';
@@ -131,7 +152,12 @@ final categoriesByIdProvider = CategoriesByIdProvider._();
 /// All categories (archived included) by id, for labels in lists.
 
 final class CategoriesByIdProvider
-    extends $FunctionalProvider<Map<String, Category>, Map<String, Category>, Map<String, Category>>
+    extends
+        $FunctionalProvider<
+          Map<String, Category>,
+          Map<String, Category>,
+          Map<String, Category>
+        >
     with $Provider<Map<String, Category>> {
   /// All categories (archived included) by id, for labels in lists.
   CategoriesByIdProvider._()
@@ -150,8 +176,9 @@ final class CategoriesByIdProvider
 
   @$internal
   @override
-  $ProviderElement<Map<String, Category>> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<Map<String, Category>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   Map<String, Category> create(Ref ref) {

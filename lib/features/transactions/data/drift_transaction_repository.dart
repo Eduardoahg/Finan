@@ -10,6 +10,7 @@ import '../../../core/utils/dates.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../counterparties/domain/counterparty.dart';
 import '../domain/transaction_entry.dart';
+import '../domain/transaction_filter.dart';
 import '../domain/transaction_repository.dart';
 import '../domain/transaction_validator.dart';
 
@@ -24,7 +25,11 @@ class DriftTransactionRepository implements TransactionRepository {
   // ---------------------------------------------------------------- reads
 
   @override
-  Stream<List<TransactionEntry>> watchTransactions({String? accountId, int limit = 500}) {
+  Stream<List<TransactionEntry>> watchTransactions({
+    String? accountId,
+    TransactionFilter filter = const TransactionFilter(),
+    int limit = 500,
+  }) {
     final t = _db.transactions;
     final c = _db.counterparties;
     final query = _db.select(t).join([leftOuterJoin(c, c.id.equalsExp(t.counterpartyId))])
@@ -33,6 +38,21 @@ class DriftTransactionRepository implements TransactionRepository {
       ..limit(limit);
     if (accountId != null) {
       query.where(t.accountId.equals(accountId) | t.toAccountId.equals(accountId));
+    }
+    final f = filter;
+    if (f.from != null) query.where(t.occurredOn.isBiggerOrEqualValue(LocalDates.format(f.from!)));
+    if (f.to != null) query.where(t.occurredOn.isSmallerOrEqualValue(LocalDates.format(f.to!)));
+    if (f.kinds.isNotEmpty) query.where(t.kind.isIn(f.kinds.map((k) => k.name)));
+    if (f.accountIds.isNotEmpty) {
+      query.where(t.accountId.isIn(f.accountIds) | t.toAccountId.isIn(f.accountIds));
+    }
+    if (f.categoryIds.isNotEmpty) query.where(t.categoryId.isIn(f.categoryIds));
+    if (f.incomeSourceIds.isNotEmpty) query.where(t.incomeSourceId.isIn(f.incomeSourceIds));
+    if (f.minBaseMinor != null) {
+      query.where(t.baseAmountMinor.abs().isBiggerOrEqualValue(f.minBaseMinor!));
+    }
+    if (f.maxBaseMinor != null) {
+      query.where(t.baseAmountMinor.abs().isSmallerOrEqualValue(f.maxBaseMinor!));
     }
     return query.watch().asyncMap((rows) async {
       final ids = [for (final r in rows) r.readTable(t).id];
@@ -94,6 +114,26 @@ class DriftTransactionRepository implements TransactionRepository {
             expenseBaseMinor: row.read<int>('expense'),
           ),
         );
+  }
+
+  @override
+  Future<Set<String>> existingExternalRefs(Iterable<String> refs) async {
+    final result = <String>{};
+    final list = refs.toList();
+    // Chunked to stay under SQLite's bound-variable limit.
+    for (var i = 0; i < list.length; i += 500) {
+      final chunk = list.sublist(i, i + 500 > list.length ? list.length : i + 500);
+      final rows =
+          await (_db.selectOnly(_db.transactions)
+                ..addColumns([_db.transactions.externalRef])
+                ..where(
+                  _db.transactions.deletedAt.isNull() & _db.transactions.externalRef.isIn(chunk),
+                ))
+              .map((r) => r.read(_db.transactions.externalRef))
+              .get();
+      result.addAll(rows.whereType<String>());
+    }
+    return result;
   }
 
   @override
@@ -216,6 +256,7 @@ class DriftTransactionRepository implements TransactionRepository {
       description: Value(d.description),
       note: Value(d.note),
       origin: Value(d.origin.name),
+      externalRef: Value(d.externalRef),
       updatedAt: Value(now),
       syncState: const Value(1),
     );
@@ -389,5 +430,6 @@ class DriftTransactionRepository implements TransactionRepository {
         description: r.description,
         note: r.note,
         tags: tags ?? const [],
+        externalRef: r.externalRef,
       );
 }

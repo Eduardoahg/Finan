@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_theme.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/providers.dart';
+import '../l10n/l10n.dart';
 import 'router.dart';
 
 class FinanApp extends ConsumerWidget {
@@ -24,8 +25,11 @@ class FinanApp extends ConsumerWidget {
         AppThemeMode.dark => ThemeMode.dark,
       },
       locale: const Locale('es'),
-      supportedLocales: const [Locale('es'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       routerConfig: router,
     );
   }

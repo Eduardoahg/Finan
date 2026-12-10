@@ -75,3 +75,29 @@ final class MoneyFormatter {
     return buffer.toString();
   }
 }
+
+/// Short axis labels from minor units without `double`: 1,250,000.00 → "1.3M",
+/// 35,400.00 → "35k", 950.00 → "950". Rounds half up on the shown digit.
+String compactAmount(int minor, int exponent) {
+  var factor = 1;
+  for (var i = 0; i < exponent; i++) {
+    factor *= 10;
+  }
+  final negative = minor < 0;
+  final major = (minor.abs() + factor ~/ 2) ~/ factor;
+  String scaled(int value, int unit, String suffix) {
+    final tenths = (value * 10 + unit ~/ 2) ~/ unit;
+    final whole = tenths ~/ 10;
+    final decimal = tenths % 10;
+    return (whole >= 10 || decimal == 0)
+        ? '${(value + unit ~/ 2) ~/ unit}$suffix'
+        : '$whole.$decimal$suffix';
+  }
+
+  final text = major >= 1000000
+      ? scaled(major, 1000000, 'M')
+      : major >= 1000
+      ? scaled(major, 1000, 'k')
+      : '$major';
+  return negative ? '${MoneyFormatter.minusSign}$text' : text;
+}

@@ -13,11 +13,13 @@ import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
 import '../../accounts/providers.dart';
-import '../../categories/providers.dart';
 import '../../settings/providers.dart';
 import '../domain/transaction_entry.dart';
 import '../providers.dart';
+import 'transaction_detail_panel.dart';
+import 'transaction_filter_sheet.dart';
 import 'transaction_tile.dart';
+import 'transactions_table.dart';
 
 class TransactionsPage extends ConsumerStatefulWidget {
   const TransactionsPage({super.key});
@@ -27,31 +29,13 @@ class TransactionsPage extends ConsumerStatefulWidget {
 }
 
 class _TransactionsPageState extends ConsumerState<TransactionsPage> {
-  final _search = TextEditingController();
-  String _query = '';
+  late final _search = TextEditingController(text: ref.read(activeTransactionFilterProvider).text);
+  String? _selectedId;
 
   @override
   void dispose() {
     _search.dispose();
     super.dispose();
-  }
-
-  bool _matches(
-    TransactionEntry e,
-    Map<String, String> accountNames,
-    Map<String, String> categoryNames,
-  ) {
-    if (_query.isEmpty) return true;
-    final haystack = [
-      e.description,
-      e.note ?? '',
-      e.counterpartyName ?? '',
-      accountNames[e.accountId] ?? '',
-      accountNames[e.toAccountId] ?? '',
-      categoryNames[e.categoryId] ?? '',
-      ...e.tags,
-    ].join(' ').toLowerCase();
-    return haystack.contains(_query);
   }
 
   Future<void> _delete(TransactionEntry e) async {
@@ -60,6 +44,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     if (!mounted) return;
     switch (result) {
       case Ok():
+        if (_selectedId == e.id) setState(() => _selectedId = null);
         showMessage(
           context,
           'Movimiento eliminado',
@@ -72,14 +57,52 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < Breakpoints.medium;
-    final txs = ref.watch(transactionsProvider());
-    final accounts = ref.watch(accountsByIdProvider);
-    final categories = ref.watch(categoriesByIdProvider);
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = width < Breakpoints.medium;
+    final table = width >= Breakpoints.expanded;
+    final split = width >= 1280;
+    final filter = ref.watch(activeTransactionFilterProvider);
+    final txs = ref.watch(filteredTransactionsProvider);
     final hasAccounts = ref.watch(accountsProvider()).value?.isNotEmpty ?? true;
     final now = ref.watch(clockProvider).now();
+    final filtering = filter.activeCount > 0 || filter.text.trim().isNotEmpty;
 
     void newTransaction() => context.push(Routes.newTransaction());
+
+    final searchRow = Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _search,
+            onChanged: ref.read(activeTransactionFilterProvider.notifier).setText,
+            decoration: InputDecoration(
+              hintText: 'Buscar por descripción, cuenta, categoría o etiqueta',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: filter.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Limpiar búsqueda',
+                      icon: const Icon(Icons.close),
+                      onPressed: () {
+                        _search.clear();
+                        ref.read(activeTransactionFilterProvider.notifier).setText('');
+                      },
+                    ),
+            ),
+          ),
+        ),
+        const SizedBox(width: Insets.sm),
+        Badge(
+          isLabelVisible: filter.activeCount > 0,
+          label: Text('${filter.activeCount}'),
+          child: IconButton.outlined(
+            tooltip: 'Filtros',
+            icon: const Icon(Icons.filter_list),
+            onPressed: () => showTransactionFilters(context),
+          ),
+        ),
+      ],
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -120,10 +143,75 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                 title: 'No se pudieron cargar los movimientos',
                 message: 'Cierra y vuelve a abrir la app.',
               ),
-              data: (all) {
-                final accountNames = {for (final a in accounts.values) a.id: a.name};
-                final categoryNames = {for (final c in categories.values) c.id: c.name};
-                final visible = all.where((e) => _matches(e, accountNames, categoryNames)).toList();
+              data: (visible) {
+                final empty = visible.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: Insets.xxl),
+                        child: filtering
+                            ? const EmptyState(
+                                icon: Icons.search_off,
+                                title: 'Sin resultados',
+                                message: 'Prueba con otra palabra o quita algún filtro.',
+                              )
+                            : const EmptyState(
+                                icon: Icons.receipt_long_outlined,
+                                title: 'Sin movimientos todavía',
+                                message: 'Registra tu primer ingreso, gasto o transferencia.',
+                              ),
+                      )
+                    : null;
+                final header = [
+                  if (!table) ...[const MonthSummaryCard(), const SizedBox(height: Insets.lg)],
+                  searchRow,
+                  const ActiveFilterChips(),
+                  if (filtering && visible.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Insets.sm),
+                      child: Text(
+                        visible.length == 1 ? '1 movimiento' : '${visible.length} movimientos',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                ];
+
+                if (table) {
+                  final selected = visible.where((e) => e.id == _selectedId).firstOrNull;
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, Insets.xxl),
+                    children: [
+                      ...header,
+                      const SizedBox(height: Insets.lg),
+                      if (empty != null)
+                        empty
+                      else
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: TransactionsTable(
+                                entries: visible,
+                                selectedId: selected?.id,
+                                onSelect: (e) => split
+                                    ? setState(() => _selectedId = e.id)
+                                    : context.push(Routes.editTransaction(e.id)),
+                              ),
+                            ),
+                            if (split && selected != null) ...[
+                              const SizedBox(width: Insets.lg),
+                              SizedBox(
+                                width: 360,
+                                child: TransactionDetailPanel(
+                                  entry: selected,
+                                  onDelete: () => _delete(selected),
+                                  onClose: () => setState(() => _selectedId = null),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                    ],
+                  );
+                }
 
                 final groups = <String, List<TransactionEntry>>{};
                 for (final e in visible) {
@@ -138,44 +226,8 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const _MonthSummary(),
-                          const SizedBox(height: Insets.lg),
-                          TextField(
-                            controller: _search,
-                            onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
-                            decoration: InputDecoration(
-                              hintText: 'Buscar por descripción, cuenta, categoría o etiqueta',
-                              prefixIcon: const Icon(Icons.search),
-                              suffixIcon: _query.isEmpty
-                                  ? null
-                                  : IconButton(
-                                      tooltip: 'Limpiar',
-                                      icon: const Icon(Icons.close),
-                                      onPressed: () => setState(() {
-                                        _search.clear();
-                                        _query = '';
-                                      }),
-                                    ),
-                            ),
-                          ),
-                          if (all.isEmpty)
-                            const Padding(
-                              padding: EdgeInsets.only(top: Insets.xxl),
-                              child: EmptyState(
-                                icon: Icons.receipt_long_outlined,
-                                title: 'Sin movimientos todavía',
-                                message: 'Registra tu primer ingreso, gasto o transferencia.',
-                              ),
-                            )
-                          else if (visible.isEmpty)
-                            const Padding(
-                              padding: EdgeInsets.only(top: Insets.xxl),
-                              child: EmptyState(
-                                icon: Icons.search_off,
-                                title: 'Sin resultados',
-                                message: 'Prueba con otra palabra.',
-                              ),
-                            ),
+                          ...header,
+                          ?empty,
                           for (final entry in groups.entries) ...[
                             SectionLabel(LocalDates.relative(LocalDates.parse(entry.key), now)),
                             Card(
@@ -217,8 +269,8 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
 /// Income and expense of the current month in base currency.
 /// Transfers and adjustments are excluded by design.
-class _MonthSummary extends ConsumerWidget {
-  const _MonthSummary();
+class MonthSummaryCard extends ConsumerWidget {
+  const MonthSummaryCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

@@ -63,6 +63,20 @@ class MorePage extends ConsumerWidget {
                         Routes.preferences,
                       ),
                       const Divider(indent: 56),
+                      tile(
+                        Icons.currency_exchange,
+                        'Tasas de cambio',
+                        'Historial y tasas actuales',
+                        Routes.exchangeRates,
+                      ),
+                      const Divider(indent: 56),
+                      tile(
+                        Icons.import_export,
+                        'Respaldo e importación',
+                        'JSON, CSV y extractos bancarios',
+                        Routes.backup,
+                      ),
+                      const Divider(indent: 56),
                       SwitchListTile(
                         secondary: const Icon(Icons.visibility_off_outlined),
                         title: const Text('Ocultar montos'),

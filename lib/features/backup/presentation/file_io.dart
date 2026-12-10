@@ -1,0 +1,55 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:file_saver/file_saver.dart';
+
+import '../../../core/logging/app_logger.dart';
+import '../domain/backup_models.dart';
+
+/// Thin wrapper over the platform file dialogs (Android, Windows, Web).
+abstract final class FileIo {
+  /// Asks where to save [text]. Returns false when cancelled or failed.
+  static Future<bool> saveText({
+    required String name,
+    required String extension,
+    required String text,
+    required MimeType mimeType,
+  }) async {
+    try {
+      final bytes = Uint8List.fromList(utf8.encode(text));
+      final path = await FileSaver.instance.saveAs(
+        name: name,
+        bytes: bytes,
+        fileExtension: extension,
+        mimeType: mimeType,
+      );
+      return path != null;
+    } on Object catch (error, stack) {
+      AppLogger.error('Saving file failed', error, stack);
+      return false;
+    }
+  }
+
+  /// Lets the user pick a text file. Returns null when cancelled; throws
+  /// [FormatException] for files that are too big. Non-UTF-8 text is read
+  /// as Latin-1.
+  static Future<String?> pickText(List<String> extensions) async {
+    final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: extensions);
+    if (file == null) return null;
+    final length = await file.length();
+    if (length != null && length > kMaxImportBytes) {
+      throw const FormatException('El archivo es demasiado grande');
+    }
+    final bytes = await file.readAsBytes();
+    if (bytes.length > kMaxImportBytes) {
+      throw const FormatException('El archivo es demasiado grande');
+    }
+    try {
+      return utf8.decode(bytes);
+    } on FormatException {
+      // Many bank exports are Windows-1252/Latin-1.
+      return latin1.decode(bytes);
+    }
+  }
+}

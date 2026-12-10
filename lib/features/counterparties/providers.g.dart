@@ -14,7 +14,11 @@ final counterpartyRepositoryProvider = CounterpartyRepositoryProvider._();
 
 final class CounterpartyRepositoryProvider
     extends
-        $FunctionalProvider<CounterpartyRepository, CounterpartyRepository, CounterpartyRepository>
+        $FunctionalProvider<
+          CounterpartyRepository,
+          CounterpartyRepository,
+          CounterpartyRepository
+        >
     with $Provider<CounterpartyRepository> {
   CounterpartyRepositoryProvider._()
     : super(
@@ -32,8 +36,9 @@ final class CounterpartyRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<CounterpartyRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<CounterpartyRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   CounterpartyRepository create(Ref ref) {
@@ -49,7 +54,8 @@ final class CounterpartyRepositoryProvider
   }
 }
 
-String _$counterpartyRepositoryHash() => r'9e8a2601b21cbec7c0e9b320cc35d19a5d21b217';
+String _$counterpartyRepositoryHash() =>
+    r'9e8a2601b21cbec7c0e9b320cc35d19a5d21b217';
 
 @ProviderFor(counterparties)
 final counterpartiesProvider = CounterpartiesFamily._();
@@ -61,7 +67,9 @@ final class CounterpartiesProvider
           List<Counterparty>,
           Stream<List<Counterparty>>
         >
-    with $FutureModifier<List<Counterparty>>, $StreamProvider<List<Counterparty>> {
+    with
+        $FutureModifier<List<Counterparty>>,
+        $StreamProvider<List<Counterparty>> {
   CounterpartiesProvider._({
     required CounterpartiesFamily super.from,
     required CounterpartyType? super.argument,
@@ -85,8 +93,9 @@ final class CounterpartiesProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<Counterparty>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<List<Counterparty>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<List<Counterparty>> create(Ref ref) {
@@ -108,7 +117,11 @@ final class CounterpartiesProvider
 String _$counterpartiesHash() => r'9fed3c4cd7d49a8fae9b715afa65658d6362febf';
 
 final class CounterpartiesFamily extends $Family
-    with $FunctionalFamilyOverride<Stream<List<Counterparty>>, CounterpartyType?> {
+    with
+        $FunctionalFamilyOverride<
+          Stream<List<Counterparty>>,
+          CounterpartyType?
+        > {
   CounterpartiesFamily._()
     : super(
         retry: null,

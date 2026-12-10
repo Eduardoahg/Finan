@@ -13,7 +13,12 @@ part of 'providers.dart';
 final transactionRepositoryProvider = TransactionRepositoryProvider._();
 
 final class TransactionRepositoryProvider
-    extends $FunctionalProvider<TransactionRepository, TransactionRepository, TransactionRepository>
+    extends
+        $FunctionalProvider<
+          TransactionRepository,
+          TransactionRepository,
+          TransactionRepository
+        >
     with $Provider<TransactionRepository> {
   TransactionRepositoryProvider._()
     : super(
@@ -31,8 +36,9 @@ final class TransactionRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<TransactionRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<TransactionRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   TransactionRepository create(Ref ref) {
@@ -48,7 +54,8 @@ final class TransactionRepositoryProvider
   }
 }
 
-String _$transactionRepositoryHash() => r'3cd9c8dee6f07b1b388954010ebbcec4c54678ee';
+String _$transactionRepositoryHash() =>
+    r'3cd9c8dee6f07b1b388954010ebbcec4c54678ee';
 
 @ProviderFor(transactions)
 final transactionsProvider = TransactionsFamily._();
@@ -60,15 +67,19 @@ final class TransactionsProvider
           List<TransactionEntry>,
           Stream<List<TransactionEntry>>
         >
-    with $FutureModifier<List<TransactionEntry>>, $StreamProvider<List<TransactionEntry>> {
-  TransactionsProvider._({required TransactionsFamily super.from, required String? super.argument})
-    : super(
-        retry: null,
-        name: r'transactionsProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+    with
+        $FutureModifier<List<TransactionEntry>>,
+        $StreamProvider<List<TransactionEntry>> {
+  TransactionsProvider._({
+    required TransactionsFamily super.from,
+    required String? super.argument,
+  }) : super(
+         retry: null,
+         name: r'transactionsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$transactionsHash();
@@ -82,8 +93,9 @@ final class TransactionsProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<TransactionEntry>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<List<TransactionEntry>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<List<TransactionEntry>> create(Ref ref) {
@@ -132,7 +144,9 @@ final class TransactionByIdProvider
           TransactionEntry?,
           FutureOr<TransactionEntry?>
         >
-    with $FutureModifier<TransactionEntry?>, $FutureProvider<TransactionEntry?> {
+    with
+        $FutureModifier<TransactionEntry?>,
+        $FutureProvider<TransactionEntry?> {
   TransactionByIdProvider._({
     required TransactionByIdFamily super.from,
     required String super.argument,
@@ -156,8 +170,9 @@ final class TransactionByIdProvider
 
   @$internal
   @override
-  $FutureProviderElement<TransactionEntry?> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<TransactionEntry?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<TransactionEntry?> create(Ref ref) {
@@ -189,7 +204,8 @@ final class TransactionByIdFamily extends $Family
         isAutoDispose: true,
       );
 
-  TransactionByIdProvider call(String id) => TransactionByIdProvider._(argument: id, from: this);
+  TransactionByIdProvider call(String id) =>
+      TransactionByIdProvider._(argument: id, from: this);
 
   @override
   String toString() => r'transactionByIdProvider';
@@ -203,7 +219,12 @@ final currentMonthTotalsProvider = CurrentMonthTotalsProvider._();
 /// Income/expense of the current calendar month in base currency.
 
 final class CurrentMonthTotalsProvider
-    extends $FunctionalProvider<AsyncValue<PeriodTotals>, PeriodTotals, Stream<PeriodTotals>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<PeriodTotals>,
+          PeriodTotals,
+          Stream<PeriodTotals>
+        >
     with $FutureModifier<PeriodTotals>, $StreamProvider<PeriodTotals> {
   /// Income/expense of the current calendar month in base currency.
   CurrentMonthTotalsProvider._()
@@ -222,8 +243,9 @@ final class CurrentMonthTotalsProvider
 
   @$internal
   @override
-  $StreamProviderElement<PeriodTotals> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<PeriodTotals> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<PeriodTotals> create(Ref ref) {
@@ -231,4 +253,111 @@ final class CurrentMonthTotalsProvider
   }
 }
 
-String _$currentMonthTotalsHash() => r'28ff376f606f44d19d32697aec18397cfe26fa9a';
+String _$currentMonthTotalsHash() =>
+    r'28ff376f606f44d19d32697aec18397cfe26fa9a';
+
+/// Filter currently applied on the transactions screen.
+
+@ProviderFor(ActiveTransactionFilter)
+final activeTransactionFilterProvider = ActiveTransactionFilterProvider._();
+
+/// Filter currently applied on the transactions screen.
+final class ActiveTransactionFilterProvider
+    extends $NotifierProvider<ActiveTransactionFilter, TransactionFilter> {
+  /// Filter currently applied on the transactions screen.
+  ActiveTransactionFilterProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'activeTransactionFilterProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$activeTransactionFilterHash();
+
+  @$internal
+  @override
+  ActiveTransactionFilter create() => ActiveTransactionFilter();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(TransactionFilter value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<TransactionFilter>(value),
+    );
+  }
+}
+
+String _$activeTransactionFilterHash() =>
+    r'af81fc3d5259b7e1047fbba013803697b6105168';
+
+/// Filter currently applied on the transactions screen.
+
+abstract class _$ActiveTransactionFilter extends $Notifier<TransactionFilter> {
+  TransactionFilter build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<TransactionFilter, TransactionFilter>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<TransactionFilter, TransactionFilter>,
+              TransactionFilter,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Transactions matching the active filter (SQL + in-memory criteria).
+
+@ProviderFor(filteredTransactions)
+final filteredTransactionsProvider = FilteredTransactionsProvider._();
+
+/// Transactions matching the active filter (SQL + in-memory criteria).
+
+final class FilteredTransactionsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<TransactionEntry>>,
+          List<TransactionEntry>,
+          Stream<List<TransactionEntry>>
+        >
+    with
+        $FutureModifier<List<TransactionEntry>>,
+        $StreamProvider<List<TransactionEntry>> {
+  /// Transactions matching the active filter (SQL + in-memory criteria).
+  FilteredTransactionsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'filteredTransactionsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$filteredTransactionsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<TransactionEntry>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<TransactionEntry>> create(Ref ref) {
+    return filteredTransactions(ref);
+  }
+}
+
+String _$filteredTransactionsHash() =>
+    r'6976df57992ae10ad88e1c06e5b6e05bcad1e998';
