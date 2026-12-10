@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
 import '../../../core/db/repository_guard.dart';
+import '../../../core/money/rounding.dart';
 import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
@@ -14,12 +15,21 @@ import '../domain/amortization.dart';
 import '../domain/loan.dart';
 import '../domain/loan_repository.dart';
 import '../domain/loan_validator.dart';
+import '../domain/payment_split.dart';
+import 'interest_category.dart';
 
 const _termsLocked = ValidationFailure({
   'terms': 'Con pagos registrados solo puedes cambiar nombre, contraparte, cuenta de pago y notas',
 });
 
 const _missingRate = ValidationFailure({'fxRate': 'Falta la tasa de cambio'});
+
+const _amountPositive = ValidationFailure({'amount': 'El monto debe ser mayor que cero'});
+
+const _noInstallment = ValidationFailure({'installment': 'No hay cuotas pendientes'});
+
+/// Transaction ids written by one payment.
+typedef _TxIds = ({String? principal, String? interest, String? fee});
 
 /// Thrown inside a DB transaction to roll it back; never leaves this file.
 class _Rollback implements Exception {
@@ -381,6 +391,690 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     }),
   );
 
+  // ------------------------------------------------------------- payments
+
+  @override
+  Future<Result<String>> payInstallment(
+    String loanId, {
+    required SplitParts parts,
+    required String paidOn,
+    int? accountAmountMinor,
+    int? fxRateE8,
+  }) => _run('loan.payInstallment', () async {
+    final c = await _paymentContext(loanId, paidOn, accountAmountMinor);
+    if (c.row.termCount == null) throw const _Rollback(_noInstallment);
+    final total = _checkParts(parts);
+    final inst = await _oldestOpen(loanId);
+    if (inst == null) throw const _Rollback(_noInstallment);
+    final left = _total(inst) - inst.paidMinor;
+    if (total > left || parts.principalMinor > c.loan.remainingPrincipalMinor) {
+      throw const _Rollback(
+        ValidationFailure({'amount': 'El pago supera lo que falta de la cuota'}),
+      );
+    }
+
+    final now = _clock.nowUtcMs();
+    final txIds = await _writePaymentTxs(c, parts, paidOn, accountAmountMinor, fxRateE8, now);
+    final paymentId = await _insertPayment(
+      c.row.id,
+      LoanPaymentKind.installment,
+      paidOn,
+      parts,
+      txIds,
+      now,
+      installmentId: inst.id,
+    );
+    final paid = inst.paidMinor + total;
+    await _updateInstallment(inst.id, now, paidMinor: paid, status: _statusFor(paid, _total(inst)));
+    await _syncPaidStatus(c.row.id, now);
+    return paymentId;
+  });
+
+  @override
+  Future<Result<String>> payExtra(
+    String loanId, {
+    required int principalMinor,
+    required ExtraPaymentMode mode,
+    required String paidOn,
+    int? accountAmountMinor,
+    int? fxRateE8,
+  }) => _run('loan.payExtra', () async {
+    final c = await _paymentContext(loanId, paidOn, accountAmountMinor);
+    if (c.row.termCount == null) {
+      throw const _Rollback(
+        ValidationFailure({'term': 'En un préstamo sin plazo usa "Registrar abono"'}),
+      );
+    }
+    if (principalMinor <= 0) throw const _Rollback(_amountPositive);
+    final remaining = c.loan.remainingPrincipalMinor;
+    if (remaining <= 0) throw const _Rollback(_amountPositive);
+
+    // Capped at what is still owed; a cross-currency account amount is
+    // scaled by the same fraction (half-even).
+    final applied = principalMinor < remaining ? principalMinor : remaining;
+    var accountAmount = accountAmountMinor;
+    if (accountAmount != null && applied < principalMinor) {
+      accountAmount = divRoundHalfEven(
+        BigInt.from(accountAmount) * BigInt.from(applied),
+        BigInt.from(principalMinor),
+      ).toInt();
+    }
+    final parts = (feeMinor: 0, interestMinor: 0, principalMinor: applied);
+
+    final now = _clock.nowUtcMs();
+    final txIds = await _writePaymentTxs(c, parts, paidOn, accountAmount, fxRateE8, now);
+    final paymentId = await _insertPayment(
+      c.row.id,
+      LoanPaymentKind.extra,
+      paidOn,
+      parts,
+      txIds,
+      now,
+    );
+    await _replanAfterExtra(c.row, remaining - applied, mode, now);
+    await _syncPaidStatus(c.row.id, now);
+    return paymentId;
+  });
+
+  @override
+  Future<Result<String>> recordUnscheduled(
+    String loanId, {
+    required int principalMinor,
+    int interestMinor = 0,
+    required String paidOn,
+    int? accountAmountMinor,
+    int? fxRateE8,
+  }) => _run('loan.recordUnscheduled', () async {
+    final c = await _paymentContext(loanId, paidOn, accountAmountMinor);
+    if (c.row.termCount != null) {
+      throw const _Rollback(
+        ValidationFailure({'term': 'Solo para préstamos sin plazo; usa "Registrar pago"'}),
+      );
+    }
+    final parts = (feeMinor: 0, interestMinor: interestMinor, principalMinor: principalMinor);
+    _checkParts(parts);
+    if (principalMinor > c.loan.remainingPrincipalMinor) {
+      throw const _Rollback(ValidationFailure({'amount': 'El abono supera el capital pendiente'}));
+    }
+
+    final now = _clock.nowUtcMs();
+    final txIds = await _writePaymentTxs(c, parts, paidOn, accountAmountMinor, fxRateE8, now);
+    // The schema has no "unscheduled" kind: an extra with no installment.
+    final paymentId = await _insertPayment(
+      c.row.id,
+      LoanPaymentKind.extra,
+      paidOn,
+      parts,
+      txIds,
+      now,
+    );
+    await _syncPaidStatus(c.row.id, now);
+    return paymentId;
+  });
+
+  @override
+  Future<Result<void>> writeOff(String loanId) => _run('loan.writeOff', () async {
+    final row = await _activeLoanRow(loanId);
+    if (row.direction != LoanDirection.receivable.name) {
+      throw const _Rollback(
+        ValidationFailure({'direction': 'Solo un préstamo que te deben se puede dar por perdido'}),
+      );
+    }
+    final loan = await _loadLoan(loanId);
+    final remaining = loan?.remainingPrincipalMinor ?? 0;
+    if (remaining <= 0) throw const _Rollback(_amountPositive);
+
+    final today = LocalDates.format(_clock.now());
+    final last = await _lastPayment(loanId);
+    // Never dated before the last payment, so "last" stays well defined.
+    final paidOn = (last != null && last.paidOn.compareTo(today) > 0) ? last.paidOn : today;
+    final base = await _baseCurrency();
+    final rate = await _rateFor(row.currencyCode, base, paidOn, null, null);
+
+    final now = _clock.nowUtcMs();
+    final day = LocalDates.parse(paidOn);
+    // An adjustment, not an expense: giving up a loan is not spending.
+    final adjustmentId = await _writeTx(
+      TransactionDraft(
+        kind: TransactionKind.adjustment,
+        accountId: row.accountId,
+        amountMinor: -remaining,
+        fxRateE8: rate,
+        occurredAt: DateTime(day.year, day.month, day.day, 12),
+        description: row.name,
+        loanId: loanId,
+      ),
+    );
+    await _insertPayment(
+      loanId,
+      LoanPaymentKind.writeOff,
+      paidOn,
+      (feeMinor: 0, interestMinor: 0, principalMinor: remaining),
+      (principal: adjustmentId, interest: null, fee: null),
+      now,
+    );
+    await _setLoanStatus(loanId, LoanStatus.writtenOff, now);
+  });
+
+  @override
+  Future<Result<void>> deleteLastPayment(String loanId) => _run('loan.deleteLastPayment', () async {
+    final row = await (_db.select(
+      _db.loans,
+    )..where((l) => l.id.equals(loanId) & l.deletedAt.isNull())).getSingleOrNull();
+    if (row == null) throw const _Rollback(NotFoundFailure());
+    final last = await _lastPayment(loanId);
+    if (last == null) throw const _Rollback(NotFoundFailure('No hay pagos para borrar'));
+    final now = _clock.nowUtcMs();
+
+    final txIds = [last.principalTxId, last.interestTxId, last.feeTxId].whereType<String>();
+    if (txIds.isNotEmpty) {
+      await (_db.update(
+        _db.transactions,
+      )..where((t) => t.id.isIn(txIds) & t.loanId.equals(loanId) & t.deletedAt.isNull())).write(
+        TransactionsCompanion(
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+          syncState: const Value(1),
+        ),
+      );
+    }
+    await (_db.update(_db.loanPayments)..where((p) => p.id.equals(last.id))).write(
+      LoanPaymentsCompanion(
+        deletedAt: Value(now),
+        updatedAt: Value(now),
+        syncState: const Value(1),
+      ),
+    );
+
+    final installmentId = last.installmentId;
+    switch (LoanPaymentKind.values.byName(last.kind)) {
+      case LoanPaymentKind.installment:
+        if (installmentId != null) {
+          final inst = await (_db.select(
+            _db.loanInstallments,
+          )..where((i) => i.id.equals(installmentId))).getSingle();
+          final applied = last.principalMinor + last.interestMinor + last.feeMinor;
+          final paid = inst.paidMinor > applied ? inst.paidMinor - applied : 0;
+          await _updateInstallment(
+            inst.id,
+            now,
+            paidMinor: paid,
+            status: _statusFor(paid, _total(inst)),
+          );
+        }
+      case LoanPaymentKind.extra:
+        if (installmentId == null && row.termCount != null) {
+          await _revertExtra(row, last.createdAt, now);
+        }
+      case LoanPaymentKind.writeOff:
+        await _setLoanStatus(loanId, LoanStatus.active, now);
+      case LoanPaymentKind.disbursement:
+        // Never selected by _lastPayment.
+        break;
+    }
+    await _syncPaidStatus(loanId, now);
+  });
+
+  // ------------------------------------------------------ payment helpers
+
+  /// Runs [body] in one DB transaction; a [_Rollback] thrown anywhere in it
+  /// undoes every write and becomes an [Err].
+  Future<Result<T>> _run<T>(String operation, Future<T> Function() body) =>
+      guardStorage(operation, () async {
+        try {
+          return Ok(await _db.transaction<T>(body));
+        } on _Rollback catch (e) {
+          return Err(e.failure);
+        }
+      });
+
+  Future<LoanRow> _activeLoanRow(String loanId) async {
+    final row = await (_db.select(
+      _db.loans,
+    )..where((l) => l.id.equals(loanId) & l.deletedAt.isNull())).getSingleOrNull();
+    if (row == null) throw const _Rollback(NotFoundFailure());
+    if (row.status != LoanStatus.active.name) {
+      throw const _Rollback(ValidationFailure({'status': 'El préstamo ya no está activo'}));
+    }
+    return row;
+  }
+
+  /// Validates what every payment needs before anything is written.
+  Future<_PaymentContext> _paymentContext(
+    String loanId,
+    String paidOn,
+    int? accountAmountMinor,
+  ) async {
+    final row = await _activeLoanRow(loanId);
+    if (!_isDate(paidOn)) {
+      throw const _Rollback(ValidationFailure({'paidOn': 'Fecha no válida'}));
+    }
+    final last = await _lastPayment(loanId);
+    if (last != null && paidOn.compareTo(last.paidOn) < 0) {
+      throw const _Rollback(
+        ValidationFailure({'paidOn': 'La fecha no puede ser anterior al último pago'}),
+      );
+    }
+    final paymentId = row.paymentAccountId;
+    final payment = paymentId == null
+        ? null
+        : await (_db.select(
+            _db.accounts,
+          )..where((a) => a.id.equals(paymentId) & a.deletedAt.isNull())).getSingleOrNull();
+    if (payment == null) {
+      throw const _Rollback(
+        ValidationFailure({'paymentAccount': 'Elige la cuenta de pago del préstamo'}),
+      );
+    }
+    final cross = payment.currencyCode != row.currencyCode;
+    if (cross && (accountAmountMinor == null || accountAmountMinor <= 0)) {
+      throw const _Rollback(
+        ValidationFailure({'accountAmount': 'Indica cuánto salió o entró en la cuenta de pago'}),
+      );
+    }
+    if (!cross && accountAmountMinor != null) {
+      throw const _Rollback(
+        ValidationFailure({'accountAmount': 'Solo cuando la cuenta usa otra moneda'}),
+      );
+    }
+    final loan = await _loadLoan(loanId);
+    if (loan == null) throw const _Rollback(NotFoundFailure());
+    return _PaymentContext(row, loan, payment, await _baseCurrency());
+  }
+
+  static bool _isDate(String value) {
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return false;
+    return LocalDates.format(LocalDates.parse(value)) == value;
+  }
+
+  /// Each part >= 0 and the sum > 0. Returns the sum.
+  static int _checkParts(SplitParts parts) {
+    final total = parts.feeMinor + parts.interestMinor + parts.principalMinor;
+    if (parts.feeMinor < 0 || parts.interestMinor < 0 || parts.principalMinor < 0 || total <= 0) {
+      throw const _Rollback(_amountPositive);
+    }
+    return total;
+  }
+
+  Future<String> _baseCurrency() async =>
+      (await _db.select(_db.userSettings).getSingle()).baseCurrency;
+
+  /// Rate [currency] → [base] for a movement on an account of [currency]:
+  /// none for the base currency, [given] for the payment account's
+  /// currency when the user typed one, else the last known on/before [on].
+  Future<int?> _rateFor(
+    String currency,
+    String base,
+    String on,
+    String? givenCurrency,
+    int? given,
+  ) async {
+    if (currency == base) return null;
+    if (given != null && currency == givenCurrency) return given;
+    final rate = await _txs.rateOnOrBefore(currency, base, on);
+    if (rate == null) throw const _Rollback(_missingRate);
+    return rate.rateE8;
+  }
+
+  /// Writes the principal transfer and the interest / fee movements of a
+  /// payment. [parts] are in the loan currency; the movements on the payment
+  /// account use its currency (converted with the implicit rate).
+  Future<_TxIds> _writePaymentTxs(
+    _PaymentContext c,
+    SplitParts parts,
+    String paidOn,
+    int? accountAmountMinor,
+    int? fxRateE8,
+    int now,
+  ) async {
+    final row = c.row;
+    final payable = row.direction == LoanDirection.payable.name;
+    final cross = accountAmountMinor != null;
+    final acct = cross
+        ? PaymentSplit.toAccountCurrency(parts: parts, accountAmountMinor: accountAmountMinor)
+        : parts;
+    final payCurrency = c.payment.currencyCode;
+
+    // Every rate is resolved before the first write.
+    final payRate = await _rateFor(payCurrency, c.base, paidOn, payCurrency, fxRateE8);
+    final loanRate = (!payable && parts.principalMinor > 0)
+        ? await _rateFor(row.currencyCode, c.base, paidOn, payCurrency, fxRateE8)
+        : null;
+
+    final day = LocalDates.parse(paidOn);
+    final at = DateTime(day.year, day.month, day.day, 12);
+
+    String? principalId;
+    if (parts.principalMinor > 0) {
+      principalId = await _writeTx(
+        TransactionDraft(
+          kind: TransactionKind.transfer,
+          accountId: payable ? c.payment.id : row.accountId,
+          toAccountId: payable ? row.accountId : c.payment.id,
+          amountMinor: payable ? acct.principalMinor : parts.principalMinor,
+          toAmountMinor: cross ? (payable ? parts.principalMinor : acct.principalMinor) : null,
+          fxRateE8: payable ? payRate : loanRate,
+          occurredAt: at,
+          description: row.name,
+          loanId: row.id,
+        ),
+      );
+    }
+
+    String? categoryId;
+    Future<String?> charge(int amountMinor) async {
+      if (amountMinor <= 0) return null;
+      final kind = payable ? TransactionKind.expense : TransactionKind.income;
+      categoryId ??= await InterestCategory.findOrCreate(_db, _ids, kind.name, now);
+      return _writeTx(
+        TransactionDraft(
+          kind: kind,
+          accountId: c.payment.id,
+          amountMinor: amountMinor,
+          fxRateE8: payRate,
+          categoryId: categoryId,
+          occurredAt: at,
+          description: row.name,
+          loanId: row.id,
+        ),
+      );
+    }
+
+    final interestId = await charge(acct.interestMinor);
+    final feeId = await charge(acct.feeMinor);
+    return (principal: principalId, interest: interestId, fee: feeId);
+  }
+
+  Future<String> _insertPayment(
+    String loanId,
+    LoanPaymentKind kind,
+    String paidOn,
+    SplitParts parts,
+    _TxIds txIds,
+    int now, {
+    String? installmentId,
+  }) async {
+    final id = _ids.next();
+    await _db
+        .into(_db.loanPayments)
+        .insert(
+          LoanPaymentsCompanion.insert(
+            id: id,
+            createdAt: now,
+            updatedAt: now,
+            loanId: loanId,
+            installmentId: Value(installmentId),
+            paidOn: paidOn,
+            principalTxId: Value(txIds.principal),
+            interestTxId: Value(txIds.interest),
+            feeTxId: Value(txIds.fee),
+            kind: kind.name,
+            principalMinor: Value(parts.principalMinor),
+            interestMinor: Value(parts.interestMinor),
+            feeMinor: Value(parts.feeMinor),
+          ),
+        );
+    return id;
+  }
+
+  /// Most recent payment that can be reverted, by paid date then creation.
+  Future<LoanPaymentRow?> _lastPayment(String loanId) =>
+      (_db.select(_db.loanPayments)
+            ..where(
+              (p) =>
+                  p.loanId.equals(loanId) &
+                  p.deletedAt.isNull() &
+                  p.kind.isIn(const ['installment', 'extra', 'writeOff']),
+            )
+            ..orderBy([(p) => OrderingTerm.desc(p.paidOn), (p) => OrderingTerm.desc(p.createdAt)])
+            ..limit(1))
+          .getSingleOrNull();
+
+  Future<List<LoanInstallmentRow>> _openRows(String loanId) =>
+      (_db.select(_db.loanInstallments)
+            ..where(
+              (i) =>
+                  i.loanId.equals(loanId) &
+                  i.deletedAt.isNull() &
+                  i.status.isIn(const ['due', 'partial']),
+            )
+            ..orderBy([(i) => OrderingTerm.asc(i.seq)]))
+          .get();
+
+  Future<LoanInstallmentRow?> _oldestOpen(String loanId) async {
+    final rows = await _openRows(loanId);
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  static int _total(LoanInstallmentRow i) => i.principalMinor + i.interestMinor + i.feeMinor;
+
+  /// Principal already covered by [i.paidMinor] (applied fee → interest →
+  /// principal).
+  static int _paidPrincipal(LoanInstallmentRow i) {
+    final p = i.paidMinor - i.feeMinor - i.interestMinor;
+    if (p <= 0) return 0;
+    return p > i.principalMinor ? i.principalMinor : p;
+  }
+
+  static InstallmentStatus _statusFor(int paidMinor, int totalMinor) {
+    if (paidMinor <= 0) return InstallmentStatus.due;
+    return paidMinor >= totalMinor ? InstallmentStatus.paid : InstallmentStatus.partial;
+  }
+
+  static PlannedInstallment _planned(LoanInstallmentRow i) => (
+    seq: i.seq,
+    dueOn: i.dueOn,
+    principalMinor: i.principalMinor,
+    interestMinor: i.interestMinor,
+  );
+
+  Future<void> _updateInstallment(
+    String id,
+    int now, {
+    int? principalMinor,
+    int? interestMinor,
+    int? paidMinor,
+    required InstallmentStatus status,
+  }) => (_db.update(_db.loanInstallments)..where((i) => i.id.equals(id))).write(
+    LoanInstallmentsCompanion(
+      principalMinor: principalMinor == null ? const Value.absent() : Value(principalMinor),
+      interestMinor: interestMinor == null ? const Value.absent() : Value(interestMinor),
+      paidMinor: paidMinor == null ? const Value.absent() : Value(paidMinor),
+      status: Value(status.name),
+      updatedAt: Value(now),
+      syncState: const Value(1),
+    ),
+  );
+
+  /// Recomputes the open installments after an extra payment left
+  /// [remaining] principal. Every row it changes gets `updatedAt = now`
+  /// (the payment row's `createdAt`), which is how [_revertExtra] finds them.
+  ///
+  /// A partial installment keeps its values; only the `due` ones are
+  /// replanned (rows updated in place, dropped ones marked `skipped` with
+  /// their values untouched — a seq is never re-inserted).
+  Future<void> _replanAfterExtra(
+    LoanRow loan,
+    int remaining,
+    ExtraPaymentMode mode,
+    int now,
+  ) async {
+    final rows = await _openRows(loan.id);
+    final partials = [
+      for (final r in rows)
+        if (r.status == InstallmentStatus.partial.name) r,
+    ];
+    final dues = [
+      for (final r in rows)
+        if (r.status == InstallmentStatus.due.name) r,
+    ];
+    final unpaid = partials.fold<int>(0, (a, r) => a + r.principalMinor - _paidPrincipal(r));
+    final target = remaining - unpaid;
+
+    if (target <= 0) {
+      for (final d in dues) {
+        await _updateInstallment(d.id, now, status: InstallmentStatus.skipped);
+      }
+      if (remaining <= 0) {
+        // Loan paid off: a partial installment is closed as it is.
+        for (final p in partials) {
+          await _updateInstallment(p.id, now, status: InstallmentStatus.paid);
+        }
+        return;
+      }
+      // The extra also covered part of the partial installments' principal
+      // (latest first). Flat keeps its interest: the dropped installments'
+      // interest moves onto the last partial one.
+      var cut = -target;
+      final flat = loan.interestMethod == InterestMethod.flat.name;
+      var dropped = flat ? dues.fold<int>(0, (a, d) => a + d.interestMinor) : 0;
+      for (final p in partials.reversed) {
+        final left = p.principalMinor - _paidPrincipal(p);
+        final take = cut < left ? cut : left;
+        cut -= take;
+        if (take == 0 && dropped == 0) continue;
+        await _updateInstallment(
+          p.id,
+          now,
+          principalMinor: p.principalMinor - take,
+          interestMinor: p.interestMinor + dropped,
+          status: InstallmentStatus.partial,
+        );
+        dropped = 0;
+      }
+      return;
+    }
+    if (dues.isEmpty) return;
+
+    final planned = Amortization.replan(
+      open: [for (final d in dues) _planned(d)],
+      remainingPrincipalMinor: target,
+      rateBp: loan.interestRateBp,
+      method: InterestMethod.values.byName(loan.interestMethod),
+      frequency: LoanFrequency.values.byName(loan.frequency),
+      intervalDays: loan.intervalDays,
+      mode: mode,
+    );
+    final bySeq = {for (final p in planned) p.seq: p};
+    for (final d in dues) {
+      final p = bySeq[d.seq];
+      if (p == null) {
+        await _updateInstallment(d.id, now, status: InstallmentStatus.skipped);
+      } else {
+        await _updateInstallment(
+          d.id,
+          now,
+          principalMinor: p.principalMinor,
+          interestMinor: p.interestMinor,
+          status: InstallmentStatus.due,
+        );
+      }
+    }
+  }
+
+  /// Undoes [_replanAfterExtra] for the extra payment created at
+  /// [createdAt], after its transfer was already soft-deleted.
+  ///
+  /// Rows it touched (`updatedAt == createdAt`) are reopened: `skipped` →
+  /// `due`, a partial closed by the payoff (`paid` with paidMinor < total) →
+  /// `partial`. Then the open rows are rebuilt so their principal adds up to
+  /// the restored remaining principal exactly. There is no snapshot of the
+  /// schedule before the extra: totals are exact, but a row may differ by
+  /// rounding from its value before the extra.
+  Future<void> _revertExtra(LoanRow loan, int createdAt, int now) async {
+    final rows =
+        await (_db.select(_db.loanInstallments)
+              ..where((i) => i.loanId.equals(loan.id) & i.deletedAt.isNull())
+              ..orderBy([(i) => OrderingTerm.asc(i.seq)]))
+            .get();
+    final rebuildSet = <LoanInstallmentRow>[];
+    var fixedUnpaid = 0;
+    var interestOutside = 0;
+    for (final r in rows) {
+      final touched = r.updatedAt == createdAt;
+      final status = InstallmentStatus.values.byName(r.status);
+      final reopened =
+          touched &&
+          (status == InstallmentStatus.skipped ||
+              (status == InstallmentStatus.paid && r.paidMinor < _total(r)));
+      if (status == InstallmentStatus.due ||
+          reopened ||
+          (touched && status == InstallmentStatus.partial)) {
+        rebuildSet.add(r);
+      } else if (status == InstallmentStatus.partial) {
+        fixedUnpaid += r.principalMinor - _paidPrincipal(r);
+        interestOutside += r.interestMinor;
+      } else if (status == InstallmentStatus.paid) {
+        interestOutside += r.interestMinor;
+      }
+    }
+    if (rebuildSet.isEmpty) return;
+
+    final remaining = (await _loadLoan(loan.id))?.remainingPrincipalMinor ?? 0;
+    final paidInSet = rebuildSet.fold<int>(0, (a, r) => a + _paidPrincipal(r));
+    final principal = remaining - fixedUnpaid + paidInSet;
+
+    final method = InterestMethod.values.byName(loan.interestMethod);
+    final frequency = LoanFrequency.values.byName(loan.frequency);
+    var interest = 0;
+    if (method == InterestMethod.flat) {
+      // Flat interest is fixed on the original principal: what the original
+      // plan charges, minus what the rows outside the rebuild carry.
+      final plan = Amortization.plan(
+        principalMinor: loan.principalMinor,
+        rateBp: loan.interestRateBp,
+        method: method,
+        frequency: frequency,
+        intervalDays: loan.intervalDays,
+        termCount: loan.termCount!,
+        firstDueOn:
+            loan.firstDueOn ??
+            Amortization.firstDueOnDefault(frequency, loan.intervalDays, loan.startOn),
+      );
+      interest = plan.fold<int>(0, (a, p) => a + p.interestMinor) - interestOutside;
+    }
+    final planned = Amortization.rebuild(
+      open: [for (final r in rebuildSet) _planned(r)],
+      principalMinor: principal,
+      interestMinor: interest,
+      rateBp: loan.interestRateBp,
+      method: method,
+      frequency: frequency,
+      intervalDays: loan.intervalDays,
+    );
+    final bySeq = {for (final p in planned) p.seq: p};
+    for (final r in rebuildSet) {
+      final p = bySeq[r.seq];
+      final principalMinor = p?.principalMinor ?? r.principalMinor;
+      final interestMinor = p?.interestMinor ?? r.interestMinor;
+      await _updateInstallment(
+        r.id,
+        now,
+        principalMinor: principalMinor,
+        interestMinor: interestMinor,
+        status: _statusFor(r.paidMinor, principalMinor + interestMinor + r.feeMinor),
+      );
+    }
+  }
+
+  Future<void> _setLoanStatus(String loanId, LoanStatus status, int now) =>
+      (_db.update(_db.loans)..where((l) => l.id.equals(loanId))).write(
+        LoansCompanion(
+          status: Value(status.name),
+          updatedAt: Value(now),
+          syncState: const Value(1),
+        ),
+      );
+
+  /// `paid` once no principal is left, `active` again if some is (after a
+  /// reverted payment). A written-off loan is left alone.
+  Future<void> _syncPaidStatus(String loanId, int now) async {
+    final loan = await _loadLoan(loanId);
+    if (loan == null || loan.status == LoanStatus.writtenOff) return;
+    final wanted = loan.remainingPrincipalMinor <= 0 ? LoanStatus.paid : LoanStatus.active;
+    if (wanted != loan.status) await _setLoanStatus(loanId, wanted, now);
+  }
+
   // -------------------------------------------------------------- helpers
 
   /// Validates [input] and gathers what the write needs. Must run inside the
@@ -468,9 +1162,12 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     );
   }
 
-  Future<void> _writeTx(TransactionDraft draft) async {
+  Future<String> _writeTx(TransactionDraft draft) async {
     final saved = await _txs.writeInCurrentTransaction(draft);
-    if (saved is Err<String>) throw _Rollback(saved.failure);
+    return switch (saved) {
+      Ok(:final value) => value,
+      Err(:final failure) => throw _Rollback(failure),
+    };
   }
 
   AccountsCompanion _accountCompanion(
@@ -610,4 +1307,15 @@ class _Prepared {
   /// Principal still owed at [LoanDraft.startOn] (after already-paid ones).
   final int remaining;
   final AccountRow? payment;
+}
+
+class _PaymentContext {
+  const _PaymentContext(this.row, this.loan, this.payment, this.base);
+
+  final LoanRow row;
+  final Loan loan;
+  final AccountRow payment;
+
+  /// Base currency code.
+  final String base;
 }

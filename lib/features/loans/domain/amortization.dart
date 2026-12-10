@@ -243,6 +243,48 @@ abstract final class Amortization {
     ];
   }
 
+  /// Recomputes [open] so its principal adds up to [principalMinor] exactly,
+  /// keeping seq/dueOn. Used to undo an extra payment: there is no snapshot
+  /// of the schedule before it, so the totals are exact but a row may differ
+  /// by rounding from what it was before the extra payment.
+  ///
+  /// French (rate > 0): level payment over all [open] rows, interest from the
+  /// balance. Flat / none: principal and [interestMinor] spread evenly (first
+  /// rows take the remainder); [interestMinor] is ignored for French.
+  static List<PlannedInstallment> rebuild({
+    required List<PlannedInstallment> open,
+    required int principalMinor,
+    required int interestMinor,
+    required int rateBp,
+    required InterestMethod method,
+    required LoanFrequency frequency,
+    int? intervalDays,
+  }) {
+    if (open.isEmpty || principalMinor <= 0) return const [];
+    if (method == InterestMethod.french && rateBp > 0) {
+      return replan(
+        open: open,
+        remainingPrincipalMinor: principalMinor,
+        rateBp: rateBp,
+        method: method,
+        frequency: frequency,
+        intervalDays: intervalDays,
+        mode: ExtraPaymentMode.lowerInstallment,
+      );
+    }
+    final principals = _allocate(principalMinor, open.length);
+    final interests = _allocate(interestMinor < 0 ? 0 : interestMinor, open.length);
+    return [
+      for (var i = 0; i < open.length; i++)
+        (
+          seq: open[i].seq,
+          dueOn: open[i].dueOn,
+          principalMinor: principals[i],
+          interestMinor: interests[i],
+        ),
+    ];
+  }
+
   static int interestSaving(List<PlannedInstallment> before, List<PlannedInstallment> after) {
     int sum(List<PlannedInstallment> l) => l.fold<int>(0, (a, b) => a + b.interestMinor);
     return sum(before) - sum(after);

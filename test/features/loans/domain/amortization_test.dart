@@ -234,4 +234,72 @@ void main() {
       expect(Amortization.interestSaving(o, after), 0);
     });
   });
+
+  group('rebuild', () {
+    List<PlannedInstallment> rebuild(
+      List<PlannedInstallment> open,
+      int principal,
+      int interest,
+      InterestMethod m, {
+      int bp = 1200,
+    }) => Amortization.rebuild(
+      open: open,
+      principalMinor: principal,
+      interestMinor: interest,
+      rateBp: bp,
+      method: m,
+      frequency: LoanFrequency.monthly,
+    );
+
+    test('french over the original rows gives back the original plan', () {
+      final plan = _plan(120000, 1200, InterestMethod.french);
+      final reduced = Amortization.replan(
+        open: plan,
+        remainingPrincipalMinor: 60000,
+        rateBp: 1200,
+        method: InterestMethod.french,
+        frequency: LoanFrequency.monthly,
+        mode: ExtraPaymentMode.reduceTerm,
+      );
+      expect(reduced.length, lessThan(12));
+      final back = rebuild(plan, 120000, 0, InterestMethod.french);
+      expect(back, plan);
+      expect(_sumP(back), 120000);
+    });
+
+    test('french after a paid installment: totals exact over the open rows', () {
+      final plan = _plan(120000, 1200, InterestMethod.french);
+      final open = plan.sublist(1);
+      final remaining = Amortization.remainingAfter(plan, 1);
+      final back = rebuild(open, remaining, 0, InterestMethod.french);
+      expect(back.map((e) => e.seq), [for (var i = 2; i <= 12; i++) i]);
+      expect(back.map((e) => e.dueOn), open.map((e) => e.dueOn));
+      expect(_sumP(back), remaining);
+      for (var i = 0; i < back.length; i++) {
+        expect((back[i].principalMinor - open[i].principalMinor).abs(), lessThanOrEqualTo(1));
+        expect((back[i].interestMinor - open[i].interestMinor).abs(), lessThanOrEqualTo(1));
+      }
+    });
+
+    test('flat spreads principal and the given interest exactly', () {
+      final plan = _plan(100000, 1200, InterestMethod.flat, n: 3);
+      final back = rebuild(plan, 100000, 3001, InterestMethod.flat);
+      expect(back.map((e) => e.principalMinor), [33334, 33333, 33333]);
+      expect(back.map((e) => e.interestMinor), [1001, 1000, 1000]);
+      expect(back.map((e) => e.seq), [1, 2, 3]);
+    });
+
+    test('none keeps interest at zero', () {
+      final plan = _plan(100000, 0, InterestMethod.none, n: 3);
+      final back = rebuild(plan, 50000, 0, InterestMethod.none, bp: 0);
+      expect(back.map((e) => e.principalMinor), [16667, 16667, 16666]);
+      expect(_sumI(back), 0);
+    });
+
+    test('nothing to rebuild', () {
+      final plan = _plan(100000, 0, InterestMethod.none, n: 3);
+      expect(rebuild(const [], 100, 0, InterestMethod.none), isEmpty);
+      expect(rebuild(plan, 0, 0, InterestMethod.none), isEmpty);
+    });
+  });
 }
