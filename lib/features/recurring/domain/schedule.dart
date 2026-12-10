@@ -11,7 +11,7 @@ abstract final class Schedule {
     if (n < 0) return null;
     final max = s.maxOccurrences;
     if (max != null && n >= max) return null;
-    final date = _compute(s, n);
+    final date = _compute(s, n + _shift(s));
     final end = s.endOn;
     if (end != null && date.compareTo(end) > 0) return null;
     return date;
@@ -76,6 +76,11 @@ abstract final class Schedule {
     return between(s, from: from, to: to, limit: days).length;
   }
 
+  /// 1 when `byMonthDay` puts index 0 before `startOn`: the whole series
+  /// moves one period so no occurrence precedes `startOn`.
+  static int _shift(RecurringSchedule s) =>
+      _compute(s, 0).compareTo(s.startOn) < 0 ? 1 : 0;
+
   static String _compute(RecurringSchedule s, int n) {
     final start = LocalDates.parse(s.startOn);
     final step = s.interval * n;
@@ -134,7 +139,7 @@ abstract final class Schedule {
       case RecurrenceFrequency.yearly:
         units = (target.year - start.year) ~/ s.interval;
     }
-    final n = units - 1;
+    final n = units - 1 - _shift(s);
     return n < 0 ? 0 : n;
   }
 }

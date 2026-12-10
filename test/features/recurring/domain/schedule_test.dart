@@ -75,6 +75,34 @@ void main() {
     });
   });
 
+  group('byMonthDay before startOn day', () {
+    test('monthly shifts series one period', () {
+      final s = _s(RecurrenceFrequency.monthly, '2028-01-20', byMonthDay: 5);
+      expect(_nth(s, 3), ['2028-02-05', '2028-03-05', '2028-04-05']);
+      expect(Schedule.firstOnOrAfter(s, '2020-01-01'), '2028-02-05');
+    });
+
+    test('yearly shifts series one period', () {
+      final s = _s(RecurrenceFrequency.yearly, '2026-02-10', byMonthDay: 5);
+      expect(_nth(s, 3), ['2027-02-05', '2028-02-05', '2029-02-05']);
+    });
+
+    test('maxOccurrences counts from shifted occurrence 0', () {
+      final s =
+          _s(RecurrenceFrequency.monthly, '2028-01-20', byMonthDay: 5, max: 2);
+      expect(Schedule.between(s, from: '2028-01-01', to: '2029-01-01'),
+          ['2028-02-05', '2028-03-05']);
+    });
+  });
+
+  group('long gap', () {
+    test('monthly from 2015-01-31 reaches 2027-02-28', () {
+      final s = _s(RecurrenceFrequency.monthly, '2015-01-31');
+      expect(Schedule.firstAfter(s, '2027-02-27'), '2027-02-28');
+      expect(Schedule.nthOccurrence(s, 145), '2027-02-28');
+    });
+  });
+
   group('firstOnOrAfter / firstAfter', () {
     final m31 = _s(RecurrenceFrequency.monthly, '2027-01-31');
 
