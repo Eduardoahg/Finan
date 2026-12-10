@@ -140,10 +140,12 @@ abstract final class Amortization {
     required int balance,
     required (BigInt, BigInt) rate,
     required List<int> payments,
+    bool dropWhenPaid = false,
   }) {
     final rows = <PlannedInstallment>[];
     var bal = balance;
-    for (var i = 0; i < seqs.length && bal > 0; i++) {
+    for (var i = 0; i < seqs.length; i++) {
+      if (bal <= 0 && dropWhenPaid) break;
       final interest = _interestOn(bal, rate);
       final isLast = i == seqs.length - 1;
       var principal = payments[i] - interest;
@@ -193,6 +195,7 @@ abstract final class Amortization {
         balance: remainingPrincipalMinor,
         rate: rate,
         payments: List.filled(open.length, pay),
+        dropWhenPaid: mode == ExtraPaymentMode.reduceTerm,
       );
     }
 
@@ -211,7 +214,7 @@ abstract final class Amortization {
     }
 
     // reduceTerm: strip principal from the last installments first. Interest
-    // of dropped installments moves to the new last one so total interest
+    // of dropped installments is spread over the kept ones so total interest
     // (and the saving, 0) stays as fixed on the original principal.
     final principals = [for (final o in open) o.principalMinor];
     var cut = principals.fold<int>(0, (a, b) => a + b) - remainingPrincipalMinor;
@@ -224,17 +227,18 @@ abstract final class Amortization {
       if (principals[keep - 1] == 0) keep--;
     }
     if (keep == 0) return const [];
-    var carried = 0;
+    var dropped = 0;
     for (var i = keep; i < open.length; i++) {
-      carried += open[i].interestMinor;
+      dropped += open[i].interestMinor;
     }
+    final extra = _allocate(dropped, keep);
     return [
       for (var i = 0; i < keep; i++)
         (
           seq: open[i].seq,
           dueOn: open[i].dueOn,
           principalMinor: principals[i],
-          interestMinor: open[i].interestMinor + (i == keep - 1 ? carried : 0),
+          interestMinor: open[i].interestMinor + extra[i],
         ),
     ];
   }

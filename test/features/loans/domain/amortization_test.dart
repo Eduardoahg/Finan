@@ -187,4 +187,51 @@ void main() {
       expect(reduce.first.seq, o.first.seq);
     });
   });
+
+  group('fix regressions', () {
+    for (final c in [(20000, 50, 360), (11, 1350, 7), (5, 1350, 7)]) {
+      test('french plan keeps termCount for ${c.$1}/${c.$2}/${c.$3}', () {
+        final plan = _plan(c.$1, c.$2, InterestMethod.french, n: c.$3);
+        expect(plan.length, c.$3);
+        expect(_sumP(plan), c.$1);
+        expect(plan.map((e) => e.seq), [for (var i = 1; i <= c.$3; i++) i]);
+      });
+    }
+
+    test('lowerInstallment keeps open count for a small balance', () {
+      final plan = _plan(100, 1350, InterestMethod.french, n: 7);
+      final open = plan.sublist(2);
+      final after = Amortization.replan(
+        open: open,
+        remainingPrincipalMinor: 5,
+        rateBp: 1350,
+        method: InterestMethod.french,
+        frequency: LoanFrequency.monthly,
+        mode: ExtraPaymentMode.lowerInstallment,
+      );
+      expect(after.length, open.length);
+      expect(_sumP(after), 5);
+    });
+
+    test('flat reduceTerm spreads dropped interest over kept installments', () {
+      final flat = _plan(120000, 1200, InterestMethod.flat);
+      final o = flat.sublist(2);
+      final rem = Amortization.remainingAfter(flat, 2) - 25000;
+      final after = Amortization.replan(
+        open: o,
+        remainingPrincipalMinor: rem,
+        rateBp: 1200,
+        method: InterestMethod.flat,
+        frequency: LoanFrequency.monthly,
+        mode: ExtraPaymentMode.reduceTerm,
+      );
+      final dropped = o.length - after.length;
+      expect(dropped, greaterThan(0));
+      expect(_sumI(after), _sumI(o));
+      final cap = 1200 + ((_sumI(o) - 1200 * after.length) + after.length - 1) ~/ after.length;
+      expect(after.every((e) => e.interestMinor <= cap), isTrue);
+      expect(after.last.interestMinor, lessThanOrEqualTo(cap));
+      expect(Amortization.interestSaving(o, after), 0);
+    });
+  });
 }
