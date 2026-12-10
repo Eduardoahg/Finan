@@ -725,4 +725,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get notificationChannelDescription => 'Avisos de recurrencias por confirmar';
+
+  @override
+  String get transactionLoanTitle => 'Movimiento de préstamo';
+
+  @override
+  String get transactionLoanOwned =>
+      'Este movimiento pertenece a un préstamo. Se modifica desde el préstamo.';
 }

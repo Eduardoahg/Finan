@@ -270,4 +270,60 @@ void main() {
     expect(await f.repo.watchPayments(loan.id).first, isEmpty);
     expect((await f.repo.watchLoan(loan.id).first)!.id, loan.id);
   });
+
+  test('update that fails on a missing rate commits nothing', () async {
+    await f.addRate('2026-11-30', 6000000000);
+    final pay = await f.newAccount('DOP');
+    final loan = ok(
+      await f.repo.create(
+        f.draft(
+          paymentAccountId: pay.id,
+          currency: 'USD',
+          principal: 10000,
+          disbursement: true,
+          disbursementAmount: 600000,
+        ),
+      ),
+    );
+    final r = await f.repo.update(
+      f
+          .draft(
+            paymentAccountId: pay.id,
+            currency: 'USD',
+            principal: 20000,
+            disbursement: true,
+            disbursementAmount: 1200000,
+            startOn: '2026-11-01',
+            counterparty: 'Nueva',
+            name: 'Cambiado',
+          )
+          .copyWith(id: loan.id),
+    );
+    expect(((r as Err<Loan>).failure as ValidationFailure).fieldErrors.keys, contains('fxRate'));
+    expect(await f.db.select(f.db.counterparties).get(), isEmpty);
+    final row = await f.db.select(f.db.loans).getSingle();
+    expect(row.principalMinor, 10000);
+    expect(row.name, 'Préstamo');
+    expect((await f.allTransactions()).single.amountMinor, 10000);
+    expect(await f.installments(loan.id), hasLength(12));
+  });
+
+  test('update keeps installments paid at creation', () async {
+    final loan = ok(await f.repo.create(f.draft(alreadyPaid: 3)));
+    final updated = ok(
+      await f.repo.update(f.draft(rateBp: 2400, alreadyPaid: 0).copyWith(id: loan.id)),
+    );
+    final inst = await f.installments(loan.id);
+    expect(inst.where((i) => i.status == 'paid'), hasLength(3));
+    final plan = Amortization.plan(
+      principalMinor: 120000,
+      rateBp: 2400,
+      method: InterestMethod.french,
+      frequency: LoanFrequency.monthly,
+      termCount: 12,
+      firstDueOn: '2027-01-01',
+    );
+    expect(updated.remainingPrincipalMinor, Amortization.remainingAfter(plan, 3));
+    expect(inst[2].paidMinor, plan[2].principalMinor + plan[2].interestMinor);
+  });
 }

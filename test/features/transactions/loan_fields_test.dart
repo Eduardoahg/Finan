@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:finan_app/core/db/app_database.dart';
 import 'package:finan_app/core/result/result.dart';
@@ -45,29 +46,102 @@ void main() {
     ),
   );
 
-  test('editar una transaccion con loanId lo conserva', () async {
-    final acc = await newAccount('DOP');
-    final saved = ok(
-      await txs.save(
-        TransactionDraft(
-          kind: TransactionKind.expense,
-          accountId: acc.id,
-          amountMinor: 1000,
-          occurredAt: day,
-          loanId: 'loan-1',
+  Future<TransactionEntry> loanTx(String accountId) async {
+    final id = ok(
+      await db.transaction(
+        () => txs.writeInCurrentTransaction(
+          TransactionDraft(
+            kind: TransactionKind.expense,
+            accountId: accountId,
+            amountMinor: 1000,
+            occurredAt: day,
+            loanId: 'loan-1',
+          ),
         ),
       ),
     );
-    expect(saved.loanId, 'loan-1');
-    final edited = ok(
-      await txs.save(TransactionDraft.fromEntry(saved).copyWith(amountMinor: 2000)),
-    );
-    expect(edited.amountMinor, 2000);
-    expect(edited.loanId, 'loan-1');
+    return (await txs.getById(id))!;
+  }
 
-    final noLoan = ok(
-      await txs.save(TransactionDraft.fromEntry(saved).copyWith(amountMinor: 3000, loanId: null)),
+  test('writeInCurrentTransaction keeps loanId and still edits it', () async {
+    final acc = await newAccount('DOP');
+    final saved = await loanTx(acc.id);
+    expect(saved.loanId, 'loan-1');
+    final id = ok(
+      await db.transaction(
+        () => txs.writeInCurrentTransaction(
+          TransactionDraft.fromEntry(saved).copyWith(amountMinor: 2000, loanId: null),
+        ),
+      ),
     );
-    expect(noLoan.loanId, 'loan-1', reason: 'provenance is fixed at insert');
+    final edited = (await txs.getById(id))!;
+    expect(edited.amountMinor, 2000);
+    expect(edited.loanId, 'loan-1', reason: 'provenance is fixed at insert');
+  });
+
+  test('public save, delete and restore reject loan-linked rows', () async {
+    final acc = await newAccount('DOP');
+    final saved = await loanTx(acc.id);
+
+    final r = await txs.save(TransactionDraft.fromEntry(saved).copyWith(amountMinor: 3000));
+    expect(
+      ((r as Err<TransactionEntry>).failure as ValidationFailure).fieldErrors,
+      contains('loan'),
+    );
+    expect((await txs.getById(saved.id))!.amountMinor, 1000);
+
+    final d = await txs.delete(saved.id);
+    expect(((d as Err<void>).failure as ValidationFailure).fieldErrors, contains('loan'));
+    expect(await txs.getById(saved.id), isNotNull);
+  });
+
+  test('restore of a deleted loan-linked row is rejected', () async {
+    final acc = await newAccount('DOP');
+    final saved = await loanTx(acc.id);
+    await (db.update(
+      db.transactions,
+    )..where((t) => t.id.equals(saved.id))).write(const TransactionsCompanion(deletedAt: Value(5)));
+    final r = await txs.restore(saved.id);
+    expect(((r as Err<void>).failure as ValidationFailure).fieldErrors, contains('loan'));
+  });
+
+  test('public save rejects a draft that targets a loan account', () async {
+    final acc = await newAccount('DOP');
+    final now = DateTime(2026, 12).millisecondsSinceEpoch;
+    await db
+        .into(db.accounts)
+        .insert(
+          AccountsCompanion.insert(
+            id: 'hidden',
+            createdAt: now,
+            updatedAt: now,
+            name: 'Hipoteca',
+            type: 'loanPayable',
+            currencyCode: 'DOP',
+            openingDate: '2026-12-01',
+          ),
+        );
+    for (final draft in [
+      TransactionDraft(
+        kind: TransactionKind.expense,
+        accountId: 'hidden',
+        amountMinor: 1000,
+        occurredAt: day,
+      ),
+      TransactionDraft(
+        kind: TransactionKind.transfer,
+        accountId: acc.id,
+        toAccountId: 'hidden',
+        amountMinor: 1000,
+        occurredAt: day,
+      ),
+    ]) {
+      final r = await txs.save(draft);
+      expect(
+        ((r as Err<TransactionEntry>).failure as ValidationFailure).fieldErrors,
+        contains('loan'),
+      );
+    }
+    expect(await db.select(db.transactions).get(), isEmpty);
   });
 }

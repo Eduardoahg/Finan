@@ -231,7 +231,8 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
 
         if (disbursementDraft != null) await _writeTx(disbursementDraft);
         final loan = await _loadLoan(loanId);
-        return loan == null ? const Err(NotFoundFailure()) : Ok(loan);
+        if (loan == null) throw const _Rollback(NotFoundFailure());
+        return Ok(loan);
       });
     } on _Rollback catch (e) {
       return Err(e.failure);
@@ -249,7 +250,11 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         )..where((l) => l.id.equals(id) & l.deletedAt.isNull())).getSingleOrNull();
         if (existing == null) return const Err(NotFoundFailure());
 
-        final prepared = await _prepare(input);
+        // Installments paid at creation (no payment rows) stay paid, whatever
+        // the edit form sends.
+        final prepared = await _prepare(
+          input.copyWith(alreadyPaidCount: await _creationPaidCount(id)),
+        );
         if (prepared is Err<_Prepared>) return Err(prepared.failure);
         final p = (prepared as Ok<_Prepared>).value;
         final d = p.draft;
@@ -258,10 +263,10 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         if (termsChanged && await _hasTermPayments(id)) return const Err(_termsLocked);
 
         final now = _clock.nowUtcMs();
-        final counterpartyId = await _counterpartyId(d.counterpartyName);
         final accountId = existing.accountId;
 
         if (!termsChanged) {
+          final counterpartyId = await _counterpartyId(d.counterpartyName);
           await (_db.update(_db.loans)..where((l) => l.id.equals(id))).write(
             LoansCompanion(
               name: Value(d.name),
@@ -284,6 +289,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
           final disbursement = await _disbursementDraft(p, accountId, id, existingTx);
           if (disbursement is Err<TransactionDraft?>) return Err(disbursement.failure);
           final disbursementDraft = (disbursement as Ok<TransactionDraft?>).value;
+          // Nothing is written before this point: the counterparty and the
+          // rate/validation checks all come first.
+          final counterpartyId = await _counterpartyId(d.counterpartyName);
 
           await (_db.update(_db.accounts)..where((a) => a.id.equals(accountId))).write(
             _accountCompanion(p, accountId, disbursementDraft == null, now, null),
@@ -313,7 +321,8 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
           }
         }
         final loan = await _loadLoan(id);
-        return loan == null ? const Err(NotFoundFailure()) : Ok(loan);
+        if (loan == null) throw const _Rollback(NotFoundFailure());
+        return Ok(loan);
       });
     } on _Rollback catch (e) {
       return Err(e.failure);
@@ -540,6 +549,24 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       e.firstDueOn != d.firstDueOn ||
       e.currencyCode != d.currencyCode ||
       e.direction != d.direction.name;
+
+  /// Installments marked paid when the loan was created: `paid` with no
+  /// payment row pointing at them.
+  Future<int> _creationPaidCount(String loanId) async {
+    final i = _db.loanInstallments;
+    final paid =
+        await (_db.select(i)..where(
+              (x) => x.loanId.equals(loanId) & x.deletedAt.isNull() & x.status.equals('paid'),
+            ))
+            .get();
+    final linked =
+        await (_db.select(_db.loanPayments)..where(
+              (p) => p.loanId.equals(loanId) & p.deletedAt.isNull() & p.installmentId.isNotNull(),
+            ))
+            .map((p) => p.installmentId)
+            .get();
+    return paid.where((r) => !linked.contains(r.id)).length;
+  }
 
   /// Payments that make the financial terms immutable.
   Future<bool> _hasTermPayments(String loanId) async {

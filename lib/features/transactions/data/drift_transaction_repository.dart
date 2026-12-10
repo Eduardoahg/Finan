@@ -14,6 +14,10 @@ import '../domain/transaction_filter.dart';
 import '../domain/transaction_repository.dart';
 import '../domain/transaction_validator.dart';
 
+const _loanOwned = ValidationFailure({
+  'loan': 'Este movimiento pertenece a un préstamo. Se modifica desde el préstamo.',
+});
+
 class DriftTransactionRepository implements TransactionRepository {
   DriftTransactionRepository(this._db, this._clock, this._ids, this._counterparties);
 
@@ -186,12 +190,39 @@ class DriftTransactionRepository implements TransactionRepository {
   @override
   Future<Result<TransactionEntry>> save(TransactionDraft input) =>
       guardStorage('transaction.save', () async {
-        final saved = await _db.transaction<Result<String>>(() => writeInCurrentTransaction(input));
+        final saved = await _db.transaction<Result<String>>(() async {
+          final blocked = await _loanGuard(input);
+          if (blocked != null) return Err(blocked);
+          return writeInCurrentTransaction(input);
+        });
         return switch (saved) {
           Ok(:final value) => _loadOrFail(value),
           Err(:final failure) => Err(failure),
         };
       });
+
+  /// Loan movements belong to the loan module: the public paths refuse to
+  /// edit one, or to write on a hidden loan account. The loan repository
+  /// goes through [writeInCurrentTransaction] instead.
+  Future<Failure?> _loanGuard(TransactionDraft d) async {
+    final id = d.id;
+    if (id != null && await _isLoanLinked(id, includeDeleted: false)) return _loanOwned;
+    final ids = [d.accountId, if (d.toAccountId != null) d.toAccountId!];
+    final loanAccounts = await (_db.select(
+      _db.accounts,
+    )..where((a) => a.id.isIn(ids) & a.type.isIn(const ['loanPayable', 'loanReceivable']))).get();
+    return loanAccounts.isEmpty ? null : _loanOwned;
+  }
+
+  Future<bool> _isLoanLinked(String id, {required bool includeDeleted}) async {
+    final row =
+        await (_db.select(_db.transactions)..where(
+              (t) =>
+                  t.id.equals(id) & (includeDeleted ? const Constant(true) : t.deletedAt.isNull()),
+            ))
+            .getSingleOrNull();
+    return row?.loanId != null;
+  }
 
   /// Normalizes and writes [input] without opening a DB transaction or
   /// guarding storage errors: the caller must already be inside
@@ -406,6 +437,7 @@ class DriftTransactionRepository implements TransactionRepository {
 
   Future<Result<void>> _setDeleted(String id, {required bool deleted}) =>
       guardStorage('transaction.delete', () async {
+        if (await _isLoanLinked(id, includeDeleted: true)) return const Err(_loanOwned);
         final now = _clock.nowUtcMs();
         final count =
             await (_db.update(_db.transactions)..where(

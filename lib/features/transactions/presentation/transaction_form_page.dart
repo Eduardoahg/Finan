@@ -23,6 +23,7 @@ import '../../settings/providers.dart';
 import '../domain/transaction_entry.dart';
 import '../domain/transaction_validator.dart';
 import '../providers.dart';
+import 'loan_transaction_view.dart';
 
 /// Create or edit an income, expense or transfer.
 class TransactionFormPage extends ConsumerWidget {
@@ -73,6 +74,23 @@ class TransactionFormPage extends ConsumerWidget {
               const Scaffold(body: Center(child: Text('No se pudo cargar el movimiento'))),
           data: (entry) => entry == null
               ? const Scaffold(body: Center(child: Text('El movimiento no existe')))
+              : entry.loanId != null
+              ? LoanTransactionView(
+                  entry: entry,
+                  accounts: {
+                    for (final a
+                        in ref
+                                .watch(
+                                  accountsProvider(
+                                    includeArchived: true,
+                                    includeLoanAccounts: true,
+                                  ),
+                                )
+                                .value ??
+                            const <AccountWithBalance>[])
+                      a.account.id: a.account,
+                  },
+                )
               : _TransactionForm(
                   initial: entry,
                   initialKind: entry.kind,

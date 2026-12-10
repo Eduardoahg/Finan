@@ -238,5 +238,7 @@
   "upcomingWeekNegative": "{account} quedaría en negativo el {date}",
   "@upcomingWeekNegative": {"placeholders": {"account": {"type": "String"}, "date": {"type": "String"}}},
   "notificationChannelName": "Recordatorios",
-  "notificationChannelDescription": "Avisos de recurrencias por confirmar"
+  "notificationChannelDescription": "Avisos de recurrencias por confirmar",
+  "transactionLoanTitle": "Movimiento de préstamo",
+  "transactionLoanOwned": "Este movimiento pertenece a un préstamo. Se modifica desde el préstamo."
 }

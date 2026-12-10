@@ -1321,6 +1321,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Avisos de recurrencias por confirmar'**
   String get notificationChannelDescription;
+
+  /// No description provided for @transactionLoanTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Movimiento de préstamo'**
+  String get transactionLoanTitle;
+
+  /// No description provided for @transactionLoanOwned.
+  ///
+  /// In es, this message translates to:
+  /// **'Este movimiento pertenece a un préstamo. Se modifica desde el préstamo.'**
+  String get transactionLoanOwned;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
