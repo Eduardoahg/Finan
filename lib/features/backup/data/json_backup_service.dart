@@ -198,6 +198,7 @@ class JsonBackupService {
         }
         _assertSafe(h.name, json);
         if (h.name == 'loans') await _assertLoanAccount(json);
+        if (h.name == 'transactions') await _assertLoanReference(json);
         final loanId = _loanOf(h.name, json);
         if (loanId != null && loans.local.contains(loanId)) {
           if (h.name == 'transactions') droppedTxIds.add(id);
@@ -297,6 +298,19 @@ class JsonBackupService {
         syncState: const Value(1),
       ),
     );
+  }
+
+  /// R31: `transactions.loan_id` has no FK, so the import checks it. Loans
+  /// are already written (parents first): this sees backup and local rows.
+  Future<void> _assertLoanReference(Map<String, dynamic> tx) async {
+    final loanId = tx['loanId'];
+    if (loanId == null) return;
+    final found =
+        loanId is String &&
+        await (_db.select(_db.loans)..where((l) => l.id.equals(loanId))).getSingleOrNull() != null;
+    if (!found) {
+      throw const _ImportRejected('Movimiento con un préstamo inexistente en transactions');
+    }
   }
 
   Future<void> _applySettings(

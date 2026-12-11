@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:finan_app/core/db/app_database.dart';
+import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/features/backup/data/json_backup_service.dart';
 import 'package:finan_app/features/loans/domain/loan.dart';
@@ -14,6 +17,23 @@ Future<List<String>> _loanDump(AppDatabase db) async => [
   ...await db.select(db.loanInstallments).get(),
   ...await db.select(db.loanPayments).get(),
   ...await (db.select(db.transactions)..where((t) => t.loanId.isNotNull())).get(),
+].map((r) => r.toString()).toList()..sort();
+
+/// Every synced table plus the settings row.
+Future<List<String>> _fullDump(AppDatabase db) async => [
+  ...await db.select(db.userSettings).get(),
+  ...await db.select(db.accounts).get(),
+  ...await db.select(db.categories).get(),
+  ...await db.select(db.counterparties).get(),
+  ...await db.select(db.incomeSources).get(),
+  ...await db.select(db.tags).get(),
+  ...await db.select(db.exchangeRates).get(),
+  ...await db.select(db.recurringRules).get(),
+  ...await db.select(db.loans).get(),
+  ...await db.select(db.loanInstallments).get(),
+  ...await db.select(db.transactions).get(),
+  ...await db.select(db.loanPayments).get(),
+  ...await db.select(db.transactionTags).get(),
 ].map((r) => r.toString()).toList()..sort();
 
 /// remaining principal == Σ open principal still owed, and per-part paid
@@ -158,6 +178,23 @@ void main() {
       expect(await target.db.select(target.db.loans).get(), hasLength(2));
       await _expectConsistent(target, theirs.id);
       await _expectConsistent(target, mine.id);
+    });
+  });
+
+  group('transactions.loan_id references (R31)', () {
+    test('a transaction naming no loan rejects the whole import', () async {
+      await seed(source);
+      await seed(target);
+      final backup = jsonDecode(await sourceBackup.exportJson()) as Map<String, dynamic>;
+      final txs = (backup['tables'] as Map<String, dynamic>)['transactions'] as List<dynamic>;
+      (txs.first as Map<String, dynamic>)['loanId'] = 'no-such-loan';
+      final before = await _fullDump(target.db);
+
+      final r = await targetBackup.import(jsonEncode(backup));
+
+      expect(r, isA<Err<Object>>());
+      expect((r as Err<Object>).failure, isA<ValidationFailure>());
+      expect(await _fullDump(target.db), before);
     });
   });
 }
