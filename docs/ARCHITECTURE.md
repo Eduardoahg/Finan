@@ -200,15 +200,17 @@ Tipos indicados en Drift / Postgres. `minor` = `int` / `bigint`. Enums se guarda
 | `receipt_ref` | text nullable | Ruta local a recibo (solo local en v1). |
 | `origin` | text | `manual|recurring|importCsv|importJson|paste|email|ai` |
 | `external_ref` | text nullable | Hash para deduplicar importaciones (único por usuario). |
-| `recurring_rule_id`, `loan_id` | nullable | Trazabilidad. `loan_id` aún sin FK (ver `loan_payments`). |
+| `recurring_rule_id`, `loan_id` | nullable | Trazabilidad. `loan_id` tiene FK a `loans` desde el esquema v4. |
 | `recurring_due_on` | text nullable | Fecha de la ocurrencia recurrente que lo originó (Fase 3). Único junto a `recurring_rule_id` (incluye borrados): una ocurrencia nunca se registra dos veces. |
 
 Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `transfer` y `adjustment` **excluidos** siempre. Pagar la tarjeta, mover al ahorro, aportar a meta, abonar capital, desembolso de préstamo y cobro de capital prestado son `transfer`.
 
 **`exchange_rates`** — `from_currency` · `to_currency` · `rate_e8` int > 0 · `effective_on` YYYY-MM-DD · `source` text(`manual|import`).
 
-**`savings_goals`** — `name` · `target_minor` > 0 · `currency_code` · `deadline` YYYY-MM-DD nullable · `account_id` nullable (alcancía/cuenta asociada) · `status` (`active|achieved|archived`) · `color_token` · `icon`.
-**`goal_contributions`** — `goal_id` · `transaction_id` (transacción real, normalmente `transfer`) · `amount_minor` (con signo: retiros negativos). Progreso = Σ aportes.
+**`savings_profiles`** (v4) — rendimiento de una cuenta `savings` (0 o 1 por cuenta; único `account_id` entre filas no borradas). `account_id` · `institution` (`bank|association|cooperative|other`) · `kind` (`demand|contributions|programmed|christmas|certificate`) · `compounding` (`none|monthly|quarterly|annual|atMaturity`) · `day_count` 360|365 · `withholding_bp` 0–10 000 · `locked_until` nullable · solo certificado (no nulos si y solo si `kind = certificate`): `start_on`, `term_months` 1–600, `maturity_on`, `auto_renew`, `payout` (`reinvest|account`), `payout_account_id` (obligatorio si `payout = account`), `early_penalty_bp` 0–10 000. `CHECK`: `atMaturity` solo con certificado; `christmas` implica `none`.
+**`savings_rates`** (v4) — `account_id` · `rate_bp` 0–100 000 · `effective_on` YYYY-MM-DD. Único `(account_id, effective_on)` entre filas no borradas.
+**`savings_goals`** (v4) — `name` (1–80) · `target_minor` > 0 · `currency_code` · `account_id` **obligatorio** (toda meta vive en una cuenta; antes era nullable) · `start_on` YYYY-MM-DD · `deadline` nullable (> `start_on`) · `status` (`active|achieved|archived`) · `achieved_on` nullable · `color_token` · `icon` nullable · `notes` nullable.
+**`goal_contributions`** (v4) — `goal_id` · `kind` (`deposit|withdrawal|assign|release`) · `transaction_id` (no nulo si y solo si `deposit|withdrawal`; normalmente `transfer`) · `amount_minor` con signo (positivo `deposit|assign`, negativo `withdrawal|release`) · `occurred_on` YYYY-MM-DD. Único `(goal_id, transaction_id)` entre filas no borradas. Progreso = Σ aportes.
 
 **`loans`**
 - `name` text(1–80) · `direction` text: `payable` (yo debo) | `receivable` (me deben) · `counterparty_id` · `account_id` (cuenta `loan_*` asociada, creada automáticamente)
@@ -288,7 +290,7 @@ create policy transactions_update on public.transactions
 revoke all on public.transactions from anon;
 ```
 
-Tablas que reciben este bloque explícito: `user_settings`, `accounts`, `categories`, `income_sources`, `counterparties`, `tags`, `transaction_tags`, `transactions`, `exchange_rates`, `savings_goals`, `goal_contributions`, `loans`, `loan_installments`, `loan_payments`, `recurring_rules`.
+Tablas que reciben este bloque explícito: `user_settings`, `accounts`, `categories`, `income_sources`, `counterparties`, `tags`, `transaction_tags`, `transactions`, `exchange_rates`, `savings_profiles`, `savings_rates`, `savings_goals`, `goal_contributions`, `loans`, `loan_installments`, `loan_payments`, `recurring_rules`.
 
 Integridad entre usuarios: un trigger `assert_same_owner` verifica que cada FK (`account_id`, `to_account_id`, `category_id`, …) apunta a una fila con el mismo `user_id`, para que nadie enlace filas ajenas adivinando UUIDs.
 

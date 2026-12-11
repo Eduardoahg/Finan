@@ -26,7 +26,12 @@ part 'app_database.g.dart';
     Loans,
     LoanInstallments,
     LoanPayments,
+    SavingsProfiles,
+    SavingsRates,
+    SavingsGoals,
+    GoalContributions,
   ],
+  include: {'indexes.drift'},
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor, {Seeder? seeder}) : _seeder = seeder ?? const Seeder();
@@ -55,7 +60,7 @@ class AppDatabase extends _$AppDatabase {
   final Seeder _seeder;
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -79,6 +84,31 @@ class AppDatabase extends _$AppDatabase {
         await m.createIndex(schema.idxInstallmentDue);
         await m.createIndex(schema.idxLoanPaymentsLoan);
         await m.createIndex(schema.idxTxLoan);
+      },
+      from3To4: (m, schema) async {
+        await m.createTable(schema.savingsProfiles);
+        await m.createTable(schema.savingsRates);
+        await m.createTable(schema.savingsGoals);
+        await m.createTable(schema.goalContributions);
+        await m.createIndex(schema.idxGoalsAccount);
+        await m.createIndex(schema.idxGoalContributionsGoal);
+        await m.createIndex(schema.idxSavingsProfileAccount);
+        await m.createIndex(schema.idxSavingsRateDay);
+        await m.createIndex(schema.idxGoalContributionTx);
+
+        // v3 left transactions.loan_id without a foreign key. Clear dangling
+        // references first so the rebuilt table (which now has the FK) is valid.
+        final orphans = await customUpdate(
+          'UPDATE transactions SET loan_id = NULL '
+          'WHERE loan_id IS NOT NULL AND loan_id NOT IN (SELECT id FROM loans)',
+          updates: {},
+        );
+        if (orphans > 0) {
+          AppLogger.info('Migration v4: cleared $orphans orphan loan_id reference(s)');
+        }
+        // Foreign keys are off during migrations (checked once at the end), so
+        // the rebuild keeps every row; indexes are recreated by alterTable.
+        await m.alterTable(TableMigration(schema.transactions));
       },
     ),
     beforeOpen: (details) async {

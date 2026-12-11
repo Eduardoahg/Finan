@@ -143,4 +143,210 @@ void main() {
     }
     await db.close();
   });
+
+  group('v4', () {
+    const insertLoan =
+        'INSERT INTO loans (id, created_at, updated_at, name, direction, account_id, '
+        'principal_minor, currency_code, interest_rate_bp, interest_method, start_on, '
+        "term_count, frequency) VALUES ('l1', 1, 1, 'Prestamo', 'payable', 'a1', 1000, "
+        "'DOP', 0, 'none', '2026-01-01', 2, 'monthly')";
+    const insertSavings =
+        'INSERT INTO accounts (id, created_at, updated_at, name, type, '
+        "currency_code, opening_date) VALUES ('s1', 1, 1, 'Ahorro', 'savings', "
+        "'DOP', '2026-01-01')";
+
+    String loanTx(String id, String? loanId) =>
+        'INSERT INTO transactions (id, created_at, updated_at, kind, occurred_at, '
+        'occurred_on, account_id, amount_minor, currency_code, fx_rate_e8, '
+        "base_amount_minor, loan_id) VALUES ('$id', 1, 1, 'expense', 1, '2026-01-02', "
+        "'a1', 500, 'DOP', 100000000, 500, ${loanId == null ? 'NULL' : "'$loanId'"})";
+
+    Future<AppDatabase> openV4() async {
+      final schema = await verifier.schemaAt(3);
+      schema.rawDatabase
+        ..execute(_insertAccount)
+        ..execute(insertSavings);
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 4);
+      return db;
+    }
+
+    test('v3 -> v4 conserva transacciones, prestamos, cuotas y pagos', () async {
+      final schema = await verifier.schemaAt(3);
+      schema.rawDatabase
+        ..execute(_insertAccount)
+        ..execute(insertLoan)
+        ..execute(
+          'INSERT INTO loan_installments (id, created_at, updated_at, loan_id, seq, '
+          "due_on, principal_minor, interest_minor, status) VALUES ('i1', 1, 1, 'l1', "
+          "1, '2026-02-01', 500, 0, 'due')",
+        )
+        ..execute(loanTx('t1', 'l1'))
+        ..execute(loanTx('t2', null))
+        ..execute(
+          'INSERT INTO loan_payments (id, created_at, updated_at, loan_id, paid_on, '
+          "principal_tx_id, kind, principal_minor) VALUES ('p1', 1, 1, 'l1', "
+          "'2026-02-01', 't1', 'extra', 500)",
+        );
+      const tables = ['transactions', 'loans', 'loan_installments', 'loan_payments'];
+      final before = <String, List<Map<String, Object?>>>{
+        for (final t in tables)
+          t: schema.rawDatabase.select('SELECT * FROM $t ORDER BY id').toList(),
+      };
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 4);
+
+      for (final t in tables) {
+        final rows = await db.customSelect('SELECT * FROM $t ORDER BY id').get();
+        expect(rows.map((r) => r.data).toList(), before[t], reason: t);
+        expect(rows, isNotEmpty, reason: t);
+      }
+      await db.close();
+    });
+
+    test('v3 -> v4 limpia loan_id huerfano', () async {
+      final schema = await verifier.schemaAt(3);
+      schema.rawDatabase
+        ..execute(_insertAccount)
+        ..execute(insertLoan)
+        ..execute(loanTx('t1', 'l1'))
+        ..execute(loanTx('t2', 'ghost'));
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 4);
+
+      final rows = await db.customSelect('SELECT id, loan_id FROM transactions ORDER BY id').get();
+      expect(rows.map((r) => r.data['loan_id']).toList(), ['l1', null]);
+      expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+      await db.close();
+    });
+
+    test('insertar transaccion con loan_id inexistente falla en v4', () async {
+      final db = await openV4();
+      await db.customStatement('PRAGMA foreign_keys = ON');
+      await expectLater(db.customStatement(loanTx('t1', 'ghost')), throwsA(isA<SqliteException>()));
+      await db.close();
+    });
+
+    test('indices de transactions presentes tras migrar', () async {
+      final db = await openV4();
+      final rows = await db
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'transactions'",
+          )
+          .get();
+      final names = rows.map((r) => r.read<String>('name')).toSet();
+      expect(
+        names,
+        containsAll(<String>[
+          'idx_tx_account_date',
+          'idx_tx_to_account',
+          'idx_tx_kind_date',
+          'idx_tx_category',
+          'idx_tx_sync',
+          'idx_tx_loan',
+          'idx_tx_recurring_occurrence',
+        ]),
+      );
+      await db.close();
+    });
+
+    String profile(String id, {int? deletedAt}) =>
+        'INSERT INTO savings_profiles (id, created_at, updated_at, deleted_at, account_id, '
+        "institution, kind, compounding) VALUES ('$id', 1, 1, ${deletedAt ?? 'NULL'}, 's1', "
+        "'bank', 'demand', 'monthly')";
+
+    test(
+      'perfil duplicado vivo para una cuenta falla; con el anterior borrado, se permite',
+      () async {
+        final db = await openV4();
+        await db.customStatement(profile('p1'));
+        await expectLater(db.customStatement(profile('p2')), throwsA(isA<SqliteException>()));
+        await db.customStatement("UPDATE savings_profiles SET deleted_at = 9 WHERE id = 'p1'");
+        await db.customStatement(profile('p2'));
+        await db.close();
+      },
+    );
+
+    test('tasa repetida para la misma fecha viva falla', () async {
+      final db = await openV4();
+      String rate(String id) =>
+          'INSERT INTO savings_rates (id, created_at, updated_at, account_id, rate_bp, '
+          "effective_on) VALUES ('$id', 1, 1, 's1', 650, '2026-01-01')";
+      await db.customStatement(rate('r1'));
+      await expectLater(db.customStatement(rate('r2')), throwsA(isA<SqliteException>()));
+      await db.close();
+    });
+
+    String goal() =>
+        'INSERT INTO savings_goals (id, created_at, updated_at, name, target_minor, '
+        "currency_code, account_id, start_on) VALUES ('g1', 1, 1, 'Viaje', 1000, 'DOP', "
+        "'s1', '2026-01-01')";
+    String contribution(String id, String kind, int amount, {String? txId}) =>
+        'INSERT INTO goal_contributions (id, created_at, updated_at, goal_id, kind, '
+        "transaction_id, amount_minor, occurred_on) VALUES ('$id', 1, 1, 'g1', '$kind', "
+        "${txId == null ? 'NULL' : "'$txId'"}, $amount, '2026-01-05')";
+
+    test('aporte deposit sin transaction_id falla', () async {
+      final db = await openV4();
+      await db.customStatement(goal());
+      await expectLater(
+        db.customStatement(contribution('c1', 'deposit', 100)),
+        throwsA(isA<SqliteException>()),
+      );
+      await db.close();
+    });
+
+    test('assign con monto negativo falla', () async {
+      final db = await openV4();
+      await db.customStatement(goal());
+      await expectLater(
+        db.customStatement(contribution('c1', 'assign', -100)),
+        throwsA(isA<SqliteException>()),
+      );
+      await db.customStatement(contribution('c2', 'assign', 100));
+      await db.customStatement(contribution('c3', 'release', -100));
+      await db.close();
+    });
+
+    test('aporte con la misma transaccion solo una vez entre los vivos', () async {
+      final db = await openV4();
+      await db.customStatement(goal());
+      await db.customStatement(loanTx('t1', null));
+      await db.customStatement(contribution('c1', 'deposit', 100, txId: 't1'));
+      await expectLater(
+        db.customStatement(contribution('c2', 'deposit', 50, txId: 't1')),
+        throwsA(isA<SqliteException>()),
+      );
+      await db.close();
+    });
+
+    test('certificado exige todos sus campos y navideno exige interes simple', () async {
+      final db = await openV4();
+      await expectLater(
+        db.customStatement(
+          'INSERT INTO savings_profiles (id, created_at, updated_at, account_id, '
+          "institution, kind, compounding) VALUES ('p1', 1, 1, 's1', 'bank', "
+          "'certificate', 'atMaturity')",
+        ),
+        throwsA(isA<SqliteException>()),
+      );
+      await expectLater(
+        db.customStatement(
+          'INSERT INTO savings_profiles (id, created_at, updated_at, account_id, '
+          "institution, kind, compounding) VALUES ('p2', 1, 1, 's1', 'bank', "
+          "'christmas', 'monthly')",
+        ),
+        throwsA(isA<SqliteException>()),
+      );
+      await db.customStatement(
+        'INSERT INTO savings_profiles (id, created_at, updated_at, account_id, '
+        'institution, kind, compounding, start_on, term_months, maturity_on, auto_renew, '
+        "payout, early_penalty_bp) VALUES ('p3', 1, 1, 's1', 'bank', 'certificate', "
+        "'atMaturity', '2026-01-01', 12, '2027-01-01', 0, 'reinvest', 2500)",
+      );
+      await db.close();
+    });
+  });
 }

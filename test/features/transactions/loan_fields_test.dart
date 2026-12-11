@@ -47,6 +47,12 @@ void main() {
   );
 
   Future<TransactionEntry> loanTx(String accountId) async {
+    await db.customStatement(
+      'INSERT INTO loans (id, created_at, updated_at, name, direction, account_id, '
+      'principal_minor, currency_code, interest_rate_bp, interest_method, start_on, '
+      "frequency) VALUES ('loan-1', 1, 1, 'Prestamo', 'payable', '$accountId', 1000, "
+      "'DOP', 0, 'none', '2026-12-01', 'monthly')",
+    );
     final id = ok(
       await db.transaction(
         () => txs.writeInCurrentTransaction(

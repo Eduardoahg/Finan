@@ -62,6 +62,12 @@ void main() {
         ),
       ),
     );
+    await f.db.customStatement(
+      'INSERT INTO loans (id, created_at, updated_at, name, direction, account_id, '
+      'principal_minor, currency_code, interest_rate_bp, interest_method, start_on, '
+      "frequency) VALUES ('loan1', 1, 1, 'Prestamo', 'payable', '${acc.id}', 1000, "
+      "'DOP', 0, 'none', '2026-12-01', 'monthly')",
+    );
     await (f.db.update(
       f.db.transactions,
     )..where((t) => t.id.equals(tx.id))).write(const TransactionsCompanion(loanId: Value('loan1')));

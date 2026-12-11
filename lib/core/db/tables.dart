@@ -204,7 +204,7 @@ class Transactions extends Table with SyncColumns {
   /// The unique index includes soft-deleted rows, so a deleted generated
   /// transaction is never generated again.
   TextColumn get recurringDueOn => text().nullable()();
-  TextColumn get loanId => text().nullable()();
+  TextColumn get loanId => text().nullable().references(Loans, #id)();
 
   @override
   List<String> get customConstraints => [
@@ -405,6 +405,120 @@ class LoanPayments extends Table with SyncColumns {
       integer().withDefault(const Constant(0)).check(interestMinor.isBiggerOrEqualValue(0))();
   IntColumn get feeMinor =>
       integer().withDefault(const Constant(0)).check(feeMinor.isBiggerOrEqualValue(0))();
+}
+
+/// Yield settings of a `savings` account (0 or 1 live row per account).
+///
+/// The live-row unique index lives in `indexes.drift` (partial indexes are
+/// not expressible with `@TableIndex`).
+@DataClassName('SavingsProfileRow')
+class SavingsProfiles extends Table with SyncColumns {
+  TextColumn get accountId => text().references(Accounts, #id)();
+  TextColumn get institution =>
+      text().check(institution.isIn(const ['bank', 'association', 'cooperative', 'other']))();
+  TextColumn get kind => text().check(
+    kind.isIn(const ['demand', 'contributions', 'programmed', 'christmas', 'certificate']),
+  )();
+
+  /// `none` = simple interest.
+  TextColumn get compounding => text().check(
+    compounding.isIn(const ['none', 'monthly', 'quarterly', 'annual', 'atMaturity']),
+  )();
+  IntColumn get dayCount =>
+      integer().withDefault(const Constant(360)).check(dayCount.isIn(const [360, 365]))();
+
+  /// ISR withholding in basis points (10 % = 1000).
+  IntColumn get withholdingBp =>
+      integer().withDefault(const Constant(1000)).check(withholdingBp.isBetweenValues(0, 10000))();
+
+  /// Local date `YYYY-MM-DD`; for certificates equals the maturity.
+  TextColumn get lockedUntil => text().nullable()();
+
+  /// Certificate-only columns: all set when `kind = certificate`, all null otherwise.
+  TextColumn get startOn => text().nullable()();
+  IntColumn get termMonths => integer().nullable()();
+  TextColumn get maturityOn => text().nullable()();
+  BoolColumn get autoRenew => boolean().nullable()();
+  TextColumn get payout => text().nullable().check(payout.isIn(const ['reinvest', 'account']))();
+  @ReferenceName('payoutProfiles')
+  TextColumn get payoutAccountId => text().nullable().references(Accounts, #id)();
+
+  /// Share of the earned interest lost on early cancellation, in basis points.
+  IntColumn get earlyPenaltyBp => integer().nullable()();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK ((kind = \'certificate\') = (start_on IS NOT NULL AND term_months IS NOT NULL '
+        'AND maturity_on IS NOT NULL AND auto_renew IS NOT NULL AND payout IS NOT NULL '
+        'AND early_penalty_bp IS NOT NULL))',
+    'CHECK (term_months IS NULL OR term_months BETWEEN 1 AND 600)',
+    'CHECK (early_penalty_bp IS NULL OR early_penalty_bp BETWEEN 0 AND 10000)',
+    "CHECK (payout IS NULL OR payout <> 'account' OR payout_account_id IS NOT NULL)",
+    "CHECK (compounding <> 'atMaturity' OR kind = 'certificate')",
+    "CHECK (kind <> 'christmas' OR compounding = 'none')",
+  ];
+}
+
+/// Nominal annual rate history of a savings account (see `indexes.drift`).
+@DataClassName('SavingsRateRow')
+class SavingsRates extends Table with SyncColumns {
+  TextColumn get accountId => text().references(Accounts, #id)();
+  IntColumn get rateBp => integer().check(rateBp.isBetweenValues(0, 100000))();
+
+  /// Local date `YYYY-MM-DD`.
+  TextColumn get effectiveOn => text()();
+}
+
+@DataClassName('SavingsGoalRow')
+@TableIndex(name: 'idx_goals_account', columns: {#accountId})
+class SavingsGoals extends Table with SyncColumns {
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  IntColumn get targetMinor => integer().check(targetMinor.isBiggerThanValue(0))();
+
+  /// The currency of the goal's account.
+  TextColumn get currencyCode => text().withLength(min: 3, max: 3)();
+  TextColumn get accountId => text().references(Accounts, #id)();
+
+  /// Local date `YYYY-MM-DD`; base of the expected pace.
+  TextColumn get startOn => text()();
+
+  /// Local date `YYYY-MM-DD`; always after `startOn`.
+  TextColumn get deadline => text().nullable()();
+  TextColumn get status => text()
+      .withDefault(const Constant('active'))
+      .check(status.isIn(const ['active', 'achieved', 'archived']))();
+  TextColumn get achievedOn => text().nullable()();
+  TextColumn get colorToken => text().withDefault(const Constant('slate'))();
+  TextColumn get icon => text().nullable()();
+  TextColumn get notes => text().withLength(max: 1000).nullable()();
+
+  @override
+  List<String> get customConstraints => ['CHECK (deadline IS NULL OR deadline > start_on)'];
+}
+
+/// Progress of a goal = sum of its live contributions (see `indexes.drift`).
+@DataClassName('GoalContributionRow')
+@TableIndex(name: 'idx_goal_contributions_goal', columns: {#goalId})
+class GoalContributions extends Table with SyncColumns {
+  TextColumn get goalId => text().references(SavingsGoals, #id)();
+  TextColumn get kind =>
+      text().check(kind.isIn(const ['deposit', 'withdrawal', 'assign', 'release']))();
+
+  /// Set if and only if `kind` is `deposit` or `withdrawal`.
+  TextColumn get transactionId => text().nullable().references(Transactions, #id)();
+
+  /// Signed, in the goal's currency: positive for deposit/assign, negative otherwise.
+  IntColumn get amountMinor => integer()();
+
+  /// Local date `YYYY-MM-DD`.
+  TextColumn get occurredOn => text()();
+
+  @override
+  List<String> get customConstraints => [
+    "CHECK ((kind IN ('deposit', 'withdrawal')) = (transaction_id IS NOT NULL))",
+    "CHECK ((kind IN ('deposit', 'assign') AND amount_minor > 0) OR "
+        "(kind IN ('withdrawal', 'release') AND amount_minor < 0))",
+  ];
 }
 
 /// Local-only (never synced): one row per recurring occurrence that was not

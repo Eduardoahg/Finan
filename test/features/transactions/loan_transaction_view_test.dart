@@ -30,6 +30,12 @@ void main() {
             ),
           );
     }
+    await db.customStatement(
+      'INSERT INTO loans (id, created_at, updated_at, name, direction, account_id, '
+      'principal_minor, currency_code, interest_rate_bp, interest_method, start_on, '
+      "frequency) VALUES ('loan1', 1, 1, 'Prestamo', 'payable', 'loan-acc', 1000, "
+      "'DOP', 0, 'none', '2026-12-01', 'monthly')",
+    );
     await db
         .into(db.transactions)
         .insert(
