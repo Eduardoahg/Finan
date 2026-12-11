@@ -283,6 +283,53 @@ void main() {
       expect(r.endBalanceMinor, 2 * _million);
     });
 
+    test('a negative balance accrues 0 but stays negative', () {
+      final r = InterestEngine.run(
+        openingBalanceMinor: -_million,
+        from: '2027-01-01',
+        to: '2027-01-31',
+        changes: const [(date: '2027-01-16', deltaMinor: 2 * _million)],
+        rates: _flat(600),
+        terms: _terms(),
+        capitalize: false,
+      );
+      // Only 16..31 Jan (16 days) at +100 000 000: 266 666.67.
+      expect(r.closes.single.grossMinor, 266667);
+      final overdrawn = InterestEngine.run(
+        openingBalanceMinor: -_million,
+        from: '2027-01-01',
+        to: '2027-01-31',
+        rates: _flat(600),
+        terms: _terms(),
+        capitalize: true,
+      );
+      expect(overdrawn.closes.single.grossMinor, 0);
+      expect(overdrawn.endBalanceMinor, -_million);
+    });
+
+    test('with a maturity, any compounding closes on the last accrual day', () {
+      final r = InterestEngine.run(
+        openingBalanceMinor: 50000000,
+        from: '2027-01-01',
+        to: '2027-08-31',
+        rates: _flat(835),
+        terms: _terms(kind: SavingsKind.certificate, maturityOn: '2027-07-15'),
+        capitalize: false,
+      );
+      expect(r.closes.map((c) => c.date), [
+        '2027-01-31',
+        '2027-02-28',
+        '2027-03-31',
+        '2027-04-30',
+        '2027-05-31',
+        '2027-06-30',
+        '2027-07-14',
+      ]);
+      // 50 000 000 * 835 * 14 / 3 600 000 = 162 361.1
+      expect(r.closes.last.grossMinor, 162361);
+      expect(r.pendingGrossMinor, 0);
+    });
+
     test('atMaturity closes the day before maturity; that day does not accrue', () {
       final r = InterestEngine.run(
         openingBalanceMinor: 50000000,
@@ -314,6 +361,14 @@ void main() {
       expect(CertificateMath.maturity('2027-01-01', 6), '2027-07-01');
       expect(CertificateMath.maturity('2027-08-31', 6), '2028-02-29');
       expect(CertificateMath.maturity('2027-01-31', 1), '2027-02-28');
+    });
+
+    test('addMonthsClamped also goes back in time', () {
+      expect(addMonthsClamped('2027-03-31', -1), '2027-02-28');
+      expect(addMonthsClamped('2027-01-15', -1), '2026-12-15');
+      expect(addMonthsClamped('2027-01-31', -13), '2025-12-31');
+      expect(addMonthsClamped('2027-05-10', -12), '2026-05-10');
+      expect(addMonthsClamped('2027-05-10', 0), '2027-05-10');
     });
 
     test('interest at maturity', () {
@@ -441,7 +496,7 @@ void main() {
       );
       sw.stop();
       expect(rows.map((r) => r.months), [3, 6, 12, 24, 600]);
-      for (final months in const [3, 6, 12]) {
+      for (final months in const [3, 6, 12, 24, 600]) {
         final single = InterestEngine.project(
           balanceMinor: _million,
           today: '2026-12-31',
@@ -453,7 +508,8 @@ void main() {
         expect(rows.firstWhere((r) => r.months == months), single.single);
       }
       expect(rows.last.balanceMinor, greaterThan(rows[3].balanceMinor));
-      expect(sw.elapsedMilliseconds, lessThan(2000));
+      // Generous bound: only catches a per-day blow-up, not machine speed.
+      expect(sw.elapsedMilliseconds, lessThan(20000));
     });
 
     test('keeps the caller order for unsorted horizons', () {

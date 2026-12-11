@@ -60,7 +60,9 @@ final class InterestRun {
 /// point, and nothing is rounded until a period closes.
 abstract final class InterestEngine {
   /// Simulates every day of `from..to` (inclusive). Each day first applies
-  /// that date's [changes], then accrues `balance * rateBp`.
+  /// that date's [changes], then accrues `balance * rateBp` (a negative
+  /// balance accrues 0). [changes] dated outside `from..to` are ignored:
+  /// [openingBalanceMinor] must already include every change before `from`.
   static InterestRun run({
     required int openingBalanceMinor,
     required String from,
@@ -200,12 +202,16 @@ abstract final class CertificateMath {
   }
 }
 
-/// `date + months`, with the day clamped to the target month's last day.
+/// `date + months` ([months] may be negative), with the day clamped to the
+/// target month's last day.
 String addMonthsClamped(String date, int months) {
   final d = LocalDates.parse(date);
   final total = (d.month - 1) + months;
-  final year = d.year + total ~/ 12;
-  final month = total % 12 + 1;
+  // Dart's `%` is non-negative for a positive divisor, so this is floor
+  // division also when [total] is negative.
+  final monthIndex = total % 12;
+  final year = d.year + (total - monthIndex) ~/ 12;
+  final month = monthIndex + 1;
   final last = DateTime.utc(year, month + 1, 0).day;
   return LocalDates.format(DateTime.utc(year, month, d.day > last ? last : d.day));
 }
@@ -281,7 +287,8 @@ final class _Simulation {
 
   void step(_Day day, int deltaMinor, int rateBp) {
     balance += deltaMinor;
-    if (_accrues(day)) _acc += BigInt.from(balance) * BigInt.from(rateBp);
+    // An overdrawn balance earns nothing (it does not owe interest either).
+    if (_accrues(day) && balance > 0) _acc += BigInt.from(balance) * BigInt.from(rateBp);
     if (!_closes(day)) return;
     final close = _close(day.iso, _acc, terms);
     closes.add(close);
@@ -298,11 +305,24 @@ final class _Simulation {
     return true;
   }
 
-  bool _closes(_Day day) => switch (terms.compounding) {
+  bool _closes(_Day day) {
+    // With a maturity, the last partial period closes on the last accrual
+    // day whatever the compounding, and nothing closes after it.
+    final last = _lastAccrualDay;
+    if (last != null) {
+      final cmp = day.iso.compareTo(last);
+      if (cmp > 0) return false;
+      if (cmp == 0) return true;
+    }
+    return _closesByCompounding(day);
+  }
+
+  bool _closesByCompounding(_Day day) => switch (terms.compounding) {
     Compounding.none => terms.kind == SavingsKind.christmas && day.month == 12 && day.day == 15,
     Compounding.monthly => day.lastOfMonth,
     Compounding.quarterly => day.lastOfMonth && day.month % 3 == 0,
     Compounding.annual => day.month == 12 && day.day == 31,
-    Compounding.atMaturity => day.iso == _lastAccrualDay,
+    // Without a maturity date there is nothing to close at.
+    Compounding.atMaturity => false,
   };
 }
