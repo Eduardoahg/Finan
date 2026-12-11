@@ -18,6 +18,10 @@ const _loanOwned = ValidationFailure({
   'loan': 'Este movimiento pertenece a un préstamo. Se modifica desde el préstamo.',
 });
 
+const _goalOwned = ValidationFailure({
+  'goal': 'Este movimiento pertenece a una meta. Se modifica desde la meta.',
+});
+
 class DriftTransactionRepository implements TransactionRepository {
   DriftTransactionRepository(this._db, this._clock, this._ids, this._counterparties);
 
@@ -36,10 +40,17 @@ class DriftTransactionRepository implements TransactionRepository {
   }) {
     final t = _db.transactions;
     final c = _db.counterparties;
-    final query = _db.select(t).join([leftOuterJoin(c, c.id.equalsExp(t.counterpartyId))])
-      ..where(t.deletedAt.isNull())
-      ..orderBy([OrderingTerm.desc(t.occurredAt), OrderingTerm.desc(t.id)])
-      ..limit(limit);
+    final g = _db.goalContributions;
+    // Joined (not looked up afterwards) so the stream also re-emits when a
+    // contribution changes, e.g. when its goal is deleted.
+    final query =
+        _db.select(t).join([
+            leftOuterJoin(c, c.id.equalsExp(t.counterpartyId)),
+            leftOuterJoin(g, g.transactionId.equalsExp(t.id) & g.deletedAt.isNull()),
+          ])
+          ..where(t.deletedAt.isNull())
+          ..orderBy([OrderingTerm.desc(t.occurredAt), OrderingTerm.desc(t.id)])
+          ..limit(limit);
     if (accountId != null) {
       query.where(t.accountId.equals(accountId) | t.toAccountId.equals(accountId));
     }
@@ -63,7 +74,12 @@ class DriftTransactionRepository implements TransactionRepository {
       final tags = await _tagsFor(ids);
       return [
         for (final r in rows)
-          _mapRow(r.readTable(t), r.readTableOrNull(c)?.name, tags[r.readTable(t).id]),
+          _mapRow(
+            r.readTable(t),
+            r.readTableOrNull(c)?.name,
+            tags[r.readTable(t).id],
+            r.readTableOrNull(g)?.goalId,
+          ),
       ];
     });
   }
@@ -77,7 +93,7 @@ class DriftTransactionRepository implements TransactionRepository {
     ])..where(t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
     if (row == null) return null;
     final tags = await _tagsFor([id]);
-    return _mapRow(row.readTable(t), row.readTableOrNull(c)?.name, tags[id]);
+    return _mapRow(row.readTable(t), row.readTableOrNull(c)?.name, tags[id], await _goalOf(id));
   }
 
   Future<Map<String, List<String>>> _tagsFor(List<String> transactionIds) async {
@@ -201,12 +217,14 @@ class DriftTransactionRepository implements TransactionRepository {
         };
       });
 
-  /// Loan movements belong to the loan module: the public paths refuse to
-  /// edit one, or to write on a hidden loan account. The loan repository
-  /// goes through [writeInCurrentTransaction] instead.
+  /// Loan movements belong to the loan module, and the transfers of live
+  /// goal contributions to the goals module: the public paths refuse to edit
+  /// one, or to write on a hidden loan account. Those repositories go
+  /// through [writeInCurrentTransaction] instead.
   Future<Failure?> _loanGuard(TransactionDraft d) async {
     final id = d.id;
     if (id != null && await _isLoanLinked(id, includeDeleted: false)) return _loanOwned;
+    if (id != null && await _goalOf(id) != null) return _goalOwned;
     final ids = [d.accountId, if (d.toAccountId != null) d.toAccountId!];
     final loanAccounts = await (_db.select(
       _db.accounts,
@@ -222,6 +240,16 @@ class DriftTransactionRepository implements TransactionRepository {
             ))
             .getSingleOrNull();
     return row?.loanId != null;
+  }
+
+  /// Goal of the live contribution backed by transaction [id], if any.
+  Future<String?> _goalOf(String id) async {
+    final row =
+        await (_db.select(_db.goalContributions)
+              ..where((c) => c.transactionId.equals(id) & c.deletedAt.isNull())
+              ..limit(1))
+            .getSingleOrNull();
+    return row?.goalId;
   }
 
   /// Normalizes and writes [input] without opening a DB transaction or
@@ -438,6 +466,7 @@ class DriftTransactionRepository implements TransactionRepository {
   Future<Result<void>> _setDeleted(String id, {required bool deleted}) =>
       guardStorage('transaction.delete', () async {
         if (await _isLoanLinked(id, includeDeleted: true)) return const Err(_loanOwned);
+        if (await _goalOf(id) != null) return const Err(_goalOwned);
         final now = _clock.nowUtcMs();
         final count =
             await (_db.update(_db.transactions)..where(
@@ -482,34 +511,37 @@ class DriftTransactionRepository implements TransactionRepository {
 
   // ------------------------------------------------------------- mapping
 
-  TransactionEntry _mapRow(TransactionRow r, String? counterpartyName, List<String>? tags) =>
-      TransactionEntry(
-        id: r.id,
-        kind: TransactionKind.values.byName(r.kind),
-        status: TransactionStatus.values.byName(r.status),
-        occurredAt: DateTime.fromMillisecondsSinceEpoch(r.occurredAt, isUtc: true).toLocal(),
-        accountId: r.accountId,
-        amountMinor: r.amountMinor,
-        currencyCode: r.currencyCode,
-        fxRateE8: r.fxRateE8,
-        baseAmountMinor: r.baseAmountMinor,
-        origin: TransactionOrigin.values.byName(r.origin),
-        toAccountId: r.toAccountId,
-        toAmountMinor: r.toAmountMinor,
-        toCurrencyCode: r.toCurrencyCode,
-        categoryId: r.categoryId,
-        incomeSourceId: r.incomeSourceId,
-        counterpartyId: r.counterpartyId,
-        counterpartyName: counterpartyName,
-        paymentMethod: r.paymentMethod == null
-            ? null
-            : PaymentMethod.values.byName(r.paymentMethod!),
-        description: r.description,
-        note: r.note,
-        tags: tags ?? const [],
-        externalRef: r.externalRef,
-        recurringRuleId: r.recurringRuleId,
-        recurringDueOn: r.recurringDueOn,
-        loanId: r.loanId,
-      );
+  TransactionEntry _mapRow(
+    TransactionRow r,
+    String? counterpartyName,
+    List<String>? tags,
+    String? goalId,
+  ) => TransactionEntry(
+    id: r.id,
+    kind: TransactionKind.values.byName(r.kind),
+    status: TransactionStatus.values.byName(r.status),
+    occurredAt: DateTime.fromMillisecondsSinceEpoch(r.occurredAt, isUtc: true).toLocal(),
+    accountId: r.accountId,
+    amountMinor: r.amountMinor,
+    currencyCode: r.currencyCode,
+    fxRateE8: r.fxRateE8,
+    baseAmountMinor: r.baseAmountMinor,
+    origin: TransactionOrigin.values.byName(r.origin),
+    toAccountId: r.toAccountId,
+    toAmountMinor: r.toAmountMinor,
+    toCurrencyCode: r.toCurrencyCode,
+    categoryId: r.categoryId,
+    incomeSourceId: r.incomeSourceId,
+    counterpartyId: r.counterpartyId,
+    counterpartyName: counterpartyName,
+    paymentMethod: r.paymentMethod == null ? null : PaymentMethod.values.byName(r.paymentMethod!),
+    description: r.description,
+    note: r.note,
+    tags: tags ?? const [],
+    externalRef: r.externalRef,
+    recurringRuleId: r.recurringRuleId,
+    recurringDueOn: r.recurringDueOn,
+    loanId: r.loanId,
+    goalId: goalId,
+  );
 }

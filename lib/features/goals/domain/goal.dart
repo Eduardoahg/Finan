@@ -49,6 +49,8 @@ abstract class GoalContribution with _$GoalContribution {
 @freezed
 abstract class GoalDraft with _$GoalDraft {
   const factory GoalDraft({
+    /// Null when creating.
+    String? id,
     required String name,
     required int targetMinor,
     required String currencyCode,

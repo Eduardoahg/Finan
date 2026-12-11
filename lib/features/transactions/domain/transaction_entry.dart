@@ -63,6 +63,10 @@ abstract class TransactionEntry with _$TransactionEntry {
     /// Local date `YYYY-MM-DD` of the recurring occurrence this row fulfils.
     String? recurringDueOn,
     String? loanId,
+
+    /// Goal of the live contribution backed by this transfer, if any. Such a
+    /// transfer is edited from the goal, not from the transactions list.
+    String? goalId,
   }) = _TransactionEntry;
 }
 

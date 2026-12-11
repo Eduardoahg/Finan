@@ -596,7 +596,8 @@ as String,
 /// @nodoc
 mixin _$GoalDraft {
 
- String get name; int get targetMinor; String get currencyCode; String get accountId; String get startOn; String? get deadline; String get colorToken; String? get icon; String? get notes;
+/// Null when creating.
+ String? get id; String get name; int get targetMinor; String get currencyCode; String get accountId; String get startOn; String? get deadline; String get colorToken; String? get icon; String? get notes;
 /// Create a copy of GoalDraft
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -608,20 +609,20 @@ $GoalDraftCopyWith<GoalDraft> get copyWith => _$GoalDraftCopyWithImpl<GoalDraft>
 @override
 bool operator ==(Object other) {
   final _this = this as GoalDraft;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GoalDraft&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.targetMinor, _this.targetMinor) || other.targetMinor == _this.targetMinor)&&(identical(other.currencyCode, _this.currencyCode) || other.currencyCode == _this.currencyCode)&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.startOn, _this.startOn) || other.startOn == _this.startOn)&&(identical(other.deadline, _this.deadline) || other.deadline == _this.deadline)&&(identical(other.colorToken, _this.colorToken) || other.colorToken == _this.colorToken)&&(identical(other.icon, _this.icon) || other.icon == _this.icon)&&(identical(other.notes, _this.notes) || other.notes == _this.notes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GoalDraft&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.targetMinor, _this.targetMinor) || other.targetMinor == _this.targetMinor)&&(identical(other.currencyCode, _this.currencyCode) || other.currencyCode == _this.currencyCode)&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.startOn, _this.startOn) || other.startOn == _this.startOn)&&(identical(other.deadline, _this.deadline) || other.deadline == _this.deadline)&&(identical(other.colorToken, _this.colorToken) || other.colorToken == _this.colorToken)&&(identical(other.icon, _this.icon) || other.icon == _this.icon)&&(identical(other.notes, _this.notes) || other.notes == _this.notes));
 }
 
 
 @override
 int get hashCode {
   final _this = this as GoalDraft;
-  return Object.hash(runtimeType,_this.name,_this.targetMinor,_this.currencyCode,_this.accountId,_this.startOn,_this.deadline,_this.colorToken,_this.icon,_this.notes);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.targetMinor,_this.currencyCode,_this.accountId,_this.startOn,_this.deadline,_this.colorToken,_this.icon,_this.notes);
 }
 
 @override
 String toString() {
   final _this = this as GoalDraft;
-  return 'GoalDraft(name: ${_this.name}, targetMinor: ${_this.targetMinor}, currencyCode: ${_this.currencyCode}, accountId: ${_this.accountId}, startOn: ${_this.startOn}, deadline: ${_this.deadline}, colorToken: ${_this.colorToken}, icon: ${_this.icon}, notes: ${_this.notes})';
+  return 'GoalDraft(id: ${_this.id}, name: ${_this.name}, targetMinor: ${_this.targetMinor}, currencyCode: ${_this.currencyCode}, accountId: ${_this.accountId}, startOn: ${_this.startOn}, deadline: ${_this.deadline}, colorToken: ${_this.colorToken}, icon: ${_this.icon}, notes: ${_this.notes})';
 }
 
 
@@ -632,7 +633,7 @@ abstract mixin class $GoalDraftCopyWith<$Res>  {
   factory $GoalDraftCopyWith(GoalDraft value, $Res Function(GoalDraft) _then) = _$GoalDraftCopyWithImpl;
 @useResult
 $Res call({
- String name, int targetMinor, String currencyCode, String accountId, String startOn, String? deadline, String colorToken, String? icon, String? notes
+ String? id, String name, int targetMinor, String currencyCode, String accountId, String startOn, String? deadline, String colorToken, String? icon, String? notes
 });
 
 
@@ -649,9 +650,10 @@ class _$GoalDraftCopyWithImpl<$Res>
 
 /// Create a copy of GoalDraft
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? targetMinor = null,Object? currencyCode = null,Object? accountId = null,Object? startOn = null,Object? deadline = freezed,Object? colorToken = null,Object? icon = freezed,Object? notes = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? name = null,Object? targetMinor = null,Object? currencyCode = null,Object? accountId = null,Object? startOn = null,Object? deadline = freezed,Object? colorToken = null,Object? icon = freezed,Object? notes = freezed,}) {
   return _then(GoalDraft(
-name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,targetMinor: null == targetMinor ? _self.targetMinor : targetMinor // ignore: cast_nullable_to_non_nullable
 as int,currencyCode: null == currencyCode ? _self.currencyCode : currencyCode // ignore: cast_nullable_to_non_nullable
 as String,accountId: null == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
@@ -745,10 +747,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  int targetMinor,  String currencyCode,  String accountId,  String startOn,  String? deadline,  String colorToken,  String? icon,  String? notes)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? id,  String name,  int targetMinor,  String currencyCode,  String accountId,  String startOn,  String? deadline,  String colorToken,  String? icon,  String? notes)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GoalDraft() when $default != null:
-return $default(_that.name,_that.targetMinor,_that.currencyCode,_that.accountId,_that.startOn,_that.deadline,_that.colorToken,_that.icon,_that.notes);case _:
+return $default(_that.id,_that.name,_that.targetMinor,_that.currencyCode,_that.accountId,_that.startOn,_that.deadline,_that.colorToken,_that.icon,_that.notes);case _:
   return orElse();
 
 }
@@ -766,10 +768,10 @@ return $default(_that.name,_that.targetMinor,_that.currencyCode,_that.accountId,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  int targetMinor,  String currencyCode,  String accountId,  String startOn,  String? deadline,  String colorToken,  String? icon,  String? notes)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? id,  String name,  int targetMinor,  String currencyCode,  String accountId,  String startOn,  String? deadline,  String colorToken,  String? icon,  String? notes)  $default,) {final _that = this;
 switch (_that) {
 case _GoalDraft():
-return $default(_that.name,_that.targetMinor,_that.currencyCode,_that.accountId,_that.startOn,_that.deadline,_that.colorToken,_that.icon,_that.notes);case _:
+return $default(_that.id,_that.name,_that.targetMinor,_that.currencyCode,_that.accountId,_that.startOn,_that.deadline,_that.colorToken,_that.icon,_that.notes);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -786,10 +788,10 @@ return $default(_that.name,_that.targetMinor,_that.currencyCode,_that.accountId,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  int targetMinor,  String currencyCode,  String accountId,  String startOn,  String? deadline,  String colorToken,  String? icon,  String? notes)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? id,  String name,  int targetMinor,  String currencyCode,  String accountId,  String startOn,  String? deadline,  String colorToken,  String? icon,  String? notes)?  $default,) {final _that = this;
 switch (_that) {
 case _GoalDraft() when $default != null:
-return $default(_that.name,_that.targetMinor,_that.currencyCode,_that.accountId,_that.startOn,_that.deadline,_that.colorToken,_that.icon,_that.notes);case _:
+return $default(_that.id,_that.name,_that.targetMinor,_that.currencyCode,_that.accountId,_that.startOn,_that.deadline,_that.colorToken,_that.icon,_that.notes);case _:
   return null;
 
 }
@@ -801,9 +803,11 @@ return $default(_that.name,_that.targetMinor,_that.currencyCode,_that.accountId,
 
 
 class _GoalDraft implements GoalDraft {
-  const _GoalDraft({required this.name, required this.targetMinor, required this.currencyCode, required this.accountId, required this.startOn, this.deadline, this.colorToken = 'slate', this.icon, this.notes});
+  const _GoalDraft({this.id, required this.name, required this.targetMinor, required this.currencyCode, required this.accountId, required this.startOn, this.deadline, this.colorToken = 'slate', this.icon, this.notes});
   
 
+/// Null when creating.
+@override final  String? id;
 @override final  String name;
 @override final  int targetMinor;
 @override final  String currencyCode;
@@ -824,18 +828,18 @@ _$GoalDraftCopyWith<_GoalDraft> get copyWith => __$GoalDraftCopyWithImpl<_GoalDr
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GoalDraft&&(identical(other.name, name) || other.name == name)&&(identical(other.targetMinor, targetMinor) || other.targetMinor == targetMinor)&&(identical(other.currencyCode, currencyCode) || other.currencyCode == currencyCode)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.startOn, startOn) || other.startOn == startOn)&&(identical(other.deadline, deadline) || other.deadline == deadline)&&(identical(other.colorToken, colorToken) || other.colorToken == colorToken)&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.notes, notes) || other.notes == notes));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GoalDraft&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.targetMinor, targetMinor) || other.targetMinor == targetMinor)&&(identical(other.currencyCode, currencyCode) || other.currencyCode == currencyCode)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.startOn, startOn) || other.startOn == startOn)&&(identical(other.deadline, deadline) || other.deadline == deadline)&&(identical(other.colorToken, colorToken) || other.colorToken == colorToken)&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.notes, notes) || other.notes == notes));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,name,targetMinor,currencyCode,accountId,startOn,deadline,colorToken,icon,notes);
+    return Object.hash(runtimeType,id,name,targetMinor,currencyCode,accountId,startOn,deadline,colorToken,icon,notes);
 }
 
 @override
 String toString() {
-    return 'GoalDraft(name: $name, targetMinor: $targetMinor, currencyCode: $currencyCode, accountId: $accountId, startOn: $startOn, deadline: $deadline, colorToken: $colorToken, icon: $icon, notes: $notes)';
+    return 'GoalDraft(id: $id, name: $name, targetMinor: $targetMinor, currencyCode: $currencyCode, accountId: $accountId, startOn: $startOn, deadline: $deadline, colorToken: $colorToken, icon: $icon, notes: $notes)';
 }
 
 
@@ -846,7 +850,7 @@ abstract mixin class _$GoalDraftCopyWith<$Res> implements $GoalDraftCopyWith<$Re
   factory _$GoalDraftCopyWith(_GoalDraft value, $Res Function(_GoalDraft) _then) = __$GoalDraftCopyWithImpl;
 @override @useResult
 $Res call({
- String name, int targetMinor, String currencyCode, String accountId, String startOn, String? deadline, String colorToken, String? icon, String? notes
+ String? id, String name, int targetMinor, String currencyCode, String accountId, String startOn, String? deadline, String colorToken, String? icon, String? notes
 });
 
 
@@ -863,9 +867,10 @@ class __$GoalDraftCopyWithImpl<$Res>
 
 /// Create a copy of GoalDraft
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? targetMinor = null,Object? currencyCode = null,Object? accountId = null,Object? startOn = null,Object? deadline = freezed,Object? colorToken = null,Object? icon = freezed,Object? notes = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = freezed,Object? name = null,Object? targetMinor = null,Object? currencyCode = null,Object? accountId = null,Object? startOn = null,Object? deadline = freezed,Object? colorToken = null,Object? icon = freezed,Object? notes = freezed,}) {
   return _then(_GoalDraft(
-name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,targetMinor: null == targetMinor ? _self.targetMinor : targetMinor // ignore: cast_nullable_to_non_nullable
 as int,currencyCode: null == currencyCode ? _self.currencyCode : currencyCode // ignore: cast_nullable_to_non_nullable
 as String,accountId: null == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
