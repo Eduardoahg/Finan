@@ -906,18 +906,25 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
 
   static int _total(LoanInstallmentRow i) => i.principalMinor + i.interestMinor + i.feeMinor;
 
+  @override
+  Stream<Map<String, SplitParts>> watchRecordedParts([String? loanId]) =>
+      _recordedQuery(loanId).watch().map(_sumParts);
+
+  SimpleSelectStatement<$LoanPaymentsTable, LoanPaymentRow> _recordedQuery(String? loanId) =>
+      _db.select(_db.loanPayments)..where(
+        (p) =>
+            (loanId == null ? const Constant(true) : p.loanId.equals(loanId)) &
+            p.deletedAt.isNull() &
+            p.kind.equals(LoanPaymentKind.installment.name) &
+            p.installmentId.isNotNull(),
+      );
+
   /// Σ parts of the live `installment`-kind payments, by installment id
   /// (R25: the payment rows say what each part received).
-  Future<Map<String, SplitParts>> _recordedParts(String loanId) async {
-    final rows =
-        await (_db.select(_db.loanPayments)..where(
-              (p) =>
-                  p.loanId.equals(loanId) &
-                  p.deletedAt.isNull() &
-                  p.kind.equals(LoanPaymentKind.installment.name) &
-                  p.installmentId.isNotNull(),
-            ))
-            .get();
+  Future<Map<String, SplitParts>> _recordedParts(String loanId) async =>
+      _sumParts(await _recordedQuery(loanId).get());
+
+  static Map<String, SplitParts> _sumParts(List<LoanPaymentRow> rows) {
     final out = <String, SplitParts>{};
     for (final r in rows) {
       final prev = out[r.installmentId!] ?? (feeMinor: 0, interestMinor: 0, principalMinor: 0);
@@ -985,6 +992,25 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     ExtraPaymentMode mode,
     int now,
   ) async {
+    await _replanOpenRows(loan, remaining, mode, now);
+    await _closeSettledRows(loan.id, now);
+  }
+
+  /// Open rows that owe nothing on any part after a replan (e.g. 0-principal
+  /// rows of a tiny remainder) become `paid`, so the next payment goes to a
+  /// row that owes something. `updatedAt = now` lets [_revertExtra] reopen
+  /// them.
+  Future<void> _closeSettledRows(String loanId, int now) async {
+    final recorded = await _recordedParts(loanId);
+    for (final r in await _openRows(loanId)) {
+      final left = PaymentSplit.remaining(_mapInstallment(r), paid: _paidParts(r, recorded));
+      if (left.feeMinor + left.interestMinor + left.principalMinor == 0) {
+        await _updateInstallment(r.id, now, status: InstallmentStatus.paid);
+      }
+    }
+  }
+
+  Future<void> _replanOpenRows(LoanRow loan, int remaining, ExtraPaymentMode mode, int now) async {
     final rows = await _openRows(loan.id);
     final partials = [
       for (final r in rows)
@@ -1086,10 +1112,10 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     for (final r in rows) {
       final touched = r.updatedAt == createdAt;
       final status = InstallmentStatus.values.byName(r.status);
+      // Rows the extra closed: dropped (`skipped`), a partial closed by the
+      // payoff, or a row left owing nothing (`paid`, see _closeSettledRows).
       final reopened =
-          touched &&
-          (status == InstallmentStatus.skipped ||
-              (status == InstallmentStatus.paid && r.paidMinor < _total(r)));
+          touched && (status == InstallmentStatus.skipped || status == InstallmentStatus.paid);
       if (status == InstallmentStatus.due ||
           reopened ||
           (touched && status == InstallmentStatus.partial)) {
@@ -1136,10 +1162,21 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       intervalDays: loan.intervalDays,
     );
     final bySeq = {for (final p in planned) p.seq: p};
-    for (final r in rebuildSet) {
-      final p = bySeq[r.seq];
-      final principalMinor = p?.principalMinor ?? r.principalMinor;
-      final interestMinor = p?.interestMinor ?? r.interestMinor;
+    // Never below what a row already received per part (R25): the excess
+    // comes from the other rebuilt rows, so the sums stay exact.
+    final paid = [for (final r in rebuildSet) _paidParts(r, recorded)];
+    final principals = Amortization.raiseToFloors(
+      [for (final r in rebuildSet) bySeq[r.seq]?.principalMinor ?? r.principalMinor],
+      [for (final p in paid) p.principalMinor],
+    );
+    final interests = Amortization.raiseToFloors(
+      [for (final r in rebuildSet) bySeq[r.seq]?.interestMinor ?? r.interestMinor],
+      [for (final p in paid) p.interestMinor],
+    );
+    for (var n = 0; n < rebuildSet.length; n++) {
+      final r = rebuildSet[n];
+      final principalMinor = principals[n];
+      final interestMinor = interests[n];
       await _updateInstallment(
         r.id,
         now,

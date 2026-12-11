@@ -403,6 +403,53 @@ final class OpenInstallmentsProvider
 
 String _$openInstallmentsHash() => r'92014698021452295b7f5e321aa9efd09ec142ea';
 
+/// Σ parts of the installment payments of every loan, by installment id.
+
+@ProviderFor(recordedInstallmentParts)
+final recordedInstallmentPartsProvider = RecordedInstallmentPartsProvider._();
+
+/// Σ parts of the installment payments of every loan, by installment id.
+
+final class RecordedInstallmentPartsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Map<String, SplitParts>>,
+          Map<String, SplitParts>,
+          Stream<Map<String, SplitParts>>
+        >
+    with
+        $FutureModifier<Map<String, SplitParts>>,
+        $StreamProvider<Map<String, SplitParts>> {
+  /// Σ parts of the installment payments of every loan, by installment id.
+  RecordedInstallmentPartsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'recordedInstallmentPartsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$recordedInstallmentPartsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<Map<String, SplitParts>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<Map<String, SplitParts>> create(Ref ref) {
+    return recordedInstallmentParts(ref);
+  }
+}
+
+String _$recordedInstallmentPartsHash() =>
+    r'ded0e37726c4d97297e57ca6cc10a0106ea65442';
+
 /// Due alerts for Inicio, relative to the clock's today.
 
 @ProviderFor(loanDueAlerts)

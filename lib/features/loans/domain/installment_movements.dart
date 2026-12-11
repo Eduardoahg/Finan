@@ -58,13 +58,17 @@ abstract final class InstallmentMovements {
   ///
   /// [rateE8ByPair] holds `'LOAN>ACCOUNT'` rates; when the currencies differ
   /// and the rate is missing the installment goes to `withoutRate`.
-  /// [accountCurrency] maps account id -> currency code.
+  /// [accountCurrency] maps account id -> currency code. [recordedParts]
+  /// (installment id -> Σ parts of its payments) gives what each part of a
+  /// partial row already received (R25), so the split matches what the
+  /// next payment will book.
   static ({List<ScheduledMovement> movements, List<LoanInstallment> withoutRate}) forLoans({
     required List<(Loan, LoanInstallment)> open,
     required String today,
     required Map<String, int?> rateE8ByPair,
     required Map<String, String> accountCurrency,
     required Map<LoanDirection, String?> interestCategoryIds,
+    Map<String, SplitParts> recordedParts = const {},
   }) {
     final movements = <ScheduledMovement>[];
     final withoutRate = <LoanInstallment>[];
@@ -76,7 +80,11 @@ abstract final class InstallmentMovements {
       final payCurrency = accountCurrency[payId];
       if (payCurrency == null) continue;
 
-      final loanParts = PaymentSplit.propose(installment: inst, amountMinor: remaining).parts;
+      final loanParts = PaymentSplit.propose(
+        installment: inst,
+        amountMinor: remaining,
+        paid: PaymentSplit.paid(inst, recorded: recordedParts[inst.id]),
+      ).parts;
       var acctParts = loanParts;
       if (payCurrency != loan.currencyCode) {
         final rate = rateE8ByPair['${loan.currencyCode}>$payCurrency'];

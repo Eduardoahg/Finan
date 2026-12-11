@@ -17,6 +17,7 @@ import 'data/loan_notice_sync.dart';
 import 'domain/loan.dart';
 import 'domain/loan_due_alerts.dart';
 import 'domain/loan_repository.dart';
+import 'domain/payment_split.dart';
 import 'presentation/loan_notice_texts_l10n.dart';
 import 'presentation/loan_payment_context.dart';
 
@@ -66,6 +67,11 @@ Stream<List<LoanPayment>> loanPayments(Ref ref, String loanId) =>
 @riverpod
 Stream<List<(Loan, LoanInstallment)>> openInstallments(Ref ref) =>
     ref.watch(loanRepositoryProvider).watchOpenInstallments();
+
+/// Σ parts of the installment payments of every loan, by installment id.
+@riverpod
+Stream<Map<String, SplitParts>> recordedInstallmentParts(Ref ref) =>
+    ref.watch(loanRepositoryProvider).watchRecordedParts();
 
 /// Due alerts for Inicio, relative to the clock's today.
 @riverpod

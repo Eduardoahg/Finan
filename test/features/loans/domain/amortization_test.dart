@@ -302,4 +302,21 @@ void main() {
       expect(rebuild(plan, 0, 0, InterestMethod.none), isEmpty);
     });
   });
+
+  group('raiseToFloors', () {
+    test('raises rows below their floor and takes it from the last rows with slack', () {
+      final r = Amortization.raiseToFloors([9125, 9125, 9125, 9125], [9900, 0, 0, 0]);
+      expect(r, [9900, 9125, 9125, 8350]);
+      expect(r.fold<int>(0, (a, b) => a + b), 4 * 9125);
+    });
+
+    test('spreads the deficit over several rows when one is not enough', () {
+      final r = Amortization.raiseToFloors([10, 10, 3], [20, 0, 0]);
+      expect(r, [20, 3, 0]);
+    });
+
+    test('leaves rows already at or above their floors', () {
+      expect(Amortization.raiseToFloors([5, 6], [5, 0]), [5, 6]);
+    });
+  });
 }

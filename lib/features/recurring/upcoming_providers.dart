@@ -79,7 +79,8 @@ UpcomingLoanSchedule? upcomingLoanSchedule(Ref ref) {
   final open = ref.watch(openInstallmentsProvider).value;
   final base = ref.watch(upcomingBaseCurrencyProvider);
   final rates = ref.watch(latestRatesToBaseProvider).value;
-  if (open == null || base == null || rates == null) return null;
+  final recorded = ref.watch(recordedInstallmentPartsProvider).value;
+  if (open == null || base == null || rates == null || recorded == null) return null;
   final qualifying = [
     for (final e in open)
       if (InstallmentMovements.qualifies(e.$1) && InstallmentMovements.remainingMinor(e.$2) > 0) e,
@@ -111,6 +112,7 @@ UpcomingLoanSchedule? upcomingLoanSchedule(Ref ref) {
       baseCurrency: base,
     ),
     accountCurrency: accountCurrency,
+    recordedParts: recorded,
     interestCategoryIds: {
       LoanDirection.payable: interestId(CategoryKind.expense),
       LoanDirection.receivable: interestId(CategoryKind.income),

@@ -285,6 +285,28 @@ abstract final class Amortization {
     ];
   }
 
+  /// Raises each `values[i]` to at least `floors[i]` and takes the same
+  /// amount back from the rows with slack above their floor, last rows
+  /// first, so the sum stays exact. Needs Σ floors <= Σ values.
+  static List<int> raiseToFloors(List<int> values, List<int> floors) {
+    final out = [...values];
+    var deficit = 0;
+    for (var i = 0; i < out.length; i++) {
+      if (out[i] < floors[i]) {
+        deficit += floors[i] - out[i];
+        out[i] = floors[i];
+      }
+    }
+    for (var i = out.length - 1; i >= 0 && deficit > 0; i--) {
+      final slack = out[i] - floors[i];
+      if (slack <= 0) continue;
+      final take = slack < deficit ? slack : deficit;
+      out[i] -= take;
+      deficit -= take;
+    }
+    return out;
+  }
+
   static int interestSaving(List<PlannedInstallment> before, List<PlannedInstallment> after) {
     int sum(List<PlannedInstallment> l) => l.fold<int>(0, (a, b) => a + b.interestMinor);
     return sum(before) - sum(after);

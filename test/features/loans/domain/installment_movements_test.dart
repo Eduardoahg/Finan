@@ -179,4 +179,21 @@ void main() {
     expect(rates['DOP>USD'], 1702128); // 1/58.75 = 0.01702128
     expect(rates['GBP>DOP'], isNull);
   });
+
+  test('a partial row uses its recorded parts, not the waterfall (R25)', () {
+    // 5000 paid as principal only: still owes fee 500, interest 1500,
+    // principal 3000 — what the next payment will book.
+    final r = InstallmentMovements.forLoans(
+      open: [(_loan(), _inst(paid: 5000, status: InstallmentStatus.partial))],
+      today: '2027-01-01',
+      rateE8ByPair: const {},
+      accountCurrency: const {'pay': 'DOP', 'loanacc': 'DOP'},
+      interestCategoryIds: const {LoanDirection.payable: 'cat-exp'},
+      recordedParts: const {'i1': (feeMinor: 0, interestMinor: 0, principalMinor: 5000)},
+    );
+    final t = r.movements.singleWhere((m) => m.kind == TransactionKind.transfer);
+    expect(t.amountMinor, 3000);
+    final e = r.movements.singleWhere((m) => m.kind == TransactionKind.expense);
+    expect(e.amountMinor, 2000);
+  });
 }

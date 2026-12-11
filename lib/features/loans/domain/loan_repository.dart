@@ -14,6 +14,10 @@ abstract interface class LoanRepository {
   /// Unpaid installments (`due` / `partial`) of active loans, oldest first.
   Stream<List<(Loan, LoanInstallment)>> watchOpenInstallments();
 
+  /// Σ parts of the live installment payments of [loanId] (all loans when
+  /// null), by installment id: what each part of a row received (R25).
+  Stream<Map<String, SplitParts>> watchRecordedParts([String? loanId]);
+
   /// Creates the hidden loan account, the loan, its installments and the
   /// optional disbursement in one DB transaction.
   Future<Result<Loan>> create(LoanDraft d);
