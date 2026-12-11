@@ -10,7 +10,7 @@ abstract final class GoalValidator {
   static Map<String, String> validate(
     GoalDraft d, {
     required Map<String, AccountFacts> accounts,
-    Set<String> loanAccountIds = const {},
+    required Set<String> loanAccountIds,
   }) {
     final errors = <String, String>{};
 

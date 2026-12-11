@@ -134,10 +134,11 @@ void main() {
       final list = [
         _c(100, '2027-05-02'), // inside
         _c(-40, '2027-06-01'), // inside, negative
-        _c(500, '2027-03-31'), // outside (window is exclusive at 03-31... today-3m)
-        _c(7, '2027-06-30'),
+        _c(500, '2027-03-31'), // inside: first day after the lower bound
+        _c(7, '2027-06-30'), // inside: upper bound is today, inclusive
+        _c(1000, '2027-03-30'), // exactly today - 3 months: excluded
       ];
-      // today 2027-06-30 -> window (2027-03-30, 2027-06-30]: includes 03-31.
+      // today 2027-06-30 -> window (2027-03-30, 2027-06-30].
       expect(GoalPace.averageMonthly(list, '2027-06-30'), 189); // 567/3
       expect(
         GoalPace.averageMonthly([_c(100, '2027-06-01'), _c(50, '2027-06-02')], '2027-06-30'),
@@ -176,17 +177,19 @@ void main() {
 
     test('with zero rate matches reachDate', () {
       for (final (remaining, monthly) in [(1000, 300), (5000, 1000), (7, 7), (100, 1)]) {
-        expect(
-          GoalPace.reachDateWithInterest(
-            progressMinor: 0,
-            targetMinor: remaining,
-            monthlyMinor: monthly,
-            today: '2027-01-10',
-            rateBp: 0,
-            terms: _terms,
-          ),
-          GoalPace.reachDate(remainingMinor: remaining, monthlyMinor: monthly, today: '2027-01-10'),
-        );
+        for (final today in ['2027-01-10', '2027-01-31', '2027-08-31']) {
+          expect(
+            GoalPace.reachDateWithInterest(
+              progressMinor: 0,
+              targetMinor: remaining,
+              monthlyMinor: monthly,
+              today: today,
+              rateBp: 0,
+              terms: _terms,
+            ),
+            GoalPace.reachDate(remainingMinor: remaining, monthlyMinor: monthly, today: today),
+          );
+        }
       }
     });
 
@@ -204,7 +207,36 @@ void main() {
         rateBp: 1200,
         terms: _terms,
       );
-      expect(withInterest!.compareTo(plain!) <= 0, isTrue);
+      expect(plain, '2028-09-10'); // 20 months
+      expect(withInterest, '2028-08-10'); // 19 months
+      expect(withInterest!.compareTo(plain!) < 0, isTrue);
+    });
+
+    test('600-month cutoff', () {
+      String? reach(int target, int monthly, int rate) => GoalPace.reachDateWithInterest(
+        progressMinor: 0,
+        targetMinor: target,
+        monthlyMinor: monthly,
+        today: '2027-01-10',
+        rateBp: rate,
+        terms: _terms,
+      );
+      expect(reach(600, 1, 0), '2077-01-10');
+      expect(reach(601, 1, 0), isNull);
+      // No contribution: interest alone on a zero balance never grows.
+      expect(reach(1000, 0, 1200), isNull);
+    });
+
+    test('with a starting balance and no contribution interest alone reaches it', () {
+      final date = GoalPace.reachDateWithInterest(
+        progressMinor: 100000,
+        targetMinor: 110000,
+        monthlyMinor: 0,
+        today: '2027-01-10',
+        rateBp: 1200,
+        terms: _terms,
+      );
+      expect(date, isNotNull);
     });
 
     test('null past 600 months, today when already there', () {
@@ -238,5 +270,7 @@ void main() {
     expect(GoalTemplates.christmasDeadline('2027-11-20'), '2028-12-15');
     expect(GoalTemplates.christmasDeadline('2027-01-05'), '2027-12-15');
     expect(GoalTemplates.christmasDeadline('2027-12-31'), '2028-12-15');
+    expect(GoalTemplates.christmasDeadline('2027-11-15'), '2027-12-15'); // exactly 30 days
+    expect(GoalTemplates.christmasDeadline('2027-11-16'), '2028-12-15'); // 29 days
   });
 }
