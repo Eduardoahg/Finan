@@ -1,0 +1,163 @@
+import 'dart:convert';
+
+import 'package:drift/native.dart';
+import 'package:finan_app/core/db/app_database.dart';
+import 'package:finan_app/core/result/result.dart';
+import 'package:finan_app/core/utils/clock.dart';
+import 'package:finan_app/features/backup/data/json_backup_service.dart';
+import 'package:finan_app/features/backup/domain/backup_models.dart';
+import 'package:finan_app/features/loans/domain/loan.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../loans/data/loan_fixture.dart';
+
+Future<String> _seed(LoanFixture f) async {
+  final pay = await f.newAccount('DOP');
+  final loan = ok(await f.repo.create(f.draft(paymentAccountId: pay.id, disbursement: true)));
+  final inst = (await f.installments(loan.id)).first;
+  // Partial installment payment: exercises the per-part columns (R14).
+  ok(
+    await f.repo.payInstallment(
+      loan.id,
+      parts: (feeMinor: 0, interestMinor: inst.interestMinor, principalMinor: 100),
+      paidOn: '2026-12-05',
+    ),
+  );
+  ok(
+    await f.repo.payExtra(
+      loan.id,
+      principalMinor: 5000,
+      mode: ExtraPaymentMode.reduceTerm,
+      paidOn: '2026-12-06',
+    ),
+  );
+  return loan.id;
+}
+
+void main() {
+  late LoanFixture source;
+  late JsonBackupService backup;
+  setUp(() {
+    source = LoanFixture(DateTime(2026, 12, 10, 9));
+    backup = JsonBackupService(source.db, const Clock());
+  });
+  tearDown(() => source.close());
+
+  AppDatabase newDb() {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    return db;
+  }
+
+  test('roundtrip keeps loan, installments, payments, tx loanId and hidden account', () async {
+    final loanId = await _seed(source);
+    final json = await backup.exportJson();
+
+    final target = newDb();
+    ok(await JsonBackupService(target, const Clock()).import(json));
+
+    Future<List<Object>> dump(AppDatabase db) async => [
+      ...await db.select(db.loans).get(),
+      ...await db.select(db.loanInstallments).get(),
+      ...await db.select(db.loanPayments).get(),
+    ];
+    final a = (await dump(source.db)).map((r) => r.toString()).toList()..sort();
+    final b = (await dump(target)).map((r) => r.toString()).toList()..sort();
+    expect(b, a);
+    expect(await target.select(target.loanPayments).get(), hasLength(2));
+    expect(
+      (await target.select(target.loanInstallments).get()).any((i) => i.paidMinor > 0),
+      isTrue,
+    );
+
+    final srcTx = {for (final t in await source.allTransactions()) t.id: t.loanId};
+    final dstTx = {for (final t in await target.select(target.transactions).get()) t.id: t.loanId};
+    expect(dstTx, srcTx);
+    expect(dstTx.values.where((v) => v == loanId), isNotEmpty);
+
+    final loan = await target.select(target.loans).getSingle();
+    final hidden = await (target.select(
+      target.accounts,
+    )..where((x) => x.id.equals(loan.accountId))).getSingle();
+    expect(hidden.type, (await source.accountRow(loan.accountId)).type);
+  });
+
+  test('remainingPrincipalMinor and per-part paid survive the roundtrip', () async {
+    final loanId = await _seed(source);
+    final json = await backup.exportJson();
+
+    final target = LoanFixture(DateTime(2026, 12, 10, 9));
+    addTearDown(target.close);
+    ok(await JsonBackupService(target.db, const Clock()).import(json));
+
+    final before = (await source.repo.watchLoan(loanId).first)!;
+    final after = (await target.repo.watchLoan(loanId).first)!;
+    expect(after.remainingPrincipalMinor, before.remainingPrincipalMinor);
+    expect(
+      await target.repo.watchRecordedParts(loanId).first,
+      await source.repo.watchRecordedParts(loanId).first,
+    );
+  });
+
+  test('previous-version backup without loan tables imports', () async {
+    await _seed(source);
+    final decoded = jsonDecode(await backup.exportJson()) as Map<String, dynamic>;
+    decoded['schemaVersion'] = kBackupSchemaVersion - 1;
+    final tables = decoded['tables'] as Map<String, dynamic>
+      ..remove('loans')
+      ..remove('loanInstallments')
+      ..remove('loanPayments');
+    for (final t in tables['transactions'] as List<dynamic>) {
+      (t as Map<String, dynamic>).remove('loanId');
+    }
+
+    final target = newDb();
+    ok(await JsonBackupService(target, const Clock()).import(jsonEncode(decoded)));
+    expect(await target.select(target.loans).get(), isEmpty);
+    expect(await target.select(target.transactions).get(), isNotEmpty);
+  });
+
+  test('rejects newer backup version', () async {
+    await _seed(source);
+    final decoded = jsonDecode(await backup.exportJson()) as Map<String, dynamic>;
+    decoded['schemaVersion'] = kBackupSchemaVersion + 1;
+    final target = newDb();
+    expect(
+      await JsonBackupService(target, const Clock()).import(jsonEncode(decoded)),
+      isA<Err<ImportSummary>>(),
+    );
+  });
+
+  test('rejects malformed loan rows without writing anything', () async {
+    await _seed(source);
+    final json = await backup.exportJson();
+
+    Future<void> expectRejected(
+      String table,
+      void Function(Map<String, dynamic> row) mutate,
+    ) async {
+      final decoded = jsonDecode(json) as Map<String, dynamic>;
+      final rows = (decoded['tables'] as Map<String, dynamic>)[table] as List<dynamic>;
+      mutate(rows.first as Map<String, dynamic>);
+      final target = newDb();
+      final result = await JsonBackupService(target, const Clock()).import(jsonEncode(decoded));
+      expect(result, isA<Err<ImportSummary>>(), reason: '$table mutation');
+      expect(await target.select(target.accounts).get(), isEmpty);
+      expect(await target.select(target.transactions).get(), isEmpty);
+      expect(await target.select(target.loans).get(), isEmpty);
+      expect(await target.select(target.loanInstallments).get(), isEmpty);
+      expect(await target.select(target.loanPayments).get(), isEmpty);
+    }
+
+    await expectRejected('loans', (r) => r['interestMethod'] = 'bogus');
+    await expectRejected('loans', (r) => r['status'] = 'bogus');
+    await expectRejected('loans', (r) => r['frequency'] = 'bogus');
+    await expectRejected('loans', (r) => r['direction'] = 'bogus');
+    await expectRejected('loans', (r) => r['startOn'] = '2026-2-5');
+    await expectRejected('loans', (r) => r['firstDueOn'] = 'not-a-date');
+    await expectRejected('loanInstallments', (r) => r['dueOn'] = '2026-13-45');
+    await expectRejected('loanInstallments', (r) => r['status'] = 'bogus');
+    await expectRejected('loanPayments', (r) => r['paidOn'] = 'x');
+    await expectRejected('loanPayments', (r) => r['kind'] = 'bogus');
+  });
+}

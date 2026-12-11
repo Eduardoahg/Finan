@@ -41,7 +41,12 @@ class JsonBackupService {
     (name: 'exchangeRates', table: _db.exchangeRates, fromJson: ExchangeRateRow.fromJson),
     // Before transactions: they reference rules via recurring_rule_id.
     (name: 'recurringRules', table: _db.recurringRules, fromJson: RecurringRuleRow.fromJson),
+    // Loans reference accounts and counterparties; installments reference loans.
+    (name: 'loans', table: _db.loans, fromJson: LoanRow.fromJson),
+    (name: 'loanInstallments', table: _db.loanInstallments, fromJson: LoanInstallmentRow.fromJson),
     (name: 'transactions', table: _db.transactions, fromJson: TransactionRow.fromJson),
+    // Payments reference installments and the transactions they created.
+    (name: 'loanPayments', table: _db.loanPayments, fromJson: LoanPaymentRow.fromJson),
     (name: 'transactionTags', table: _db.transactionTags, fromJson: TransactionTagRow.fromJson),
   ];
 
@@ -298,6 +303,9 @@ class JsonBackupService {
   static const _dateKeys = {
     'recurringRules': ['startOn', 'endOn', 'nextDueOn'],
     'transactions': ['recurringDueOn'],
+    'loans': ['startOn', 'firstDueOn'],
+    'loanInstallments': ['dueOn'],
+    'loanPayments': ['paidOn'],
   };
 
   static final RegExp _datePattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
