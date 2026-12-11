@@ -21,8 +21,34 @@ class LoanNoticeSync {
   final NoticeHub _hub;
   final LoanNoticeTexts Function() _texts;
 
-  /// Never throws; failures are logged only.
-  Future<void> sync() async {
+  Future<void>? _inFlight;
+  bool _again = false;
+
+  /// Never throws; failures are logged only. Runs one at a time: a call
+  /// made while one runs schedules a single re-run after it (coalesced), so
+  /// the last snapshot read is always the newest and an older one can never
+  /// overwrite it. The returned future completes after that re-run.
+  Future<void> sync() {
+    final running = _inFlight;
+    if (running != null) {
+      _again = true;
+      return running;
+    }
+    return _inFlight = _loop();
+  }
+
+  Future<void> _loop() async {
+    try {
+      do {
+        _again = false;
+        await _syncOnce();
+      } while (_again);
+    } finally {
+      _inFlight = null;
+    }
+  }
+
+  Future<void> _syncOnce() async {
     try {
       final now = _clock.now();
       final open = await _loans.watchOpenInstallments().first;
