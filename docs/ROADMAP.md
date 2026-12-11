@@ -68,7 +68,7 @@ Tareas
 6. Alertas locales en la app (cuota próxima, tarjeta por vencer, meta atrasada) con color ámbar.
 
 **Estado:** Parte 1 (recurrencias) implementada el 2026-12-10 en la rama `feat/phase3-recurrences`. Parte 2 (préstamos: deudas que debo y dinero que me deben) implementada el 2026-12-10 en la rama `feat/phase3-loans`. Diseño: `docs/superpowers/specs/2026-12-10-phase3-loans-design.md`.
-**Pendiente:** metas de ahorro, alertas de tarjeta/cuota/meta.
+**Pendiente:** metas de ahorro y alerta de meta atrasada (las alertas de cuota y tarjeta se entregaron en la parte 2).
 
 Criterios de aceptación
 - Suma de cuotas generadas = capital + intereses exactos al centavo.
