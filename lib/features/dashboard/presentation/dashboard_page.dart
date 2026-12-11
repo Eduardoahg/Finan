@@ -207,7 +207,6 @@ class _ByTypeCard extends ConsumerWidget {
 class _UpcomingPaymentsCard extends ConsumerWidget {
   const _UpcomingPaymentsCard();
 
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final payments = ref.watch(upcomingPaymentsProvider);
@@ -233,8 +232,12 @@ class _UpcomingPaymentsCard extends ConsumerWidget {
                 if (i > 0) const Divider(indent: 56),
                 ListTile(
                   leading: Icon(
-                    payments[i].daysLeft <= LoanDueAlerts.alertDays ? Icons.event_busy_outlined : Icons.event_outlined,
-                    color: payments[i].daysLeft <= LoanDueAlerts.alertDays ? colors.warning : colors.textSecondary,
+                    payments[i].daysLeft <= LoanDueAlerts.alertDays
+                        ? Icons.event_busy_outlined
+                        : Icons.event_outlined,
+                    color: payments[i].daysLeft <= LoanDueAlerts.alertDays
+                        ? colors.warning
+                        : colors.textSecondary,
                   ),
                   title: Text(payments[i].card.account.name),
                   subtitle: Text(
