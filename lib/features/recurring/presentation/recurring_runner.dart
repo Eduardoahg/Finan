@@ -49,6 +49,9 @@ class _RecurringRunnerState extends ConsumerState<RecurringRunner> with WidgetsB
       );
     } on Object catch (e, st) {
       AppLogger.error('recurring generator failed', e, st);
+      // The generator syncs notices itself on success; do it here so the
+      // hub is not held back waiting for the recurring source.
+      await ref.read(recurringRepositoryProvider).syncNotices();
     } finally {
       await ref.read(loanNoticeSyncProvider).sync();
       _running = false;

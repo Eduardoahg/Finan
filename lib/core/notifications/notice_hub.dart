@@ -4,7 +4,8 @@ import '../logging/app_logger.dart';
 /// Single entry point to the OS scheduler. The scheduler replaces its whole
 /// set on each sync, so every source (`recurring`, `loans`, `cards`) hands its
 /// list here; the hub keeps the last list per source, merges them, keeps the
-/// nearest [maxScheduled] and syncs once.
+/// nearest [maxScheduled] and syncs once. Nothing is synced before the
+/// `recurring` source has reported at least once.
 class NoticeHub {
   NoticeHub(this._scheduler);
 
@@ -12,6 +13,11 @@ class NoticeHub {
   static const maxScheduled = 64;
 
   final NotificationScheduler _scheduler;
+  /// Source that must report once before the first OS sync. The scheduler
+  /// cancels every id missing from a sync, so syncing without it would
+  /// cancel the pending recurring notices.
+  static const requiredSource = 'recurring';
+
   final _bySource = <String, List<ScheduledNotice>>{};
   Future<void> _queue = Future<void>.value();
 
@@ -20,6 +26,8 @@ class NoticeHub {
   /// sync always carries every source's latest list. Never throws.
   Future<void> update(String source, List<ScheduledNotice> notices) {
     _bySource[source] = List.unmodifiable(notices);
+    // Held back (kept in memory) until [requiredSource] has reported.
+    if (!_bySource.containsKey(requiredSource)) return _queue;
     final run = _queue.then((_) => _syncNow());
     _queue = run;
     return run;

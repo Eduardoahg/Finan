@@ -10,11 +10,10 @@ import '../domain/notice_policy.dart';
 import '../domain/pending_occurrence.dart';
 import '../domain/recurring_rule.dart';
 
-/// Keeps `noticesSent` current and pushes the full notice list to the OS
-/// scheduler.
 /// Hub source name of recurring notices.
 const recurringNoticeSource = 'recurring';
 
+/// Keeps `noticesSent` current and pushes the full notice list to the hub.
 class NoticeSync {
   NoticeSync(this._db, this._clock, this._hub, this._environment);
 
@@ -44,7 +43,11 @@ class NoticeSync {
   /// [items] are the open items with their rules. Failures are logged only.
   Future<void> sync(Future<List<(PendingOccurrence, RecurringRule)>> Function() items) async {
     final environment = _environment;
-    if (environment == null) return;
+    if (environment == null) {
+      // Nothing to schedule, but release the hub's wait for this source.
+      await _hub.update(recurringNoticeSource, const []);
+      return;
+    }
     try {
       final env = environment();
       final base = (await _db.select(_db.userSettings).getSingle()).baseCurrency;

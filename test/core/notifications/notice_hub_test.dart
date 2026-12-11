@@ -18,6 +18,17 @@ ScheduledNotice _n(int id, int day) =>
     ScheduledNotice(id: id, at: DateTime(2027, 1, day, 9), title: 't$id', body: 'b$id');
 
 void main() {
+  test('no sync until recurring reported; then one sync with both', () async {
+    final s = _Recorder();
+    final hub = NoticeHub(s);
+    await hub.update('loans', [_n(2, 1)]);
+    await hub.update('cards', [_n(3, 2)]);
+    expect(s.calls, isEmpty);
+    await hub.update('recurring', [_n(1, 3)]);
+    expect(s.calls, hasLength(1));
+    expect(s.calls.single.map((n) => n.id), [2, 3, 1]);
+  });
+
   test('updating one source keeps the others', () async {
     final s = _Recorder();
     final hub = NoticeHub(s);
