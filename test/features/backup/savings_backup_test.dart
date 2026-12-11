@@ -11,6 +11,7 @@ import 'package:finan_app/features/goals/data/drift_goal_repository.dart';
 import 'package:finan_app/features/goals/domain/goal.dart';
 import 'package:finan_app/features/savings/data/drift_savings_repository.dart';
 import 'package:finan_app/features/savings/domain/savings_profile.dart';
+import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../loans/data/loan_fixture.dart';
@@ -102,6 +103,7 @@ typedef _Seed = ({
   String otherGoal,
   String loanTx,
   String loanAccount,
+  String expenseTx,
 });
 
 /// Two profiles (demand with two rates, certificate), two goals with every
@@ -182,6 +184,16 @@ Future<_Seed> _seed(_Env e) async {
     await e.f.repo.create(e.f.draft(paymentAccountId: checking.id, disbursement: true)),
   );
   final loanTx = (await e.f.allTransactions()).firstWhere((t) => t.loanId == loan.id);
+  final expenseTx = ok(
+    await e.f.txs.save(
+      TransactionDraft(
+        kind: TransactionKind.expense,
+        accountId: saving.id,
+        amountMinor: 30000,
+        occurredAt: DateTime(2026, 12, 5, 9),
+      ),
+    ),
+  );
 
   return (
     checking: checking.id,
@@ -191,6 +203,7 @@ Future<_Seed> _seed(_Env e) async {
     otherGoal: other.id,
     loanTx: loanTx.id,
     loanAccount: loan.accountId,
+    expenseTx: expenseTx.id,
   );
 }
 
@@ -354,6 +367,68 @@ void main() {
       );
     });
 
+    test('a contribution whose transaction is not a transfer', () async {
+      await expectRejected(
+        _edit(json, (tables) => contribution(tables, 'deposit')['transactionId'] = s.expenseTx),
+        'no es transferencia',
+      );
+    });
+
+    test('a contribution whose transaction is deleted', () async {
+      await expectRejected(
+        _edit(json, (tables) {
+          final txId = contribution(tables, 'deposit')['transactionId'];
+          _rows(tables, 'transactions').firstWhere((t) => t['id'] == txId)['deletedAt'] =
+              1765000000000;
+        }),
+        'inexistente o borrado',
+      );
+    });
+
+    test('a withdrawal whose transfer does not leave the goal account', () async {
+      await expectRejected(
+        _edit(json, (tables) {
+          final txId = contribution(tables, 'withdrawal')['transactionId'];
+          final tx = _rows(tables, 'transactions').firstWhere((t) => t['id'] == txId);
+          final from = tx['accountId'];
+          tx['accountId'] = tx['toAccountId'];
+          tx['toAccountId'] = from;
+        }),
+        'no mueve dinero de la cuenta de la meta',
+      );
+    });
+
+    test('contribution amounts that differ from their transfer', () async {
+      await expectRejected(
+        _edit(json, (tables) => contribution(tables, 'deposit')['amountMinor'] = 29999),
+        'no coincide con su transferencia',
+      );
+      await expectRejected(
+        _edit(json, (tables) => contribution(tables, 'withdrawal')['amountMinor'] = -4999),
+        'no coincide con su transferencia',
+      );
+    });
+
+    test('a goal whose currency is not its account currency', () async {
+      await expectRejected(
+        _edit(json, (tables) {
+          _rows(tables, 'savingsGoals').firstWhere((g) => g['id'] == s.goal)['currencyCode'] =
+              'USD';
+        }),
+        'Cuenta de meta no válida',
+      );
+    });
+
+    test('rate_bp 100 000 is accepted', () async {
+      final t = target();
+      ok(
+        await t.backup.import(
+          _edit(json, (tables) => _rows(tables, 'savingsRates').first['rateBp'] = 100000),
+        ),
+      );
+      expect((await t.db.select(t.db.savingsRates).get()).map((r) => r.rateBp), contains(100000));
+    });
+
     test('malformed dates', () async {
       await expectRejected(
         _edit(json, (tables) => _rows(tables, 'savingsRates').first['effectiveOn'] = '2026-02-30'),
@@ -398,6 +473,7 @@ void main() {
       final live = await t.liveRates(s.saving, '2026-09-01');
       expect(live.map((r) => (r.id, r.rateBp)), [(incoming.id, 950)]);
       expect(summary.table('savingsRates').inserted, 1);
+      expect(summary.table('savingsRates').updated, 1, reason: 'the replaced local rate');
 
       // Importing again changes nothing.
       final after = await t.savingsDump();
@@ -453,6 +529,77 @@ void main() {
           source.db.savingsProfiles,
         )..where((p) => p.id.equals(row.id))).getSingle()).toString(),
       );
+    });
+  });
+
+  group('cascade of rows orphaned by a merge', () {
+    late _Seed s;
+    late _Env t;
+    setUp(() async {
+      s = await _seed(source);
+      t = target();
+      ok(await t.backup.import(await source.backup.exportJson()));
+    });
+
+    test('a local contribution to a goal deleted on the other side is buried', () async {
+      t.at(DateTime(2026, 12, 11, 10));
+      final local = ok(
+        await t.goals.deposit(
+          s.goal,
+          fromAccountId: s.checking,
+          amountMinor: 1000,
+          occurredOn: '2026-12-09',
+        ),
+      );
+      final txId = (await (t.db.select(
+        t.db.goalContributions,
+      )..where((c) => c.id.equals(local))).getSingle()).transactionId!;
+      source.at(DateTime(2026, 12, 12, 9));
+      ok(await source.goals.delete(s.goal));
+
+      final preview = ok(await t.backup.preview(await source.backup.exportJson()));
+      final summary = ok(await t.backup.import(await source.backup.exportJson()));
+      for (final sum in [preview, summary]) {
+        // The goal's four from the backup (newer tombstones) plus the local one.
+        expect(sum.table('goalContributions').updated, 5);
+      }
+
+      final live = await (t.db.select(
+        t.db.goalContributions,
+      )..where((c) => c.goalId.equals(s.goal) & c.deletedAt.isNull())).get();
+      expect(live, isEmpty);
+      final buried = await (t.db.select(
+        t.db.goalContributions,
+      )..where((c) => c.id.equals(local))).getSingle();
+      expect(buried.syncState, 1);
+      expect(buried.updatedAt, greaterThan(DateTime(2026, 12, 11, 10).millisecondsSinceEpoch));
+      // Its transfer stays, as an ordinary transfer again.
+      final tx = await (t.db.select(
+        t.db.transactions,
+      )..where((x) => x.id.equals(txId))).getSingle();
+      expect(tx.deletedAt, isNull);
+    });
+
+    test('a rate added on the other side to a locally deleted profile is buried', () async {
+      source.at(DateTime(2026, 12, 11, 10));
+      ok(await source.savings.addRate(s.saving, rateBp: 800, effectiveOn: '2026-09-01'));
+      t.at(DateTime(2026, 12, 12, 9));
+      ok(await t.savings.deleteProfile(s.saving));
+
+      final summary = ok(await t.backup.import(await source.backup.exportJson()));
+      expect(summary.table('savingsRates').inserted, 1);
+      expect(summary.table('savingsRates').updated, 1);
+      expect(t.liveProfiles(s.saving), completion(isEmpty));
+      expect(
+        await (t.db.select(
+          t.db.savingsRates,
+        )..where((r) => r.accountId.equals(s.saving) & r.deletedAt.isNull())).get(),
+        isEmpty,
+      );
+
+      // The profile can be created again from that same day.
+      ok(await t.savings.saveProfile(t.demand(s.saving, from: '2026-09-01')));
+      expect((await t.liveRates(s.saving, '2026-09-01')).single.rateBp, 650);
     });
   });
 }

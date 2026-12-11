@@ -238,7 +238,7 @@ class JsonBackupService {
           counts.skipped++;
           continue;
         }
-        if (!await _winsNaturalKey(h, json, now)) {
+        if (!await _winsNaturalKey(h, json, now, counts)) {
           counts.skipped++;
           continue;
         }
@@ -251,6 +251,7 @@ class JsonBackupService {
         existing == null ? counts.inserted++ : counts.updated++;
       }
     }
+    await _cascadeOrphans(now, summary);
     await _assertSavingsAndGoals();
     AppLogger.info('Backup import applied at $now (${summary.mode.name})');
     return summary;
@@ -291,7 +292,13 @@ class JsonBackupService {
   /// local row with the same key and another id: the newer one stays live
   /// (the local one on a tie). When the incoming row wins, the local one
   /// becomes a tombstone, never older than the row that replaced it.
-  Future<bool> _winsNaturalKey(_Handler h, Map<String, dynamic> json, int now) async {
+  /// The replaced local row counts as updated.
+  Future<bool> _winsNaturalKey(
+    _Handler h,
+    Map<String, dynamic> json,
+    int now,
+    TableImportCounts counts,
+  ) async {
     final key = _naturalKeys[h.name];
     if (key == null || json['deletedAt'] != null) return true;
     final values = [for (final (field, _) in key) json[field]];
@@ -319,7 +326,45 @@ class JsonBackupService {
       variables: [Variable.withInt(stamp), Variable.withString(local.read<String>('id'))],
       updates: {h.table},
     );
+    counts.updated++;
     return true;
+  }
+
+  /// Rows a multi-device merge can leave orphaned, which the app could not
+  /// reach any more, become tombstones (counted as updated), the same way
+  /// the app deletes them:
+  /// - live contributions of a deleted goal (one side deleted the goal, the
+  ///   other added a contribution to it): their transfers stay, as ordinary
+  ///   transfers again, as when a goal is deleted;
+  /// - live rates of an account with no live profile (one side deleted the
+  ///   profile, the other added a rate to it).
+  /// The stamp is never older than the live row it replaces.
+  Future<void> _cascadeOrphans(int now, ImportSummary summary) async {
+    Future<void> bury(String table, TableInfo<Table, DataClass> info, String orphan) async {
+      final n = await _db.customUpdate(
+        // Table names and conditions come from code, never from the file.
+        'UPDATE $table SET deleted_at = MAX(?1, updated_at + 1), '
+        'updated_at = MAX(?1, updated_at + 1), sync_state = 1 '
+        'WHERE deleted_at IS NULL AND $orphan',
+        variables: [Variable.withInt(now)],
+        updates: {info},
+        updateKind: UpdateKind.update,
+      );
+      summary.table(_handlers.firstWhere((h) => h.table == info).name).updated += n;
+    }
+
+    await bury(
+      'goal_contributions',
+      _db.goalContributions,
+      'NOT EXISTS (SELECT 1 FROM savings_goals g '
+          'WHERE g.id = goal_contributions.goal_id AND g.deleted_at IS NULL)',
+    );
+    await bury(
+      'savings_rates',
+      _db.savingsRates,
+      'NOT EXISTS (SELECT 1 FROM savings_profiles p '
+          'WHERE p.account_id = savings_rates.account_id AND p.deleted_at IS NULL)',
+    );
   }
 
   /// Cross-row rules of the savings and goals tables, checked once every
@@ -327,7 +372,8 @@ class JsonBackupService {
   /// - a profile belongs to a `savings` account;
   /// - a goal lives in a non-loan account of its currency;
   /// - a deposit/withdrawal points at a live, non-loan transfer that enters
-  ///   (deposit) or leaves (withdrawal) the goal's account;
+  ///   (deposit) or leaves (withdrawal) the goal's account, for the amount
+  ///   that account sees;
   /// - one transfer backs at most one live contribution (the transaction
   ///   list joins on it).
   Future<void> _assertSavingsAndGoals() async {
@@ -353,7 +399,7 @@ class JsonBackupService {
         'WHERE c.deleted_at IS NULL AND c.transaction_id IS NOT NULL';
     await none(
       'SELECT 1 $linked AND (t.id IS NULL OR t.deleted_at IS NOT NULL)',
-      'Aporte con un movimiento inexistente en goalContributions',
+      'Aporte con un movimiento inexistente o borrado en goalContributions',
     );
     await none(
       'SELECT 1 $linked AND t.loan_id IS NOT NULL',
@@ -369,6 +415,13 @@ class JsonBackupService {
           "((c.kind = 'deposit' AND t.to_account_id IS NOT g.account_id) OR "
           "(c.kind = 'withdrawal' AND t.account_id <> g.account_id))",
       'Aporte cuya transferencia no mueve dinero de la cuenta de la meta en goalContributions',
+    );
+    await none(
+      'SELECT 1 FROM goal_contributions c JOIN transactions t ON t.id = c.transaction_id '
+          'WHERE c.deleted_at IS NULL AND '
+          "((c.kind = 'deposit' AND c.amount_minor <> COALESCE(t.to_amount_minor, t.amount_minor)) "
+          "OR (c.kind = 'withdrawal' AND c.amount_minor <> -t.amount_minor))",
+      'Aporte cuyo monto no coincide con su transferencia en goalContributions',
     );
     await none(
       'SELECT 1 FROM goal_contributions WHERE deleted_at IS NULL AND transaction_id IS NOT NULL '
