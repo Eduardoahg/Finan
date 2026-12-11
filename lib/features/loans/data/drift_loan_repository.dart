@@ -285,12 +285,24 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         final d = p.draft;
 
         final termsChanged = _termsChanged(existing, d);
-        if (termsChanged && await _hasTermPayments(id)) return const Err(_termsLocked);
+        final hasPayments = await _hasTermPayments(id);
+        if (termsChanged && hasPayments) return const Err(_termsLocked);
+
+        final storedTx = await _disbursementTx(id);
+        final disbursementChange = _disbursementChange(existing, p, storedTx);
+        // With payments the disbursement is history: a new payment account
+        // only applies to future payments; toggling or re-amounting it is
+        // a terms change.
+        if (hasPayments && disbursementChange == _DisbursementChange.other) {
+          return const Err(_termsLocked);
+        }
+        final rewrite =
+            termsChanged || (!hasPayments && disbursementChange != _DisbursementChange.none);
 
         final now = _clock.nowUtcMs();
         final accountId = existing.accountId;
 
-        if (!termsChanged) {
+        if (!rewrite) {
           final counterpartyId = await _counterpartyId(d.counterpartyName);
           await (_db.update(_db.loans)..where((l) => l.id.equals(id))).write(
             LoansCompanion(
@@ -310,7 +322,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
             ),
           );
         } else {
-          final existingTx = await _loanTransactionId(id);
+          final existingTx = storedTx?.id;
           final disbursement = await _disbursementDraft(p, accountId, id, existingTx);
           if (disbursement is Err<TransactionDraft?>) return Err(disbursement.failure);
           final disbursementDraft = (disbursement as Ok<TransactionDraft?>).value;
@@ -328,8 +340,20 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
               counterpartyId,
             ).copyWith(updatedAt: Value(now), syncState: const Value(1)),
           );
-          // Nothing references the old rows (no payments), and the unique
-          // (loan_id, seq) index would reject soft-deleted duplicates.
+          // Only tombstones of undone payments can still point at the old
+          // rows: detach them (they stay soft-deleted, so sync still sees
+          // the deletion) before the hard delete. The unique (loan_id, seq)
+          // index would reject soft-deleted duplicates.
+          await (_db.update(_db.loanPayments)..where(
+                (x) => x.loanId.equals(id) & x.deletedAt.isNotNull() & x.installmentId.isNotNull(),
+              ))
+              .write(
+                LoanPaymentsCompanion(
+                  installmentId: const Value(null),
+                  updatedAt: Value(now),
+                  syncState: const Value(1),
+                ),
+              );
           await (_db.delete(_db.loanInstallments)..where((i) => i.loanId.equals(id))).go();
           await _insertInstallments(id, p, now);
 
@@ -1455,19 +1479,63 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     return ((await query.map((r) => r.read(count)).getSingle()) ?? 0) > 0;
   }
 
-  Future<String?> _loanTransactionId(String loanId) async {
-    final row =
+  /// The live disbursement transfer: a loan transfer no payment points at.
+  Future<TransactionRow?> _disbursementTx(String loanId) async {
+    final linked = <String>{};
+    final payments = await (_db.select(
+      _db.loanPayments,
+    )..where((p) => p.loanId.equals(loanId))).get();
+    for (final p in payments) {
+      for (final txId in [p.principalTxId, p.interestTxId, p.feeTxId]) {
+        if (txId != null) linked.add(txId);
+      }
+    }
+    final rows =
         await (_db.select(_db.transactions)
-              ..where((t) => t.loanId.equals(loanId) & t.deletedAt.isNull())
-              ..limit(1))
-            .getSingleOrNull();
-    return row?.id;
+              ..where(
+                (t) => t.loanId.equals(loanId) & t.deletedAt.isNull() & t.kind.equals('transfer'),
+              )
+              ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+            .get();
+    for (final row in rows) {
+      if (!linked.contains(row.id)) return row;
+    }
+    return null;
+  }
+
+  /// How the draft's disbursement differs from the stored transfer.
+  _DisbursementChange _disbursementChange(LoanRow e, _Prepared p, TransactionRow? stored) {
+    final d = p.draft;
+    final payment = p.payment;
+    final wanted = d.recordDisbursement && payment != null;
+    if (stored == null) return wanted ? _DisbursementChange.other : _DisbursementChange.none;
+    final payable = e.direction == LoanDirection.payable.name;
+    final storedAccount = payable ? stored.toAccountId : stored.accountId;
+    if (storedAccount != d.paymentAccountId) return _DisbursementChange.account;
+    if (!wanted) return _DisbursementChange.other;
+    final storedAmount = payable
+        ? (stored.toAmountMinor ?? stored.amountMinor)
+        : stored.amountMinor;
+    final wantedAmount = payment.currencyCode != d.currencyCode
+        ? d.disbursementAccountAmountMinor
+        : d.principalMinor;
+    return storedAmount == wantedAmount ? _DisbursementChange.none : _DisbursementChange.other;
   }
 
   static String? _blankToNull(String? value) {
     final trimmed = value?.trim();
     return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
   }
+}
+
+enum _DisbursementChange {
+  none,
+
+  /// Only the payment account differs.
+  account,
+
+  /// Toggled on/off or a different amount.
+  other,
 }
 
 class _Prepared {
