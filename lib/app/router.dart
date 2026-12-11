@@ -123,6 +123,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                       initialKind: TransactionKind.values
                           .asNameMap()[state.uri.queryParameters['kind']],
                       initialAccountId: state.uri.queryParameters['account'],
+                      // In-app prefill (e.g. "Registrar interés real"); lost
+                      // on a web reload, where the plain form opens.
+                      prefill: state.extra is TransactionDraft
+                          ? state.extra! as TransactionDraft
+                          : null,
                     ),
                   ),
                   GoRoute(

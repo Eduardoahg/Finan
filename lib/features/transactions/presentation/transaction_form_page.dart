@@ -9,6 +9,7 @@ import '../../../core/money/money_formatter.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../accounts/domain/account.dart';
@@ -19,6 +20,9 @@ import '../../counterparties/domain/counterparty.dart';
 import '../../counterparties/providers.dart';
 import '../../income_sources/domain/income_source.dart';
 import '../../income_sources/providers.dart';
+import '../../savings/domain/withdrawal_lock.dart';
+import '../../savings/presentation/withdrawal_lock.dart';
+import '../../savings/providers.dart';
 import '../../settings/providers.dart';
 import '../domain/transaction_entry.dart';
 import '../domain/transaction_validator.dart';
@@ -293,6 +297,8 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       setState(() => _errors = errors);
       return;
     }
+    if (!await _confirmIfLocked(account)) return;
+    if (!mounted) return;
 
     final draft = TransactionDraft(
       id: widget.initial?.id,
@@ -329,6 +335,24 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       case Err(:final failure):
         setState(() => _errors = handleFailure(context, failure));
     }
+  }
+
+  /// Money leaving a locked savings account (contributions, programmed or
+  /// certificate before its date) needs a confirmation. It warns, it does
+  /// not block. Edits that keep the account and kind are not asked again.
+  Future<bool> _confirmIfLocked(Account account) async {
+    final outgoing = _kind == TransactionKind.expense || _kind == TransactionKind.transfer;
+    final initial = widget.initial;
+    final unchanged = initial != null && initial.accountId == account.id && initial.kind == _kind;
+    if (!outgoing || unchanged) return true;
+    final profile = ref
+        .read(savingsProfilesProvider)
+        .value
+        ?.where((p) => p.accountId == account.id)
+        .firstOrNull;
+    final reason = WithdrawalLock.reason(profile, LocalDates.format(_date));
+    if (reason == null) return true;
+    return confirmLockedWithdrawal(context, reason);
   }
 
   /// Keeps the original time of day when editing, or uses "now" for today.
@@ -372,6 +396,8 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
 
   @override
   Widget build(BuildContext context) {
+    // Kept alive for the locked-withdrawal check on save.
+    ref.watch(savingsProfilesProvider);
     final colors = context.finanColors;
     final accent = switch (_kind) {
       TransactionKind.income => colors.income,

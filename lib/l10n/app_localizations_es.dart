@@ -1288,4 +1288,365 @@ class AppLocalizationsEs extends AppLocalizations {
   String backupImportedLoansReplaced(int loans, int payments, int transactions) {
     return 'préstamos reemplazados: $loans ($payments pagos, $transactions movimientos)';
   }
+
+  @override
+  String get savingsSection => 'Rendimiento';
+
+  @override
+  String get savingsEnable => 'Esta cuenta genera intereses';
+
+  @override
+  String get savingsEnableHint => 'La app estima lo que ganas; el interés real lo registras tú.';
+
+  @override
+  String get savingsInstitution => 'Tipo de entidad';
+
+  @override
+  String get savingsInstitutionBank => 'Banco';
+
+  @override
+  String get savingsInstitutionAssociation => 'Asociación de ahorros y préstamos';
+
+  @override
+  String get savingsInstitutionCooperative => 'Cooperativa';
+
+  @override
+  String get savingsInstitutionOther => 'Otra';
+
+  @override
+  String get savingsKind => 'Tipo de ahorro';
+
+  @override
+  String get savingsKindDemand => 'A la vista (retirable)';
+
+  @override
+  String get savingsKindContributions => 'Aportaciones';
+
+  @override
+  String get savingsKindProgrammed => 'Programado';
+
+  @override
+  String get savingsKindChristmas => 'Navideño';
+
+  @override
+  String get savingsKindCertificate => 'Certificado financiero';
+
+  @override
+  String get savingsRate => 'Tasa anual (%)';
+
+  @override
+  String get savingsRateHint => 'Ej. 6,50';
+
+  @override
+  String get savingsRateFrom => 'Vigente desde';
+
+  @override
+  String get savingsRateEditHint =>
+      'Para cambiar la tasa usa «Nueva tasa desde…» en el detalle de la cuenta.';
+
+  @override
+  String get savingsCompounding => 'Capitalización';
+
+  @override
+  String get savingsCompoundingNone => 'Interés simple';
+
+  @override
+  String get savingsCompoundingMonthly => 'Mensual';
+
+  @override
+  String get savingsCompoundingQuarterly => 'Trimestral';
+
+  @override
+  String get savingsCompoundingAnnual => 'Anual';
+
+  @override
+  String get savingsCompoundingAtMaturity => 'Al vencimiento';
+
+  @override
+  String get savingsDayCount => 'Base de días';
+
+  @override
+  String savingsDayCountValue(int days) {
+    return '$days días';
+  }
+
+  @override
+  String get savingsWithholding => 'Retención de ISR (%)';
+
+  @override
+  String get savingsLockedUntil => 'Bloqueado hasta';
+
+  @override
+  String get savingsChristmasHint => 'Interés simple; se entrega el 15 de diciembre.';
+
+  @override
+  String get savingsContributionsHint =>
+      'Las aportaciones no se pueden retirar; los excedentes anuales los registras tú.';
+
+  @override
+  String get savingsCertStartOn => 'Fecha de inicio';
+
+  @override
+  String get savingsCertTerm => 'Plazo (meses)';
+
+  @override
+  String get savingsCertAutoRenew => 'Renovación automática';
+
+  @override
+  String get savingsCertPayout => 'Destino del interés';
+
+  @override
+  String get savingsCertPayoutReinvest => 'Reinvertir';
+
+  @override
+  String get savingsCertPayoutAccount => 'Pagar a una cuenta';
+
+  @override
+  String get savingsCertPayoutAccountField => 'Cuenta de pago del interés';
+
+  @override
+  String get savingsCertPenalty => 'Penalidad por cancelar antes (%)';
+
+  @override
+  String get savingsCertPenaltyHint => 'Parte del interés ganado que se pierde';
+
+  @override
+  String get savingsErrorAccount => 'El rendimiento solo aplica a cuentas de ahorro';
+
+  @override
+  String get savingsErrorRate => 'Escribe una tasa entre 0 y 1000 %, con hasta dos decimales';
+
+  @override
+  String get savingsErrorRateFrom => 'Fecha de vigencia no válida';
+
+  @override
+  String get savingsErrorRateDuplicate => 'Ya hay una tasa desde esa fecha';
+
+  @override
+  String get savingsErrorWithholding => 'La retención debe estar entre 0 y 100 %';
+
+  @override
+  String get savingsErrorCompounding => 'Esa capitalización no aplica a este tipo de ahorro';
+
+  @override
+  String savingsErrorTerm(int max) {
+    return 'El plazo debe estar entre 1 y $max meses';
+  }
+
+  @override
+  String get savingsErrorPenalty => 'La penalidad debe estar entre 0 y 100 %';
+
+  @override
+  String get savingsErrorPayoutAccount => 'Elige otra cuenta para el pago del interés';
+
+  @override
+  String get savingsErrorLockedUntil => 'La fecha de bloqueo debe ser posterior a la apertura';
+
+  @override
+  String get savingsErrorDayCount => 'La base de días debe ser 360 o 365';
+
+  @override
+  String get savingsErrorStartOn => 'Fecha de inicio no válida';
+
+  @override
+  String get savingsErrorGeneric => 'Revisa los datos del rendimiento';
+
+  @override
+  String get savingsYieldTitle => 'Rendimiento';
+
+  @override
+  String get savingsAddYield => 'Configurar rendimiento';
+
+  @override
+  String get savingsCurrentRate => 'Tasa vigente';
+
+  @override
+  String savingsRatePerYear(String rate) {
+    return '$rate anual';
+  }
+
+  @override
+  String get savingsMonthEstimate => 'Interés estimado este mes';
+
+  @override
+  String savingsNetOfWithholding(String rate) {
+    return 'Neto de retención ($rate)';
+  }
+
+  @override
+  String get savingsRateHistory => 'Historial de tasas';
+
+  @override
+  String savingsRateSince(String date) {
+    return 'Desde $date';
+  }
+
+  @override
+  String get savingsNewRate => 'Nueva tasa desde…';
+
+  @override
+  String get savingsNewRateTitle => 'Nueva tasa';
+
+  @override
+  String get savingsNewRateHint => 'La tasa anterior queda en el historial.';
+
+  @override
+  String get savingsNewRateSave => 'Guardar tasa';
+
+  @override
+  String get savingsNewRateCancel => 'Cancelar';
+
+  @override
+  String get savingsNewRateSaved => 'Tasa agregada';
+
+  @override
+  String get savingsComparisonTitle => 'Estimado vs. real (6 meses)';
+
+  @override
+  String get savingsComparisonMonth => 'Mes';
+
+  @override
+  String get savingsComparisonEstimated => 'Estimado';
+
+  @override
+  String get savingsComparisonReal => 'Real';
+
+  @override
+  String get savingsComparisonClosingNote =>
+      'Tu entidad acredita el interés solo en el mes de cierre: los demás meses el real sale en 0. El estimado se calcula mes a mes.';
+
+  @override
+  String get savingsRegisterInterest => 'Registrar interés real';
+
+  @override
+  String get savingsInterestDescription => 'Intereses';
+
+  @override
+  String get savingsCooperativeNotice =>
+      'Las cooperativas no están cubiertas por el Fondo de Contingencia';
+
+  @override
+  String get savingsChristmasAccrued => 'Acumulado del ciclo navideño';
+
+  @override
+  String get savingsChristmasDeliver => 'a entregar el 15 de diciembre';
+
+  @override
+  String get savingsLockContributions => 'Aportaciones: no se pueden retirar';
+
+  @override
+  String savingsLockProgrammed(String date) {
+    return 'Bloqueada hasta el $date';
+  }
+
+  @override
+  String get savingsProjectionTitle => 'Proyección';
+
+  @override
+  String get savingsProjectionHint =>
+      'Desde el saldo actual, con la tasa de hoy y neta de retención. Estos campos no se guardan.';
+
+  @override
+  String get savingsProjectionContribution => 'Aporte mensual (opcional)';
+
+  @override
+  String get savingsProjectionCustom => 'Otro plazo (meses)';
+
+  @override
+  String savingsProjectionCustomError(int max) {
+    return 'Escribe un plazo de 1 a $max meses';
+  }
+
+  @override
+  String savingsProjectionMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count meses',
+      one: '1 mes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get savingsProjectionBalance => 'Saldo';
+
+  @override
+  String get savingsProjectionInterest => 'Interés neto';
+
+  @override
+  String get certificateTitle => 'Certificado';
+
+  @override
+  String get certificatePrincipal => 'Monto del plazo';
+
+  @override
+  String get certificateMaturity => 'Vence';
+
+  @override
+  String certificateDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Faltan $count días',
+      one: 'Falta 1 día',
+      zero: 'Vence hoy',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String certificateRenewed(String date) {
+    return 'Renovado automáticamente: plazo desde el $date';
+  }
+
+  @override
+  String get certificateMatured => 'Vencido: decide qué hacer con el dinero';
+
+  @override
+  String get certificateGross => 'Interés bruto al vencer';
+
+  @override
+  String get certificateWithholding => 'Retención';
+
+  @override
+  String get certificateNet => 'Neto al vencer';
+
+  @override
+  String get certificateCancelToday => 'Si cancelas hoy';
+
+  @override
+  String certificateCancelHint(String penalty) {
+    return 'Interés ganado a hoy menos la penalidad ($penalty) y la retención';
+  }
+
+  @override
+  String certificatePayTo(String account) {
+    return 'a pagar en $account';
+  }
+
+  @override
+  String get certificateReinvest => 'se reinvierte al vencer';
+
+  @override
+  String get savingsLockDialogTitle => '¿Sacar dinero de una cuenta bloqueada?';
+
+  @override
+  String get savingsLockContributionsBody => 'Esta cuenta es de aportaciones. ¿Registrar igual?';
+
+  @override
+  String savingsLockProgrammedBody(String date) {
+    return 'Esta cuenta está bloqueada hasta el $date. ¿Registrar igual?';
+  }
+
+  @override
+  String savingsLockCertificateBody(String date) {
+    return 'Este certificado vence el $date. ¿Registrar igual?';
+  }
+
+  @override
+  String get savingsLockCancel => 'Cancelar';
+
+  @override
+  String get savingsLockConfirm => 'Registrar igual';
 }

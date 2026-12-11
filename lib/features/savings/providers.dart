@@ -6,6 +6,7 @@ import '../../core/utils/dates.dart';
 import '../../core/utils/id_generator.dart';
 import '../accounts/providers.dart';
 import 'data/drift_savings_repository.dart';
+import 'domain/certificate_summary.dart';
 import 'domain/interest_comparison.dart';
 import 'domain/interest_engine.dart';
 import 'domain/rate_schedule.dart';
@@ -94,5 +95,58 @@ List<ProjectionRow> savingsProjection(
     monthlyContributionMinor: monthlyContributionMinor,
     rateBp: RateSchedule(rates).rateOn(today),
     terms: InterestTerms.of(profile),
+  );
+}
+
+/// Christmas savings: net interest accrued in the cycle in effect and the
+/// day it is delivered. Null while loading or without profile.
+@riverpod
+ChristmasEstimate? christmasCycle(Ref ref, String accountId) {
+  final profile = ref.watch(savingsProfileProvider(accountId)).value;
+  final rates = ref.watch(savingsRatesProvider(accountId)).value;
+  final account = ref.watch(accountProvider(accountId)).value?.account;
+  if (profile == null || rates == null || account == null) return null;
+  final today = LocalDates.format(ref.watch(clockProvider).now());
+  final deliverOn = ChristmasCycle.deliverOn(today);
+  final start = ChristmasCycle.start(
+    today: today,
+    openingDate: LocalDates.format(account.openingDate),
+  );
+  if (start == null) return (netMinor: 0, deliverOn: deliverOn);
+  final activity = ref.watch(savingsActivityProvider(accountId, start)).value;
+  if (activity == null) return null;
+  return (
+    netMinor: ChristmasCycle.accruedNet(
+      openingBalanceMinor: activity.openingBalanceMinor,
+      changes: activity.changes,
+      from: start,
+      today: today,
+      rates: RateSchedule(rates),
+      terms: InterestTerms.of(profile),
+    ),
+    deliverOn: deliverOn,
+  );
+}
+
+/// The certificate's term in effect, maturity and "if you cancel today".
+/// Null while loading or when the account is not a certificate.
+@riverpod
+CertificateSummary? certificateSummary(Ref ref, String accountId) {
+  final profile = ref.watch(savingsProfileProvider(accountId)).value;
+  final rates = ref.watch(savingsRatesProvider(accountId)).value;
+  final startOn = profile?.startOn;
+  if (profile == null || rates == null || startOn == null) return null;
+  final activity = ref.watch(savingsActivityProvider(accountId, startOn)).value;
+  if (activity == null) return null;
+  // Principal = real balance at the close of startOn.
+  var principal = activity.openingBalanceMinor;
+  for (final c in activity.changes) {
+    if (c.date == startOn) principal += c.deltaMinor;
+  }
+  return CertificateSummary.of(
+    profile: profile,
+    principalMinor: principal,
+    rates: RateSchedule(rates),
+    today: LocalDates.format(ref.watch(clockProvider).now()),
   );
 }

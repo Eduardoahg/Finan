@@ -2329,6 +2329,636 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'préstamos reemplazados: {loans} ({payments} pagos, {transactions} movimientos)'**
   String backupImportedLoansReplaced(int loans, int payments, int transactions);
+
+  /// No description provided for @savingsSection.
+  ///
+  /// In es, this message translates to:
+  /// **'Rendimiento'**
+  String get savingsSection;
+
+  /// No description provided for @savingsEnable.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta cuenta genera intereses'**
+  String get savingsEnable;
+
+  /// No description provided for @savingsEnableHint.
+  ///
+  /// In es, this message translates to:
+  /// **'La app estima lo que ganas; el interés real lo registras tú.'**
+  String get savingsEnableHint;
+
+  /// No description provided for @savingsInstitution.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipo de entidad'**
+  String get savingsInstitution;
+
+  /// No description provided for @savingsInstitutionBank.
+  ///
+  /// In es, this message translates to:
+  /// **'Banco'**
+  String get savingsInstitutionBank;
+
+  /// No description provided for @savingsInstitutionAssociation.
+  ///
+  /// In es, this message translates to:
+  /// **'Asociación de ahorros y préstamos'**
+  String get savingsInstitutionAssociation;
+
+  /// No description provided for @savingsInstitutionCooperative.
+  ///
+  /// In es, this message translates to:
+  /// **'Cooperativa'**
+  String get savingsInstitutionCooperative;
+
+  /// No description provided for @savingsInstitutionOther.
+  ///
+  /// In es, this message translates to:
+  /// **'Otra'**
+  String get savingsInstitutionOther;
+
+  /// No description provided for @savingsKind.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipo de ahorro'**
+  String get savingsKind;
+
+  /// No description provided for @savingsKindDemand.
+  ///
+  /// In es, this message translates to:
+  /// **'A la vista (retirable)'**
+  String get savingsKindDemand;
+
+  /// No description provided for @savingsKindContributions.
+  ///
+  /// In es, this message translates to:
+  /// **'Aportaciones'**
+  String get savingsKindContributions;
+
+  /// No description provided for @savingsKindProgrammed.
+  ///
+  /// In es, this message translates to:
+  /// **'Programado'**
+  String get savingsKindProgrammed;
+
+  /// No description provided for @savingsKindChristmas.
+  ///
+  /// In es, this message translates to:
+  /// **'Navideño'**
+  String get savingsKindChristmas;
+
+  /// No description provided for @savingsKindCertificate.
+  ///
+  /// In es, this message translates to:
+  /// **'Certificado financiero'**
+  String get savingsKindCertificate;
+
+  /// No description provided for @savingsRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa anual (%)'**
+  String get savingsRate;
+
+  /// No description provided for @savingsRateHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. 6,50'**
+  String get savingsRateHint;
+
+  /// No description provided for @savingsRateFrom.
+  ///
+  /// In es, this message translates to:
+  /// **'Vigente desde'**
+  String get savingsRateFrom;
+
+  /// No description provided for @savingsRateEditHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Para cambiar la tasa usa «Nueva tasa desde…» en el detalle de la cuenta.'**
+  String get savingsRateEditHint;
+
+  /// No description provided for @savingsCompounding.
+  ///
+  /// In es, this message translates to:
+  /// **'Capitalización'**
+  String get savingsCompounding;
+
+  /// No description provided for @savingsCompoundingNone.
+  ///
+  /// In es, this message translates to:
+  /// **'Interés simple'**
+  String get savingsCompoundingNone;
+
+  /// No description provided for @savingsCompoundingMonthly.
+  ///
+  /// In es, this message translates to:
+  /// **'Mensual'**
+  String get savingsCompoundingMonthly;
+
+  /// No description provided for @savingsCompoundingQuarterly.
+  ///
+  /// In es, this message translates to:
+  /// **'Trimestral'**
+  String get savingsCompoundingQuarterly;
+
+  /// No description provided for @savingsCompoundingAnnual.
+  ///
+  /// In es, this message translates to:
+  /// **'Anual'**
+  String get savingsCompoundingAnnual;
+
+  /// No description provided for @savingsCompoundingAtMaturity.
+  ///
+  /// In es, this message translates to:
+  /// **'Al vencimiento'**
+  String get savingsCompoundingAtMaturity;
+
+  /// No description provided for @savingsDayCount.
+  ///
+  /// In es, this message translates to:
+  /// **'Base de días'**
+  String get savingsDayCount;
+
+  /// No description provided for @savingsDayCountValue.
+  ///
+  /// In es, this message translates to:
+  /// **'{days} días'**
+  String savingsDayCountValue(int days);
+
+  /// No description provided for @savingsWithholding.
+  ///
+  /// In es, this message translates to:
+  /// **'Retención de ISR (%)'**
+  String get savingsWithholding;
+
+  /// No description provided for @savingsLockedUntil.
+  ///
+  /// In es, this message translates to:
+  /// **'Bloqueado hasta'**
+  String get savingsLockedUntil;
+
+  /// No description provided for @savingsChristmasHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Interés simple; se entrega el 15 de diciembre.'**
+  String get savingsChristmasHint;
+
+  /// No description provided for @savingsContributionsHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Las aportaciones no se pueden retirar; los excedentes anuales los registras tú.'**
+  String get savingsContributionsHint;
+
+  /// No description provided for @savingsCertStartOn.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha de inicio'**
+  String get savingsCertStartOn;
+
+  /// No description provided for @savingsCertTerm.
+  ///
+  /// In es, this message translates to:
+  /// **'Plazo (meses)'**
+  String get savingsCertTerm;
+
+  /// No description provided for @savingsCertAutoRenew.
+  ///
+  /// In es, this message translates to:
+  /// **'Renovación automática'**
+  String get savingsCertAutoRenew;
+
+  /// No description provided for @savingsCertPayout.
+  ///
+  /// In es, this message translates to:
+  /// **'Destino del interés'**
+  String get savingsCertPayout;
+
+  /// No description provided for @savingsCertPayoutReinvest.
+  ///
+  /// In es, this message translates to:
+  /// **'Reinvertir'**
+  String get savingsCertPayoutReinvest;
+
+  /// No description provided for @savingsCertPayoutAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagar a una cuenta'**
+  String get savingsCertPayoutAccount;
+
+  /// No description provided for @savingsCertPayoutAccountField.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta de pago del interés'**
+  String get savingsCertPayoutAccountField;
+
+  /// No description provided for @savingsCertPenalty.
+  ///
+  /// In es, this message translates to:
+  /// **'Penalidad por cancelar antes (%)'**
+  String get savingsCertPenalty;
+
+  /// No description provided for @savingsCertPenaltyHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Parte del interés ganado que se pierde'**
+  String get savingsCertPenaltyHint;
+
+  /// No description provided for @savingsErrorAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'El rendimiento solo aplica a cuentas de ahorro'**
+  String get savingsErrorAccount;
+
+  /// No description provided for @savingsErrorRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe una tasa entre 0 y 1000 %, con hasta dos decimales'**
+  String get savingsErrorRate;
+
+  /// No description provided for @savingsErrorRateFrom.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha de vigencia no válida'**
+  String get savingsErrorRateFrom;
+
+  /// No description provided for @savingsErrorRateDuplicate.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya hay una tasa desde esa fecha'**
+  String get savingsErrorRateDuplicate;
+
+  /// No description provided for @savingsErrorWithholding.
+  ///
+  /// In es, this message translates to:
+  /// **'La retención debe estar entre 0 y 100 %'**
+  String get savingsErrorWithholding;
+
+  /// No description provided for @savingsErrorCompounding.
+  ///
+  /// In es, this message translates to:
+  /// **'Esa capitalización no aplica a este tipo de ahorro'**
+  String get savingsErrorCompounding;
+
+  /// No description provided for @savingsErrorTerm.
+  ///
+  /// In es, this message translates to:
+  /// **'El plazo debe estar entre 1 y {max} meses'**
+  String savingsErrorTerm(int max);
+
+  /// No description provided for @savingsErrorPenalty.
+  ///
+  /// In es, this message translates to:
+  /// **'La penalidad debe estar entre 0 y 100 %'**
+  String get savingsErrorPenalty;
+
+  /// No description provided for @savingsErrorPayoutAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige otra cuenta para el pago del interés'**
+  String get savingsErrorPayoutAccount;
+
+  /// No description provided for @savingsErrorLockedUntil.
+  ///
+  /// In es, this message translates to:
+  /// **'La fecha de bloqueo debe ser posterior a la apertura'**
+  String get savingsErrorLockedUntil;
+
+  /// No description provided for @savingsErrorDayCount.
+  ///
+  /// In es, this message translates to:
+  /// **'La base de días debe ser 360 o 365'**
+  String get savingsErrorDayCount;
+
+  /// No description provided for @savingsErrorStartOn.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha de inicio no válida'**
+  String get savingsErrorStartOn;
+
+  /// No description provided for @savingsErrorGeneric.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa los datos del rendimiento'**
+  String get savingsErrorGeneric;
+
+  /// No description provided for @savingsYieldTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Rendimiento'**
+  String get savingsYieldTitle;
+
+  /// No description provided for @savingsAddYield.
+  ///
+  /// In es, this message translates to:
+  /// **'Configurar rendimiento'**
+  String get savingsAddYield;
+
+  /// No description provided for @savingsCurrentRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa vigente'**
+  String get savingsCurrentRate;
+
+  /// No description provided for @savingsRatePerYear.
+  ///
+  /// In es, this message translates to:
+  /// **'{rate} anual'**
+  String savingsRatePerYear(String rate);
+
+  /// No description provided for @savingsMonthEstimate.
+  ///
+  /// In es, this message translates to:
+  /// **'Interés estimado este mes'**
+  String get savingsMonthEstimate;
+
+  /// No description provided for @savingsNetOfWithholding.
+  ///
+  /// In es, this message translates to:
+  /// **'Neto de retención ({rate})'**
+  String savingsNetOfWithholding(String rate);
+
+  /// No description provided for @savingsRateHistory.
+  ///
+  /// In es, this message translates to:
+  /// **'Historial de tasas'**
+  String get savingsRateHistory;
+
+  /// No description provided for @savingsRateSince.
+  ///
+  /// In es, this message translates to:
+  /// **'Desde {date}'**
+  String savingsRateSince(String date);
+
+  /// No description provided for @savingsNewRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva tasa desde…'**
+  String get savingsNewRate;
+
+  /// No description provided for @savingsNewRateTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva tasa'**
+  String get savingsNewRateTitle;
+
+  /// No description provided for @savingsNewRateHint.
+  ///
+  /// In es, this message translates to:
+  /// **'La tasa anterior queda en el historial.'**
+  String get savingsNewRateHint;
+
+  /// No description provided for @savingsNewRateSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar tasa'**
+  String get savingsNewRateSave;
+
+  /// No description provided for @savingsNewRateCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get savingsNewRateCancel;
+
+  /// No description provided for @savingsNewRateSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa agregada'**
+  String get savingsNewRateSaved;
+
+  /// No description provided for @savingsComparisonTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Estimado vs. real (6 meses)'**
+  String get savingsComparisonTitle;
+
+  /// No description provided for @savingsComparisonMonth.
+  ///
+  /// In es, this message translates to:
+  /// **'Mes'**
+  String get savingsComparisonMonth;
+
+  /// No description provided for @savingsComparisonEstimated.
+  ///
+  /// In es, this message translates to:
+  /// **'Estimado'**
+  String get savingsComparisonEstimated;
+
+  /// No description provided for @savingsComparisonReal.
+  ///
+  /// In es, this message translates to:
+  /// **'Real'**
+  String get savingsComparisonReal;
+
+  /// No description provided for @savingsComparisonClosingNote.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu entidad acredita el interés solo en el mes de cierre: los demás meses el real sale en 0. El estimado se calcula mes a mes.'**
+  String get savingsComparisonClosingNote;
+
+  /// No description provided for @savingsRegisterInterest.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar interés real'**
+  String get savingsRegisterInterest;
+
+  /// No description provided for @savingsInterestDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Intereses'**
+  String get savingsInterestDescription;
+
+  /// No description provided for @savingsCooperativeNotice.
+  ///
+  /// In es, this message translates to:
+  /// **'Las cooperativas no están cubiertas por el Fondo de Contingencia'**
+  String get savingsCooperativeNotice;
+
+  /// No description provided for @savingsChristmasAccrued.
+  ///
+  /// In es, this message translates to:
+  /// **'Acumulado del ciclo navideño'**
+  String get savingsChristmasAccrued;
+
+  /// No description provided for @savingsChristmasDeliver.
+  ///
+  /// In es, this message translates to:
+  /// **'a entregar el 15 de diciembre'**
+  String get savingsChristmasDeliver;
+
+  /// No description provided for @savingsLockContributions.
+  ///
+  /// In es, this message translates to:
+  /// **'Aportaciones: no se pueden retirar'**
+  String get savingsLockContributions;
+
+  /// No description provided for @savingsLockProgrammed.
+  ///
+  /// In es, this message translates to:
+  /// **'Bloqueada hasta el {date}'**
+  String savingsLockProgrammed(String date);
+
+  /// No description provided for @savingsProjectionTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Proyección'**
+  String get savingsProjectionTitle;
+
+  /// No description provided for @savingsProjectionHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Desde el saldo actual, con la tasa de hoy y neta de retención. Estos campos no se guardan.'**
+  String get savingsProjectionHint;
+
+  /// No description provided for @savingsProjectionContribution.
+  ///
+  /// In es, this message translates to:
+  /// **'Aporte mensual (opcional)'**
+  String get savingsProjectionContribution;
+
+  /// No description provided for @savingsProjectionCustom.
+  ///
+  /// In es, this message translates to:
+  /// **'Otro plazo (meses)'**
+  String get savingsProjectionCustom;
+
+  /// No description provided for @savingsProjectionCustomError.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un plazo de 1 a {max} meses'**
+  String savingsProjectionCustomError(int max);
+
+  /// No description provided for @savingsProjectionMonths.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 mes} other{{count} meses}}'**
+  String savingsProjectionMonths(int count);
+
+  /// No description provided for @savingsProjectionBalance.
+  ///
+  /// In es, this message translates to:
+  /// **'Saldo'**
+  String get savingsProjectionBalance;
+
+  /// No description provided for @savingsProjectionInterest.
+  ///
+  /// In es, this message translates to:
+  /// **'Interés neto'**
+  String get savingsProjectionInterest;
+
+  /// No description provided for @certificateTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Certificado'**
+  String get certificateTitle;
+
+  /// No description provided for @certificatePrincipal.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto del plazo'**
+  String get certificatePrincipal;
+
+  /// No description provided for @certificateMaturity.
+  ///
+  /// In es, this message translates to:
+  /// **'Vence'**
+  String get certificateMaturity;
+
+  /// No description provided for @certificateDaysLeft.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =0{Vence hoy} =1{Falta 1 día} other{Faltan {count} días}}'**
+  String certificateDaysLeft(int count);
+
+  /// No description provided for @certificateRenewed.
+  ///
+  /// In es, this message translates to:
+  /// **'Renovado automáticamente: plazo desde el {date}'**
+  String certificateRenewed(String date);
+
+  /// No description provided for @certificateMatured.
+  ///
+  /// In es, this message translates to:
+  /// **'Vencido: decide qué hacer con el dinero'**
+  String get certificateMatured;
+
+  /// No description provided for @certificateGross.
+  ///
+  /// In es, this message translates to:
+  /// **'Interés bruto al vencer'**
+  String get certificateGross;
+
+  /// No description provided for @certificateWithholding.
+  ///
+  /// In es, this message translates to:
+  /// **'Retención'**
+  String get certificateWithholding;
+
+  /// No description provided for @certificateNet.
+  ///
+  /// In es, this message translates to:
+  /// **'Neto al vencer'**
+  String get certificateNet;
+
+  /// No description provided for @certificateCancelToday.
+  ///
+  /// In es, this message translates to:
+  /// **'Si cancelas hoy'**
+  String get certificateCancelToday;
+
+  /// No description provided for @certificateCancelHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Interés ganado a hoy menos la penalidad ({penalty}) y la retención'**
+  String certificateCancelHint(String penalty);
+
+  /// No description provided for @certificatePayTo.
+  ///
+  /// In es, this message translates to:
+  /// **'a pagar en {account}'**
+  String certificatePayTo(String account);
+
+  /// No description provided for @certificateReinvest.
+  ///
+  /// In es, this message translates to:
+  /// **'se reinvierte al vencer'**
+  String get certificateReinvest;
+
+  /// No description provided for @savingsLockDialogTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Sacar dinero de una cuenta bloqueada?'**
+  String get savingsLockDialogTitle;
+
+  /// No description provided for @savingsLockContributionsBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta cuenta es de aportaciones. ¿Registrar igual?'**
+  String get savingsLockContributionsBody;
+
+  /// No description provided for @savingsLockProgrammedBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta cuenta está bloqueada hasta el {date}. ¿Registrar igual?'**
+  String savingsLockProgrammedBody(String date);
+
+  /// No description provided for @savingsLockCertificateBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Este certificado vence el {date}. ¿Registrar igual?'**
+  String savingsLockCertificateBody(String date);
+
+  /// No description provided for @savingsLockCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get savingsLockCancel;
+
+  /// No description provided for @savingsLockConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar igual'**
+  String get savingsLockConfirm;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

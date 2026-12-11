@@ -8,8 +8,13 @@ import '../../../core/money/decimal_parser.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../l10n/l10n.dart';
+import '../../savings/domain/savings_profile.dart';
+import '../../savings/presentation/savings_profile_section.dart';
+import '../../savings/providers.dart';
 import '../../settings/providers.dart';
 import '../domain/account.dart';
 import '../providers.dart';
@@ -30,21 +35,32 @@ class AccountFormPage extends ConsumerWidget {
       return _AccountForm(initial: null, currencies: settings.enabledCurrencies);
     }
     final existing = ref.watch(accountProvider(id));
+    final profile = ref.watch(savingsProfileProvider(id));
+    if (!profile.hasValue && !profile.hasError) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     return existing.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (_, _) => const Scaffold(body: Center(child: Text('No se pudo cargar la cuenta'))),
       data: (a) => a == null
           ? const Scaffold(body: Center(child: Text('La cuenta no existe')))
-          : _AccountForm(initial: a.account, currencies: settings.enabledCurrencies),
+          : _AccountForm(
+              initial: a.account,
+              currencies: settings.enabledCurrencies,
+              profile: profile.value,
+            ),
     );
   }
 }
 
 class _AccountForm extends ConsumerStatefulWidget {
-  const _AccountForm({required this.initial, required this.currencies});
+  const _AccountForm({required this.initial, required this.currencies, this.profile});
 
   final Account? initial;
   final List<String> currencies;
+
+  /// The account's savings profile when editing, if it has one.
+  final SavingsProfile? profile;
 
   @override
   ConsumerState<_AccountForm> createState() => _AccountFormState();
@@ -65,8 +81,13 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
   late final TextEditingController _dueDay;
   late final TextEditingController _institution;
   late final TextEditingController _last4;
+  late final SavingsProfileController _savings;
   Map<String, String> _errors = const {};
   bool _saving = false;
+
+  /// Set once the account is created, so a retry after a failed profile
+  /// save edits it instead of creating a duplicate.
+  Account? _saved;
 
   bool get _isEdit => widget.initial != null;
 
@@ -96,6 +117,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     _dueDay = TextEditingController(text: a?.paymentDueDay?.toString() ?? '');
     _institution = TextEditingController(text: a?.institution ?? '');
     _last4 = TextEditingController(text: a?.last4 ?? '');
+    _savings = SavingsProfileController(profile: widget.profile);
   }
 
   @override
@@ -103,6 +125,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     for (final c in [_name, _opening, _limit, _statementDay, _dueDay, _institution, _last4]) {
       c.dispose();
     }
+    _savings.dispose();
     super.dispose();
   }
 
@@ -131,12 +154,21 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
       statementDay = int.tryParse(_statementDay.text.trim());
       dueDay = int.tryParse(_dueDay.text.trim());
     }
-    if (errors.isNotEmpty) {
+    final withYield = _type == AccountType.savings && _savings.enabled;
+    SavingsProfileDraft? yieldDraft;
+    if (withYield) {
+      yieldDraft = _savings.toDraft(
+        accountId: (_saved ?? widget.initial)?.id ?? '',
+        openingDate: LocalDates.format(_openingDate),
+        l10n: context.l10n,
+      );
+    }
+    if (errors.isNotEmpty || (withYield && yieldDraft == null)) {
       setState(() => _errors = errors);
       return;
     }
 
-    final base = widget.initial;
+    final base = _saved ?? widget.initial;
     final account = Account(
       id: base?.id ?? '',
       name: _name.text,
@@ -159,14 +191,42 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     setState(() => _saving = true);
     final result = await ref.read(accountRepositoryProvider).save(account);
     if (!mounted) return;
-    setState(() => _saving = false);
     switch (result) {
-      case Ok():
+      case Ok(:final value):
+        _saved = value;
+        if (!await _saveYield(value.id, yieldDraft)) return;
+        if (!mounted) return;
+        setState(() => _saving = false);
         context.pop();
         showMessage(context, _isEdit ? 'Cuenta actualizada' : 'Cuenta creada');
       case Err(:final failure):
-        setState(() => _errors = handleFailure(context, failure));
+        setState(() {
+          _saving = false;
+          _errors = handleFailure(context, failure);
+        });
     }
+  }
+
+  /// Saves the yield profile ([draft]) or removes the one the account had.
+  /// Returns false (with the errors shown) when it fails.
+  Future<bool> _saveYield(String accountId, SavingsProfileDraft? draft) async {
+    final repo = ref.read(savingsRepositoryProvider);
+    final Result<Object?>? result;
+    if (draft != null) {
+      result = await repo.saveProfile(draft.copyWith(accountId: accountId));
+    } else if (widget.profile != null) {
+      result = await repo.deleteProfile(accountId);
+    } else {
+      result = null;
+    }
+    if (!mounted) return false;
+    if (result case Err(:final failure)) {
+      setState(() => _saving = false);
+      final fieldErrors = handleFailure(context, failure);
+      _savings.showErrors(fieldErrors, context.l10n);
+      return false;
+    }
+    return true;
   }
 
   @override
@@ -240,6 +300,12 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                   value: _openingDate,
                   onChanged: (d) => setState(() => _openingDate = d),
                 ),
+                if (_type == AccountType.savings)
+                  SavingsProfileSection(
+                    controller: _savings,
+                    openingDate: LocalDates.format(_openingDate),
+                    accountId: (_saved ?? widget.initial)?.id,
+                  ),
                 if (isCard) ...[
                   const SectionLabel('Tarjeta de crédito'),
                   AmountField(

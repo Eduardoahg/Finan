@@ -499,7 +499,7 @@ final class SavingsProjectionProvider
   }
 }
 
-String _$savingsProjectionHash() => r'37fab229fc3976a8cd45e5db0a36a05962879a22';
+String _$savingsProjectionHash() => r'33815c6cd1d9d0ced4946ac29c378307d95deb7e';
 
 /// Balance projection at 3, 6, 12 and 24 months plus [customMonths] (1..600,
 /// ignored when null, out of range or already in the list). The current
@@ -533,4 +533,199 @@ final class SavingsProjectionFamily extends $Family
 
   @override
   String toString() => r'savingsProjectionProvider';
+}
+
+/// Christmas savings: net interest accrued in the cycle in effect and the
+/// day it is delivered. Null while loading or without profile.
+
+@ProviderFor(christmasCycle)
+final christmasCycleProvider = ChristmasCycleFamily._();
+
+/// Christmas savings: net interest accrued in the cycle in effect and the
+/// day it is delivered. Null while loading or without profile.
+
+final class ChristmasCycleProvider
+    extends
+        $FunctionalProvider<
+          ChristmasEstimate?,
+          ChristmasEstimate?,
+          ChristmasEstimate?
+        >
+    with $Provider<ChristmasEstimate?> {
+  /// Christmas savings: net interest accrued in the cycle in effect and the
+  /// day it is delivered. Null while loading or without profile.
+  ChristmasCycleProvider._({
+    required ChristmasCycleFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'christmasCycleProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$christmasCycleHash();
+
+  @override
+  String toString() {
+    return r'christmasCycleProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<ChristmasEstimate?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ChristmasEstimate? create(Ref ref) {
+    final argument = this.argument as String;
+    return christmasCycle(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ChristmasEstimate? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ChristmasEstimate?>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ChristmasCycleProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$christmasCycleHash() => r'4747603a4baafb0137c740612cb7bef03e55e466';
+
+/// Christmas savings: net interest accrued in the cycle in effect and the
+/// day it is delivered. Null while loading or without profile.
+
+final class ChristmasCycleFamily extends $Family
+    with $FunctionalFamilyOverride<ChristmasEstimate?, String> {
+  ChristmasCycleFamily._()
+    : super(
+        retry: null,
+        name: r'christmasCycleProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Christmas savings: net interest accrued in the cycle in effect and the
+  /// day it is delivered. Null while loading or without profile.
+
+  ChristmasCycleProvider call(String accountId) =>
+      ChristmasCycleProvider._(argument: accountId, from: this);
+
+  @override
+  String toString() => r'christmasCycleProvider';
+}
+
+/// The certificate's term in effect, maturity and "if you cancel today".
+/// Null while loading or when the account is not a certificate.
+
+@ProviderFor(certificateSummary)
+final certificateSummaryProvider = CertificateSummaryFamily._();
+
+/// The certificate's term in effect, maturity and "if you cancel today".
+/// Null while loading or when the account is not a certificate.
+
+final class CertificateSummaryProvider
+    extends
+        $FunctionalProvider<
+          CertificateSummary?,
+          CertificateSummary?,
+          CertificateSummary?
+        >
+    with $Provider<CertificateSummary?> {
+  /// The certificate's term in effect, maturity and "if you cancel today".
+  /// Null while loading or when the account is not a certificate.
+  CertificateSummaryProvider._({
+    required CertificateSummaryFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'certificateSummaryProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$certificateSummaryHash();
+
+  @override
+  String toString() {
+    return r'certificateSummaryProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<CertificateSummary?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  CertificateSummary? create(Ref ref) {
+    final argument = this.argument as String;
+    return certificateSummary(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CertificateSummary? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CertificateSummary?>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is CertificateSummaryProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$certificateSummaryHash() =>
+    r'0d11f25f8f6ae4549c1fdc95300e44743e99872b';
+
+/// The certificate's term in effect, maturity and "if you cancel today".
+/// Null while loading or when the account is not a certificate.
+
+final class CertificateSummaryFamily extends $Family
+    with $FunctionalFamilyOverride<CertificateSummary?, String> {
+  CertificateSummaryFamily._()
+    : super(
+        retry: null,
+        name: r'certificateSummaryProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The certificate's term in effect, maturity and "if you cancel today".
+  /// Null while loading or when the account is not a certificate.
+
+  CertificateSummaryProvider call(String accountId) =>
+      CertificateSummaryProvider._(argument: accountId, from: this);
+
+  @override
+  String toString() => r'certificateSummaryProvider';
 }

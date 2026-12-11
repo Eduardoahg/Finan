@@ -47,6 +47,10 @@ abstract interface class SavingsRepository {
   /// The account's only rate cannot be deleted.
   Future<Result<void>> deleteRate(String rateId);
 
+  /// Id of the income category that holds recorded interest ("Intereses y
+  /// comisiones"), created if missing.
+  Future<Result<String>> interestCategoryId();
+
   /// Balance and recorded interest of [accountId] from [from] (`YYYY-MM-DD`).
   /// The recorded interest of a certificate paying to another account comes
   /// from that account.

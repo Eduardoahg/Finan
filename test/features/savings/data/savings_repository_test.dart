@@ -320,4 +320,11 @@ void main() {
     // Real interest raised the balance after July, so August earns more.
     expect(rows[1].estimatedNetMinor, greaterThan(rows[0].estimatedNetMinor));
   });
+
+  test('interestCategoryId creates the income interest category once', () async {
+    final first = ok(await repo.interestCategoryId());
+    expect(await InterestCategory.find(db, 'income'), first);
+    expect(ok(await repo.interestCategoryId()), first);
+    expect(await InterestCategory.find(db, 'expense'), isNull);
+  });
 }

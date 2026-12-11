@@ -13,6 +13,12 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../l10n/l10n.dart';
+import '../../savings/domain/savings_profile.dart';
+import '../../savings/presentation/certificate_card.dart';
+import '../../savings/presentation/savings_projection_card.dart';
+import '../../savings/presentation/savings_yield_card.dart';
+import '../../savings/providers.dart';
 import '../../settings/providers.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import '../../transactions/providers.dart';
@@ -102,6 +108,7 @@ class _AccountDetail extends ConsumerWidget {
     final colors = context.finanColors;
     final text = Theme.of(context).textTheme;
     final txs = ref.watch(transactionsProvider(accountId: a.id));
+    final profile = a.type == AccountType.savings ? ref.watch(savingsProfileProvider(a.id)) : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -227,6 +234,26 @@ class _AccountDetail extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (profile?.value case final p?) ...[
+                  if (p.kind == SavingsKind.certificate) ...[
+                    const SizedBox(height: Insets.lg),
+                    CertificateCard(account: a, profile: p),
+                  ],
+                  const SizedBox(height: Insets.lg),
+                  SavingsYieldCard(account: a, profile: p),
+                  const SizedBox(height: Insets.lg),
+                  SavingsProjectionCard(account: a),
+                ] else if (profile != null && profile.hasValue) ...[
+                  const SizedBox(height: Insets.md),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: () => context.push(Routes.editAccount(a.id)),
+                      icon: const Icon(Icons.savings_outlined),
+                      label: Text(context.l10n.savingsAddYield),
+                    ),
+                  ),
+                ],
                 const SectionLabel('Movimientos'),
                 txs.when(
                   loading: () => const Padding(

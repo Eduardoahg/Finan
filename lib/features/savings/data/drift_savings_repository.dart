@@ -166,6 +166,14 @@ class DriftSavingsRepository implements SavingsRepository {
   // --------------------------------------------------------------- writes
 
   @override
+  Future<Result<String>> interestCategoryId() => guardStorage(
+    'savings.interestCategoryId',
+    () => _db.transaction<Result<String>>(
+      () async => Ok(await InterestCategory.findOrCreate(_db, _ids, 'income', _clock.nowUtcMs())),
+    ),
+  );
+
+  @override
   Future<Result<SavingsProfile>> saveProfile(SavingsProfileDraft d) =>
       guardStorage('savings.saveProfile', () async {
         return _db.transaction<Result<SavingsProfile>>(() async {
