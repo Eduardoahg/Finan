@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:finan_app/core/db/app_database.dart';
 import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/features/recurring/domain/pending_occurrence.dart';
 import 'package:finan_app/features/recurring/domain/recurring_rule.dart';
@@ -46,6 +48,31 @@ void main() {
     final report = await f.repo.runGenerator();
     expect(report.posted, 0);
     expect(await f.allTransactions(), hasLength(1));
+  });
+
+  test('createFromTransaction rechaza un movimiento de préstamo', () async {
+    final acc = await f.newAccount('DOP');
+    final tx = ok(
+      await f.txs.save(
+        TransactionDraft(
+          kind: TransactionKind.expense,
+          accountId: acc.id,
+          amountMinor: 1000,
+          occurredAt: DateTime(2026, 12, 5, 10),
+        ),
+      ),
+    );
+    await (f.db.update(
+      f.db.transactions,
+    )..where((t) => t.id.equals(tx.id))).write(const TransactionsCompanion(loanId: Value('loan1')));
+
+    final r = await f.repo.createFromTransaction(tx.id, f.draft(acc.id, startOn: '2026-12-05'));
+
+    expect(r, isA<Err<RecurringRule>>());
+    final failure = (r as Err<RecurringRule>).failure;
+    expect(failure, isA<ValidationFailure>());
+    expect((failure as ValidationFailure).fieldErrors.keys, contains('loan'));
+    expect((await f.txs.getById(tx.id))!.recurringRuleId, isNull);
   });
 
   test('editar calendario conserva occurrenceCount y recalcula nextDueOn', () async {

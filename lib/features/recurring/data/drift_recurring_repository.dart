@@ -214,6 +214,9 @@ class DriftRecurringRepository implements RecurringRepository {
       if (tx.recurringRuleId != null) {
         return const Err(ValidationFailure({'transaction': 'Este movimiento ya es recurrente'}));
       }
+      if (tx.loanId != null) {
+        return const Err(ValidationFailure({'loan': 'Este movimiento pertenece a un préstamo'}));
+      }
 
       final prepared = await _prepare(
         draft.copyWith(id: null, schedule: draft.schedule.copyWith(startOn: tx.occurredOn)),

@@ -105,24 +105,36 @@ class TransactionDetailPanel extends ConsumerWidget {
             if (e.status == TransactionStatus.pending) row('Estado', plain('Pendiente')),
             if ((e.note ?? '').isNotEmpty) row('Nota', plain(e.note!)),
             const SizedBox(height: Insets.lg),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.tonalIcon(
-                    onPressed: () => context.push(Routes.editTransaction(e.id)),
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Editar'),
+            // Loan movements are changed from the loan only (R10).
+            if (e.loanId != null)
+              Row(
+                children: [
+                  const Icon(Icons.info_outline),
+                  const SizedBox(width: Insets.sm),
+                  Expanded(child: Text(context.l10n.transactionLoanOwned)),
+                ],
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      onPressed: () => context.push(Routes.editTransaction(e.id)),
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Editar'),
+                    ),
                   ),
-                ),
-                const SizedBox(width: Insets.sm),
-                OutlinedButton.icon(
-                  onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Eliminar'),
-                ),
-              ],
-            ),
-            if (e.recurringRuleId == null && e.kind != TransactionKind.adjustment) ...[
+                  const SizedBox(width: Insets.sm),
+                  OutlinedButton.icon(
+                    onPressed: onDelete,
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Eliminar'),
+                  ),
+                ],
+              ),
+            if (e.recurringRuleId == null &&
+                e.loanId == null &&
+                e.kind != TransactionKind.adjustment) ...[
               const SizedBox(height: Insets.sm),
               TextButton.icon(
                 onPressed: () => context.push(Routes.recurringFromTransaction(e.id)),
