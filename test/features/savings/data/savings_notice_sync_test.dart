@@ -74,7 +74,7 @@ void main() {
           currencyCode: 'DOP',
           accountId: home.id,
           startOn: '2026-01-01',
-          deadline: '2026-12-31',
+          deadline: '2027-06-30',
         ),
       ),
     );

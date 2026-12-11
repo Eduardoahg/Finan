@@ -77,9 +77,13 @@ void main() {
     List<UpcomingPayment> cards = const [],
     List<Goal> goals = const [],
     List<SavingsProfile> profiles = const [],
+
+    /// Profile of the fixture's account (named "Cuenta DOP"), given its id.
+    SavingsProfile Function(String accountId)? accountProfile,
   }) async {
     final f = RecurringFixture(DateTime(2026, 12, 10, 8));
-    await query(tester, () => f.newAccount('DOP'));
+    final account = await query(tester, () => f.newAccount('DOP'));
+    final allProfiles = [...profiles, ?accountProfile?.call(account.id)];
     tester.view.physicalSize = const Size(500, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -91,7 +95,7 @@ void main() {
           openInstallmentsProvider.overrideWith((ref) => Stream.value(open)),
           upcomingPaymentsProvider.overrideWithValue(cards),
           goalsProvider.overrideWith((ref) => Stream.value(goals)),
-          savingsProfilesProvider.overrideWith((ref) => Stream.value(profiles)),
+          savingsProfilesProvider.overrideWith((ref) => Stream.value(allProfiles)),
         ],
         child: const FinanApp(),
       ),
@@ -254,36 +258,21 @@ void main() {
   });
 
   testWidgets('certificado por vencer usa el nombre de la cuenta', (tester) async {
-    final f = RecurringFixture(DateTime(2026, 12, 10, 8));
-    final account = await query(tester, () => f.newAccount('DOP'));
-    final profile = SavingsProfile(
-      id: 'p1',
-      accountId: account.id,
-      institution: SavingsInstitution.bank,
-      kind: SavingsKind.certificate,
-      compounding: Compounding.atMaturity,
-      startOn: '2026-06-13',
-      termMonths: 6,
-      maturityOn: '2026-12-13',
-      autoRenew: false,
-    );
-    tester.view.physicalSize = const Size(500, 2400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appDatabaseProvider.overrideWithValue(f.db),
-          clockProvider.overrideWithValue(f.clock),
-          openInstallmentsProvider.overrideWith((ref) => Stream.value(const [])),
-          upcomingPaymentsProvider.overrideWithValue(const []),
-          goalsProvider.overrideWith((ref) => Stream.value(const [])),
-          savingsProfilesProvider.overrideWith((ref) => Stream.value([profile])),
-        ],
-        child: const FinanApp(),
+    final f = await mount(
+      tester,
+      const [],
+      accountProfile: (accountId) => SavingsProfile(
+        id: 'p1',
+        accountId: accountId,
+        institution: SavingsInstitution.bank,
+        kind: SavingsKind.certificate,
+        compounding: Compounding.atMaturity,
+        startOn: '2026-06-13',
+        termMonths: 6,
+        maturityOn: '2026-12-13',
+        autoRenew: false,
       ),
     );
-    await tester.pumpAndSettle();
     expect(find.text('Certificado vence en 3 días · Cuenta DOP'), findsOneWidget);
     await dispose(tester, f);
   });

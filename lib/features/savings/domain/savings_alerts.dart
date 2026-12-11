@@ -92,20 +92,13 @@ abstract final class SavingsAlerts {
   /// certificate matured. Null for non-certificates, archived accounts or
   /// malformed data.
   static int? certificateDaysLeft(Account account, SavingsProfile profile, String today) {
-    final maturityOn = profile.maturityOn;
-    final termMonths = profile.termMonths;
-    if (account.isArchived ||
-        profile.kind != SavingsKind.certificate ||
-        maturityOn == null ||
-        termMonths == null ||
-        termMonths < 1) {
-      return null;
-    }
+    final terms = alertableCertificate(account, profile);
+    if (terms == null) return null;
     try {
       final maturity = CertificateMath.termInEffect(
-        maturityOn: maturityOn,
-        termMonths: termMonths,
-        autoRenew: profile.autoRenew ?? false,
+        maturityOn: terms.maturityOn,
+        termMonths: terms.termMonths,
+        autoRenew: terms.autoRenew,
         date: today,
       );
       final a = LocalDates.parse(today);
@@ -119,4 +112,23 @@ abstract final class SavingsAlerts {
       return null;
     }
   }
+}
+
+/// Term data of a certificate that can alert or notify: a certificate
+/// profile with its maturity and term set, on a non-archived account. Null
+/// otherwise. Shared by the Inicio alerts and the OS notices.
+({String maturityOn, int termMonths, bool autoRenew})? alertableCertificate(
+  Account account,
+  SavingsProfile profile,
+) {
+  final maturityOn = profile.maturityOn;
+  final termMonths = profile.termMonths;
+  if (account.isArchived ||
+      profile.kind != SavingsKind.certificate ||
+      maturityOn == null ||
+      termMonths == null ||
+      termMonths < 1) {
+    return null;
+  }
+  return (maturityOn: maturityOn, termMonths: termMonths, autoRenew: profile.autoRenew ?? false);
 }

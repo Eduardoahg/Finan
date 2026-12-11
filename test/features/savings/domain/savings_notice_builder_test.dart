@@ -18,14 +18,19 @@ class _Texts implements SavingsNoticeTexts {
   String certificateBody(String accountName, String date) => '$accountName|$date';
 }
 
-Goal _goal(String id, {int progress = 0, String name = 'Viaje 2027'}) => Goal(
+Goal _goal(
+  String id, {
+  int progress = 0,
+  String name = 'Viaje 2027',
+  String deadline = '2027-06-30',
+}) => Goal(
   id: id,
   name: name,
   targetMinor: 987654321,
   currencyCode: 'DOP',
   accountId: 'a',
   startOn: '2026-01-01',
-  deadline: '2026-12-31',
+  deadline: deadline,
   status: GoalStatus.active,
   colorToken: 'slate',
   progressMinor: progress,
@@ -72,6 +77,24 @@ void main() {
     expect(notices.single.title, 'BEHIND');
     expect(notices.single.body, 'Viaje 2027');
     expect(notices.single.id, noticeIdOf('savings|goal|g1|2027-01-01'));
+  });
+
+  test('a goal due this month gets no notice next month (past deadline then)', () {
+    final notices = SavingsNoticeBuilder.build(
+      goals: [_goal('g1', deadline: '2026-12-31')],
+      certificates: const [],
+      now: _now,
+      texts: _Texts(),
+    );
+    expect(notices, isEmpty);
+
+    final onDayOne = SavingsNoticeBuilder.build(
+      goals: [_goal('g1', deadline: '2027-01-01')],
+      certificates: const [],
+      now: _now,
+      texts: _Texts(),
+    );
+    expect(onDayOne.map((n) => n.at), [DateTime(2027, 1, 1, 9)]);
   });
 
   test('a goal back on pace no longer brings a notice', () {
@@ -131,14 +154,29 @@ void main() {
     ]);
   });
 
-  test('auto-renew on maturity day keeps that day\'s notice before 09:00', () {
+  test('auto-renew on maturity day has renewed: no notice for that day', () {
     final notices = SavingsNoticeBuilder.build(
       goals: const [],
       certificates: [_cert('c1', maturityOn: '2026-12-10', autoRenew: true)],
       now: _now,
       texts: _Texts(),
     );
-    expect(notices.first.at, DateTime(2026, 12, 10, 9));
+    expect(notices.map((n) => n.at), [
+      DateTime(2027, 6, 5, 9),
+      DateTime(2027, 6, 10, 9),
+      DateTime(2027, 12, 5, 9),
+      DateTime(2027, 12, 10, 9),
+    ]);
+  });
+
+  test('non-renewing certificate keeps its maturity-day notice before 09:00', () {
+    final notices = SavingsNoticeBuilder.build(
+      goals: const [],
+      certificates: [_cert('c1', maturityOn: '2026-12-10')],
+      now: _now,
+      texts: _Texts(),
+    );
+    expect(notices.map((n) => (n.at, n.title)), [(DateTime(2026, 12, 10, 9), 'TODAY')]);
   });
 
   test('no text carries amount digits; ids are stable', () {

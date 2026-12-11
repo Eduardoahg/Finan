@@ -5,6 +5,7 @@ import '../../goals/domain/goal.dart';
 import '../../goals/domain/goal_pace.dart';
 import '../../recurring/domain/notification_scheduler.dart';
 import 'interest_engine.dart';
+import 'savings_alerts.dart';
 import 'savings_profile.dart';
 
 /// Hub source name of the goal and certificate notices.
@@ -34,8 +35,10 @@ abstract final class SavingsNoticeBuilder {
 
   /// Behind goals: one notice on day 1 of next month (rebuilt on every
   /// sync, so it disappears once the goal is back on pace). Certificates:
-  /// 5 days before and on the maturity day; an auto-renewing one also gets
-  /// the following term's. All at 09:00 local, only instants after [now].
+  /// 5 days before and on the maturity in effect
+  /// ([CertificateMath.termInEffect]); an auto-renewing one also gets the
+  /// following term's. Behind goals whose deadline falls before that day 1
+  /// get none. All at 09:00 local, only instants after [now].
   /// No amounts. Sorted by instant.
   static List<ScheduledNotice> build({
     required List<Goal> goals,
@@ -47,6 +50,7 @@ abstract final class SavingsNoticeBuilder {
     final notices = <ScheduledNotice>[];
 
     final firstOfNext = DateTime(now.year, now.month + 1, 1, noticeHour);
+    final firstOfNextDay = LocalDates.format(firstOfNext);
     for (final g in goals) {
       final bool behind;
       try {
@@ -54,10 +58,12 @@ abstract final class SavingsNoticeBuilder {
       } on FormatException {
         continue;
       }
-      if (!behind) continue;
+      // On day 1 a deadline before it has passed: the goal is no longer
+      // behind but past its deadline, which has no OS notice.
+      if (!behind || g.deadline!.compareTo(firstOfNextDay) < 0) continue;
       notices.add(
         ScheduledNotice(
-          id: noticeIdOf('savings|goal|${g.id}|${LocalDates.format(firstOfNext)}'),
+          id: noticeIdOf('savings|goal|${g.id}|$firstOfNextDay'),
           at: firstOfNext,
           title: texts.goalBehindTitle(),
           body: texts.goalBehindBody(g.name),
@@ -66,25 +72,20 @@ abstract final class SavingsNoticeBuilder {
     }
 
     for (final (account, profile) in certificates) {
-      final maturityOn = profile.maturityOn;
-      final termMonths = profile.termMonths;
-      if (account.isArchived ||
-          profile.kind != SavingsKind.certificate ||
-          maturityOn == null ||
-          termMonths == null ||
-          termMonths < 1) {
-        continue;
-      }
+      final terms = alertableCertificate(account, profile);
+      if (terms == null) continue;
+      final (:maturityOn, :termMonths, :autoRenew) = terms;
       final List<(String, DateTime)> maturities;
       try {
-        if (profile.autoRenew ?? false) {
-          // First maturity on or after today (its 09:00 may still be ahead),
-          // then the one after it.
-          final first = CertificateMath.nextTerm(
-            maturityOn: maturityOn,
-            termMonths: termMonths,
-            today: addDays(today, -1),
-          );
+        // Maturity in effect, as on the Inicio card: on an auto-renewing
+        // certificate's maturity day the next term has already started.
+        final first = CertificateMath.termInEffect(
+          maturityOn: maturityOn,
+          termMonths: termMonths,
+          autoRenew: autoRenew,
+          date: today,
+        );
+        if (autoRenew) {
           final second = CertificateMath.nextTerm(
             maturityOn: maturityOn,
             termMonths: termMonths,
@@ -92,7 +93,7 @@ abstract final class SavingsNoticeBuilder {
           );
           maturities = [(first, LocalDates.parse(first)), (second, LocalDates.parse(second))];
         } else {
-          maturities = [(maturityOn, LocalDates.parse(maturityOn))];
+          maturities = [(first, LocalDates.parse(first))];
         }
       } on FormatException {
         continue;
