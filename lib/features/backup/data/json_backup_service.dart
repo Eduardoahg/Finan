@@ -337,7 +337,8 @@ class JsonBackupService {
     final total = (parts[0] as int) + (parts[1] as int) + (parts[2] as int);
     final paid = parts[3] as int;
     final ok = switch (json['status']) {
-      'paid' => paid == total,
+      // A partial row is closed as it is when an extra pays the loan off.
+      'paid' => paid <= total,
       'due' => paid == 0,
       'partial' => paid > 0 && paid < total,
       'skipped' => paid <= total,

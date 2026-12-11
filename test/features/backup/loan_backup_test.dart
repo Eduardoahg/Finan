@@ -193,7 +193,11 @@ void main() {
         expect(r['status'], 'partial');
         r['status'] = 'due';
       });
-      await expectRejected('loanInstallments', (r, _) => r['status'] = 'paid');
+      await expectRejected('loanInstallments', (r, _) {
+        r['status'] = 'paid';
+        r['paidMinor'] =
+            (r['principalMinor'] as int) + (r['interestMinor'] as int) + (r['feeMinor'] as int) + 1;
+      });
       await expectRejected('loanInstallments', (r, _) {
         r['paidMinor'] = 0;
       });
@@ -225,6 +229,88 @@ void main() {
       await expectRejected('loans', (r, tables) {
         r['accountId'] = 'missing-account';
       });
+    });
+  });
+  group('roundtrip of states built through the repository', () {
+    Future<void> expectRoundtrip() async {
+      final json = await backup.exportJson();
+      final target = newDb();
+      ok(await JsonBackupService(target, const Clock()).import(json));
+      Future<List<String>> dump(AppDatabase db) async => [
+        ...await db.select(db.loans).get(),
+        ...await db.select(db.loanInstallments).get(),
+        ...await db.select(db.loanPayments).get(),
+      ].map((r) => r.toString()).toList()..sort();
+      final a = await dump(source.db);
+      expect(a, isNotEmpty);
+      expect(await dump(target), a);
+    }
+
+    test('partial installment closed by an extra that pays off the loan', () async {
+      final pay = await source.newAccount('DOP');
+      final loan = ok(await source.repo.create(source.draft(paymentAccountId: pay.id)));
+      final inst = (await source.installments(loan.id)).first;
+      ok(
+        await source.repo.payInstallment(
+          loan.id,
+          parts: (feeMinor: 0, interestMinor: inst.interestMinor, principalMinor: 100),
+          paidOn: '2026-12-05',
+        ),
+      );
+      final left = (await source.repo.watchLoan(loan.id).first)!.remainingPrincipalMinor;
+      ok(
+        await source.repo.payExtra(
+          loan.id,
+          principalMinor: left,
+          mode: ExtraPaymentMode.reduceTerm,
+          paidOn: '2026-12-06',
+        ),
+      );
+      final rows = await source.installments(loan.id);
+      expect(
+        rows.any((r) => r.status == 'paid' && r.paidMinor < r.principalMinor + r.interestMinor),
+        isTrue,
+      );
+      await expectRoundtrip();
+    });
+
+    test('extra reduceTerm then deleteLastPayment', () async {
+      final pay = await source.newAccount('DOP');
+      final loan = ok(await source.repo.create(source.draft(paymentAccountId: pay.id)));
+      final inst = (await source.installments(loan.id)).first;
+      ok(
+        await source.repo.payInstallment(
+          loan.id,
+          parts: (
+            feeMinor: 0,
+            interestMinor: inst.interestMinor,
+            principalMinor: inst.principalMinor,
+          ),
+          paidOn: '2026-12-05',
+        ),
+      );
+      ok(
+        await source.repo.payExtra(
+          loan.id,
+          principalMinor: 20000,
+          mode: ExtraPaymentMode.reduceTerm,
+          paidOn: '2026-12-06',
+        ),
+      );
+      expect((await source.installments(loan.id)).any((r) => r.status == 'skipped'), isTrue);
+      ok(await source.repo.deleteLastPayment(loan.id));
+      await expectRoundtrip();
+    });
+
+    test('written-off receivable', () async {
+      final pay = await source.newAccount('DOP');
+      final loan = ok(
+        await source.repo.create(
+          source.draft(paymentAccountId: pay.id, direction: LoanDirection.receivable),
+        ),
+      );
+      ok(await source.repo.writeOff(loan.id));
+      await expectRoundtrip();
     });
   });
 }
