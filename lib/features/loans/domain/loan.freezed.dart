@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Loan {
 
- String get id; String get name; LoanDirection get direction; String? get counterpartyId; String? get counterpartyName; String get accountId; String? get paymentAccountId; int get principalMinor; String get currencyCode; int get interestRateBp; InterestMethod get interestMethod; String get startOn; int? get termCount; LoanFrequency get frequency; int? get intervalDays; String? get firstDueOn; LoanStatus get status; String? get notes; int get remainingPrincipalMinor;
+ String get id; String get name; LoanDirection get direction; String? get counterpartyId; String? get counterpartyName; String get accountId; String? get paymentAccountId; int get principalMinor; String get currencyCode; int get interestRateBp; InterestMethod get interestMethod; String get startOn; int? get termCount; LoanFrequency get frequency; int? get intervalDays; String? get firstDueOn; LoanStatus get status; String? get notes; int get remainingPrincipalMinor;/// A disbursement transfer is stored for this loan.
+ bool get hasDisbursement;/// Disbursement amount on the payment-account side (its currency).
+ int? get disbursementAccountAmountMinor;
 /// Create a copy of Loan
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +29,20 @@ $LoanCopyWith<Loan> get copyWith => _$LoanCopyWithImpl<Loan>(this as Loan, _$ide
 @override
 bool operator ==(Object other) {
   final _this = this as Loan;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Loan&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.direction, _this.direction) || other.direction == _this.direction)&&(identical(other.counterpartyId, _this.counterpartyId) || other.counterpartyId == _this.counterpartyId)&&(identical(other.counterpartyName, _this.counterpartyName) || other.counterpartyName == _this.counterpartyName)&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.paymentAccountId, _this.paymentAccountId) || other.paymentAccountId == _this.paymentAccountId)&&(identical(other.principalMinor, _this.principalMinor) || other.principalMinor == _this.principalMinor)&&(identical(other.currencyCode, _this.currencyCode) || other.currencyCode == _this.currencyCode)&&(identical(other.interestRateBp, _this.interestRateBp) || other.interestRateBp == _this.interestRateBp)&&(identical(other.interestMethod, _this.interestMethod) || other.interestMethod == _this.interestMethod)&&(identical(other.startOn, _this.startOn) || other.startOn == _this.startOn)&&(identical(other.termCount, _this.termCount) || other.termCount == _this.termCount)&&(identical(other.frequency, _this.frequency) || other.frequency == _this.frequency)&&(identical(other.intervalDays, _this.intervalDays) || other.intervalDays == _this.intervalDays)&&(identical(other.firstDueOn, _this.firstDueOn) || other.firstDueOn == _this.firstDueOn)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.notes, _this.notes) || other.notes == _this.notes)&&(identical(other.remainingPrincipalMinor, _this.remainingPrincipalMinor) || other.remainingPrincipalMinor == _this.remainingPrincipalMinor));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Loan&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.direction, _this.direction) || other.direction == _this.direction)&&(identical(other.counterpartyId, _this.counterpartyId) || other.counterpartyId == _this.counterpartyId)&&(identical(other.counterpartyName, _this.counterpartyName) || other.counterpartyName == _this.counterpartyName)&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.paymentAccountId, _this.paymentAccountId) || other.paymentAccountId == _this.paymentAccountId)&&(identical(other.principalMinor, _this.principalMinor) || other.principalMinor == _this.principalMinor)&&(identical(other.currencyCode, _this.currencyCode) || other.currencyCode == _this.currencyCode)&&(identical(other.interestRateBp, _this.interestRateBp) || other.interestRateBp == _this.interestRateBp)&&(identical(other.interestMethod, _this.interestMethod) || other.interestMethod == _this.interestMethod)&&(identical(other.startOn, _this.startOn) || other.startOn == _this.startOn)&&(identical(other.termCount, _this.termCount) || other.termCount == _this.termCount)&&(identical(other.frequency, _this.frequency) || other.frequency == _this.frequency)&&(identical(other.intervalDays, _this.intervalDays) || other.intervalDays == _this.intervalDays)&&(identical(other.firstDueOn, _this.firstDueOn) || other.firstDueOn == _this.firstDueOn)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.notes, _this.notes) || other.notes == _this.notes)&&(identical(other.remainingPrincipalMinor, _this.remainingPrincipalMinor) || other.remainingPrincipalMinor == _this.remainingPrincipalMinor)&&(identical(other.hasDisbursement, _this.hasDisbursement) || other.hasDisbursement == _this.hasDisbursement)&&(identical(other.disbursementAccountAmountMinor, _this.disbursementAccountAmountMinor) || other.disbursementAccountAmountMinor == _this.disbursementAccountAmountMinor));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Loan;
-  return Object.hashAll([runtimeType,_this.id,_this.name,_this.direction,_this.counterpartyId,_this.counterpartyName,_this.accountId,_this.paymentAccountId,_this.principalMinor,_this.currencyCode,_this.interestRateBp,_this.interestMethod,_this.startOn,_this.termCount,_this.frequency,_this.intervalDays,_this.firstDueOn,_this.status,_this.notes,_this.remainingPrincipalMinor]);
+  return Object.hashAll([runtimeType,_this.id,_this.name,_this.direction,_this.counterpartyId,_this.counterpartyName,_this.accountId,_this.paymentAccountId,_this.principalMinor,_this.currencyCode,_this.interestRateBp,_this.interestMethod,_this.startOn,_this.termCount,_this.frequency,_this.intervalDays,_this.firstDueOn,_this.status,_this.notes,_this.remainingPrincipalMinor,_this.hasDisbursement,_this.disbursementAccountAmountMinor]);
 }
 
 @override
 String toString() {
   final _this = this as Loan;
-  return 'Loan(id: ${_this.id}, name: ${_this.name}, direction: ${_this.direction}, counterpartyId: ${_this.counterpartyId}, counterpartyName: ${_this.counterpartyName}, accountId: ${_this.accountId}, paymentAccountId: ${_this.paymentAccountId}, principalMinor: ${_this.principalMinor}, currencyCode: ${_this.currencyCode}, interestRateBp: ${_this.interestRateBp}, interestMethod: ${_this.interestMethod}, startOn: ${_this.startOn}, termCount: ${_this.termCount}, frequency: ${_this.frequency}, intervalDays: ${_this.intervalDays}, firstDueOn: ${_this.firstDueOn}, status: ${_this.status}, notes: ${_this.notes}, remainingPrincipalMinor: ${_this.remainingPrincipalMinor})';
+  return 'Loan(id: ${_this.id}, name: ${_this.name}, direction: ${_this.direction}, counterpartyId: ${_this.counterpartyId}, counterpartyName: ${_this.counterpartyName}, accountId: ${_this.accountId}, paymentAccountId: ${_this.paymentAccountId}, principalMinor: ${_this.principalMinor}, currencyCode: ${_this.currencyCode}, interestRateBp: ${_this.interestRateBp}, interestMethod: ${_this.interestMethod}, startOn: ${_this.startOn}, termCount: ${_this.termCount}, frequency: ${_this.frequency}, intervalDays: ${_this.intervalDays}, firstDueOn: ${_this.firstDueOn}, status: ${_this.status}, notes: ${_this.notes}, remainingPrincipalMinor: ${_this.remainingPrincipalMinor}, hasDisbursement: ${_this.hasDisbursement}, disbursementAccountAmountMinor: ${_this.disbursementAccountAmountMinor})';
 }
 
 
@@ -51,7 +53,7 @@ abstract mixin class $LoanCopyWith<$Res>  {
   factory $LoanCopyWith(Loan value, $Res Function(Loan) _then) = _$LoanCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, LoanDirection direction, String? counterpartyId, String? counterpartyName, String accountId, String? paymentAccountId, int principalMinor, String currencyCode, int interestRateBp, InterestMethod interestMethod, String startOn, int? termCount, LoanFrequency frequency, int? intervalDays, String? firstDueOn, LoanStatus status, String? notes, int remainingPrincipalMinor
+ String id, String name, LoanDirection direction, String? counterpartyId, String? counterpartyName, String accountId, String? paymentAccountId, int principalMinor, String currencyCode, int interestRateBp, InterestMethod interestMethod, String startOn, int? termCount, LoanFrequency frequency, int? intervalDays, String? firstDueOn, LoanStatus status, String? notes, int remainingPrincipalMinor, bool hasDisbursement, int? disbursementAccountAmountMinor
 });
 
 
@@ -68,7 +70,7 @@ class _$LoanCopyWithImpl<$Res>
 
 /// Create a copy of Loan
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? direction = null,Object? counterpartyId = freezed,Object? counterpartyName = freezed,Object? accountId = null,Object? paymentAccountId = freezed,Object? principalMinor = null,Object? currencyCode = null,Object? interestRateBp = null,Object? interestMethod = null,Object? startOn = null,Object? termCount = freezed,Object? frequency = null,Object? intervalDays = freezed,Object? firstDueOn = freezed,Object? status = null,Object? notes = freezed,Object? remainingPrincipalMinor = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? direction = null,Object? counterpartyId = freezed,Object? counterpartyName = freezed,Object? accountId = null,Object? paymentAccountId = freezed,Object? principalMinor = null,Object? currencyCode = null,Object? interestRateBp = null,Object? interestMethod = null,Object? startOn = null,Object? termCount = freezed,Object? frequency = null,Object? intervalDays = freezed,Object? firstDueOn = freezed,Object? status = null,Object? notes = freezed,Object? remainingPrincipalMinor = null,Object? hasDisbursement = null,Object? disbursementAccountAmountMinor = freezed,}) {
   return _then(Loan(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -89,7 +91,9 @@ as int?,firstDueOn: freezed == firstDueOn ? _self.firstDueOn : firstDueOn // ign
 as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as LoanStatus,notes: freezed == notes ? _self.notes : notes // ignore: cast_nullable_to_non_nullable
 as String?,remainingPrincipalMinor: null == remainingPrincipalMinor ? _self.remainingPrincipalMinor : remainingPrincipalMinor // ignore: cast_nullable_to_non_nullable
-as int,
+as int,hasDisbursement: null == hasDisbursement ? _self.hasDisbursement : hasDisbursement // ignore: cast_nullable_to_non_nullable
+as bool,disbursementAccountAmountMinor: freezed == disbursementAccountAmountMinor ? _self.disbursementAccountAmountMinor : disbursementAccountAmountMinor // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -174,10 +178,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  LoanDirection direction,  String? counterpartyId,  String? counterpartyName,  String accountId,  String? paymentAccountId,  int principalMinor,  String currencyCode,  int interestRateBp,  InterestMethod interestMethod,  String startOn,  int? termCount,  LoanFrequency frequency,  int? intervalDays,  String? firstDueOn,  LoanStatus status,  String? notes,  int remainingPrincipalMinor)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  LoanDirection direction,  String? counterpartyId,  String? counterpartyName,  String accountId,  String? paymentAccountId,  int principalMinor,  String currencyCode,  int interestRateBp,  InterestMethod interestMethod,  String startOn,  int? termCount,  LoanFrequency frequency,  int? intervalDays,  String? firstDueOn,  LoanStatus status,  String? notes,  int remainingPrincipalMinor,  bool hasDisbursement,  int? disbursementAccountAmountMinor)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Loan() when $default != null:
-return $default(_that.id,_that.name,_that.direction,_that.counterpartyId,_that.counterpartyName,_that.accountId,_that.paymentAccountId,_that.principalMinor,_that.currencyCode,_that.interestRateBp,_that.interestMethod,_that.startOn,_that.termCount,_that.frequency,_that.intervalDays,_that.firstDueOn,_that.status,_that.notes,_that.remainingPrincipalMinor);case _:
+return $default(_that.id,_that.name,_that.direction,_that.counterpartyId,_that.counterpartyName,_that.accountId,_that.paymentAccountId,_that.principalMinor,_that.currencyCode,_that.interestRateBp,_that.interestMethod,_that.startOn,_that.termCount,_that.frequency,_that.intervalDays,_that.firstDueOn,_that.status,_that.notes,_that.remainingPrincipalMinor,_that.hasDisbursement,_that.disbursementAccountAmountMinor);case _:
   return orElse();
 
 }
@@ -195,10 +199,10 @@ return $default(_that.id,_that.name,_that.direction,_that.counterpartyId,_that.c
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  LoanDirection direction,  String? counterpartyId,  String? counterpartyName,  String accountId,  String? paymentAccountId,  int principalMinor,  String currencyCode,  int interestRateBp,  InterestMethod interestMethod,  String startOn,  int? termCount,  LoanFrequency frequency,  int? intervalDays,  String? firstDueOn,  LoanStatus status,  String? notes,  int remainingPrincipalMinor)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  LoanDirection direction,  String? counterpartyId,  String? counterpartyName,  String accountId,  String? paymentAccountId,  int principalMinor,  String currencyCode,  int interestRateBp,  InterestMethod interestMethod,  String startOn,  int? termCount,  LoanFrequency frequency,  int? intervalDays,  String? firstDueOn,  LoanStatus status,  String? notes,  int remainingPrincipalMinor,  bool hasDisbursement,  int? disbursementAccountAmountMinor)  $default,) {final _that = this;
 switch (_that) {
 case _Loan():
-return $default(_that.id,_that.name,_that.direction,_that.counterpartyId,_that.counterpartyName,_that.accountId,_that.paymentAccountId,_that.principalMinor,_that.currencyCode,_that.interestRateBp,_that.interestMethod,_that.startOn,_that.termCount,_that.frequency,_that.intervalDays,_that.firstDueOn,_that.status,_that.notes,_that.remainingPrincipalMinor);case _:
+return $default(_that.id,_that.name,_that.direction,_that.counterpartyId,_that.counterpartyName,_that.accountId,_that.paymentAccountId,_that.principalMinor,_that.currencyCode,_that.interestRateBp,_that.interestMethod,_that.startOn,_that.termCount,_that.frequency,_that.intervalDays,_that.firstDueOn,_that.status,_that.notes,_that.remainingPrincipalMinor,_that.hasDisbursement,_that.disbursementAccountAmountMinor);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -215,10 +219,10 @@ return $default(_that.id,_that.name,_that.direction,_that.counterpartyId,_that.c
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  LoanDirection direction,  String? counterpartyId,  String? counterpartyName,  String accountId,  String? paymentAccountId,  int principalMinor,  String currencyCode,  int interestRateBp,  InterestMethod interestMethod,  String startOn,  int? termCount,  LoanFrequency frequency,  int? intervalDays,  String? firstDueOn,  LoanStatus status,  String? notes,  int remainingPrincipalMinor)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  LoanDirection direction,  String? counterpartyId,  String? counterpartyName,  String accountId,  String? paymentAccountId,  int principalMinor,  String currencyCode,  int interestRateBp,  InterestMethod interestMethod,  String startOn,  int? termCount,  LoanFrequency frequency,  int? intervalDays,  String? firstDueOn,  LoanStatus status,  String? notes,  int remainingPrincipalMinor,  bool hasDisbursement,  int? disbursementAccountAmountMinor)?  $default,) {final _that = this;
 switch (_that) {
 case _Loan() when $default != null:
-return $default(_that.id,_that.name,_that.direction,_that.counterpartyId,_that.counterpartyName,_that.accountId,_that.paymentAccountId,_that.principalMinor,_that.currencyCode,_that.interestRateBp,_that.interestMethod,_that.startOn,_that.termCount,_that.frequency,_that.intervalDays,_that.firstDueOn,_that.status,_that.notes,_that.remainingPrincipalMinor);case _:
+return $default(_that.id,_that.name,_that.direction,_that.counterpartyId,_that.counterpartyName,_that.accountId,_that.paymentAccountId,_that.principalMinor,_that.currencyCode,_that.interestRateBp,_that.interestMethod,_that.startOn,_that.termCount,_that.frequency,_that.intervalDays,_that.firstDueOn,_that.status,_that.notes,_that.remainingPrincipalMinor,_that.hasDisbursement,_that.disbursementAccountAmountMinor);case _:
   return null;
 
 }
@@ -230,7 +234,7 @@ return $default(_that.id,_that.name,_that.direction,_that.counterpartyId,_that.c
 
 
 class _Loan implements Loan {
-  const _Loan({required this.id, required this.name, required this.direction, this.counterpartyId, this.counterpartyName, required this.accountId, this.paymentAccountId, required this.principalMinor, required this.currencyCode, required this.interestRateBp, required this.interestMethod, required this.startOn, this.termCount, required this.frequency, this.intervalDays, this.firstDueOn, required this.status, this.notes, required this.remainingPrincipalMinor});
+  const _Loan({required this.id, required this.name, required this.direction, this.counterpartyId, this.counterpartyName, required this.accountId, this.paymentAccountId, required this.principalMinor, required this.currencyCode, required this.interestRateBp, required this.interestMethod, required this.startOn, this.termCount, required this.frequency, this.intervalDays, this.firstDueOn, required this.status, this.notes, required this.remainingPrincipalMinor, this.hasDisbursement = false, this.disbursementAccountAmountMinor});
   
 
 @override final  String id;
@@ -252,6 +256,10 @@ class _Loan implements Loan {
 @override final  LoanStatus status;
 @override final  String? notes;
 @override final  int remainingPrincipalMinor;
+/// A disbursement transfer is stored for this loan.
+@override@JsonKey() final  bool hasDisbursement;
+/// Disbursement amount on the payment-account side (its currency).
+@override final  int? disbursementAccountAmountMinor;
 
 /// Create a copy of Loan
 /// with the given fields replaced by the non-null parameter values.
@@ -263,18 +271,18 @@ _$LoanCopyWith<_Loan> get copyWith => __$LoanCopyWithImpl<_Loan>(this, _$identit
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Loan&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.direction, direction) || other.direction == direction)&&(identical(other.counterpartyId, counterpartyId) || other.counterpartyId == counterpartyId)&&(identical(other.counterpartyName, counterpartyName) || other.counterpartyName == counterpartyName)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.paymentAccountId, paymentAccountId) || other.paymentAccountId == paymentAccountId)&&(identical(other.principalMinor, principalMinor) || other.principalMinor == principalMinor)&&(identical(other.currencyCode, currencyCode) || other.currencyCode == currencyCode)&&(identical(other.interestRateBp, interestRateBp) || other.interestRateBp == interestRateBp)&&(identical(other.interestMethod, interestMethod) || other.interestMethod == interestMethod)&&(identical(other.startOn, startOn) || other.startOn == startOn)&&(identical(other.termCount, termCount) || other.termCount == termCount)&&(identical(other.frequency, frequency) || other.frequency == frequency)&&(identical(other.intervalDays, intervalDays) || other.intervalDays == intervalDays)&&(identical(other.firstDueOn, firstDueOn) || other.firstDueOn == firstDueOn)&&(identical(other.status, status) || other.status == status)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.remainingPrincipalMinor, remainingPrincipalMinor) || other.remainingPrincipalMinor == remainingPrincipalMinor));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Loan&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.direction, direction) || other.direction == direction)&&(identical(other.counterpartyId, counterpartyId) || other.counterpartyId == counterpartyId)&&(identical(other.counterpartyName, counterpartyName) || other.counterpartyName == counterpartyName)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.paymentAccountId, paymentAccountId) || other.paymentAccountId == paymentAccountId)&&(identical(other.principalMinor, principalMinor) || other.principalMinor == principalMinor)&&(identical(other.currencyCode, currencyCode) || other.currencyCode == currencyCode)&&(identical(other.interestRateBp, interestRateBp) || other.interestRateBp == interestRateBp)&&(identical(other.interestMethod, interestMethod) || other.interestMethod == interestMethod)&&(identical(other.startOn, startOn) || other.startOn == startOn)&&(identical(other.termCount, termCount) || other.termCount == termCount)&&(identical(other.frequency, frequency) || other.frequency == frequency)&&(identical(other.intervalDays, intervalDays) || other.intervalDays == intervalDays)&&(identical(other.firstDueOn, firstDueOn) || other.firstDueOn == firstDueOn)&&(identical(other.status, status) || other.status == status)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.remainingPrincipalMinor, remainingPrincipalMinor) || other.remainingPrincipalMinor == remainingPrincipalMinor)&&(identical(other.hasDisbursement, hasDisbursement) || other.hasDisbursement == hasDisbursement)&&(identical(other.disbursementAccountAmountMinor, disbursementAccountAmountMinor) || other.disbursementAccountAmountMinor == disbursementAccountAmountMinor));
 }
 
 
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,id,name,direction,counterpartyId,counterpartyName,accountId,paymentAccountId,principalMinor,currencyCode,interestRateBp,interestMethod,startOn,termCount,frequency,intervalDays,firstDueOn,status,notes,remainingPrincipalMinor]);
+    return Object.hashAll([runtimeType,id,name,direction,counterpartyId,counterpartyName,accountId,paymentAccountId,principalMinor,currencyCode,interestRateBp,interestMethod,startOn,termCount,frequency,intervalDays,firstDueOn,status,notes,remainingPrincipalMinor,hasDisbursement,disbursementAccountAmountMinor]);
 }
 
 @override
 String toString() {
-    return 'Loan(id: $id, name: $name, direction: $direction, counterpartyId: $counterpartyId, counterpartyName: $counterpartyName, accountId: $accountId, paymentAccountId: $paymentAccountId, principalMinor: $principalMinor, currencyCode: $currencyCode, interestRateBp: $interestRateBp, interestMethod: $interestMethod, startOn: $startOn, termCount: $termCount, frequency: $frequency, intervalDays: $intervalDays, firstDueOn: $firstDueOn, status: $status, notes: $notes, remainingPrincipalMinor: $remainingPrincipalMinor)';
+    return 'Loan(id: $id, name: $name, direction: $direction, counterpartyId: $counterpartyId, counterpartyName: $counterpartyName, accountId: $accountId, paymentAccountId: $paymentAccountId, principalMinor: $principalMinor, currencyCode: $currencyCode, interestRateBp: $interestRateBp, interestMethod: $interestMethod, startOn: $startOn, termCount: $termCount, frequency: $frequency, intervalDays: $intervalDays, firstDueOn: $firstDueOn, status: $status, notes: $notes, remainingPrincipalMinor: $remainingPrincipalMinor, hasDisbursement: $hasDisbursement, disbursementAccountAmountMinor: $disbursementAccountAmountMinor)';
 }
 
 
@@ -285,7 +293,7 @@ abstract mixin class _$LoanCopyWith<$Res> implements $LoanCopyWith<$Res> {
   factory _$LoanCopyWith(_Loan value, $Res Function(_Loan) _then) = __$LoanCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, LoanDirection direction, String? counterpartyId, String? counterpartyName, String accountId, String? paymentAccountId, int principalMinor, String currencyCode, int interestRateBp, InterestMethod interestMethod, String startOn, int? termCount, LoanFrequency frequency, int? intervalDays, String? firstDueOn, LoanStatus status, String? notes, int remainingPrincipalMinor
+ String id, String name, LoanDirection direction, String? counterpartyId, String? counterpartyName, String accountId, String? paymentAccountId, int principalMinor, String currencyCode, int interestRateBp, InterestMethod interestMethod, String startOn, int? termCount, LoanFrequency frequency, int? intervalDays, String? firstDueOn, LoanStatus status, String? notes, int remainingPrincipalMinor, bool hasDisbursement, int? disbursementAccountAmountMinor
 });
 
 
@@ -302,7 +310,7 @@ class __$LoanCopyWithImpl<$Res>
 
 /// Create a copy of Loan
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? direction = null,Object? counterpartyId = freezed,Object? counterpartyName = freezed,Object? accountId = null,Object? paymentAccountId = freezed,Object? principalMinor = null,Object? currencyCode = null,Object? interestRateBp = null,Object? interestMethod = null,Object? startOn = null,Object? termCount = freezed,Object? frequency = null,Object? intervalDays = freezed,Object? firstDueOn = freezed,Object? status = null,Object? notes = freezed,Object? remainingPrincipalMinor = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? direction = null,Object? counterpartyId = freezed,Object? counterpartyName = freezed,Object? accountId = null,Object? paymentAccountId = freezed,Object? principalMinor = null,Object? currencyCode = null,Object? interestRateBp = null,Object? interestMethod = null,Object? startOn = null,Object? termCount = freezed,Object? frequency = null,Object? intervalDays = freezed,Object? firstDueOn = freezed,Object? status = null,Object? notes = freezed,Object? remainingPrincipalMinor = null,Object? hasDisbursement = null,Object? disbursementAccountAmountMinor = freezed,}) {
   return _then(_Loan(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -323,7 +331,9 @@ as int?,firstDueOn: freezed == firstDueOn ? _self.firstDueOn : firstDueOn // ign
 as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as LoanStatus,notes: freezed == notes ? _self.notes : notes // ignore: cast_nullable_to_non_nullable
 as String?,remainingPrincipalMinor: null == remainingPrincipalMinor ? _self.remainingPrincipalMinor : remainingPrincipalMinor // ignore: cast_nullable_to_non_nullable
-as int,
+as int,hasDisbursement: null == hasDisbursement ? _self.hasDisbursement : hasDisbursement // ignore: cast_nullable_to_non_nullable
+as bool,disbursementAccountAmountMinor: freezed == disbursementAccountAmountMinor ? _self.disbursementAccountAmountMinor : disbursementAccountAmountMinor // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

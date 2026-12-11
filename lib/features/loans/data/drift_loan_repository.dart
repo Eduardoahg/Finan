@@ -64,7 +64,14 @@ SELECT l.*, c.name AS counterparty_name,
       FROM transactions t
       WHERE t.to_account_id = a.id AND t.kind = 'transfer'
         AND t.deleted_at IS NULL), 0)
-  AS balance_minor
+  AS balance_minor,
+  (SELECT CASE l.direction WHEN 'payable' THEN t.to_amount_minor ELSE t.amount_minor END
+     FROM transactions t
+     WHERE t.loan_id = l.id AND t.kind = 'transfer' AND t.deleted_at IS NULL
+       AND t.id NOT IN (SELECT p.principal_tx_id FROM loan_payments p WHERE p.principal_tx_id IS NOT NULL)
+       AND t.id NOT IN (SELECT p.interest_tx_id FROM loan_payments p WHERE p.interest_tx_id IS NOT NULL)
+       AND t.id NOT IN (SELECT p.fee_tx_id FROM loan_payments p WHERE p.fee_tx_id IS NOT NULL)
+     ORDER BY t.created_at LIMIT 1) AS disbursement_account_amount_minor
 FROM loans l
 JOIN accounts a ON a.id = l.account_id
 LEFT JOIN counterparties c ON c.id = l.counterparty_id
@@ -74,6 +81,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     _db.loans,
     _db.accounts,
     _db.transactions,
+    _db.loanPayments,
     _db.counterparties,
   };
 
@@ -133,6 +141,8 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       status: LoanStatus.values.byName(r.status),
       notes: r.notes,
       remainingPrincipalMinor: direction == LoanDirection.payable ? -balance : balance,
+      hasDisbursement: q.readNullable<int>('disbursement_account_amount_minor') != null,
+      disbursementAccountAmountMinor: q.readNullable<int>('disbursement_account_amount_minor'),
     );
   }
 

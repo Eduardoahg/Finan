@@ -31,6 +31,119 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> saveEdit(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(const ValueKey('loan-save')));
+    await tester.tap(find.byKey(const ValueKey('loan-save')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openEdit(WidgetTester tester, LoanUiHarness h) async {
+    await h.mount();
+    await h.openLoans();
+    await tester.tap(find.text('Moto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Editar préstamo'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('editar el plazo de un préstamo desembolsado conserva la transferencia', (
+    tester,
+  ) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final pay = await h.query(() => h.f.newAccount('DOP'));
+    await h.create(h.f.draft(name: 'Moto', paymentAccountId: pay.id, disbursement: true));
+    await openEdit(tester, h);
+    expect(
+      tester.widget<SwitchListTile>(find.byKey(const ValueKey('loan-disbursement'))).value,
+      isTrue,
+    );
+    await type(tester, 'loan-term', '6');
+    await saveEdit(tester);
+    final txs = await h.query(() => h.f.allTransactions());
+    final live = txs.where((t) => t.deletedAt == null).toList();
+    expect(live, hasLength(1));
+    expect(live.single.amountMinor, 120000);
+    final loan = (await h.query(() => h.f.repo.watchLoans().first)).single;
+    expect(loan.termCount, 6);
+    expect(loan.remainingPrincipalMinor, 120000);
+    await h.dispose();
+  });
+
+  testWidgets('editar un préstamo desembolsado en otra moneda conserva ambos montos', (
+    tester,
+  ) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    await h.query(() => h.f.addRate('2026-11-30', 6000000000));
+    final pay = await h.query(() => h.f.newAccount('DOP'));
+    await h.create(
+      h.f.draft(
+        name: 'Moto',
+        paymentAccountId: pay.id,
+        currency: 'USD',
+        principal: 10000,
+        disbursement: true,
+        disbursementAmount: 600000,
+      ),
+    );
+    await openEdit(tester, h);
+    await type(tester, 'loan-term', '6');
+    await saveEdit(tester);
+    final live = (await h.query(() => h.f.allTransactions())).where((t) => t.deletedAt == null);
+    expect(live, hasLength(1));
+    expect(live.single.amountMinor, 10000);
+    expect(live.single.toAmountMinor, 600000);
+    await h.dispose();
+  });
+
+  testWidgets('cuotas ya pagadas oculto no bloquea el guardado', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final pay = await h.query(() => h.f.newAccount('DOP'));
+    await openForm(tester, h);
+    await type(tester, 'loan-name', 'Moto');
+    await type(tester, 'loan-principal', '1200');
+    await type(tester, 'loan-rate', '0');
+    await type(tester, 'loan-term', '12');
+    await type(tester, 'loan-already-paid', '3');
+    // Picking an account and recording the disbursement hides the field.
+    await tester.tap(find.byKey(ValueKey('loan-account-${pay.id}-null')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cuenta DOP · DOP').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('loan-disbursement')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('loan-already-paid')), findsNothing);
+    await saveEdit(tester);
+    expect((await h.query(() => h.f.repo.watchLoans().first)), hasLength(1));
+    await h.dispose();
+  });
+
+  testWidgets('la moneda sigue a la cuenta de pago hasta que se elige a mano', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    await h.query(() => h.f.newAccount('DOP'));
+    final usd = await h.query(() => h.f.newAccount('USD'));
+    await openForm(tester, h);
+    String currency() => tester
+        .widget<DropdownButtonFormField<String>>(
+          find.byWidgetPredicate(
+            (w) =>
+                w is DropdownButtonFormField<String> && w.key.toString().contains('loan-currency'),
+          ),
+        )
+        .initialValue!;
+    expect(currency(), 'DOP');
+    await tester.tap(find.byWidgetPredicate((w) => w.key.toString().contains('loan-account-')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cuenta USD · USD').last);
+    await tester.pumpAndSettle();
+    expect(usd.currencyCode, 'USD');
+    expect(currency(), 'USD');
+    await h.dispose();
+  });
+
   testWidgets('la vista previa cambia con plazo y tasa', (tester) async {
     final h = LoanUiHarness(tester);
     await h.start();
@@ -140,7 +253,9 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('loan-save')));
     await tester.tap(find.byKey(const ValueKey('loan-save')));
     await tester.pumpAndSettle();
-    expect(find.text('Cuota 6 ·'), findsNothing);
+    final saved = await h.query(() => h.f.repo.watchLoans().first);
+    expect(saved.single.termCount, 6);
+    expect((await h.query(() => h.f.installments(saved.single.id))), hasLength(6));
     await h.dispose();
   });
 }

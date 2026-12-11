@@ -41,6 +41,12 @@ abstract class Loan with _$Loan {
     required LoanStatus status,
     String? notes,
     required int remainingPrincipalMinor,
+
+    /// A disbursement transfer is stored for this loan.
+    @Default(false) bool hasDisbursement,
+
+    /// Disbursement amount on the payment-account side (its currency).
+    int? disbursementAccountAmountMinor,
   }) = _Loan;
 }
 

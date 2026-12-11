@@ -1475,7 +1475,7 @@ abstract class AppLocalizations {
   /// No description provided for @loanRemaining.
   ///
   /// In es, this message translates to:
-  /// **'Pendiente'**
+  /// **'Saldo pendiente'**
   String get loanRemaining;
 
   /// No description provided for @loanPercentPaid.
@@ -1511,7 +1511,7 @@ abstract class AppLocalizations {
   /// No description provided for @loanStatusWrittenOff.
   ///
   /// In es, this message translates to:
-  /// **'Perdonado'**
+  /// **'Dado por perdido'**
   String get loanStatusWrittenOff;
 
   /// No description provided for @loanCounterparty.
@@ -1667,7 +1667,7 @@ abstract class AppLocalizations {
   /// No description provided for @loanPaymentWriteOff.
   ///
   /// In es, this message translates to:
-  /// **'Perdón de deuda'**
+  /// **'Dado por perdido'**
   String get loanPaymentWriteOff;
 
   /// No description provided for @loanActionPay.

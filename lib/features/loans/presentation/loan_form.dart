@@ -59,6 +59,9 @@ class _LoanFormState extends ConsumerState<LoanForm> {
   DateTime? _firstDueOn;
   String? _paymentAccountId;
   bool _disbursement = false;
+
+  /// Once the user picks the currency, it stops following the payment account.
+  bool _currencyTouched = false;
   final _name = TextEditingController();
   final _counterparty = TextEditingController();
   final _principal = TextEditingController();
@@ -76,6 +79,8 @@ class _LoanFormState extends ConsumerState<LoanForm> {
 
   /// Terms are locked once an installment, extra or write-off payment exists.
   bool get _locked => widget.payments.any((p) => p.kind != LoanPaymentKind.disbursement);
+
+  bool get _alreadyPaidVisible => !_openEnded && !_disbursement;
 
   Map<String, Account> get _byId => {for (final a in widget.accounts) a.id: a};
 
@@ -125,7 +130,16 @@ class _LoanFormState extends ConsumerState<LoanForm> {
       if (first != null) _firstDueOn = LocalDates.parse(first);
       _paymentAccountId = l.paymentAccountId;
       _notes.text = l.notes ?? '';
-      _disbursement = widget.payments.any((p) => p.kind == LoanPaymentKind.disbursement);
+      _currencyTouched = true;
+      _disbursement = l.hasDisbursement;
+      final account = l.paymentAccountId == null ? null : _byId[l.paymentAccountId];
+      final foreign = l.disbursementAccountAmountMinor;
+      if (_disbursement &&
+          foreign != null &&
+          account != null &&
+          account.currencyCode != l.currencyCode) {
+        _disbursementAmount.text = _formatter.toEditableText(foreign, account.currency);
+      }
       // Installments paid at creation: paid, with no payment row behind them.
       final withPayment = {for (final p in widget.payments) p.installmentId};
       final prepaid = widget.installments
@@ -174,7 +188,8 @@ class _LoanFormState extends ConsumerState<LoanForm> {
     paymentAccount: _paymentAccountId == null ? null : _byId[_paymentAccountId],
     disbursement: _disbursement,
     disbursementAmount: _disbursementAmount.text,
-    alreadyPaid: _alreadyPaid.text,
+    // A hidden field must not send a stale value.
+    alreadyPaid: _alreadyPaidVisible ? _alreadyPaid.text : '',
     notes: _notes.text,
   );
 
@@ -228,15 +243,20 @@ class _LoanFormState extends ConsumerState<LoanForm> {
     }
   }
 
-  /// Errors the form has no inline spot for.
-  List<String> get _generalErrors => [
-    for (final e in _errors.entries)
-      if (!const {
-        'name', 'principal', 'rate', 'term', 'method', 'intervalDays', 'firstDueOn', //
-        'alreadyPaid', 'paymentAccount', 'disbursementAmount', 'currency', 'fxRate',
-      }.contains(e.key))
-        e.value,
-  ];
+  /// Errors whose field is not on screen (or has no field), shown as text.
+  List<String> get _generalErrors {
+    final inline = <String>{
+      'name', 'principal', 'rate', 'currency', 'paymentAccount', 'fxRate', //
+      if (!_openEnded) ...['term', 'method', 'firstDueOn'],
+      if (_frequency == LoanFrequency.custom) 'intervalDays',
+      if (_alreadyPaidVisible) 'alreadyPaid',
+      if (_disbursement) 'disbursementAmount',
+    };
+    return [
+      for (final e in _errors.entries)
+        if (!inline.contains(e.key)) e.value,
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -268,7 +288,10 @@ class _LoanFormState extends ConsumerState<LoanForm> {
                   locked: _locked,
                   errors: _errors,
                   currencyCode: _currency,
-                  onCurrency: (c) => _update(() => _currency = c),
+                  onCurrency: (c) => _update(() {
+                    _currency = c;
+                    _currencyTouched = true;
+                  }),
                   principal: _principal,
                   rate: _rate,
                   term: _term,
@@ -289,7 +312,11 @@ class _LoanFormState extends ConsumerState<LoanForm> {
                 LoanAccountFields(
                   accounts: options,
                   accountId: _paymentAccountId,
-                  onAccount: (id) => _update(() => _paymentAccountId = id),
+                  onAccount: (id) => _update(() {
+                    _paymentAccountId = id;
+                    final picked = id == null ? null : _byId[id];
+                    if (picked != null && !_currencyTouched) _currency = picked.currencyCode;
+                  }),
                   loanCurrency: _currency,
                   disbursement: _disbursement,
                   disbursementEnabled: !_locked,

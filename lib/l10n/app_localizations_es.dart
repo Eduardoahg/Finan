@@ -813,7 +813,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanNotFound => 'No se encontró el préstamo';
 
   @override
-  String get loanRemaining => 'Pendiente';
+  String get loanRemaining => 'Saldo pendiente';
 
   @override
   String loanPercentPaid(int percent) {
@@ -835,7 +835,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanStatusPaid => 'Pagado';
 
   @override
-  String get loanStatusWrittenOff => 'Perdonado';
+  String get loanStatusWrittenOff => 'Dado por perdido';
 
   @override
   String loanCounterparty(String name) {
@@ -919,7 +919,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanPaymentDisbursement => 'Desembolso';
 
   @override
-  String get loanPaymentWriteOff => 'Perdón de deuda';
+  String get loanPaymentWriteOff => 'Dado por perdido';
 
   @override
   String get loanActionPay => 'Registrar pago';

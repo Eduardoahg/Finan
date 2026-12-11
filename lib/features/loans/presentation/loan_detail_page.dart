@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/result/result.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
@@ -40,6 +41,10 @@ class LoanDetailPage extends ConsumerWidget {
             child: Text(l10n.loanDeleteCancel),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: context.finanColors.error,
+              foregroundColor: context.finanColors.surface,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: Text(l10n.loanDeleteConfirm),
           ),
