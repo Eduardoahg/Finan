@@ -95,6 +95,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createIndex(schema.idxSavingsProfileAccount);
         await m.createIndex(schema.idxSavingsRateDay);
         await m.createIndex(schema.idxGoalContributionTx);
+        await m.createIndex(schema.idxGoalContributionsTx);
 
         // v3 left transactions.loan_id without a foreign key. Clear dangling
         // references first so the rebuilt table (which now has the FK) is valid.

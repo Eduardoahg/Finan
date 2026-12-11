@@ -13792,6 +13792,10 @@ class DatabaseAtV4 extends GeneratedDatabase {
     'idx_goal_contribution_tx',
     'CREATE UNIQUE INDEX idx_goal_contribution_tx ON goal_contributions (goal_id, transaction_id) WHERE deleted_at IS NULL AND transaction_id IS NOT NULL',
   );
+  late final Index idxGoalContributionsTx = Index(
+    'idx_goal_contributions_tx',
+    'CREATE INDEX idx_goal_contributions_tx ON goal_contributions (transaction_id) WHERE deleted_at IS NULL',
+  );
   late final UserSettings userSettings = UserSettings(this);
   late final Tags tags = Tags(this);
   late final TransactionTags transactionTags = TransactionTags(this);
@@ -13892,6 +13896,7 @@ class DatabaseAtV4 extends GeneratedDatabase {
     transactions,
     goalContributions,
     idxGoalContributionTx,
+    idxGoalContributionsTx,
     userSettings,
     tags,
     transactionTags,

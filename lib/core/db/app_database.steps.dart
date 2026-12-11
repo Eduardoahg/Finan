@@ -2409,6 +2409,7 @@ final class Schema4 extends i0.VersionedSchema {
     transactions,
     goalContributions,
     idxGoalContributionTx,
+    idxGoalContributionsTx,
     userSettings,
     tags,
     transactionTags,
@@ -2775,6 +2776,10 @@ final class Schema4 extends i0.VersionedSchema {
   final i1.Index idxGoalContributionTx = i1.Index(
     'idx_goal_contribution_tx',
     'CREATE UNIQUE INDEX idx_goal_contribution_tx ON goal_contributions (goal_id, transaction_id) WHERE deleted_at IS NULL AND transaction_id IS NOT NULL',
+  );
+  final i1.Index idxGoalContributionsTx = i1.Index(
+    'idx_goal_contributions_tx',
+    'CREATE INDEX idx_goal_contributions_tx ON goal_contributions (transaction_id) WHERE deleted_at IS NULL',
   );
   late final Shape0 userSettings = Shape0(
     source: i0.VersionedTable(

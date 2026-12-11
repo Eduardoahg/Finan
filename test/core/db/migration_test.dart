@@ -252,6 +252,26 @@ void main() {
       await db.close();
     });
 
+    test('indice de aportes por transaccion presente tras migrar', () async {
+      final db = await openV4();
+      final rows = await db
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'index' "
+            "AND tbl_name = 'goal_contributions'",
+          )
+          .get();
+      final names = rows.map((r) => r.read<String>('name')).toSet();
+      expect(
+        names,
+        containsAll(<String>[
+          'idx_goal_contributions_goal',
+          'idx_goal_contribution_tx',
+          'idx_goal_contributions_tx',
+        ]),
+      );
+      await db.close();
+    });
+
     String profile(String id, {int? deletedAt}) =>
         'INSERT INTO savings_profiles (id, created_at, updated_at, deleted_at, account_id, '
         "institution, kind, compounding) VALUES ('$id', 1, 1, ${deletedAt ?? 'NULL'}, 's1', "

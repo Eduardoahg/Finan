@@ -2837,6 +2837,20 @@
     },
     {
       "id": 13,
+      "references": [
+        11
+      ],
+      "type": "index",
+      "data": {
+        "on": 11,
+        "name": "idx_goal_contributions_tx",
+        "sql": "CREATE INDEX idx_goal_contributions_tx ON goal_contributions (transaction_id) WHERE deleted_at IS NULL;",
+        "unique": false,
+        "columns": []
+      }
+    },
+    {
+      "id": 14,
       "references": [],
       "type": "table",
       "data": {
@@ -2994,7 +3008,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "references": [],
       "type": "table",
       "data": {
@@ -3108,10 +3122,10 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "references": [
         10,
-        14
+        15
       ],
       "type": "table",
       "data": {
@@ -3250,7 +3264,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "references": [],
       "type": "table",
       "data": {
@@ -3434,7 +3448,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "references": [],
       "type": "table",
       "data": {
@@ -3471,7 +3485,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "references": [
         0,
         6,
@@ -3980,7 +3994,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "references": [],
       "type": "table",
       "data": {
@@ -4106,7 +4120,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "references": [
         9
       ],
@@ -4400,10 +4414,10 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "references": [
         9,
-        20,
+        21,
         10
       ],
       "type": "table",
@@ -4742,7 +4756,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "references": [
         0
       ],
@@ -4761,7 +4775,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "references": [
         6
       ],
@@ -4780,7 +4794,7 @@
       }
     },
     {
-      "id": 24,
+      "id": 25,
       "references": [
         10
       ],
@@ -4803,7 +4817,7 @@
       }
     },
     {
-      "id": 25,
+      "id": 26,
       "references": [
         10
       ],
@@ -4822,7 +4836,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 27,
       "references": [
         10
       ],
@@ -4845,7 +4859,7 @@
       }
     },
     {
-      "id": 27,
+      "id": 28,
       "references": [
         10
       ],
@@ -4864,7 +4878,7 @@
       }
     },
     {
-      "id": 28,
+      "id": 29,
       "references": [
         10
       ],
@@ -4883,7 +4897,7 @@
       }
     },
     {
-      "id": 29,
+      "id": 30,
       "references": [
         10
       ],
@@ -4902,7 +4916,7 @@
       }
     },
     {
-      "id": 30,
+      "id": 31,
       "references": [
         10
       ],
@@ -4925,13 +4939,13 @@
       }
     },
     {
-      "id": 31,
+      "id": 32,
       "references": [
-        15
+        16
       ],
       "type": "index",
       "data": {
-        "on": 15,
+        "on": 16,
         "name": "idx_tx_tags_tx",
         "sql": null,
         "unique": false,
@@ -4944,13 +4958,13 @@
       }
     },
     {
-      "id": 32,
+      "id": 33,
       "references": [
-        16
+        17
       ],
       "type": "index",
       "data": {
-        "on": 16,
+        "on": 17,
         "name": "idx_fx_pair_date",
         "sql": null,
         "unique": false,
@@ -4971,13 +4985,13 @@
       }
     },
     {
-      "id": 33,
+      "id": 34,
       "references": [
-        18
+        19
       ],
       "type": "index",
       "data": {
-        "on": 18,
+        "on": 19,
         "name": "idx_rules_due",
         "sql": null,
         "unique": false,
@@ -4994,7 +5008,7 @@
       }
     },
     {
-      "id": 34,
+      "id": 35,
       "references": [
         9
       ],
@@ -5013,13 +5027,13 @@
       }
     },
     {
-      "id": 35,
+      "id": 36,
       "references": [
-        20
+        21
       ],
       "type": "index",
       "data": {
-        "on": 20,
+        "on": 21,
         "name": "idx_installment_seq",
         "sql": null,
         "unique": true,
@@ -5036,13 +5050,13 @@
       }
     },
     {
-      "id": 36,
+      "id": 37,
       "references": [
-        20
+        21
       ],
       "type": "index",
       "data": {
-        "on": 20,
+        "on": 21,
         "name": "idx_installment_due",
         "sql": null,
         "unique": false,
@@ -5059,13 +5073,13 @@
       }
     },
     {
-      "id": 37,
+      "id": 38,
       "references": [
-        21
+        22
       ],
       "type": "index",
       "data": {
-        "on": 21,
+        "on": 22,
         "name": "idx_loan_payments_loan",
         "sql": null,
         "unique": false,
@@ -5078,7 +5092,7 @@
       }
     },
     {
-      "id": 38,
+      "id": 39,
       "references": [
         5
       ],
@@ -5097,7 +5111,7 @@
       }
     },
     {
-      "id": 39,
+      "id": 40,
       "references": [
         11
       ],
@@ -5231,6 +5245,15 @@
         {
           "dialect": "sqlite",
           "sql": "CREATE UNIQUE INDEX idx_goal_contribution_tx ON goal_contributions (goal_id, transaction_id) WHERE deleted_at IS NULL AND transaction_id IS NOT NULL"
+        }
+      ]
+    },
+    {
+      "name": "idx_goal_contributions_tx",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX idx_goal_contributions_tx ON goal_contributions (transaction_id) WHERE deleted_at IS NULL"
         }
       ]
     },
