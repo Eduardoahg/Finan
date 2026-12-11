@@ -1,0 +1,187 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:finan_app/app/app.dart';
+import 'package:finan_app/core/db/database_provider.dart';
+import 'package:finan_app/core/privacy/privacy_mode.dart';
+import 'package:finan_app/core/utils/clock.dart';
+import 'package:finan_app/features/accounts/domain/account.dart';
+import 'package:finan_app/features/dashboard/domain/net_worth.dart';
+import 'package:finan_app/features/dashboard/providers.dart';
+import 'package:finan_app/features/loans/domain/loan.dart';
+import 'package:finan_app/features/loans/presentation/loan_detail_page.dart';
+import 'package:finan_app/features/loans/providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../recurring/data/recurring_fixture.dart';
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  // Today is 2026-12-10 (fixture clock).
+  Loan loan(String id, String name, {LoanStatus status = LoanStatus.active}) => Loan(
+    id: id,
+    name: name,
+    direction: LoanDirection.payable,
+    accountId: 'a',
+    principalMinor: 100000,
+    currencyCode: 'DOP',
+    interestRateBp: 0,
+    interestMethod: InterestMethod.none,
+    startOn: '2026-01-01',
+    frequency: LoanFrequency.monthly,
+    status: status,
+    remainingPrincipalMinor: 100000,
+  );
+
+  LoanInstallment inst(String loanId, String dueOn, {int paid = 0, int total = 50000}) =>
+      LoanInstallment(
+        id: 'i-$loanId-$dueOn',
+        loanId: loanId,
+        seq: 1,
+        dueOn: dueOn,
+        principalMinor: total,
+        interestMinor: 0,
+        paidMinor: paid,
+        status: paid > 0 ? InstallmentStatus.partial : InstallmentStatus.due,
+      );
+
+  Future<T> query<T>(WidgetTester tester, Future<T> Function() body) async {
+    T? value;
+    var done = false;
+    body().then((v) {
+      value = v;
+      done = true;
+    }).ignore();
+    for (var i = 0; i < 50 && !done; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(done, isTrue);
+    return value as T;
+  }
+
+  Future<RecurringFixture> mount(
+    WidgetTester tester,
+    List<(Loan, LoanInstallment)> open, {
+    List<UpcomingPayment> cards = const [],
+  }) async {
+    final f = RecurringFixture(DateTime(2026, 12, 10, 8));
+    await query(tester, () => f.newAccount('DOP'));
+    tester.view.physicalSize = const Size(500, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(f.db),
+          clockProvider.overrideWithValue(f.clock),
+          openInstallmentsProvider.overrideWith((ref) => Stream.value(open)),
+          upcomingPaymentsProvider.overrideWithValue(cards),
+        ],
+        child: const FinanApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return f;
+  }
+
+  Future<void> dispose(WidgetTester tester, RecurringFixture f) async {
+    await tester.pumpWidget(const SizedBox());
+    await query(tester, f.close);
+  }
+
+  testWidgets('cuota a 5 días alerta con icono y texto', (tester) async {
+    final f = await mount(tester, [(loan('l1', 'Moto'), inst('l1', '2026-12-15'))]);
+    expect(find.text('Moto'), findsOneWidget);
+    expect(find.text('Vence en 5 días'), findsOneWidget);
+    expect(find.byIcon(Icons.event_busy_outlined), findsWidgets);
+    await dispose(tester, f);
+  });
+
+  testWidgets('cuota vencida dice vencida; hoy dice vence hoy', (tester) async {
+    final f = await mount(tester, [
+      (loan('l1', 'Moto'), inst('l1', '2026-12-01')),
+      (loan('l2', 'Casa'), inst('l2', '2026-12-10')),
+    ]);
+    expect(find.text('Vencida'), findsOneWidget);
+    expect(find.text('Vence hoy'), findsOneWidget);
+    await dispose(tester, f);
+  });
+
+  testWidgets('cuota a 6 días no alerta; préstamo pagado tampoco', (tester) async {
+    final f = await mount(tester, [(loan('l1', 'Moto'), inst('l1', '2026-12-16'))]);
+    expect(find.text('Moto'), findsNothing);
+    await dispose(tester, f);
+
+    final g = await mount(tester, [
+      (loan('l2', 'Casa', status: LoanStatus.paid), inst('l2', '2026-12-11')),
+    ]);
+    expect(find.text('Casa'), findsNothing);
+    await dispose(tester, g);
+  });
+
+  testWidgets('muestra el saldo pendiente y el modo privacidad lo oculta', (tester) async {
+    final f = await mount(tester, [
+      (loan('l1', 'Moto'), inst('l1', '2026-12-12', paid: 20000)),
+    ]);
+    expect(find.textContaining('300.00'), findsOneWidget);
+    final container = ProviderScope.containerOf(tester.element(find.byType(FinanApp)));
+    container.read(privacyModeProvider.notifier).toggle();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('300.00'), findsNothing);
+    await dispose(tester, f);
+  });
+
+  testWidgets('máximo 3 alertas, la más cercana primero', (tester) async {
+    final f = await mount(tester, [
+      (loan('l4', 'D'), inst('l4', '2026-12-14')),
+      (loan('l1', 'A'), inst('l1', '2026-12-11')),
+      (loan('l3', 'C'), inst('l3', '2026-12-13')),
+      (loan('l2', 'B'), inst('l2', '2026-12-12')),
+    ]);
+    expect(find.text('D'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('A')).dy < tester.getTopLeft(find.text('B')).dy,
+      isTrue,
+    );
+    await dispose(tester, f);
+  });
+
+  testWidgets('tocar la alerta abre el detalle del préstamo', (tester) async {
+    final f = await mount(tester, [(loan('l1', 'Moto'), inst('l1', '2026-12-12'))]);
+    await tester.tap(find.text('Moto'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoanDetailPage), findsOneWidget);
+    await dispose(tester, f);
+  });
+
+  testWidgets('sin alertas no hay tarjeta', (tester) async {
+    final f = await mount(tester, const []);
+    expect(find.text('Préstamos por vencer'), findsNothing);
+    await dispose(tester, f);
+  });
+
+  testWidgets('tarjeta de crédito a 4 días en ámbar con icono', (tester) async {
+    final card = AccountWithBalance(
+      account: Account(
+        id: 'c1',
+        name: 'Visa',
+        type: AccountType.creditCard,
+        currencyCode: 'DOP',
+        openingBalanceMinor: 0,
+        openingDate: DateTime(2026, 1),
+        paymentDueDay: 14,
+      ),
+      balanceMinor: -10000,
+    );
+    final f = await mount(
+      tester,
+      const [],
+      cards: [(card: card, dueOn: DateTime(2026, 12, 14), daysLeft: 4)],
+    );
+    expect(find.byIcon(Icons.event_busy_outlined), findsOneWidget);
+    final sub = tester.widget<Text>(find.textContaining('Vence en 4 días'));
+    expect(sub.style?.color, isNotNull);
+    await dispose(tester, f);
+  });
+}

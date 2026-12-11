@@ -12,6 +12,7 @@ import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/exchange_rates/presentation/exchange_rates_page.dart';
 import '../features/income_sources/presentation/income_source_form_page.dart';
 import '../features/income_sources/presentation/income_sources_page.dart';
+import '../features/loans/presentation/loan_detail_page.dart';
 import '../features/recurring/presentation/auto_skipped_page.dart';
 import '../features/recurring/presentation/occurrence_edit_page.dart';
 import '../features/recurring/presentation/recurring_rule_form_page.dart';
@@ -59,6 +60,7 @@ abstract final class Routes {
   static const recurring = '/more/recurring';
   static const newRecurring = '/more/recurring/new';
   static String editRecurring(String id) => '/more/recurring/$id';
+  static String loan(String id) => '/more/loans/$id';
 
   /// Opens the rule form prefilled from a transaction ("Hacer recurrente").
   static String recurringFromTransaction(String transactionId) =>
@@ -201,6 +203,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                         parentNavigatorKey: _rootKey,
                         builder: (context, state) =>
                             RecurringRuleFormPage(ruleId: state.pathParameters['id']),
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'loans',
+                    redirect: (context, state) => state.uri.path == '/more/loans' ? Routes.more : null,
+                    routes: [
+                      GoRoute(
+                        path: ':id',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) =>
+                            LoanDetailPage(loanId: state.pathParameters['id']!),
                       ),
                     ],
                   ),

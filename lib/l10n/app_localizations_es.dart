@@ -81,6 +81,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get dueTomorrow => 'Vence mañana';
 
   @override
+  String get loanAlertsTitle => 'Préstamos por vencer';
+
+  @override
+  String get loanAlertOverdue => 'Vencida';
+
+  @override
+  String loanAlertDueInDays(int days) {
+    return 'Vence en $days días';
+  }
+
+  @override
   String dueInDays(int days, String date) {
     return 'Vence en $days días · $date';
   }

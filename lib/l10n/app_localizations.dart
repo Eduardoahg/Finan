@@ -218,6 +218,24 @@ abstract class AppLocalizations {
   /// **'Vence mañana'**
   String get dueTomorrow;
 
+  /// No description provided for @loanAlertsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Préstamos por vencer'**
+  String get loanAlertsTitle;
+
+  /// No description provided for @loanAlertOverdue.
+  ///
+  /// In es, this message translates to:
+  /// **'Vencida'**
+  String get loanAlertOverdue;
+
+  /// No description provided for @loanAlertDueInDays.
+  ///
+  /// In es, this message translates to:
+  /// **'Vence en {days} días'**
+  String loanAlertDueInDays(int days);
+
   /// No description provided for @dueInDays.
   ///
   /// In es, this message translates to:
