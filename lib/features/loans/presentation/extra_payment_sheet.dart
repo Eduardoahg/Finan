@@ -224,6 +224,7 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
           accountName: widget.ctx.account.name,
           baseCurrency: widget.ctx.baseCurrency,
           errors: _errors,
+          firstDate: LocalDates.parse(widget.ctx.loan.startOn),
           onDate: (d) => setState(() => _inputs.paidOn = LocalDates.format(d)),
         ),
       ],

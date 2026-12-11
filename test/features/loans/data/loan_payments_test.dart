@@ -273,14 +273,14 @@ void main() {
       expect(_fieldErrors(r), contains('paymentAccount'));
     });
 
-    test('a payment dated before the last one is rejected', () async {
+    test('a payment dated before the loan start is rejected (R29)', () async {
       final pay = await f.newAccount('DOP');
       final loan = await newLoan(pay);
-      final insts = await f.installments(loan.id);
-      ok(await f.repo.payInstallment(loan.id, parts: _full(insts[0]), paidOn: '2027-01-10'));
-      tick();
-      final r = await f.repo.payInstallment(loan.id, parts: _full(insts[1]), paidOn: '2027-01-09');
+      final inst = (await f.installments(loan.id)).first;
+      final r = await f.repo.payInstallment(loan.id, parts: _full(inst), paidOn: '2026-11-30');
       expect(_fieldErrors(r), contains('paidOn'));
+      expect(await payments(loan.id), isEmpty);
+      ok(await f.repo.payInstallment(loan.id, parts: _full(inst), paidOn: '2026-12-01'));
     });
 
     test('cross-currency: USD loan paid from a DOP account', () async {
@@ -734,6 +734,133 @@ void main() {
       final r = await f.repo.writeOff(loan.id);
       expect(_fieldErrors(r), contains('direction'));
       expect(await live(loan.id), isEmpty);
+    });
+  });
+
+  group('back-dated payments (R29)', () {
+    /// Everything a payment or its undo touches, without sync bookkeeping.
+    Future<Object> snapshot(Loan loan, Account pay) async => [
+      for (final i in await f.installments(loan.id))
+        (i.id, i.seq, i.status, i.paidMinor, i.principalMinor, i.interestMinor, i.feeMinor),
+      (await f.repo.watchRecordedParts(loan.id).first).toString(),
+      (await reload(loan.id)).remainingPrincipalMinor,
+      (await f.accounts.watchAccount(loan.accountId).first)!.balanceMinor,
+      (await f.accounts.watchAccount(pay.id).first)!.balanceMinor,
+      (await live(loan.id)).length,
+    ];
+
+    test('a payment dated before the latest one is accepted', () async {
+      final pay = await f.newAccount('DOP');
+      final loan = await newLoan(pay);
+      final insts = await f.installments(loan.id);
+      ok(await f.repo.payInstallment(loan.id, parts: _full(insts[0]), paidOn: '2027-01-10'));
+      tick();
+      ok(await f.repo.payInstallment(loan.id, parts: _full(insts[1]), paidOn: '2027-01-05'));
+      final rows = await f.installments(loan.id);
+      expect(rows[0].status, 'paid');
+      expect(rows[1].status, 'paid');
+      expect(
+        (await payments(loan.id)).map((p) => p.paidOn),
+        containsAll(['2027-01-10', '2027-01-05']),
+      );
+      expect(await scheduledPrincipal(loan.id), (await reload(loan.id)).remainingPrincipalMinor);
+    });
+
+    test('undo removes the most recently recorded payment, not the latest dated', () async {
+      final pay = await f.newAccount('DOP');
+      final loan = await newLoan(pay);
+      final insts = await f.installments(loan.id);
+      ok(await f.repo.payInstallment(loan.id, parts: _full(insts[0]), paidOn: '2027-02-10'));
+      tick();
+      final afterFirst = await snapshot(loan, pay);
+      ok(
+        await f.repo.payInstallment(
+          loan.id,
+          parts: (feeMinor: 0, interestMinor: 500, principalMinor: 0),
+          paidOn: '2027-01-05',
+        ),
+      );
+      tick();
+      ok(await f.repo.deleteLastPayment(loan.id));
+      expect(await snapshot(loan, pay), afterFirst);
+      expect((await payments(loan.id)).single.paidOn, '2027-02-10');
+    });
+
+    test('chained undo with back-dated payments restores every step', () async {
+      final pay = await f.newAccount('DOP');
+      final loan = ok(await f.repo.create(f.draft(paymentAccountId: pay.id, disbursement: true)));
+      final insts = await f.installments(loan.id);
+      final s0 = await snapshot(loan, pay);
+      ok(await f.repo.payInstallment(loan.id, parts: _full(insts[0]), paidOn: '2027-03-01'));
+      tick();
+      final s1 = await snapshot(loan, pay);
+      ok(
+        await f.repo.payInstallment(
+          loan.id,
+          parts: (feeMinor: 0, interestMinor: insts[1].interestMinor, principalMinor: 2000),
+          paidOn: '2027-01-20',
+        ),
+      );
+      tick();
+      final s2 = await snapshot(loan, pay);
+      final rest = await f.installments(loan.id);
+      ok(
+        await f.repo.payInstallment(
+          loan.id,
+          parts: (
+            feeMinor: rest[1].feeMinor,
+            interestMinor: 0,
+            principalMinor: rest[1].principalMinor - 2000,
+          ),
+          paidOn: '2027-01-25',
+        ),
+      );
+      tick();
+      final s3 = await snapshot(loan, pay);
+      final remaining3 = (await reload(loan.id)).remainingPrincipalMinor;
+      ok(
+        await f.repo.payExtra(
+          loan.id,
+          principalMinor: 30000,
+          mode: ExtraPaymentMode.reduceTerm,
+          paidOn: '2027-01-02',
+        ),
+      );
+      tick();
+
+      // The extra's undo restores totals (R15: per-row split may differ by 1).
+      ok(await f.repo.deleteLastPayment(loan.id));
+      tick();
+      expect((await reload(loan.id)).remainingPrincipalMinor, remaining3);
+      expect(await scheduledPrincipal(loan.id), remaining3);
+      final afterExtra = await snapshot(loan, pay) as List<Object?>;
+      final want3 = s3 as List<Object?>;
+      expect(afterExtra.sublist(afterExtra.length - 5), want3.sublist(want3.length - 5));
+
+      ok(await f.repo.deleteLastPayment(loan.id));
+      tick();
+      final at2 = await snapshot(loan, pay) as List<Object?>;
+      final want2 = s2 as List<Object?>;
+      expect(at2.sublist(at2.length - 5), want2.sublist(want2.length - 5));
+      expect(
+        [for (final i in await f.installments(loan.id)) (i.seq, i.status, i.paidMinor)].take(2),
+        [(1, 'paid', _total(insts[0])), (2, 'partial', insts[1].interestMinor + 2000)],
+      );
+
+      ok(await f.repo.deleteLastPayment(loan.id));
+      tick();
+      final at1 = await snapshot(loan, pay) as List<Object?>;
+      final want1 = s1 as List<Object?>;
+      expect(at1.sublist(at1.length - 5), want1.sublist(want1.length - 5));
+
+      ok(await f.repo.deleteLastPayment(loan.id));
+      final at0 = await snapshot(loan, pay) as List<Object?>;
+      final want0 = s0 as List<Object?>;
+      expect(at0.sublist(at0.length - 5), want0.sublist(want0.length - 5));
+      expect([
+        for (final i in await f.installments(loan.id)) (i.status, i.paidMinor),
+      ], everyElement(('due', 0)));
+      expect(await scheduledPrincipal(loan.id), 120000);
     });
   });
 

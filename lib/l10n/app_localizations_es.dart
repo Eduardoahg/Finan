@@ -955,7 +955,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get loanUndoBody =>
-      'Se borrará el último pago con sus movimientos y la cuota volverá a su estado anterior.';
+      'Se borrará el último pago registrado (aunque tenga una fecha anterior) con sus movimientos y la cuota volverá a su estado anterior.';
 
   @override
   String get loanUndoConfirm => 'Deshacer';
@@ -1037,7 +1037,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanPayDate => 'Fecha del pago';
 
   @override
-  String get loanPayDateBeforeLast => 'La fecha no puede ser anterior al último pago';
+  String get loanPayDateBeforeStart => 'La fecha no puede ser anterior al inicio del préstamo';
 
   @override
   String get loanPayAmountRejected => 'El monto debe ser mayor que cero y no superar lo pendiente';

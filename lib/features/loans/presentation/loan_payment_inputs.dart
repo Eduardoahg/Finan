@@ -76,7 +76,7 @@ class LoanPaymentInputs {
     }
     String text(String key) => switch (key) {
       'amount' => l10n.loanPayAmountRejected,
-      'paidOn' => l10n.loanPayDateBeforeLast,
+      'paidOn' => l10n.loanPayDateBeforeStart,
       'fxRate' => l10n.loanPayMissingRate,
       'accountAmount' => l10n.loanPayAccountAmountInvalid,
       'paymentAccount' => l10n.loanPayNoAccount,

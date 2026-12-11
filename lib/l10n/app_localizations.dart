@@ -1733,7 +1733,7 @@ abstract class AppLocalizations {
   /// No description provided for @loanUndoBody.
   ///
   /// In es, this message translates to:
-  /// **'Se borrará el último pago con sus movimientos y la cuota volverá a su estado anterior.'**
+  /// **'Se borrará el último pago registrado (aunque tenga una fecha anterior) con sus movimientos y la cuota volverá a su estado anterior.'**
   String get loanUndoBody;
 
   /// No description provided for @loanUndoConfirm.
@@ -1874,11 +1874,11 @@ abstract class AppLocalizations {
   /// **'Fecha del pago'**
   String get loanPayDate;
 
-  /// No description provided for @loanPayDateBeforeLast.
+  /// No description provided for @loanPayDateBeforeStart.
   ///
   /// In es, this message translates to:
-  /// **'La fecha no puede ser anterior al último pago'**
-  String get loanPayDateBeforeLast;
+  /// **'La fecha no puede ser anterior al inicio del préstamo'**
+  String get loanPayDateBeforeStart;
 
   /// No description provided for @loanPayAmountRejected.
   ///

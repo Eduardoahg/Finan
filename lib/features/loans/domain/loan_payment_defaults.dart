@@ -3,8 +3,8 @@ import 'package:finan_app/features/loans/domain/loan.dart';
 
 /// Defaults and small rules shared by the payment sheets.
 abstract final class LoanPaymentDefaults {
-  /// A payment may not be dated before the latest one (the disbursement
-  /// does not count): max([today], latest paidOn).
+  /// Default payment date: max([today], latest paidOn; the disbursement
+  /// does not count). Only a default: earlier dates are allowed (R29).
   static String paidOn(String today, List<LoanPayment> payments) {
     var date = today;
     for (final p in payments) {

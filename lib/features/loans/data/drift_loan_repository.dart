@@ -569,9 +569,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     if (remaining <= 0) throw const _Rollback(_amountPositive);
 
     final today = LocalDates.format(_clock.now());
-    final last = await _lastPayment(loanId);
-    // Never dated before the last payment, so "last" stays well defined.
-    final paidOn = (last != null && last.paidOn.compareTo(today) > 0) ? last.paidOn : today;
+    final latest = await _latestPaidOn(loanId);
+    // Same default as the payment sheets: max(today, latest paid date).
+    final paidOn = (latest != null && latest.compareTo(today) > 0) ? latest : today;
     final base = await _baseCurrency();
     final rate = await _rateFor(row.currencyCode, base, paidOn, null, null);
 
@@ -693,10 +693,10 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     if (!_isDate(paidOn)) {
       throw const _Rollback(ValidationFailure({'paidOn': 'Fecha no válida'}));
     }
-    final last = await _lastPayment(loanId);
-    if (last != null && paidOn.compareTo(last.paidOn) < 0) {
+    // Back-dating is allowed (R29); only the loan's start bounds the date.
+    if (paidOn.compareTo(row.startOn) < 0) {
       throw const _Rollback(
-        ValidationFailure({'paidOn': 'La fecha no puede ser anterior al último pago'}),
+        ValidationFailure({'paidOn': 'La fecha no puede ser anterior al inicio del préstamo'}),
       );
     }
     final paymentId = row.paymentAccountId;
@@ -910,18 +910,31 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     return id;
   }
 
-  /// Most recent payment that can be reverted, by paid date then creation.
+  /// Most recently recorded payment that can be reverted (R29): by creation
+  /// instant, then id (UUID v7), whatever its paid date. Payments apply to
+  /// the oldest open installment in recording order, so undoing them in
+  /// reverse recording order is exact.
   Future<LoanPaymentRow?> _lastPayment(String loanId) =>
-      (_db.select(_db.loanPayments)
-            ..where(
-              (p) =>
-                  p.loanId.equals(loanId) &
-                  p.deletedAt.isNull() &
-                  p.kind.isIn(const ['installment', 'extra', 'writeOff']),
-            )
-            ..orderBy([(p) => OrderingTerm.desc(p.paidOn), (p) => OrderingTerm.desc(p.createdAt)])
+      (_revertible(loanId)
+            ..orderBy([(p) => OrderingTerm.desc(p.createdAt), (p) => OrderingTerm.desc(p.id)])
             ..limit(1))
           .getSingleOrNull();
+
+  /// Latest paid date among the revertible payments, if any.
+  Future<String?> _latestPaidOn(String loanId) async =>
+      (await (_revertible(loanId)
+                ..orderBy([(p) => OrderingTerm.desc(p.paidOn)])
+                ..limit(1))
+              .getSingleOrNull())
+          ?.paidOn;
+
+  SimpleSelectStatement<$LoanPaymentsTable, LoanPaymentRow> _revertible(String loanId) =>
+      _db.select(_db.loanPayments)..where(
+        (p) =>
+            p.loanId.equals(loanId) &
+            p.deletedAt.isNull() &
+            p.kind.isIn(const ['installment', 'extra', 'writeOff']),
+      );
 
   Future<List<LoanInstallmentRow>> _openRows(String loanId) =>
       (_db.select(_db.loanInstallments)

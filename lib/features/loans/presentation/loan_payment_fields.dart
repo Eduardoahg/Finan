@@ -6,7 +6,8 @@ import '../../../l10n/l10n.dart';
 import 'loan_payment_inputs.dart';
 
 /// "Monto en `cuenta`" (cross-currency), the rate (account currency is not
-/// the base) and the payment date.
+/// the base) and the payment date, pickable from [firstDate] (the loan's
+/// start) on: back-dated payments are allowed (R29).
 class LoanPaymentFields extends StatelessWidget {
   const LoanPaymentFields({
     super.key,
@@ -15,6 +16,7 @@ class LoanPaymentFields extends StatelessWidget {
     required this.baseCurrency,
     required this.errors,
     required this.onDate,
+    required this.firstDate,
   });
 
   final LoanPaymentInputs inputs;
@@ -22,6 +24,7 @@ class LoanPaymentFields extends StatelessWidget {
   final String baseCurrency;
   final Map<String, String> errors;
   final ValueChanged<DateTime> onDate;
+  final DateTime firstDate;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +62,7 @@ class LoanPaymentFields extends StatelessWidget {
           value: LocalDates.parse(inputs.paidOn),
           label: l10n.loanPayDate,
           errorText: errors['paidOn'],
+          firstDate: firstDate,
           onChanged: onDate,
         ),
       ],

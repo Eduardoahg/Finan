@@ -68,6 +68,7 @@ class DateField extends StatelessWidget {
     required this.onChanged,
     this.label = 'Fecha',
     this.errorText,
+    this.firstDate,
   });
 
   final DateTime value;
@@ -75,15 +76,19 @@ class DateField extends StatelessWidget {
   final String label;
   final String? errorText;
 
+  /// Earliest pickable date; defaults to 1990-01-01.
+  final DateTime? firstDate;
+
   @override
   Widget build(BuildContext context) {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () async {
+        final first = firstDate ?? DateTime(1990);
         final picked = await showDatePicker(
           context: context,
-          initialDate: value,
-          firstDate: DateTime(1990),
+          initialDate: value.isBefore(first) ? first : value,
+          firstDate: first,
           lastDate: DateTime(2100),
         );
         if (picked != null) onChanged(picked);

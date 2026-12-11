@@ -27,8 +27,12 @@ class LoanPaymentContext {
 
   LoanInstallment? get oldestOpen => LoanPaymentDefaults.oldestOpen(installments);
 
-  /// max(today, latest payment): a payment cannot predate the last one.
-  String get defaultPaidOn => LoanPaymentDefaults.paidOn(today, payments);
+  /// max(today, latest payment), never before the loan's start; the user
+  /// may pick an earlier date down to the start (R29).
+  String get defaultPaidOn {
+    final date = LoanPaymentDefaults.paidOn(today, payments);
+    return date.compareTo(loan.startOn) < 0 ? loan.startOn : date;
+  }
 
   /// The payment account uses another currency than the loan.
   bool get cross => account.currencyCode != loan.currencyCode;
