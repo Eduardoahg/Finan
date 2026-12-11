@@ -384,4 +384,131 @@ void main() {
     expect(fieldErrors(r), contains('account'));
     expect(await liveTxs(), isEmpty);
   });
+
+  test('deleting a deposit/assign already taken out of the goal is refused', () async {
+    final from = await newAccount('DOP', opening: 500000, type: AccountType.checking);
+    final save = await newAccount('DOP', opening: 10000);
+    final g = await newGoal(save);
+    final assignId = ok(await repo.assign(g.id, 10000, '2026-12-02'));
+    ok(await repo.release(g.id, 10000, '2026-12-03'));
+    expect(fieldErrors(await repo.deleteContribution(assignId)), contains('amount'));
+
+    final depositId = ok(
+      await repo.deposit(
+        g.id,
+        fromAccountId: from.id,
+        amountMinor: 30000,
+        occurredOn: '2026-12-05',
+      ),
+    );
+    ok(
+      await repo.withdraw(g.id, toAccountId: from.id, amountMinor: 30000, occurredOn: '2026-12-06'),
+    );
+    expect(fieldErrors(await repo.deleteContribution(depositId)), contains('amount'));
+    expect(await liveContributions(), hasLength(4));
+    expect(await liveTxs(), hasLength(2));
+    expect((await goal(g.id)).progressMinor, 0);
+    expect((await repo.watchUnassignedByAccount().first)[save.id], 10000);
+
+    // Deleting the withdrawal first, then the deposit, is fine.
+    final withdrawal = (await repo.watchContributions(g.id).first).firstWhere(
+      (c) => c.kind == ContributionKind.withdrawal,
+    );
+    ok(await repo.deleteContribution(withdrawal.id));
+    ok(await repo.deleteContribution(depositId));
+    expect((await goal(g.id)).progressMinor, 0);
+  });
+
+  test('restoring a goal-linked transfer is refused', () async {
+    final from = await newAccount('DOP', opening: 500000, type: AccountType.checking);
+    final save = await newAccount('DOP');
+    final g = await newGoal(save);
+    ok(
+      await repo.deposit(
+        g.id,
+        fromAccountId: from.id,
+        amountMinor: 30000,
+        occurredOn: '2026-12-05',
+      ),
+    );
+    final t = (await liveTxs()).single;
+    await db.customStatement('UPDATE transactions SET deleted_at = 1 WHERE id = ?', [t.id]);
+    expect(fieldErrors(await txs.restore(t.id)), contains('goal'));
+  });
+
+  test('edits: account locked with contributions; target change syncs status', () async {
+    final save = await newAccount('DOP', opening: 100000);
+    final other = await newAccount('DOP');
+    final g = await newGoal(save, target: 100000);
+    ok(await repo.assign(g.id, 50000, '2026-12-02'));
+    GoalDraft draft({String? accountId, int target = 100000, String name = 'Meta'}) => GoalDraft(
+      id: g.id,
+      name: name,
+      targetMinor: target,
+      currencyCode: 'DOP',
+      accountId: accountId ?? save.id,
+      startOn: '2026-12-01',
+    );
+
+    expect(fieldErrors(await repo.save(draft(accountId: other.id))), contains('account'));
+
+    final achieved = ok(await repo.save(draft(target: 50000)));
+    expect(achieved.status, GoalStatus.achieved);
+    expect(achieved.achievedOn, '2026-12-11');
+    final active = ok(await repo.save(draft(target: 60000)));
+    expect(active.status, GoalStatus.active);
+    expect(active.achievedOn, isNull);
+
+    // Renaming still works once the account is archived.
+    ok(await accounts.setArchived(save.id, archived: true));
+    final renamed = ok(await repo.save(draft(target: 60000, name: 'Nuevo')));
+    expect(renamed.name, 'Nuevo');
+    // A new goal in the archived account is still refused.
+    final fresh = await repo.save(
+      GoalDraft(
+        name: 'Otra',
+        targetMinor: 100,
+        currencyCode: 'DOP',
+        accountId: save.id,
+        startOn: '2026-12-01',
+      ),
+    );
+    expect(fieldErrors(fresh), contains('account'));
+  });
+
+  test('archived goal, invalid date and non-positive amounts are refused', () async {
+    final from = await newAccount('DOP', opening: 500000, type: AccountType.checking);
+    final save = await newAccount('DOP', opening: 10000);
+    final g = await newGoal(save);
+
+    expect(fieldErrors(await repo.assign(g.id, 0, '2026-12-02')), contains('amount'));
+    expect(fieldErrors(await repo.release(g.id, -5, '2026-12-02')), contains('amount'));
+    expect(
+      fieldErrors(
+        await repo.deposit(g.id, fromAccountId: from.id, amountMinor: 0, occurredOn: '2026-12-02'),
+      ),
+      contains('amount'),
+    );
+    expect(fieldErrors(await repo.assign(g.id, 100, '2026-02-30')), contains('date'));
+    expect(fieldErrors(await repo.assign(g.id, 100, '2-12-2026')), contains('date'));
+
+    ok(await repo.setArchived(g.id, archived: true));
+    final r = await repo.deposit(
+      g.id,
+      fromAccountId: from.id,
+      amountMinor: 100,
+      occurredOn: '2026-12-02',
+    );
+    expect(fieldErrors(r), contains('status'));
+    expect(await liveTxs(), isEmpty);
+    expect(await liveContributions(), isEmpty);
+  });
+
+  test('an account holding a live goal cannot be deleted', () async {
+    final save = await newAccount('DOP');
+    final g = await newGoal(save);
+    expect(fieldErrors(await accounts.delete(save.id)), contains('account'));
+    ok(await repo.delete(g.id));
+    ok(await accounts.delete(save.id));
+  });
 }

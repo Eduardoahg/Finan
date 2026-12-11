@@ -207,7 +207,7 @@ class DriftTransactionRepository implements TransactionRepository {
   Future<Result<TransactionEntry>> save(TransactionDraft input) =>
       guardStorage('transaction.save', () async {
         final saved = await _db.transaction<Result<String>>(() async {
-          final blocked = await _loanGuard(input);
+          final blocked = await _ownedByModuleGuard(input);
           if (blocked != null) return Err(blocked);
           return writeInCurrentTransaction(input);
         });
@@ -221,7 +221,7 @@ class DriftTransactionRepository implements TransactionRepository {
   /// goal contributions to the goals module: the public paths refuse to edit
   /// one, or to write on a hidden loan account. Those repositories go
   /// through [writeInCurrentTransaction] instead.
-  Future<Failure?> _loanGuard(TransactionDraft d) async {
+  Future<Failure?> _ownedByModuleGuard(TransactionDraft d) async {
     final id = d.id;
     if (id != null && await _isLoanLinked(id, includeDeleted: false)) return _loanOwned;
     if (id != null && await _goalOf(id) != null) return _goalOwned;

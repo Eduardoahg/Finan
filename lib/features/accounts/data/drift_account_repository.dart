@@ -157,6 +157,13 @@ FROM accounts a
           }),
         );
       }
+      if (await _hasGoals(id)) {
+        return const Err(
+          ValidationFailure({
+            'account': 'La cuenta tiene metas de ahorro. Bórralas o archiva la cuenta en su lugar',
+          }),
+        );
+      }
       final now = _clock.nowUtcMs();
       final count =
           await (_db.update(
@@ -171,6 +178,13 @@ FROM accounts a
       return count == 0 ? const Err(NotFoundFailure()) : const Ok(null);
     });
   });
+
+  Future<bool> _hasGoals(String accountId) async =>
+      await (_db.select(_db.savingsGoals)
+            ..where((g) => g.accountId.equals(accountId) & g.deletedAt.isNull())
+            ..limit(1))
+          .getSingleOrNull() !=
+      null;
 
   Future<bool> _hasTransactions(String accountId) async {
     final t = _db.transactions;

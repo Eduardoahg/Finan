@@ -175,11 +175,20 @@ WHERE a.deleted_at IS NULL
   @override
   Future<Result<Goal>> save(GoalDraft input) => _run('goal.save', () async {
     final d = input.copyWith(name: input.name.trim(), notes: _blankToNull(input.notes));
+    final existingId = d.id;
+    final existing = existingId == null ? null : await _goalRow(existingId);
+    // An edit that keeps the account must work even if the account was
+    // archived after the goal was created (e.g. a rename).
+    final keepsAccount = existing != null && existing.accountId == d.accountId;
     final rows = await (_db.select(_db.accounts)..where((a) => a.deletedAt.isNull())).get();
     final errors = GoalValidator.validate(
       d,
       accounts: {
-        for (final a in rows) a.id: (currencyCode: a.currencyCode, isArchived: a.isArchived),
+        for (final a in rows)
+          a.id: (
+            currencyCode: a.currencyCode,
+            isArchived: a.isArchived && !(keepsAccount && a.id == d.accountId),
+          ),
       },
       loanAccountIds: {
         for (final a in rows)
@@ -203,9 +212,8 @@ WHERE a.deleted_at IS NULL
       syncState: const Value(1),
     );
 
-    final existingId = d.id;
     final String id;
-    if (existingId == null) {
+    if (existing == null) {
       id = _ids.next();
       await _db
           .into(_db.savingsGoals)
@@ -213,9 +221,8 @@ WHERE a.deleted_at IS NULL
             companion.copyWith(id: Value(id), createdAt: Value(now), status: const Value('active')),
           );
     } else {
-      id = existingId;
-      final existing = await _goalRow(id);
-      if (existing.accountId != d.accountId && await _hasContributions(id)) {
+      id = existing.id;
+      if (!keepsAccount && await _hasContributions(id)) {
         throw const _Rollback(
           ValidationFailure({'account': 'Con aportes registrados no puedes cambiar la cuenta'}),
         );
@@ -362,6 +369,18 @@ WHERE a.deleted_at IS NULL
           _db.goalContributions,
         )..where((c) => c.id.equals(contributionId) & c.deletedAt.isNull())).getSingleOrNull();
         if (row == null) throw const _Rollback(NotFoundFailure());
+        // Deleting a deposit/assign whose money already left the goal
+        // (withdrawn or released) would push the progress below zero.
+        if (row.amountMinor > 0) {
+          final goal = await _loadGoal(row.goalId);
+          if (goal != null && goal.progressMinor - row.amountMinor < 0) {
+            throw const _Rollback(
+              ValidationFailure({
+                'amount': 'Ese dinero ya salió de la meta. Borra antes el retiro o la liberación',
+              }),
+            );
+          }
+        }
         final now = _clock.nowUtcMs();
         await (_db.update(_db.goalContributions)..where((c) => c.id.equals(contributionId))).write(
           GoalContributionsCompanion(
