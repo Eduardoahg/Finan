@@ -312,6 +312,7 @@ Verificación: test SQL (pgTAP o script) que con dos usuarios comprueba que A no
 3. Actualizar `sync_cursors` con el máximo `server_updated_at` recibido.
 4. **Disparadores**: al abrir la app, al volver a primer plano, tras cada mutación (debounce 3 s), cada 5 min en primer plano y por "poke" de Realtime (opcional). Backoff exponencial ante error.
 5. **Conflictos**: LWW por fila con `updated_at` (cliente). Tombstone gana si su `updated_at` es mayor. Para mitigar relojes desfasados se guarda `clock_skew` = hora servidor − hora local (obtenido en cada sync) y se corrige `updated_at` al escribir.
+   - Préstamos importados de un respaldo (§9, R30): cuando el préstamo del respaldo gana, sus cuotas, pagos y movimientos con `loan_id` se escriben conservando el `updated_at` que traen, que puede ser **anterior** al de las filas locales (o del servidor) que reemplazan; las filas locales perdedoras quedan como tombstones con `updated_at` = hora de la importación. Con LWW por fila en el servidor, esas filas forzadas perderían frente a versiones más nuevas ya subidas y el préstamo quedaría mezclado. La Fase 4 debe tenerlo en cuenta (p. ej. re-sellar `updated_at` de las filas forzadas al importar, o resolver el préstamo como un agregado por el `updated_at` de su fila `loans`) antes de activar la sincronización.
 6. Los saldos nunca se sincronizan: se derivan de las transacciones, así que no hay conflictos de saldo.
 
 ### 6.3 Almacenamiento seguro por plataforma
