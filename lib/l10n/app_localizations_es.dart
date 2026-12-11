@@ -1240,4 +1240,47 @@ class AppLocalizationsEs extends AppLocalizations {
   String loanPreviewMore(int count) {
     return 'y $count cuotas más';
   }
+
+  @override
+  String get backupPreviewTitle => '¿Importar este respaldo?';
+
+  @override
+  String get backupPreviewRestore =>
+      'Este dispositivo no tiene datos: se restaurará el respaldo tal cual.';
+
+  @override
+  String get backupPreviewMerge =>
+      'Se combinará con tus datos. Si un registro existe en ambos lados, se conserva la versión editada más recientemente.';
+
+  @override
+  String backupPreviewCounts(int inserted, int updated, int skipped) {
+    return '$inserted nuevos · $updated act. · $skipped sin cambios';
+  }
+
+  @override
+  String backupImportLoansReplaced(int loans, int payments, int transactions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      loans,
+      locale: localeName,
+      other: '$loans préstamos',
+      one: '1 préstamo',
+    );
+    return 'El respaldo tiene una versión más reciente de $_temp0: se reemplazarán sus pagos ($payments) y movimientos ($transactions) de este dispositivo por los del respaldo.';
+  }
+
+  @override
+  String get backupPreviewCancel => 'Cancelar';
+
+  @override
+  String get backupPreviewConfirm => 'Importar';
+
+  @override
+  String backupImported(int inserted, int updated) {
+    return 'Importado: $inserted nuevos, $updated actualizados';
+  }
+
+  @override
+  String backupImportedLoansReplaced(int loans, int payments, int transactions) {
+    return 'préstamos reemplazados: $loans ($payments pagos, $transactions movimientos)';
+  }
 }

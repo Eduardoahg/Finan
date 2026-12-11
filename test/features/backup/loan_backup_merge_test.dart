@@ -157,6 +157,39 @@ void main() {
       );
     });
 
+    test('the summary counts the local loan rows the backup replaces (R32)', () async {
+      final (loan, payId) = await seed(source);
+      final first = await targetBackup.preview(await sourceBackup.exportJson());
+      expect(ok(first).replacedLoans, isEmpty, reason: 'restore replaces nothing local');
+      ok(await targetBackup.import(await sourceBackup.exportJson()));
+
+      final livePayments = await (target.db.select(
+        target.db.loanPayments,
+      )..where((p) => p.loanId.equals(loan.id) & p.deletedAt.isNull())).get();
+      final liveTxs = await (target.db.select(
+        target.db.transactions,
+      )..where((t) => t.loanId.equals(loan.id) & t.deletedAt.isNull())).get();
+      expect(livePayments, isNotEmpty);
+      expect(liveTxs, isNotEmpty);
+
+      await editTerms(source, loan.id, payId);
+      final newer = await sourceBackup.exportJson();
+      final preview = ok(await targetBackup.preview(newer));
+      expect(preview.replacedLoans, {
+        loan.id: (payments: livePayments.length, transactions: liveTxs.length),
+      });
+      expect(preview.replacedLoanPayments, livePayments.length);
+      expect(preview.replacedLoanTransactions, liveTxs.length);
+      final applied = ok(await targetBackup.import(newer));
+      expect(applied.replacedLoans, preview.replacedLoans);
+
+      // Local newer: nothing local is replaced.
+      tick(target);
+      final next = (await target.installments(loan.id))[1];
+      ok(await target.repo.payInstallment(loan.id, parts: full(next), paidOn: '2027-01-05'));
+      expect(ok(await targetBackup.preview(newer)).replacedLoans, isEmpty);
+    });
+
     test('a backup whose only change is a newer payment brings it in', () async {
       final (loan, _) = await seed(source);
       ok(await targetBackup.import(await sourceBackup.exportJson()));

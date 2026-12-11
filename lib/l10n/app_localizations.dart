@@ -2269,6 +2269,60 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'y {count} cuotas más'**
   String loanPreviewMore(int count);
+
+  /// No description provided for @backupPreviewTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Importar este respaldo?'**
+  String get backupPreviewTitle;
+
+  /// No description provided for @backupPreviewRestore.
+  ///
+  /// In es, this message translates to:
+  /// **'Este dispositivo no tiene datos: se restaurará el respaldo tal cual.'**
+  String get backupPreviewRestore;
+
+  /// No description provided for @backupPreviewMerge.
+  ///
+  /// In es, this message translates to:
+  /// **'Se combinará con tus datos. Si un registro existe en ambos lados, se conserva la versión editada más recientemente.'**
+  String get backupPreviewMerge;
+
+  /// No description provided for @backupPreviewCounts.
+  ///
+  /// In es, this message translates to:
+  /// **'{inserted} nuevos · {updated} act. · {skipped} sin cambios'**
+  String backupPreviewCounts(int inserted, int updated, int skipped);
+
+  /// No description provided for @backupImportLoansReplaced.
+  ///
+  /// In es, this message translates to:
+  /// **'El respaldo tiene una versión más reciente de {loans, plural, =1{1 préstamo} other{{loans} préstamos}}: se reemplazarán sus pagos ({payments}) y movimientos ({transactions}) de este dispositivo por los del respaldo.'**
+  String backupImportLoansReplaced(int loans, int payments, int transactions);
+
+  /// No description provided for @backupPreviewCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get backupPreviewCancel;
+
+  /// No description provided for @backupPreviewConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar'**
+  String get backupPreviewConfirm;
+
+  /// No description provided for @backupImported.
+  ///
+  /// In es, this message translates to:
+  /// **'Importado: {inserted} nuevos, {updated} actualizados'**
+  String backupImported(int inserted, int updated);
+
+  /// No description provided for @backupImportedLoansReplaced.
+  ///
+  /// In es, this message translates to:
+  /// **'préstamos reemplazados: {loans} ({payments} pagos, {transactions} movimientos)'**
+  String backupImportedLoansReplaced(int loans, int payments, int transactions);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

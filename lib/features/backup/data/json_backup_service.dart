@@ -175,7 +175,8 @@ class JsonBackupService {
 
     final loans = pristine ? _noLoanSides : await _loanSides(tables['loans']!);
     for (final loanId in loans.incoming) {
-      await _dropLocalLoanRows(loanId, now);
+      final dropped = await _dropLocalLoanRows(loanId, now);
+      if (dropped.payments + dropped.transactions > 0) summary.replacedLoans[loanId] = dropped;
     }
     // Incoming loan-linked transactions dropped because the local loan won:
     // their tags go with them.
@@ -276,11 +277,13 @@ class JsonBackupService {
   /// incoming rows are written. Payments and transactions become tombstones
   /// (sync still sees them go; incoming rows with the same id overwrite
   /// them); installments are hard-deleted because of the unique
-  /// (loan_id, seq) index, after the payments let go of them.
-  Future<void> _dropLocalLoanRows(String loanId, int now) async {
-    await (_db.update(_db.loanPayments)
-          ..where((p) => p.loanId.equals(loanId) & p.deletedAt.isNull()))
-        .write(LoanPaymentsCompanion(deletedAt: Value(now)));
+  /// (loan_id, seq) index, after the payments let go of them. Returns how
+  /// many live payments and movements it replaced (R32).
+  Future<({int payments, int transactions})> _dropLocalLoanRows(String loanId, int now) async {
+    final payments =
+        await (_db.update(_db.loanPayments)
+              ..where((p) => p.loanId.equals(loanId) & p.deletedAt.isNull()))
+            .write(LoanPaymentsCompanion(deletedAt: Value(now)));
     await (_db.update(_db.loanPayments)..where((p) => p.loanId.equals(loanId))).write(
       LoanPaymentsCompanion(
         installmentId: const Value(null),
@@ -289,15 +292,17 @@ class JsonBackupService {
       ),
     );
     await (_db.delete(_db.loanInstallments)..where((i) => i.loanId.equals(loanId))).go();
-    await (_db.update(
-      _db.transactions,
-    )..where((t) => t.loanId.equals(loanId) & t.deletedAt.isNull())).write(
-      TransactionsCompanion(
-        deletedAt: Value(now),
-        updatedAt: Value(now),
-        syncState: const Value(1),
-      ),
-    );
+    final transactions =
+        await (_db.update(
+          _db.transactions,
+        )..where((t) => t.loanId.equals(loanId) & t.deletedAt.isNull())).write(
+          TransactionsCompanion(
+            deletedAt: Value(now),
+            updatedAt: Value(now),
+            syncState: const Value(1),
+          ),
+        );
+    return (payments: payments, transactions: transactions);
   }
 
   /// R31: `transactions.loan_id` has no FK, so the import checks it. Loans

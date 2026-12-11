@@ -31,7 +31,15 @@ class ImportSummary {
   final ImportMode mode;
   final Map<String, TableImportCounts> tables = {};
 
+  /// Local rows of loans whose backup version wins (R30), which the import
+  /// replaces: live payments and loan-linked movements, by loan id (R32).
+  final Map<String, ({int payments, int transactions})> replacedLoans = {};
+
   TableImportCounts table(String name) => tables.putIfAbsent(name, TableImportCounts.new);
+
+  int get replacedLoanPayments => replacedLoans.values.fold(0, (sum, r) => sum + r.payments);
+  int get replacedLoanTransactions =>
+      replacedLoans.values.fold(0, (sum, r) => sum + r.transactions);
 
   int get inserted => tables.values.fold(0, (sum, t) => sum + t.inserted);
   int get updated => tables.values.fold(0, (sum, t) => sum + t.updated);

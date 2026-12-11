@@ -8,9 +8,10 @@ import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
-import '../domain/backup_models.dart';
+import '../../../l10n/l10n.dart';
 import '../providers.dart';
 import 'file_io.dart';
+import 'import_preview_dialog.dart';
 
 class BackupPage extends ConsumerStatefulWidget {
   const BackupPage({super.key});
@@ -69,14 +70,14 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       case Ok(value: final summary):
         final confirmed = await showDialog<bool>(
           context: context,
-          builder: (_) => _ImportPreviewDialog(summary: summary),
+          builder: (_) => ImportPreviewDialog(summary: summary),
         );
         if (confirmed != true || !mounted) return;
         final result = await service.import(text);
         if (!mounted) return;
         switch (result) {
           case Ok(value: final s):
-            showMessage(context, 'Importado: ${s.inserted} nuevos, ${s.updated} actualizados');
+            showMessage(context, importResultMessage(context.l10n, s));
           case Err(:final failure):
             handleFailure(context, failure);
         }
@@ -157,56 +158,6 @@ class _BackupPageState extends ConsumerState<BackupPage> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ImportPreviewDialog extends StatelessWidget {
-  const _ImportPreviewDialog({required this.summary});
-  final ImportSummary summary;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final rows = summary.tables.entries.where((e) => e.value.total > 0).toList();
-    return AlertDialog(
-      title: const Text('¿Importar este respaldo?'),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              summary.mode == ImportMode.restore
-                  ? 'Este dispositivo no tiene datos: se restaurará el respaldo tal cual.'
-                  : 'Se combinará con tus datos. Si un registro existe en ambos lados, '
-                        'se conserva la versión editada más recientemente.',
-              style: text.bodyMedium,
-            ),
-            const SizedBox(height: Insets.lg),
-            for (final e in rows)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Insets.xs),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(kBackupTableLabels[e.key] ?? e.key)),
-                    Text(
-                      '${e.value.inserted} nuevos · ${e.value.updated} act. · ${e.value.skipped} sin cambios',
-                      style: text.bodySmall?.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Importar')),
-      ],
     );
   }
 }

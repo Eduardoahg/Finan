@@ -414,5 +414,18 @@
   "@loanPreviewRow": {"placeholders": {"seq": {"type": "int"}, "date": {"type": "String"}}},
   "loanPreviewTotalInterest": "Interés total",
   "loanPreviewMore": "y {count} cuotas más",
-  "@loanPreviewMore": {"placeholders": {"count": {"type": "int"}}}
+  "@loanPreviewMore": {"placeholders": {"count": {"type": "int"}}},
+  "backupPreviewTitle": "¿Importar este respaldo?",
+  "backupPreviewRestore": "Este dispositivo no tiene datos: se restaurará el respaldo tal cual.",
+  "backupPreviewMerge": "Se combinará con tus datos. Si un registro existe en ambos lados, se conserva la versión editada más recientemente.",
+  "backupPreviewCounts": "{inserted} nuevos · {updated} act. · {skipped} sin cambios",
+  "@backupPreviewCounts": {"placeholders": {"inserted": {"type": "int"}, "updated": {"type": "int"}, "skipped": {"type": "int"}}},
+  "backupImportLoansReplaced": "El respaldo tiene una versión más reciente de {loans, plural, =1{1 préstamo} other{{loans} préstamos}}: se reemplazarán sus pagos ({payments}) y movimientos ({transactions}) de este dispositivo por los del respaldo.",
+  "@backupImportLoansReplaced": {"placeholders": {"loans": {"type": "int"}, "payments": {"type": "int"}, "transactions": {"type": "int"}}},
+  "backupPreviewCancel": "Cancelar",
+  "backupPreviewConfirm": "Importar",
+  "backupImported": "Importado: {inserted} nuevos, {updated} actualizados",
+  "@backupImported": {"placeholders": {"inserted": {"type": "int"}, "updated": {"type": "int"}}},
+  "backupImportedLoansReplaced": "préstamos reemplazados: {loans} ({payments} pagos, {transactions} movimientos)",
+  "@backupImportedLoansReplaced": {"placeholders": {"loans": {"type": "int"}, "payments": {"type": "int"}, "transactions": {"type": "int"}}}
 }
