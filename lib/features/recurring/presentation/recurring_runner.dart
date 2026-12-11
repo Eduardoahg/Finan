@@ -2,10 +2,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/logging/app_logger.dart';
+import '../../accounts/providers.dart';
+import '../../loans/providers.dart';
 import '../providers.dart';
 
-/// Runs the recurring-transactions generator on startup and every time the
-/// app returns to the foreground. Renders [child] untouched and shows no UI.
+/// Runs the recurring-transactions generator and resyncs loan and card
+/// notices on startup and every time the app returns to the foreground. Renders [child] untouched and shows no UI.
 class RecurringRunner extends ConsumerStatefulWidget {
   const RecurringRunner({required this.child, super.key});
 
@@ -48,10 +50,17 @@ class _RecurringRunnerState extends ConsumerState<RecurringRunner> with WidgetsB
     } on Object catch (e, st) {
       AppLogger.error('recurring generator failed', e, st);
     } finally {
+      await ref.read(loanNoticeSyncProvider).sync();
       _running = false;
     }
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    // Any loan create/update/delete or payment changes these streams.
+    ref
+      ..listen(openInstallmentsProvider, (_, _) => ref.read(loanNoticeSyncProvider).sync())
+      ..listen(accountsProvider(), (_, _) => ref.read(loanNoticeSyncProvider).sync());
+    return widget.child;
+  }
 }

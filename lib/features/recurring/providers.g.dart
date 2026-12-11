@@ -55,7 +55,7 @@ final class RecurringRepositoryProvider
 }
 
 String _$recurringRepositoryHash() =>
-    r'2a9498866fd947ecb395b1db30a578a6a5556954';
+    r'bdf4e6d5f0f84a3f7c0420f0118dfd6e36f24a99';
 
 /// OS notification plugin. Null by default (tests, Web, Linux, macOS);
 /// `bootstrap` overrides it with [createSystemNotificationPlugin] on Android
@@ -164,6 +164,52 @@ final class NotificationPermissionStoreProvider
 
 String _$notificationPermissionStoreHash() =>
     r'782b68724f7a76bcad1e23a71e4fc44dacd0a678';
+
+/// The only path to the OS scheduler: merges recurring, loan and card notices.
+
+@ProviderFor(noticeHub)
+final noticeHubProvider = NoticeHubProvider._();
+
+/// The only path to the OS scheduler: merges recurring, loan and card notices.
+
+final class NoticeHubProvider
+    extends $FunctionalProvider<NoticeHub, NoticeHub, NoticeHub>
+    with $Provider<NoticeHub> {
+  /// The only path to the OS scheduler: merges recurring, loan and card notices.
+  NoticeHubProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'noticeHubProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$noticeHubHash();
+
+  @$internal
+  @override
+  $ProviderElement<NoticeHub> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  NoticeHub create(Ref ref) {
+    return noticeHub(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(NoticeHub value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<NoticeHub>(value),
+    );
+  }
+}
+
+String _$noticeHubHash() => r'2a0c72dedf85474b2d71afb4e99c14ae9d6c7429';
 
 @ProviderFor(notificationScheduler)
 final notificationSchedulerProvider = NotificationSchedulerProvider._();

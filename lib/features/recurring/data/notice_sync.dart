@@ -2,22 +2,25 @@ import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../core/notifications/notice_hub.dart';
 import '../../../core/utils/clock.dart';
 import '../domain/notice_builder.dart';
 import '../domain/notice_environment.dart';
 import '../domain/notice_policy.dart';
-import '../domain/notification_scheduler.dart';
 import '../domain/pending_occurrence.dart';
 import '../domain/recurring_rule.dart';
 
 /// Keeps `noticesSent` current and pushes the full notice list to the OS
 /// scheduler.
+/// Hub source name of recurring notices.
+const recurringNoticeSource = 'recurring';
+
 class NoticeSync {
-  NoticeSync(this._db, this._clock, this._scheduler, this._environment);
+  NoticeSync(this._db, this._clock, this._hub, this._environment);
 
   final AppDatabase _db;
   final Clock _clock;
-  final NotificationScheduler _scheduler;
+  final NoticeHub _hub;
   final NoticeEnvironment Function()? _environment;
 
   /// Raises `noticesSent` of open items to the number of stages already due.
@@ -36,7 +39,8 @@ class NoticeSync {
     }
   }
 
-  /// Builds the notices of every open item and replaces the OS schedule.
+  /// Builds the notices of every open item and hands them to the hub as the
+  /// `recurring` source.
   /// [items] are the open items with their rules. Failures are logged only.
   Future<void> sync(Future<List<(PendingOccurrence, RecurringRule)>> Function() items) async {
     final environment = _environment;
@@ -52,7 +56,7 @@ class NoticeSync {
         formatter: env.formatter,
         baseCurrency: base,
       );
-      await _scheduler.sync(list);
+      await _hub.update(recurringNoticeSource, list);
     } on Object catch (error, stackTrace) {
       AppLogger.error('Notice sync failed', error, stackTrace);
     }

@@ -241,6 +241,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recurringReasonInvalid => 'datos incompletos';
 
   @override
+  String get loanNoticeInstallmentSoonTitle => 'Cuota próxima a vencer';
+
+  @override
+  String get loanNoticeInstallmentTodayTitle => 'Una cuota vence hoy';
+
+  @override
+  String loanNoticeInstallmentBody(String loanName, String date) {
+    return '$loanName, $date';
+  }
+
+  @override
+  String get loanNoticeCardSoonTitle => 'Pago de tarjeta próximo';
+
+  @override
+  String loanNoticeCardBody(String cardName, String date) {
+    return '$cardName, vence el $date';
+  }
+
+  @override
   String get recurringTitle => 'Recurrencias';
 
   @override

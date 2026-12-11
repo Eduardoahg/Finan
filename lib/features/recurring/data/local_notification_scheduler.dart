@@ -5,6 +5,7 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/logging/app_logger.dart';
+import '../../../core/notifications/fnv1a.dart';
 import '../domain/notification_scheduler.dart';
 
 /// Thin seam over the OS notification plugin so [LocalNotificationScheduler]
@@ -57,18 +58,7 @@ class LocalNotificationScheduler implements NotificationScheduler {
   static String _payload(ScheduledNotice n) =>
       '${n.at.millisecondsSinceEpoch}|${_digest('${n.title}\u0000${n.body}')}';
 
-  /// FNV-1a 32-bit (hex). Non-reversible change detector, not security.
-  static String _digest(String text) {
-    var h = 0x811c9dc5;
-    for (final unit in text.codeUnits) {
-      h = _mul((h ^ (unit & 0xff)) & 0xffffffff);
-      h = _mul((h ^ (unit >> 8)) & 0xffffffff);
-    }
-    return h.toRadixString(16);
-  }
-
-  /// `h * 0x01000193 mod 2^32` without exceeding 2^53 (Web ints).
-  static int _mul(int h) => ((h << 24) + h * 0x193) & 0xffffffff;
+  static String _digest(String text) => fnv1a32(text).toRadixString(16);
 
   Future<void> _schedule(ScheduledNotice n) async {
     if (!n.at.isAfter(_now())) return;

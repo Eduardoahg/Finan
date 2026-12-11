@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/db/database_provider.dart';
 import '../../core/money/money_formatter.dart';
+import '../../core/notifications/notice_hub.dart';
 import '../../core/privacy/privacy_mode.dart';
 import '../../core/utils/clock.dart';
 import '../../core/utils/id_generator.dart';
@@ -35,7 +36,7 @@ RecurringRepository recurringRepository(Ref ref) {
     ids,
     DriftTransactionRepository(db, clock, ids, counterparties),
     counterparties,
-    scheduler: ref.watch(notificationSchedulerProvider),
+    noticeHub: ref.watch(noticeHubProvider),
     // Read lazily so privacy mode is current at each sync.
     noticeEnvironment: () => NoticeEnvironment(
       privacyMode: ref.read(privacyModeProvider),
@@ -71,6 +72,10 @@ FlutterNotificationPlugin? createSystemNotificationPlugin() {
 @Riverpod(keepAlive: true)
 NotificationPermissionStore notificationPermissionStore(Ref ref) =>
     NotificationPermissionStore(ref.watch(appDatabaseProvider));
+
+/// The only path to the OS scheduler: merges recurring, loan and card notices.
+@Riverpod(keepAlive: true)
+NoticeHub noticeHub(Ref ref) => NoticeHub(ref.watch(notificationSchedulerProvider));
 
 @Riverpod(keepAlive: true)
 NotificationScheduler notificationScheduler(Ref ref) {

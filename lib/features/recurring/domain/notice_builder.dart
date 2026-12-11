@@ -1,5 +1,7 @@
 import '../../../core/money/currency.dart';
 import '../../../core/money/money_formatter.dart';
+import '../../../core/notifications/fnv1a.dart';
+import '../../../core/notifications/notice_hub.dart';
 import '../../../core/utils/dates.dart';
 import 'notice_policy.dart';
 import 'notification_scheduler.dart';
@@ -29,7 +31,7 @@ abstract interface class NoticeTexts {
 /// Builds the OS notices for open pending items.
 abstract final class NoticeBuilder {
   /// Upper bound of notices handed to the OS (Android caps alarms per app).
-  static const maxScheduled = 64;
+  static const maxScheduled = NoticeHub.maxScheduled;
 
   /// Only notices strictly after [now], for the oldest open item of each
   /// rule (the only one that can be resolved), soonest first and at most
@@ -82,15 +84,6 @@ abstract final class NoticeBuilder {
   }
 
   /// FNV-1a 32-bit of `ruleId|dueOn|stage`, masked to a positive int.
-  static int noticeId(String ruleId, String dueOn, NoticeStage s) {
-    var h = 0x811c9dc5;
-    for (final unit in '$ruleId|$dueOn|${s.name}'.codeUnits) {
-      h = _mul((h ^ (unit & 0xff)) & 0xffffffff);
-      h = _mul((h ^ (unit >> 8)) & 0xffffffff);
-    }
-    return h & 0x7fffffff;
-  }
-
-  /// `h * 0x01000193 mod 2^32` without exceeding 2^53 (Web ints).
-  static int _mul(int h) => ((h << 24) + h * 0x193) & 0xffffffff;
+  static int noticeId(String ruleId, String dueOn, NoticeStage s) =>
+      noticeIdOf('$ruleId|$dueOn|${s.name}');
 }

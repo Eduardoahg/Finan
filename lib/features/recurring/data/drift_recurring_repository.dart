@@ -4,6 +4,7 @@ import '../../../core/db/app_database.dart';
 import '../../../core/db/repository_guard.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/money/currency.dart';
+import '../../../core/notifications/notice_hub.dart';
 import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
@@ -69,8 +70,9 @@ class DriftRecurringRepository implements RecurringRepository {
     this._txs,
     this._counterparties, {
     NotificationScheduler scheduler = const NoopNotificationScheduler(),
+    NoticeHub? noticeHub,
     NoticeEnvironment Function()? noticeEnvironment,
-  }) : _notices = NoticeSync(_db, _clock, scheduler, noticeEnvironment);
+  }) : _notices = NoticeSync(_db, _clock, noticeHub ?? NoticeHub(scheduler), noticeEnvironment);
 
   final AppDatabase _db;
   final Clock _clock;

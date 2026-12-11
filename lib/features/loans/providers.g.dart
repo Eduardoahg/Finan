@@ -50,6 +50,58 @@ final class LoanRepositoryProvider
 
 String _$loanRepositoryHash() => r'777e39b26cd6a0a88dd09ae4cfc001df51362656';
 
+/// Pushes loan and card notices to the hub. `RecurringRunner` calls it on
+/// start/resume and whenever the open installments or the accounts change
+/// (every loan create/update/delete and payment changes one of them).
+
+@ProviderFor(loanNoticeSync)
+final loanNoticeSyncProvider = LoanNoticeSyncProvider._();
+
+/// Pushes loan and card notices to the hub. `RecurringRunner` calls it on
+/// start/resume and whenever the open installments or the accounts change
+/// (every loan create/update/delete and payment changes one of them).
+
+final class LoanNoticeSyncProvider
+    extends $FunctionalProvider<LoanNoticeSync, LoanNoticeSync, LoanNoticeSync>
+    with $Provider<LoanNoticeSync> {
+  /// Pushes loan and card notices to the hub. `RecurringRunner` calls it on
+  /// start/resume and whenever the open installments or the accounts change
+  /// (every loan create/update/delete and payment changes one of them).
+  LoanNoticeSyncProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'loanNoticeSyncProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$loanNoticeSyncHash();
+
+  @$internal
+  @override
+  $ProviderElement<LoanNoticeSync> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  LoanNoticeSync create(Ref ref) {
+    return loanNoticeSync(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LoanNoticeSync value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LoanNoticeSync>(value),
+    );
+  }
+}
+
+String _$loanNoticeSyncHash() => r'e8106596553850f0d3ddcf6f87e1719b6ac86663';
+
 @ProviderFor(loans)
 final loansProvider = LoansProvider._();
 

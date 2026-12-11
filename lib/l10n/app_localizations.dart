@@ -494,6 +494,36 @@ abstract class AppLocalizations {
   /// **'datos incompletos'**
   String get recurringReasonInvalid;
 
+  /// No description provided for @loanNoticeInstallmentSoonTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuota próxima a vencer'**
+  String get loanNoticeInstallmentSoonTitle;
+
+  /// No description provided for @loanNoticeInstallmentTodayTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Una cuota vence hoy'**
+  String get loanNoticeInstallmentTodayTitle;
+
+  /// No description provided for @loanNoticeInstallmentBody.
+  ///
+  /// In es, this message translates to:
+  /// **'{loanName}, {date}'**
+  String loanNoticeInstallmentBody(String loanName, String date);
+
+  /// No description provided for @loanNoticeCardSoonTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago de tarjeta próximo'**
+  String get loanNoticeCardSoonTitle;
+
+  /// No description provided for @loanNoticeCardBody.
+  ///
+  /// In es, this message translates to:
+  /// **'{cardName}, vence el {date}'**
+  String loanNoticeCardBody(String cardName, String date);
+
   /// No description provided for @recurringTitle.
   ///
   /// In es, this message translates to:
