@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/money/currency.dart';
+import '../../../core/money/money.dart';
 import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
 import '../domain/backup_models.dart';
@@ -29,7 +30,10 @@ typedef _Handler = ({
 /// Merging is last-writer-wins per row (`updatedAt`), except for the rows of
 /// a loan present on both sides (R30): the side whose loan row wins supplies
 /// that loan's installments, payments and loan-linked transactions whole,
-/// since a terms edit regenerates installments under new ids.
+/// since a terms edit regenerates installments under new ids. Savings
+/// profiles and rates are matched by their natural key (account; account and
+/// day), not by id, so two devices that created the same one under different
+/// ids keep a single live row: the newer one.
 class JsonBackupService {
   JsonBackupService(this._db, this._clock);
 
@@ -53,6 +57,16 @@ class JsonBackupService {
     // Payments reference installments and the transactions they created.
     (name: 'loanPayments', table: _db.loanPayments, fromJson: LoanPaymentRow.fromJson),
     (name: 'transactionTags', table: _db.transactionTags, fromJson: TransactionTagRow.fromJson),
+    // Profiles and rates reference accounts; goals reference accounts;
+    // contributions reference goals and the transfers they created.
+    (name: 'savingsProfiles', table: _db.savingsProfiles, fromJson: SavingsProfileRow.fromJson),
+    (name: 'savingsRates', table: _db.savingsRates, fromJson: SavingsRateRow.fromJson),
+    (name: 'savingsGoals', table: _db.savingsGoals, fromJson: SavingsGoalRow.fromJson),
+    (
+      name: 'goalContributions',
+      table: _db.goalContributions,
+      fromJson: GoalContributionRow.fromJson,
+    ),
   ];
 
   // --------------------------------------------------------------- export
@@ -224,13 +238,20 @@ class JsonBackupService {
           counts.skipped++;
           continue;
         }
+        if (!await _winsNaturalKey(h, json, now)) {
+          counts.skipped++;
+          continue;
+        }
         json['syncState'] = 1;
         await _db
             .into(h.table)
-            .insertOnConflictUpdate(forced ? _exact(h.name, json) : h.fromJson(json));
+            .insertOnConflictUpdate(
+              forced || _exactTables.contains(h.name) ? _exact(h.name, json) : h.fromJson(json),
+            );
         existing == null ? counts.inserted++ : counts.updated++;
       }
     }
+    await _assertSavingsAndGoals();
     AppLogger.info('Backup import applied at $now (${summary.mode.name})');
     return summary;
   }
@@ -242,8 +263,119 @@ class JsonBackupService {
   static Insertable<DataClass> _exact(String table, Map<String, dynamic> json) => switch (table) {
     'loanPayments' => LoanPaymentRow.fromJson(json).toCompanion(false),
     'transactions' => TransactionRow.fromJson(json).toCompanion(false),
+    'savingsProfiles' => SavingsProfileRow.fromJson(json).toCompanion(false),
+    'savingsRates' => SavingsRateRow.fromJson(json).toCompanion(false),
+    'savingsGoals' => SavingsGoalRow.fromJson(json).toCompanion(false),
+    'goalContributions' => GoalContributionRow.fromJson(json).toCompanion(false),
     _ => LoanInstallmentRow.fromJson(json).toCompanion(false),
   };
+
+  /// Tables whose winning rows always replace the local ones whole: their
+  /// nullable columns are cleared on edit (e.g. a certificate profile turned
+  /// demand, a goal back to active), and a CHECK ties them together.
+  static const _exactTables = {
+    'savingsProfiles',
+    'savingsRates',
+    'savingsGoals',
+    'goalContributions',
+  };
+
+  /// Natural keys of the tables with a partial unique index on live rows:
+  /// backup field and column, in the same order.
+  static const _naturalKeys = {
+    'savingsProfiles': [('accountId', 'account_id')],
+    'savingsRates': [('accountId', 'account_id'), ('effectiveOn', 'effective_on')],
+  };
+
+  /// For a live incoming row of a table with a natural key, resolves a live
+  /// local row with the same key and another id: the newer one stays live
+  /// (the local one on a tie). When the incoming row wins, the local one
+  /// becomes a tombstone, never older than the row that replaced it.
+  Future<bool> _winsNaturalKey(_Handler h, Map<String, dynamic> json, int now) async {
+    final key = _naturalKeys[h.name];
+    if (key == null || json['deletedAt'] != null) return true;
+    final values = [for (final (field, _) in key) json[field]];
+    if (values.any((v) => v is! String)) {
+      throw _ImportRejected('Respaldo dañado (${h.name})');
+    }
+    final table = h.table.actualTableName;
+    // Table and column names come from code, never from the file.
+    final where = [for (final (i, (_, column)) in key.indexed) '$column = ?${i + 2}'].join(' AND ');
+    final local = await _db
+        .customSelect(
+          'SELECT id, updated_at FROM $table WHERE deleted_at IS NULL AND id <> ?1 AND $where',
+          variables: [
+            Variable.withString(json['id'] as String),
+            for (final v in values) Variable.withString(v as String),
+          ],
+        )
+        .getSingleOrNull();
+    if (local == null) return true;
+    final incomingUpdated = json['updatedAt'] as int;
+    if (local.read<int>('updated_at') >= incomingUpdated) return false;
+    final stamp = now > incomingUpdated ? now : incomingUpdated;
+    await _db.customUpdate(
+      'UPDATE $table SET deleted_at = ?1, updated_at = ?1, sync_state = 1 WHERE id = ?2',
+      variables: [Variable.withInt(stamp), Variable.withString(local.read<String>('id'))],
+      updates: {h.table},
+    );
+    return true;
+  }
+
+  /// Cross-row rules of the savings and goals tables, checked once every
+  /// row is written, on the live rows of the merged result:
+  /// - a profile belongs to a `savings` account;
+  /// - a goal lives in a non-loan account of its currency;
+  /// - a deposit/withdrawal points at a live, non-loan transfer that enters
+  ///   (deposit) or leaves (withdrawal) the goal's account;
+  /// - one transfer backs at most one live contribution (the transaction
+  ///   list joins on it).
+  Future<void> _assertSavingsAndGoals() async {
+    Future<void> none(String sql, String message) async {
+      if ((await _db.customSelect('$sql LIMIT 1').get()).isNotEmpty) {
+        throw _ImportRejected(message);
+      }
+    }
+
+    await none(
+      'SELECT 1 FROM savings_profiles p JOIN accounts a ON a.id = p.account_id '
+          "WHERE p.deleted_at IS NULL AND a.type <> 'savings'",
+      'Perfil de rendimiento en una cuenta que no es de ahorro en savingsProfiles',
+    );
+    await none(
+      'SELECT 1 FROM savings_goals g JOIN accounts a ON a.id = g.account_id '
+          'WHERE g.deleted_at IS NULL AND '
+          "(a.type IN ('loanPayable', 'loanReceivable') OR a.currency_code <> g.currency_code)",
+      'Cuenta de meta no válida en savingsGoals',
+    );
+    const linked =
+        'FROM goal_contributions c LEFT JOIN transactions t ON t.id = c.transaction_id '
+        'WHERE c.deleted_at IS NULL AND c.transaction_id IS NOT NULL';
+    await none(
+      'SELECT 1 $linked AND (t.id IS NULL OR t.deleted_at IS NOT NULL)',
+      'Aporte con un movimiento inexistente en goalContributions',
+    );
+    await none(
+      'SELECT 1 $linked AND t.loan_id IS NOT NULL',
+      'Aporte con un movimiento de préstamo en goalContributions',
+    );
+    await none(
+      "SELECT 1 $linked AND t.kind <> 'transfer'",
+      'Aporte con un movimiento que no es transferencia en goalContributions',
+    );
+    await none(
+      'SELECT 1 FROM goal_contributions c JOIN transactions t ON t.id = c.transaction_id '
+          'JOIN savings_goals g ON g.id = c.goal_id WHERE c.deleted_at IS NULL AND '
+          "((c.kind = 'deposit' AND t.to_account_id IS NOT g.account_id) OR "
+          "(c.kind = 'withdrawal' AND t.account_id <> g.account_id))",
+      'Aporte cuya transferencia no mueve dinero de la cuenta de la meta en goalContributions',
+    );
+    await none(
+      'SELECT 1 FROM goal_contributions WHERE deleted_at IS NULL AND transaction_id IS NOT NULL '
+          'GROUP BY transaction_id HAVING COUNT(*) > 1',
+      'Dos aportes con la misma transferencia en goalContributions',
+    );
+  }
 
   /// Loan id a row of [table] belongs to, for the tables merged per loan.
   static String? _loanOf(String table, Map<String, dynamic> json) {
@@ -405,6 +537,9 @@ class JsonBackupService {
       }
     }
     if (table == 'loanInstallments') _assertInstallment(json);
+    if (table == 'savingsRates') _assertRate(json);
+    if (table == 'savingsGoals') _assertGoal(json);
+    if (table == 'goalContributions') _assertContribution(json);
     for (final key in _dateKeys[table] ?? const <String>[]) {
       final value = json[key];
       if (value != null && (value is! String || !_isLocalDate(value))) {
@@ -459,6 +594,37 @@ class JsonBackupService {
     if (!ok) throw const _ImportRejected('Cuota no válida en loanInstallments');
   }
 
+  static void _assertRate(Map<String, dynamic> json) {
+    final rate = json['rateBp'];
+    if (rate is! int || rate < 0 || rate > 100000) {
+      throw const _ImportRejected('Tasa no válida en savingsRates');
+    }
+  }
+
+  static void _assertGoal(Map<String, dynamic> json) {
+    final target = json['targetMinor'];
+    if (target is! int || target <= 0 || target > kMaxAbsMinor) {
+      throw const _ImportRejected('Meta no válida en savingsGoals');
+    }
+  }
+
+  /// Sign by kind, and a transfer exactly for deposits and withdrawals.
+  static void _assertContribution(Map<String, dynamic> json) {
+    final amount = json['amountMinor'];
+    final withTransfer = json['transactionId'] != null;
+    final ok =
+        amount is int &&
+        amount.abs() <= kMaxAbsMinor &&
+        switch (json['kind']) {
+          'deposit' => amount > 0 && withTransfer,
+          'withdrawal' => amount < 0 && withTransfer,
+          'assign' => amount > 0 && !withTransfer,
+          'release' => amount < 0 && !withTransfer,
+          _ => false,
+        };
+    if (!ok) throw const _ImportRejected('Aporte no válido en goalContributions');
+  }
+
   /// Local `YYYY-MM-DD` columns compared as text, so their format matters.
   static const _dateKeys = {
     'recurringRules': ['startOn', 'endOn', 'nextDueOn'],
@@ -466,6 +632,10 @@ class JsonBackupService {
     'loans': ['startOn', 'firstDueOn'],
     'loanInstallments': ['dueOn'],
     'loanPayments': ['paidOn'],
+    'savingsProfiles': ['lockedUntil', 'startOn', 'maturityOn'],
+    'savingsRates': ['effectiveOn'],
+    'savingsGoals': ['startOn', 'deadline', 'achievedOn'],
+    'goalContributions': ['occurredOn'],
   };
 
   static final RegExp _datePattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
