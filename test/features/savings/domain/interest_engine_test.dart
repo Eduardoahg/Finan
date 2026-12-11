@@ -523,5 +523,59 @@ void main() {
       expect(rows.map((r) => r.months), [12, 3]);
       expect(rows[1].balanceMinor, 101356077);
     });
+
+    test('certificate paid to another account keeps the same principal after renewal', () {
+      List<ProjectionRow> project({required bool reinvest, int? renew}) => InterestEngine.project(
+        balanceMinor: 1000000,
+        today: '2026-12-10',
+        horizonsMonths: const [24],
+        rateBp: 600,
+        terms: InterestTerms(
+          compounding: Compounding.atMaturity,
+          kind: SavingsKind.certificate,
+          maturityOn: '2027-12-10',
+          renewTermMonths: renew,
+          reinvest: reinvest,
+        ),
+      );
+      for (final renew in [null, 12]) {
+        final paid = project(reinvest: false, renew: renew).single;
+        final reinvested = project(reinvest: true, renew: renew).single;
+        // Paid out: the balance is the principal, whatever interest accrued.
+        expect(paid.balanceMinor, 1000000, reason: 'renew=$renew');
+        expect(paid.interestNetMinor, greaterThan(0));
+        expect(reinvested.balanceMinor, greaterThan(1000000), reason: 'renew=$renew');
+      }
+      // Hand values on the same 1 000 000 principal at 6 %, base 360, 10 % ISR:
+      // term 1 (364 days) net 54600; term 2 (366 days) net 54900; the day
+      // pending at the horizon adds 150.
+      final first = project(reinvest: false).single.interestNetMinor;
+      final twoTerms = project(reinvest: false, renew: 12).single.interestNetMinor;
+      expect(first, 54600);
+      expect(twoTerms, 109650);
+      expect(
+        project(reinvest: true, renew: 12).single.interestNetMinor,
+        greaterThan(twoTerms),
+      );
+    });
+
+    test('InterestTerms.of reads the payout of a certificate', () {
+      SavingsProfile cert(CertificatePayout payout) => SavingsProfile(
+        id: 'p',
+        accountId: 'a',
+        institution: SavingsInstitution.bank,
+        kind: SavingsKind.certificate,
+        compounding: Compounding.atMaturity,
+        startOn: '2026-01-01',
+        termMonths: 12,
+        maturityOn: '2027-01-01',
+        autoRenew: true,
+        payout: payout,
+        payoutAccountId: payout == CertificatePayout.account ? 'b' : null,
+        earlyPenaltyBp: 0,
+      );
+      expect(InterestTerms.of(cert(CertificatePayout.account)).reinvest, isFalse);
+      expect(InterestTerms.of(cert(CertificatePayout.reinvest)).reinvest, isTrue);
+    });
   });
 }

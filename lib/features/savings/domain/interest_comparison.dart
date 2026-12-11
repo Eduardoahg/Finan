@@ -33,6 +33,7 @@ abstract final class InterestComparison {
       kind: terms.kind,
       maturityOn: terms.maturityOn,
       renewTermMonths: terms.renewTermMonths,
+      reinvest: terms.reinvest,
     );
     final changes = [...activity.changes]..sort((a, b) => a.date.compareTo(b.date));
     final rows = <ComparisonRow>[];

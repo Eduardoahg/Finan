@@ -22,6 +22,7 @@ final class InterestTerms {
     required this.kind,
     this.maturityOn,
     this.renewTermMonths,
+    this.reinvest = true,
   });
 
   factory InterestTerms.of(SavingsProfile profile) => InterestTerms(
@@ -31,6 +32,8 @@ final class InterestTerms {
     kind: profile.kind,
     maturityOn: profile.maturityOn,
     renewTermMonths: profile.autoRenew == true ? profile.termMonths : null,
+    reinvest: !(profile.kind == SavingsKind.certificate &&
+        profile.payout == CertificatePayout.account),
   );
 
   final Compounding compounding;
@@ -45,6 +48,10 @@ final class InterestTerms {
   /// many months applies (counted from [maturityOn], see
   /// [CertificateMath.nextTerm]) instead of accruing nothing.
   final int? renewTermMonths;
+
+  /// False for a certificate whose interest is paid to another account: the
+  /// close net never joins the balance that earns (the principal stays).
+  final bool reinvest;
 }
 
 final class InterestRun {
@@ -319,7 +326,7 @@ final class _Simulation {
     closes.add(close);
     closedNet += close.netMinor;
     _acc = BigInt.zero;
-    if (capitalize && terms.compounding != Compounding.none) balance += close.netMinor;
+    if (capitalize && terms.reinvest && terms.compounding != Compounding.none) balance += close.netMinor;
   }
 
   bool _accrues(_Day day) {

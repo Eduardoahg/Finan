@@ -153,7 +153,9 @@ void main() {
       expect(renewed[5].estimatedNetMinor, greaterThan(0));
       // Months inside the first term are identical.
       expect(renewed[1].estimatedNetMinor, plain[1].estimatedNetMinor);
-      // November is a full 30 days of 6 %: 1_000_000 * 600 * 30 / 3_600_000 = 5000 gross, net 4500.
+      // November has two closes: the renewed term ends 11-15 (15 days: 2500
+      // gross, net 2250) and the next one starts 11-16 and closes on 11-30
+      // (15 days: 2500 gross, net 2250). Total net 4500.
       expect(renewed[4].estimatedNetMinor, 4500);
     });
 
