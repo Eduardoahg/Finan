@@ -125,5 +125,55 @@ void main() {
       expect(rows[3].estimatedNetMinor, greaterThan(0)); // Oct 16-31
       expect(rows[3].estimatedNetMinor, lessThan(rows[4].estimatedNetMinor));
     });
+
+    test('auto-renew certificate keeps earning after its first maturity', () {
+      // Starts 2026-07-16, 2-month term: matures 2026-09-16, renews to 11-16, 2027-01-16.
+      AccountActivity activity() => const AccountActivity(
+        openingBalanceMinor: 1000000,
+        changes: [],
+        realInterestByMonth: {},
+      );
+      List<ComparisonRow> run({int? renew}) => InterestComparison.lastMonths(
+        activity: activity(),
+        rates: _rates('2026-01-01', 600),
+        terms: InterestTerms(
+          compounding: Compounding.atMaturity,
+          kind: SavingsKind.certificate,
+          maturityOn: '2026-09-16',
+          renewTermMonths: renew,
+        ),
+        startOn: '2026-07-16',
+        today: '2026-12-10',
+      );
+      final plain = run();
+      final renewed = run(renew: 2);
+      expect(plain[4].estimatedNetMinor, 0); // Nov
+      expect(plain[5].estimatedNetMinor, 0); // Dec
+      expect(renewed[4].estimatedNetMinor, greaterThan(0));
+      expect(renewed[5].estimatedNetMinor, greaterThan(0));
+      // Months inside the first term are identical.
+      expect(renewed[1].estimatedNetMinor, plain[1].estimatedNetMinor);
+      // November is a full 30 days of 6 %: 1_000_000 * 600 * 30 / 3_600_000 = 5000 gross, net 4500.
+      expect(renewed[4].estimatedNetMinor, 4500);
+    });
+
+    test('auto-renew project keeps accruing past the first maturity', () {
+      List<ProjectionRow> project(int? renew) => InterestEngine.project(
+        balanceMinor: 1000000,
+        today: '2026-12-10',
+        horizonsMonths: const [24],
+        rateBp: 600,
+        terms: InterestTerms(
+          compounding: Compounding.atMaturity,
+          kind: SavingsKind.certificate,
+          maturityOn: '2027-01-10',
+          renewTermMonths: renew,
+        ),
+      );
+      final plain = project(null).single; // 24 months: second term closed on 2028-01-09
+      final renewed = project(12).single;
+      expect(renewed.interestNetMinor, greaterThan(plain.interestNetMinor));
+      expect(renewed.balanceMinor, greaterThan(plain.balanceMinor));
+    });
   });
 }

@@ -11,12 +11,14 @@ import 'domain/interest_engine.dart';
 import 'domain/rate_schedule.dart';
 import 'domain/savings_profile.dart';
 import 'domain/savings_repository.dart';
-import 'domain/savings_validator.dart';
 
 part 'providers.g.dart';
 
 /// Fixed projection horizons, in months.
 const List<int> savingsProjectionHorizons = [3, 6, 12, 24];
+
+/// Longest free projection horizon, in months.
+const int kMaxProjectionMonths = 600;
 
 @Riverpod(keepAlive: true)
 SavingsRepository savingsRepository(Ref ref) => DriftSavingsRepository(
@@ -81,7 +83,7 @@ List<ProjectionRow> savingsProjection(
   final horizons = [...savingsProjectionHorizons];
   if (customMonths != null &&
       customMonths >= 1 &&
-      customMonths <= SavingsValidator.maxTermMonths &&
+      customMonths <= kMaxProjectionMonths &&
       !horizons.contains(customMonths)) {
     horizons.add(customMonths);
   }

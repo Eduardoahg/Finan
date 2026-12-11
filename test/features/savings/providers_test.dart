@@ -86,4 +86,56 @@ void main() {
     expect(more.first.balanceMinor, greaterThan(base.first.balanceMinor));
     expect(base.first.interestNetMinor, greaterThan(0));
   });
+
+  test('auto-renew certificate projects past its first maturity', () async {
+    Future<String> certificate({required bool autoRenew}) async {
+      final account = ok(
+        await container
+            .read(accountRepositoryProvider)
+            .save(
+              Account(
+                id: '',
+                name: 'Certificado',
+                type: AccountType.savings,
+                currencyCode: 'DOP',
+                openingBalanceMinor: 1000000,
+                openingDate: DateTime(2020, 1, 1),
+              ),
+            ),
+      );
+      ok(
+        await container
+            .read(savingsRepositoryProvider)
+            .saveProfile(
+              SavingsProfileDraft(
+                accountId: account.id,
+                institution: SavingsInstitution.bank,
+                kind: SavingsKind.certificate,
+                compounding: Compounding.atMaturity,
+                startOn: '2020-01-01',
+                termMonths: 12,
+                autoRenew: autoRenew,
+                payout: CertificatePayout.reinvest,
+                initialRateBp: 600,
+                initialRateFrom: '2020-01-01',
+              ),
+            ),
+      );
+      container
+        ..listen(savingsProfileProvider(account.id), (_, _) {})
+        ..listen(savingsRatesProvider(account.id), (_, _) {})
+        ..listen(accountProvider(account.id), (_, _) {});
+      await container.read(savingsProfileProvider(account.id).future);
+      await container.read(savingsRatesProvider(account.id).future);
+      await container.read(accountProvider(account.id).future);
+      return account.id;
+    }
+
+    final plain = await certificate(autoRenew: false);
+    final renewed = await certificate(autoRenew: true);
+    final plainRows = container.read(savingsProjectionProvider(plain, 0, null));
+    final renewedRows = container.read(savingsProjectionProvider(renewed, 0, null));
+    expect(plainRows.last.interestNetMinor, 0);
+    expect(renewedRows.last.interestNetMinor, greaterThan(0));
+  });
 }

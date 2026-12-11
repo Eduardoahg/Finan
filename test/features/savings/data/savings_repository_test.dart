@@ -146,6 +146,7 @@ void main() {
   test('addRate with a repeated date is rejected, new date is kept sorted', () async {
     final acc = await newAccount();
     ok(await repo.saveProfile(draft(acc.id)));
+    final before = await txCount();
     final dup = await repo.addRate(acc.id, rateBp: 700, effectiveOn: '2026-01-01');
     expect(((dup as Err).failure as ValidationFailure).fieldErrors.keys, ['rateFrom']);
     ok(await repo.addRate(acc.id, rateBp: 500, effectiveOn: '2026-06-01'));
@@ -154,11 +155,13 @@ void main() {
     expect(rates.map((r) => r.effectiveOn), ['2026-01-01', '2026-03-01', '2026-06-01']);
     final bad = await repo.addRate(acc.id, rateBp: 100001, effectiveOn: '2026-07-01');
     expect(((bad as Err).failure as ValidationFailure).fieldErrors.keys, ['rate']);
+    expect(await txCount(), before);
   });
 
   test('deleteRate refuses the only rate, otherwise soft deletes', () async {
     final acc = await newAccount();
     ok(await repo.saveProfile(draft(acc.id)));
+    final before = await txCount();
     final only = (await repo.watchRates(acc.id).first).single;
     expect((await repo.deleteRate(only.id) as Err).failure, isA<ValidationFailure>());
     final second = ok(await repo.addRate(acc.id, rateBp: 500, effectiveOn: '2026-06-01'));
@@ -168,11 +171,13 @@ void main() {
     expect(row.deletedAt, isNotNull);
     // The freed date can be used again.
     ok(await repo.addRate(acc.id, rateBp: 450, effectiveOn: '2026-06-01'));
+    expect(await txCount(), before);
   });
 
   test('deleteProfile soft deletes profile and rates, and can be recreated', () async {
     final acc = await newAccount();
     ok(await repo.saveProfile(draft(acc.id)));
+    final before = await txCount();
     ok(await repo.deleteProfile(acc.id));
     expect(await repo.watchProfile(acc.id).first, isNull);
     expect(await repo.watchRates(acc.id).first, isEmpty);
@@ -182,6 +187,7 @@ void main() {
     expect((await repo.deleteProfile(acc.id) as Err).failure, isA<NotFoundFailure>());
     ok(await repo.saveProfile(draft(acc.id)));
     expect(await repo.watchProfiles().first, hasLength(1));
+    expect(await txCount(), before);
   });
 
   test('payout account must exist', () async {
@@ -312,6 +318,6 @@ void main() {
     expect(rows.every((r) => r.estimatedNetMinor > 0), isTrue);
     expect(rows.first.realMinor, 4650);
     // Real interest raised the balance after July, so August earns more.
-    expect(rows[1].estimatedNetMinor, greaterThan(rows[0].estimatedNetMinor - 1));
+    expect(rows[1].estimatedNetMinor, greaterThan(rows[0].estimatedNetMinor));
   });
 }

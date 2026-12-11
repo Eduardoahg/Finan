@@ -32,6 +32,7 @@ abstract final class InterestComparison {
       withholdingBp: terms.withholdingBp,
       kind: terms.kind,
       maturityOn: terms.maturityOn,
+      renewTermMonths: terms.renewTermMonths,
     );
     final changes = [...activity.changes]..sort((a, b) => a.date.compareTo(b.date));
     final rows = <ComparisonRow>[];
@@ -39,7 +40,7 @@ abstract final class InterestComparison {
       final monthStart = addMonthsClamped(first, i);
       final month = monthStart.substring(0, 7);
       final monthEnd = addMonthsClamped(monthStart, 1);
-      final lastDay = _dayBefore(monthEnd);
+      final lastDay = addDays(monthEnd, -1);
       final to = lastDay.compareTo(today) < 0 ? lastDay : today;
       final runFrom = startOn != null && startOn.compareTo(monthStart) > 0 ? startOn : monthStart;
       var estimated = 0;
@@ -66,16 +67,5 @@ abstract final class InterestComparison {
       ));
     }
     return rows;
-  }
-
-  static String _dayBefore(String date) {
-    final d = DateTime.utc(
-      int.parse(date.substring(0, 4)),
-      int.parse(date.substring(5, 7)),
-      int.parse(date.substring(8, 10)) - 1,
-    );
-    final m = d.month.toString().padLeft(2, '0');
-    final day = d.day.toString().padLeft(2, '0');
-    return '${d.year.toString().padLeft(4, '0')}-$m-$day';
   }
 }

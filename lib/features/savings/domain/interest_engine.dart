@@ -21,6 +21,7 @@ final class InterestTerms {
     this.withholdingBp = 1000,
     required this.kind,
     this.maturityOn,
+    this.renewTermMonths,
   });
 
   factory InterestTerms.of(SavingsProfile profile) => InterestTerms(
@@ -29,6 +30,7 @@ final class InterestTerms {
     withholdingBp: profile.withholdingBp,
     kind: profile.kind,
     maturityOn: profile.maturityOn,
+    renewTermMonths: profile.autoRenew == true ? profile.termMonths : null,
   );
 
   final Compounding compounding;
@@ -38,6 +40,11 @@ final class InterestTerms {
 
   /// Certificates only: from this day on nothing accrues.
   final String? maturityOn;
+
+  /// Auto-renewing certificates: after [maturityOn] the next term of this
+  /// many months applies (counted from [maturityOn], see
+  /// [CertificateMath.nextTerm]) instead of accruing nothing.
+  final int? renewTermMonths;
 }
 
 final class InterestRun {
@@ -115,7 +122,7 @@ abstract final class InterestEngine {
 
     final rows = List<ProjectionRow?>.filled(horizonsMonths.length, null);
     final sim = _Simulation(balanceMinor, terms, capitalize: true);
-    _forEachDay(_addDays(today, 1), lastEnd, (day) {
+    _forEachDay(addDays(today, 1), lastEnd, (day) {
       sim.step(day, day.day == 1 ? monthlyContributionMinor : 0, rateBp);
       final indexes = rowsByEnd[day.iso];
       if (indexes == null) return;
@@ -144,7 +151,7 @@ abstract final class CertificateMath {
     required RateSchedule rates,
     required InterestTerms terms,
   }) {
-    final lastDay = _addDays(maturityOn, -1);
+    final lastDay = addDays(maturityOn, -1);
     final acc = _accrued(principalMinor, startOn, lastDay, rates);
     return _close(lastDay, acc, terms);
   }
@@ -160,8 +167,8 @@ abstract final class CertificateMath {
     required String today,
     required int earlyPenaltyBp,
   }) {
-    final yesterday = _addDays(today, -1);
-    final lastAccrual = _addDays(maturityOn, -1);
+    final yesterday = addDays(today, -1);
+    final lastAccrual = addDays(maturityOn, -1);
     final to = yesterday.compareTo(lastAccrual) < 0 ? yesterday : lastAccrual;
     final acc = _accrued(principalMinor, startOn, to, rates);
     final gross = _gross(acc, terms);
@@ -223,7 +230,8 @@ DateTime _utc(String date) {
   return DateTime.utc(d.year, d.month, d.day);
 }
 
-String _addDays(String date, int days) {
+/// `date + days` ([days] may be negative).
+String addDays(String date, int days) {
   final d = _utc(date);
   return LocalDates.format(DateTime.utc(d.year, d.month, d.day + days));
 }
@@ -268,11 +276,13 @@ PeriodClose _close(String date, BigInt acc, InterestTerms terms) {
 /// [InterestEngine.project].
 final class _Simulation {
   _Simulation(this.balance, this.terms, {required this.capitalize})
-    : _lastAccrualDay = terms.maturityOn == null ? null : _addDays(terms.maturityOn!, -1);
+    : _maturity = terms.maturityOn,
+      _lastAccrualDay = terms.maturityOn == null ? null : addDays(terms.maturityOn!, -1);
 
   final InterestTerms terms;
   final bool capitalize;
-  final String? _lastAccrualDay;
+  String? _maturity;
+  String? _lastAccrualDay;
 
   int balance;
   BigInt _acc = BigInt.zero;
@@ -285,7 +295,22 @@ final class _Simulation {
     return gross - _portion(gross, terms.withholdingBp);
   }
 
+  /// Auto-renew: moves to the term in effect on [day].
+  void _renew(_Day day) {
+    final renew = terms.renewTermMonths;
+    final maturity = _maturity;
+    if (renew == null || maturity == null || day.iso.compareTo(maturity) < 0) return;
+    final next = CertificateMath.nextTerm(
+      maturityOn: terms.maturityOn!,
+      termMonths: renew,
+      today: day.iso,
+    );
+    _maturity = next;
+    _lastAccrualDay = addDays(next, -1);
+  }
+
   void step(_Day day, int deltaMinor, int rateBp) {
+    _renew(day);
     balance += deltaMinor;
     // An overdrawn balance earns nothing (it does not owe interest either).
     if (_accrues(day) && balance > 0) _acc += BigInt.from(balance) * BigInt.from(rateBp);
