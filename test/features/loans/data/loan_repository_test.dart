@@ -111,7 +111,8 @@ void main() {
   });
 
   test('missing rate for a foreign source account writes nothing', () async {
-    final pay = await f.newAccount('DOP');
+    // Neither side is the base (DOP): the account rate must be known (R24).
+    final pay = await f.newAccount('EUR');
     final r = await f.repo.create(
       f.draft(
         paymentAccountId: pay.id,
@@ -272,8 +273,9 @@ void main() {
   });
 
   test('update that fails on a missing rate commits nothing', () async {
-    await f.addRate('2026-11-30', 6000000000);
-    final pay = await f.newAccount('DOP');
+    // Neither side is the base: a EUR rate exists on 11-30 only (R24).
+    await f.addRate('2026-11-30', 6500000000, from: 'EUR');
+    final pay = await f.newAccount('EUR');
     final loan = ok(
       await f.repo.create(
         f.draft(

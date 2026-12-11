@@ -58,6 +58,8 @@ void main() {
   Future<(LoanUiHarness, Loan, Account)> open(
     WidgetTester tester, {
     String accountCurrency = 'DOP',
+    String loanCurrency = 'DOP',
+    int principal = 120000,
     LoanDirection direction = LoanDirection.payable,
     InterestMethod method = InterestMethod.french,
     int? termCount = 12,
@@ -70,6 +72,8 @@ void main() {
       h.f.draft(
         name: 'Moto',
         paymentAccountId: account.id,
+        currency: loanCurrency,
+        principal: principal,
         direction: direction,
         method: method,
         rateBp: method == InterestMethod.none ? 0 : 1200,
@@ -169,25 +173,105 @@ void main() {
     await h.dispose();
   });
 
-  testWidgets('entre monedas pide el monto en la cuenta y la tasa', (tester) async {
+  testWidgets('entre monedas pide el monto en la cuenta y la tasa de la cuenta', (tester) async {
     final (h, loan, _) = await open(
       tester,
-      accountCurrency: 'USD',
-      before: (h, _) => h.query(() => h.f.addRate('2026-12-01', 6000000000)),
+      accountCurrency: 'EUR',
+      loanCurrency: 'USD',
+      before: (h, _) => h.query(() => h.f.addRate('2026-12-01', 6500000000, from: 'EUR')),
     );
     await _tap(tester, find.text('Registrar pago'));
 
-    expect(find.text('Monto en Cuenta USD'), findsOneWidget);
-    expect(find.text('Tasa USD → DOP'), findsOneWidget);
-    expect(_text(tester, 'loan-pay-rate'), '60');
+    expect(find.text('Monto en Cuenta EUR'), findsOneWidget);
+    expect(find.text('Tasa EUR → DOP'), findsOneWidget);
+    expect(_text(tester, 'loan-pay-rate'), '65');
 
     await _tap(tester, find.text('Guardar pago'));
     expect(find.text('Indica cuánto salió o entró en la cuenta'), findsOneWidget);
     expect(await payments(h, loan), isEmpty);
 
+    await _enter(tester, 'loan-pay-account-amount', '90');
+    await _tap(tester, find.text('Guardar pago'));
+    expect(await payments(h, loan), hasLength(1));
+    await h.dispose();
+  });
+
+  testWidgets('préstamo en la moneda base: la tasa sale del monto en la cuenta (R24)', (
+    tester,
+  ) async {
+    final (h, loan, _) = await open(tester, accountCurrency: 'USD');
+    await _tap(tester, find.text('Registrar pago'));
+
+    expect(find.text('Monto en Cuenta USD'), findsOneWidget);
+    expect(find.text('Tasa USD → DOP'), findsNothing);
     await _enter(tester, 'loan-pay-account-amount', '2');
     await _tap(tester, find.text('Guardar pago'));
     expect(await payments(h, loan), hasLength(1));
+    await h.dispose();
+  });
+
+  testWidgets('cancelar el abono extra del excedente avisa que no se registró', (tester) async {
+    final (h, loan, _) = await open(tester);
+    final inst = await first(h, loan);
+    final total = inst.principalMinor + inst.interestMinor;
+    await _tap(tester, find.text('Registrar pago'));
+    await _enter(tester, 'loan-pay-amount', _fmt.toEditableText(total + 5000, _dop));
+    await _tap(tester, find.text('Guardar pago'));
+    expect(find.text('Abono extra a capital'), findsOneWidget);
+
+    await _tap(tester, find.text('Cancelar'));
+    expect(find.text('El excedente no se registró como abono extra'), findsOneWidget);
+    expect(await payments(h, loan), hasLength(1));
+    await h.dispose();
+  });
+
+  testWidgets('el excedente se limita al capital pendiente y el abono extra avisa', (tester) async {
+    // No interest: 12 installments of 100.00, 1 200.00 owed.
+    final (h, loan, _) = await open(tester, method: InterestMethod.none);
+    await _tap(tester, find.text('Registrar pago'));
+    await _enter(tester, 'loan-pay-amount', '3100');
+
+    // After this installment only 1 100.00 of principal is left.
+    expect(find.textContaining('supera el capital pendiente'), findsOneWidget);
+    await _tap(tester, find.text('Guardar pago'));
+    expect(_text(tester, 'loan-extra-amount'), '1100.00');
+
+    await _enter(tester, 'loan-extra-amount', '2000');
+    expect(find.textContaining('Supera el capital pendiente'), findsOneWidget);
+    await _enter(tester, 'loan-extra-amount', '1100');
+    expect(find.textContaining('Supera el capital pendiente'), findsNothing);
+    await _tap(tester, find.text('Guardar abono'));
+    expect((await h.query(() => h.f.repo.watchLoan(loan.id).first))!.status, LoanStatus.paid);
+    await h.dispose();
+  });
+
+  testWidgets('tras un pago solo a capital, propone el interés que sigue pendiente (R25)', (
+    tester,
+  ) async {
+    late LoanInstallmentRow inst;
+    final (h, _, _) = await open(
+      tester,
+      before: (h, loan) async {
+        inst = (await h.query(() => h.f.installments(loan.id))).first;
+        ok(
+          await h.query(
+            () => h.f.repo.payInstallment(
+              loan.id,
+              parts: (feeMinor: 0, interestMinor: 0, principalMinor: 5000),
+              paidOn: '2026-12-10',
+            ),
+          ),
+        );
+      },
+    );
+    await _tap(tester, find.text('Registrar pago'));
+    expect(_text(tester, 'loan-pay-interest'), _fmt.toEditableText(inst.interestMinor, _dop));
+    expect(
+      _text(tester, 'loan-pay-principal'),
+      _fmt.toEditableText(inst.principalMinor - 5000, _dop),
+    );
+    await _tap(tester, find.text('Guardar pago'));
+    expect(find.text('Pago registrado'), findsOneWidget);
     await h.dispose();
   });
 
@@ -233,6 +317,7 @@ void main() {
       loan: loan,
       installments: installments,
       principalMinor: 30000,
+      payments: const [],
     );
     final reduce = tester.widget<ListTile>(find.byKey(const ValueKey('loan-extra-reduceTerm')));
     final lower = tester.widget<ListTile>(

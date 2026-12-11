@@ -67,7 +67,14 @@ Future<void> payExtra(BuildContext context, Loan loan, {ExtraPaymentPrefill? pre
     context,
     ExtraPaymentSheet(loanId: loan.id, prefill: prefill),
   );
-  if (done == true && context.mounted) showMessage(context, context.l10n.loanExtraSaved);
+  if (!context.mounted) return;
+  if (done == true) {
+    showMessage(context, context.l10n.loanExtraSaved);
+  } else if (prefill != null) {
+    // The excess of an installment payment was not recorded (I1). No amount
+    // in the text: a snackbar would bypass the privacy mode.
+    showMessage(context, context.l10n.loanExtraNotRecorded);
+  }
 }
 
 /// "Registrar abono" (loan without term).

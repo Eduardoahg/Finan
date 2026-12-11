@@ -67,7 +67,12 @@ void main() {
       ),
     );
 
-    final s = ExtraPaymentSavings.compute(loan: loan, installments: rows, principalMinor: 30000);
+    final s = ExtraPaymentSavings.compute(
+      loan: loan,
+      installments: rows,
+      principalMinor: 30000,
+      payments: const [],
+    );
     expect(s.reduceTerm, expected(ExtraPaymentMode.reduceTerm));
     expect(s.lowerInstallment, expected(ExtraPaymentMode.lowerInstallment));
     expect(s.reduceTerm, greaterThan(s.lowerInstallment));
@@ -81,6 +86,7 @@ void main() {
         loan: loan,
         installments: _rows(loan),
         principalMinor: 30000,
+        payments: const [],
       );
       expect(s, (reduceTerm: 0, lowerInstallment: 0));
     }
@@ -90,13 +96,69 @@ void main() {
     final loan = _loan();
     final rows = _rows(loan);
     final all = rows.fold<int>(0, (a, r) => a + r.interestMinor);
-    final s = ExtraPaymentSavings.compute(loan: loan, installments: rows, principalMinor: 999999);
+    final s = ExtraPaymentSavings.compute(
+      loan: loan,
+      installments: rows,
+      principalMinor: 999999,
+      payments: const [],
+    );
     expect(s, (reduceTerm: all, lowerInstallment: all));
   });
 
   test('a non-positive amount saves nothing', () {
     final loan = _loan();
-    final s = ExtraPaymentSavings.compute(loan: loan, installments: _rows(loan), principalMinor: 0);
+    final s = ExtraPaymentSavings.compute(
+      loan: loan,
+      installments: _rows(loan),
+      principalMinor: 0,
+      payments: const [],
+    );
     expect(s, (reduceTerm: 0, lowerInstallment: 0));
+  });
+
+  test('a partial row uses its recorded parts, not the waterfall (R25)', () {
+    final base = _loan();
+    final rows = _rows(base);
+    // Row 1 got 5000 as principal only.
+    rows[0] = rows[0].copyWith(paidMinor: 5000, status: InstallmentStatus.partial);
+    final loan = base.copyWith(remainingPrincipalMinor: 120000 - 5000);
+    final payments = [
+      const LoanPayment(
+        id: 'p1',
+        loanId: 'l1',
+        installmentId: 'i1',
+        paidOn: '2026-12-10',
+        kind: LoanPaymentKind.installment,
+        principalMinor: 5000,
+      ),
+    ];
+    final dues = [
+      for (final r in rows.skip(1))
+        (
+          seq: r.seq,
+          dueOn: r.dueOn,
+          principalMinor: r.principalMinor,
+          interestMinor: r.interestMinor,
+        ),
+    ];
+    final unpaidPartial = rows[0].principalMinor - 5000;
+    final expected = Amortization.interestSaving(
+      dues,
+      Amortization.replan(
+        open: dues,
+        remainingPrincipalMinor: 115000 - 30000 - unpaidPartial,
+        rateBp: 1200,
+        method: InterestMethod.french,
+        frequency: LoanFrequency.monthly,
+        mode: ExtraPaymentMode.lowerInstallment,
+      ),
+    );
+    final s = ExtraPaymentSavings.compute(
+      loan: loan,
+      installments: rows,
+      principalMinor: 30000,
+      payments: payments,
+    );
+    expect(s.lowerInstallment, expected);
   });
 }

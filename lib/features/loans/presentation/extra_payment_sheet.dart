@@ -65,6 +65,9 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
   final _amount = TextEditingController();
   ExtraPaymentMode _mode = ExtraPaymentMode.reduceTerm;
   ({int reduceTerm, int lowerInstallment}) _savings = (reduceTerm: 0, lowerInstallment: 0);
+  int _amountMinor = 0;
+  // Principal still owed when the amount is above it (I2); null otherwise.
+  int? _capMinor;
   Map<String, String> _errors = const {};
   bool _saving = false;
 
@@ -78,8 +81,9 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
       if (account != null) {
         _inputs.accountAmount.text = _formatter.toEditableText(account, _inputs.accountCurrency);
       }
-      _savings = _savingsFor(p.amountMinor);
+      _amountMinor = p.amountMinor;
     }
+    _recompute();
     final repo = ref.read(transactionRepositoryProvider);
     _inputs.prefillRate(repo, widget.ctx.baseCurrency).then((changed) {
       if (changed && mounted) setState(() {});
@@ -93,16 +97,34 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(_ExtraForm old) {
+    super.didUpdateWidget(old);
+    // The loan may change under the sheet (e.g. right after paying the
+    // installment whose excess opened it).
+    if (old.ctx != widget.ctx) _recompute();
+  }
+
+  void _recompute() {
+    _savings = _savingsFor(_amountMinor);
+    final remaining = widget.ctx.loan.remainingPrincipalMinor;
+    _capMinor = _amountMinor > remaining ? (remaining < 0 ? 0 : remaining) : null;
+  }
+
   ({int reduceTerm, int lowerInstallment}) _savingsFor(int amountMinor) =>
       ExtraPaymentSavings.compute(
         loan: widget.ctx.loan,
         installments: widget.ctx.installments,
         principalMinor: amountMinor,
+        payments: widget.ctx.payments,
       );
 
   void _onAmount(String text) {
     final parsed = MoneyParser.parse(text, _currency);
-    setState(() => _savings = _savingsFor(parsed.isOk ? parsed.value! : 0));
+    setState(() {
+      _amountMinor = parsed.isOk ? parsed.value! : 0;
+      _recompute();
+    });
   }
 
   Future<void> _save() async {
@@ -165,6 +187,18 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
           errorText: _errors['amount'],
           onChanged: _onAmount,
         ),
+        if (_capMinor != null)
+          Padding(
+            padding: const EdgeInsets.only(top: Insets.sm),
+            child: Row(
+              children: [
+                Icon(Icons.info_outline, size: 18, color: context.finanColors.warning),
+                const SizedBox(width: Insets.sm),
+                Expanded(child: Text(l10n.loanExtraOverRemaining)),
+                AmountText(_capMinor!, code),
+              ],
+            ),
+          ),
         const SizedBox(height: Insets.md),
         _ModeOption(
           mode: ExtraPaymentMode.reduceTerm,

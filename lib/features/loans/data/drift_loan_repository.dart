@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
 import '../../../core/db/repository_guard.dart';
+import '../../../core/money/currency.dart';
+import '../../../core/money/fx_converter.dart';
 import '../../../core/money/rounding.dart';
 import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
@@ -419,7 +421,12 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     final left = _total(inst) - inst.paidMinor;
     // Each part is bounded by what is left of it, so a row is never marked
     // paid while principal (or interest) is still owed on it.
-    final overPart = PaymentSplit.overRemaining(_mapInstallment(inst), parts).isNotEmpty;
+    final paidParts = _paidParts(inst, await _recordedParts(loanId));
+    final overPart = PaymentSplit.overRemaining(
+      _mapInstallment(inst),
+      parts,
+      paid: paidParts,
+    ).isNotEmpty;
     if (total > left || overPart || parts.principalMinor > c.loan.remainingPrincipalMinor) {
       throw const _Rollback(
         ValidationFailure({'amount': 'El pago supera lo que falta de la cuota'}),
@@ -729,6 +736,20 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     return rate.rateE8;
   }
 
+  /// Rate `from → base` (× 1e8) implied by [fromMinor] of [from] being
+  /// worth [toMinor] of [to], where `to → base` is [toRateE8] (1e8 when [to]
+  /// is the base). BigInt, one half-even rounding (R24).
+  static int _impliedRate(
+    int fromMinor,
+    Currency from,
+    int toMinor,
+    Currency to, {
+    int toRateE8 = kFxOne,
+  }) => divRoundHalfEven(
+    BigInt.from(toMinor) * BigInt.from(toRateE8) * pow10(from.exponent),
+    BigInt.from(fromMinor) * pow10(to.exponent),
+  ).toInt();
+
   /// Writes the principal transfer and the interest / fee movements of a
   /// payment. [parts] are in the loan currency; the movements on the payment
   /// account use its currency (converted with the implicit rate).
@@ -749,10 +770,34 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     final payCurrency = c.payment.currencyCode;
 
     // Every rate is resolved before the first write.
-    final payRate = await _rateFor(payCurrency, c.base, paidOn, payCurrency, fxRateE8);
-    final loanRate = (!payable && parts.principalMinor > 0)
-        ? await _rateFor(row.currencyCode, c.base, paidOn, payCurrency, fxRateE8)
-        : null;
+    final int? payRate;
+    final int? loanRate;
+    final needLoanRate = !payable && parts.principalMinor > 0;
+    if (cross) {
+      // R24: the payment itself fixes the rate between its two sides.
+      final loanTotal = parts.feeMinor + parts.interestMinor + parts.principalMinor;
+      final loanCurrency = Currency.of(row.currencyCode);
+      final payCur = Currency.of(payCurrency);
+      if (payCurrency == c.base) {
+        payRate = null;
+        loanRate = needLoanRate
+            ? _impliedRate(loanTotal, loanCurrency, accountAmountMinor, payCur)
+            : null;
+      } else if (row.currencyCode == c.base) {
+        payRate = _impliedRate(accountAmountMinor, payCur, loanTotal, loanCurrency);
+        loanRate = null;
+      } else {
+        payRate = await _rateFor(payCurrency, c.base, paidOn, payCurrency, fxRateE8);
+        loanRate = needLoanRate
+            ? _impliedRate(loanTotal, loanCurrency, accountAmountMinor, payCur, toRateE8: payRate!)
+            : null;
+      }
+    } else {
+      payRate = await _rateFor(payCurrency, c.base, paidOn, payCurrency, fxRateE8);
+      loanRate = needLoanRate
+          ? await _rateFor(row.currencyCode, c.base, paidOn, payCurrency, fxRateE8)
+          : null;
+    }
 
     final day = LocalDates.parse(paidOn);
     final at = DateTime(day.year, day.month, day.day, 12);
@@ -861,11 +906,39 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
 
   static int _total(LoanInstallmentRow i) => i.principalMinor + i.interestMinor + i.feeMinor;
 
-  /// Principal already covered by [i.paidMinor] (applied fee → interest →
-  /// principal).
-  static int _paidPrincipal(LoanInstallmentRow i) {
-    final p = i.paidMinor - i.feeMinor - i.interestMinor;
-    if (p <= 0) return 0;
+  /// Σ parts of the live `installment`-kind payments, by installment id
+  /// (R25: the payment rows say what each part received).
+  Future<Map<String, SplitParts>> _recordedParts(String loanId) async {
+    final rows =
+        await (_db.select(_db.loanPayments)..where(
+              (p) =>
+                  p.loanId.equals(loanId) &
+                  p.deletedAt.isNull() &
+                  p.kind.equals(LoanPaymentKind.installment.name) &
+                  p.installmentId.isNotNull(),
+            ))
+            .get();
+    final out = <String, SplitParts>{};
+    for (final r in rows) {
+      final prev = out[r.installmentId!] ?? (feeMinor: 0, interestMinor: 0, principalMinor: 0);
+      out[r.installmentId!] = (
+        feeMinor: prev.feeMinor + r.feeMinor,
+        interestMinor: prev.interestMinor + r.interestMinor,
+        principalMinor: prev.principalMinor + r.principalMinor,
+      );
+    }
+    return out;
+  }
+
+  /// Paid per part of [i]: its payment rows, plus the fee → interest →
+  /// principal waterfall for `paidMinor` they do not explain (rows paid at
+  /// creation have no payment rows).
+  SplitParts _paidParts(LoanInstallmentRow i, Map<String, SplitParts> recorded) =>
+      PaymentSplit.paid(_mapInstallment(i), recorded: recorded[i.id]);
+
+  /// Principal already covered on [i] (see [_paidParts]).
+  int _paidPrincipal(LoanInstallmentRow i, Map<String, SplitParts> recorded) {
+    final p = _paidParts(i, recorded).principalMinor;
     return p > i.principalMinor ? i.principalMinor : p;
   }
 
@@ -921,7 +994,11 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       for (final r in rows)
         if (r.status == InstallmentStatus.due.name) r,
     ];
-    final unpaid = partials.fold<int>(0, (a, r) => a + r.principalMinor - _paidPrincipal(r));
+    final recorded = await _recordedParts(loan.id);
+    final unpaid = partials.fold<int>(
+      0,
+      (a, r) => a + r.principalMinor - _paidPrincipal(r, recorded),
+    );
     final target = remaining - unpaid;
 
     if (target <= 0) {
@@ -937,12 +1014,14 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       }
       // The extra also covered part of the partial installments' principal
       // (latest first). Flat keeps its interest: the dropped installments'
-      // interest moves onto the last partial one.
+      // interest moves onto the last partial one. Only a row's principal
+      // shrinks, by at most what is still owed of it, so its recorded parts
+      // (R25) never exceed any part and its paid principal is unchanged.
       var cut = -target;
       final flat = loan.interestMethod == InterestMethod.flat.name;
       var dropped = flat ? dues.fold<int>(0, (a, d) => a + d.interestMinor) : 0;
       for (final p in partials.reversed) {
-        final left = p.principalMinor - _paidPrincipal(p);
+        final left = p.principalMinor - _paidPrincipal(p, recorded);
         final take = cut < left ? cut : left;
         cut -= take;
         if (take == 0 && dropped == 0) continue;
@@ -1000,6 +1079,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
               ..where((i) => i.loanId.equals(loan.id) & i.deletedAt.isNull())
               ..orderBy([(i) => OrderingTerm.asc(i.seq)]))
             .get();
+    final recorded = await _recordedParts(loan.id);
     final rebuildSet = <LoanInstallmentRow>[];
     var fixedUnpaid = 0;
     var interestOutside = 0;
@@ -1015,7 +1095,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
           (touched && status == InstallmentStatus.partial)) {
         rebuildSet.add(r);
       } else if (status == InstallmentStatus.partial) {
-        fixedUnpaid += r.principalMinor - _paidPrincipal(r);
+        fixedUnpaid += r.principalMinor - _paidPrincipal(r, recorded);
         interestOutside += r.interestMinor;
       } else if (status == InstallmentStatus.paid) {
         interestOutside += r.interestMinor;
@@ -1024,7 +1104,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     if (rebuildSet.isEmpty) return;
 
     final remaining = (await _loadLoan(loan.id))?.remainingPrincipalMinor ?? 0;
-    final paidInSet = rebuildSet.fold<int>(0, (a, r) => a + _paidPrincipal(r));
+    final paidInSet = rebuildSet.fold<int>(0, (a, r) => a + _paidPrincipal(r, recorded));
     final principal = remaining - fixedUnpaid + paidInSet;
 
     final method = InterestMethod.values.byName(loan.interestMethod);
@@ -1152,10 +1232,29 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
 
     int? rateE8;
     final base = (await _db.select(_db.userSettings).getSingle()).baseCurrency;
-    if (sourceCurrency != base) {
-      final rate = await _txs.rateOnOrBefore(sourceCurrency, base, d.startOn);
+    final loanCurrency = Currency.of(d.currencyCode);
+    final payCurrency = Currency.of(payment.currencyCode);
+    if (sourceCurrency == base) {
+      rateE8 = null;
+    } else if (crossCurrency && payable && payment.currencyCode == base) {
+      // R24: loan → base rate implied by the disbursement itself.
+      rateE8 = _impliedRate(d.principalMinor, loanCurrency, accountAmount, payCurrency);
+    } else if (crossCurrency && !payable && d.currencyCode == base) {
+      rateE8 = _impliedRate(accountAmount, payCurrency, d.principalMinor, loanCurrency);
+    } else {
+      // Same currency, or neither side in the base: the account's stored
+      // rate; a payable loan's side is that rate × the implied rate.
+      final rate = await _txs.rateOnOrBefore(payment.currencyCode, base, d.startOn);
       if (rate == null) return const Err(_missingRate);
-      rateE8 = rate.rateE8;
+      rateE8 = payable && crossCurrency
+          ? _impliedRate(
+              d.principalMinor,
+              loanCurrency,
+              accountAmount,
+              payCurrency,
+              toRateE8: rate.rateE8,
+            )
+          : rate.rateE8;
     }
 
     final day = LocalDates.parse(d.startOn);

@@ -1,6 +1,7 @@
 import '../../accounts/domain/account.dart';
 import '../domain/loan.dart';
 import '../domain/loan_payment_defaults.dart';
+import '../domain/payment_split.dart';
 
 /// Everything a payment sheet needs about a loan, loaded once.
 class LoanPaymentContext {
@@ -32,6 +33,13 @@ class LoanPaymentContext {
   /// The payment account uses another currency than the loan.
   bool get cross => account.currencyCode != loan.currencyCode;
 
-  /// The payment account's movements need a rate to the base currency.
-  bool get needsRate => account.currencyCode != baseCurrency;
+  /// The user must state the payment account's rate to the base: its
+  /// currency is not the base, and the loan side is not the base either
+  /// (then the repository derives it from the two amounts, R24).
+  bool get needsRate =>
+      account.currencyCode != baseCurrency && !(cross && loan.currencyCode == baseCurrency);
+
+  /// Paid per part of [installment], from its payment rows (R25).
+  SplitParts paidFor(LoanInstallment installment) =>
+      PaymentSplit.paid(installment, recorded: PaymentSplit.recorded(installment.id, payments));
 }

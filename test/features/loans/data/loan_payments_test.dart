@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:finan_app/core/db/app_database.dart';
+import 'package:finan_app/core/money/rounding.dart';
 import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
@@ -325,7 +326,7 @@ void main() {
       expect(row.interestMinor, inst.interestMinor);
     });
 
-    test('cross-currency receivable needs a rate for the loan currency', () async {
+    test('cross-currency receivable derives the loan rate from the base side (R24)', () async {
       final pay = await f.newAccount('DOP');
       final loan = ok(
         await f.repo.create(
@@ -334,17 +335,7 @@ void main() {
       );
       final inst = (await f.installments(loan.id)).first;
 
-      final noRate = await f.repo.payInstallment(
-        loan.id,
-        parts: _full(inst),
-        paidOn: '2027-01-03',
-        accountAmountMinor: 640000,
-      );
-      expect(_fieldErrors(noRate), contains('fxRate'));
-      expect(await live(loan.id), isEmpty);
-      expect(await payments(loan.id), isEmpty);
-
-      await f.addRate('2027-01-01', 6000000000);
+      // No stored USD rate: the implicit rate of the payment is used.
       ok(
         await f.repo.payInstallment(
           loan.id,
@@ -356,7 +347,14 @@ void main() {
       final transfer = (await live(loan.id)).singleWhere((t) => t.kind == 'transfer');
       expect(transfer.accountId, loan.accountId);
       expect(transfer.amountMinor, inst.principalMinor);
-      expect(transfer.fxRateE8, 6000000000);
+      // DOP and USD both have exponent 2: 640000 × 1e8 / total, half-even.
+      expect(
+        transfer.fxRateE8,
+        divRoundHalfEven(
+          BigInt.from(640000) * BigInt.from(100000000),
+          BigInt.from(_total(inst)),
+        ).toInt(),
+      );
     });
 
     test('non-base payment account uses the given rate', () async {

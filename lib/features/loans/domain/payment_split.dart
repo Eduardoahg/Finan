@@ -7,27 +7,25 @@ typedef SplitParts = ({int feeMinor, int interestMinor, int principalMinor});
 /// Splits loan payments across fee, interest and principal.
 abstract final class PaymentSplit {
   /// Proposes how [amountMinor] applies to what is still owed on
-  /// [installment]. Order: fee, interest, principal. What was already paid
-  /// is assumed applied in that same order. Anything above the remaining
-  /// total is returned as `excessMinor`.
+  /// [installment]. Order: fee, interest, principal. [paid] is what was
+  /// already paid per part (see [paid]); default: the waterfall of
+  /// `paidMinor`. Anything above the remaining total is `excessMinor`.
   static ({SplitParts parts, int excessMinor}) propose({
     required LoanInstallment installment,
     required int amountMinor,
+    SplitParts? paid,
   }) {
     if (amountMinor <= 0) {
       throw ArgumentError.value(amountMinor, 'amountMinor', 'Must be > 0');
     }
-    final (:feeMinor, :interestMinor, :principalMinor) = remaining(installment);
-    final feeLeft = feeMinor;
-    final interestLeft = interestMinor;
-    final principalLeft = principalMinor;
+    final left = remaining(installment, paid: paid);
 
     var rest = amountMinor;
-    final fee = rest < feeLeft ? rest : feeLeft;
+    final fee = rest < left.feeMinor ? rest : left.feeMinor;
     rest -= fee;
-    final interest = rest < interestLeft ? rest : interestLeft;
+    final interest = rest < left.interestMinor ? rest : left.interestMinor;
     rest -= interest;
-    final principal = rest < principalLeft ? rest : principalLeft;
+    final principal = rest < left.principalMinor ? rest : left.principalMinor;
     rest -= principal;
     return (
       parts: (feeMinor: fee, interestMinor: interest, principalMinor: principal),
@@ -35,20 +33,58 @@ abstract final class PaymentSplit {
     );
   }
 
-  /// What is still owed of each part of [installment], assuming
-  /// `paidMinor` was applied fee → interest → principal.
-  static SplitParts remaining(LoanInstallment installment) {
-    final paid = installment.paidMinor;
-    final feeLeft = _max0(installment.feeMinor - paid);
-    final interestLeft = _max0(installment.interestMinor - _max0(paid - installment.feeMinor));
-    final principalLeft = _max0(installment.totalMinor - paid - feeLeft - interestLeft);
-    return (feeMinor: feeLeft, interestMinor: interestLeft, principalMinor: principalLeft);
+  /// Σ parts of the live `installment`-kind [payments] of [installmentId]
+  /// (ruling R25: the payment rows are the source of truth per part).
+  static SplitParts recorded(String installmentId, Iterable<LoanPayment> payments) {
+    var fee = 0, interest = 0, principal = 0;
+    for (final p in payments) {
+      if (p.kind != LoanPaymentKind.installment || p.installmentId != installmentId) continue;
+      fee += p.feeMinor;
+      interest += p.interestMinor;
+      principal += p.principalMinor;
+    }
+    return (feeMinor: fee, interestMinor: interest, principalMinor: principal);
+  }
+
+  /// Paid per part of [installment]: the [recorded] payment parts, plus any
+  /// `paidMinor` they do not explain (rows paid when the loan was created
+  /// have no payment rows) applied fee → interest → principal on what the
+  /// recorded parts left.
+  static SplitParts paid(LoanInstallment installment, {SplitParts? recorded}) {
+    final rec = recorded ?? (feeMinor: 0, interestMinor: 0, principalMinor: 0);
+    var rest = _max0(installment.paidMinor - rec.feeMinor - rec.interestMinor - rec.principalMinor);
+    int take(int part, int done) {
+      final open = _max0(part - done);
+      final t = rest < open ? rest : open;
+      rest -= t;
+      return done + t;
+    }
+
+    final fee = take(installment.feeMinor, rec.feeMinor);
+    final interest = take(installment.interestMinor, rec.interestMinor);
+    final principal = take(installment.principalMinor, rec.principalMinor);
+    return (feeMinor: fee, interestMinor: interest, principalMinor: principal);
+  }
+
+  /// What is still owed of each part of [installment] given [paid] per part
+  /// (default: [PaymentSplit.paid] without recorded parts).
+  static SplitParts remaining(LoanInstallment installment, {SplitParts? paid}) {
+    final done = paid ?? PaymentSplit.paid(installment);
+    return (
+      feeMinor: _max0(installment.feeMinor - done.feeMinor),
+      interestMinor: _max0(installment.interestMinor - done.interestMinor),
+      principalMinor: _max0(installment.principalMinor - done.principalMinor),
+    );
   }
 
   /// Parts of [parts] above what is left of that same part on
   /// [installment]: any of `fee`, `interest`, `principal`.
-  static Set<String> overRemaining(LoanInstallment installment, SplitParts parts) {
-    final left = remaining(installment);
+  static Set<String> overRemaining(
+    LoanInstallment installment,
+    SplitParts parts, {
+    SplitParts? paid,
+  }) {
+    final left = remaining(installment, paid: paid);
     return {
       if (parts.feeMinor > left.feeMinor) 'fee',
       if (parts.interestMinor > left.interestMinor) 'interest',

@@ -191,4 +191,85 @@ void main() {
       });
     });
   });
+
+  group('per-part paid (R25)', () {
+    LoanPayment pay(String inst, LoanPaymentKind kind, {int i = 0, int p = 0, int f = 0}) =>
+        LoanPayment(
+          id: '$inst-$kind-$i-$p-$f',
+          loanId: 'l1',
+          installmentId: inst,
+          paidOn: '2026-01-01',
+          kind: kind,
+          interestMinor: i,
+          principalMinor: p,
+          feeMinor: f,
+        );
+
+    test('recorded sums only installment payments of that installment', () {
+      final payments = [
+        pay('i1', LoanPaymentKind.installment, p: 5000),
+        pay('i1', LoanPaymentKind.installment, i: 300, f: 100),
+        pay('i2', LoanPaymentKind.installment, p: 999),
+        pay('i1', LoanPaymentKind.extra, p: 777),
+      ];
+      expect(PaymentSplit.recorded('i1', payments), (
+        feeMinor: 100,
+        interestMinor: 300,
+        principalMinor: 5000,
+      ));
+    });
+
+    test('recorded parts win over the waterfall of paidMinor', () {
+      // Reviewer example: 5000 paid as principal only.
+      final i = inst(paid: 5000);
+      const rec = (feeMinor: 0, interestMinor: 0, principalMinor: 5000);
+      final paid = PaymentSplit.paid(i, recorded: rec);
+      expect(paid, rec);
+      expect(PaymentSplit.remaining(i, paid: paid), (
+        feeMinor: 500,
+        interestMinor: 1500,
+        principalMinor: 3000,
+      ));
+      expect(
+        PaymentSplit.overRemaining(i, (
+          feeMinor: 500,
+          interestMinor: 1500,
+          principalMinor: 3000,
+        ), paid: paid),
+        isEmpty,
+      );
+      expect(
+        PaymentSplit.overRemaining(i, (
+          feeMinor: 0,
+          interestMinor: 0,
+          principalMinor: 3001,
+        ), paid: paid),
+        {'principal'},
+      );
+      final r = PaymentSplit.propose(installment: i, amountMinor: 2500, paid: paid);
+      expect(r.parts, (feeMinor: 500, interestMinor: 1500, principalMinor: 500));
+    });
+
+    test('a row without payment rows (paid at creation) uses the waterfall', () {
+      expect(PaymentSplit.paid(inst(paid: 10000)), (
+        feeMinor: 500,
+        interestMinor: 1500,
+        principalMinor: 8000,
+      ));
+      expect(PaymentSplit.paid(inst(paid: 1000)), (
+        feeMinor: 500,
+        interestMinor: 500,
+        principalMinor: 0,
+      ));
+    });
+
+    test('paidMinor above the recorded parts goes fee, interest, principal on the rest', () {
+      const rec = (feeMinor: 0, interestMinor: 0, principalMinor: 5000);
+      expect(PaymentSplit.paid(inst(paid: 6000), recorded: rec), (
+        feeMinor: 500,
+        interestMinor: 500,
+        principalMinor: 5000,
+      ));
+    });
+  });
 }

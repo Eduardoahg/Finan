@@ -993,6 +993,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanPayExcess => 'El excedente se ofrecerá como abono extra:';
 
   @override
+  String get loanPayExcessCapped =>
+      'El excedente supera el capital pendiente; solo se ofrecerá como abono:';
+
+  @override
   String get loanPayPartTooHigh => 'Supera lo que falta de esta parte';
 
   @override
@@ -1069,6 +1073,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get loanExtraSaving => 'Ahorro de interés:';
+
+  @override
+  String get loanExtraOverRemaining => 'Supera el capital pendiente; se registrará como máximo:';
+
+  @override
+  String get loanExtraNotRecorded => 'El excedente no se registró como abono extra';
 
   @override
   String get loanExtraSave => 'Guardar abono';

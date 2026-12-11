@@ -7,11 +7,13 @@ abstract final class ExtraPaymentSavings {
   /// Mirrors how the repository replans after an extra payment: partial
   /// installments keep their values, the `due` ones are replanned over what
   /// is left. Flat and none never save interest (fixed on the original
-  /// principal); neither does French at rate 0.
+  /// principal); neither does French at rate 0. [payments] give the paid
+  /// parts of partial rows (R25).
   static ({int reduceTerm, int lowerInstallment}) compute({
     required Loan loan,
     required List<LoanInstallment> installments,
     required int principalMinor,
+    required List<LoanPayment> payments,
   }) {
     const none = (reduceTerm: 0, lowerInstallment: 0);
     final remaining = loan.remainingPrincipalMinor;
@@ -26,7 +28,8 @@ abstract final class ExtraPaymentSavings {
     var partialPrincipal = 0;
     for (final i in installments) {
       if (i.status == InstallmentStatus.partial) {
-        partialPrincipal += PaymentSplit.remaining(i).principalMinor;
+        final paid = PaymentSplit.paid(i, recorded: PaymentSplit.recorded(i.id, payments));
+        partialPrincipal += PaymentSplit.remaining(i, paid: paid).principalMinor;
       }
     }
     final applied = principalMinor < remaining ? principalMinor : remaining;

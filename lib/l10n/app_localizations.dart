@@ -1802,6 +1802,12 @@ abstract class AppLocalizations {
   /// **'El excedente se ofrecerá como abono extra:'**
   String get loanPayExcess;
 
+  /// No description provided for @loanPayExcessCapped.
+  ///
+  /// In es, this message translates to:
+  /// **'El excedente supera el capital pendiente; solo se ofrecerá como abono:'**
+  String get loanPayExcessCapped;
+
   /// No description provided for @loanPayPartTooHigh.
   ///
   /// In es, this message translates to:
@@ -1945,6 +1951,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Ahorro de interés:'**
   String get loanExtraSaving;
+
+  /// No description provided for @loanExtraOverRemaining.
+  ///
+  /// In es, this message translates to:
+  /// **'Supera el capital pendiente; se registrará como máximo:'**
+  String get loanExtraOverRemaining;
+
+  /// No description provided for @loanExtraNotRecorded.
+  ///
+  /// In es, this message translates to:
+  /// **'El excedente no se registró como abono extra'**
+  String get loanExtraNotRecorded;
 
   /// No description provided for @loanExtraSave.
   ///

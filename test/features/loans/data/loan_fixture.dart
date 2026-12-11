@@ -58,14 +58,14 @@ class LoanFixture {
     ),
   );
 
-  Future<void> addRate(String on, int rateE8) => db
+  Future<void> addRate(String on, int rateE8, {String from = 'USD'}) => db
       .into(db.exchangeRates)
       .insert(
         ExchangeRatesCompanion.insert(
-          id: 'r-$on-$rateE8',
+          id: 'r-$from-$on-$rateE8',
           createdAt: 1,
           updatedAt: 1,
-          fromCurrency: 'USD',
+          fromCurrency: from,
           toCurrency: 'DOP',
           rateE8: rateE8,
           effectiveOn: on,

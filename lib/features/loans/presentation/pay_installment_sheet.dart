@@ -70,7 +70,8 @@ class _PayFormState extends ConsumerState<_PayForm> {
   late final Currency _currency = Currency.of(widget.ctx.loan.currencyCode);
   // Fixed when the sheet opens: the installment this payment applies to.
   late final LoanInstallment _installment = widget.installment;
-  late final SplitParts _left = PaymentSplit.remaining(_installment);
+  late final SplitParts _paid = widget.ctx.paidFor(_installment);
+  late final SplitParts _left = PaymentSplit.remaining(_installment, paid: _paid);
   late final int _leftTotal = _left.feeMinor + _left.interestMinor + _left.principalMinor;
   late final bool _showFee = _installment.feeMinor > 0;
   final _amount = TextEditingController();
@@ -79,6 +80,8 @@ class _PayFormState extends ConsumerState<_PayForm> {
   final _principal = TextEditingController();
   int _shortMinor = 0;
   int _excessMinor = 0;
+  // Excess that can still go to principal after this installment (I2).
+  int _offeredMinor = 0;
   Map<String, String> _errors = const {};
   bool _saving = false;
 
@@ -104,11 +107,18 @@ class _PayFormState extends ConsumerState<_PayForm> {
 
   /// Fills the split for [amountMinor] and the partial / excess notices.
   void _propose(int amountMinor) {
-    final proposal = PaymentSplit.propose(installment: _installment, amountMinor: amountMinor);
+    final proposal = PaymentSplit.propose(
+      installment: _installment,
+      amountMinor: amountMinor,
+      paid: _paid,
+    );
     _fee.text = _formatter.toEditableText(proposal.parts.feeMinor, _currency);
     _interest.text = _formatter.toEditableText(proposal.parts.interestMinor, _currency);
     _principal.text = _formatter.toEditableText(proposal.parts.principalMinor, _currency);
     _excessMinor = proposal.excessMinor;
+    final room = widget.ctx.loan.remainingPrincipalMinor - proposal.parts.principalMinor;
+    final cap = room < 0 ? 0 : room;
+    _offeredMinor = _excessMinor < cap ? _excessMinor : cap;
     _shortMinor = amountMinor < _leftTotal ? _leftTotal - amountMinor : 0;
   }
 
@@ -135,7 +145,7 @@ class _PayFormState extends ConsumerState<_PayForm> {
     SplitParts? parts;
     if (errors.isEmpty) {
       parts = (feeMinor: fee!, interestMinor: interest!, principalMinor: principal!);
-      for (final key in PaymentSplit.overRemaining(_installment, parts)) {
+      for (final key in PaymentSplit.overRemaining(_installment, parts, paid: _paid)) {
         errors[key] = l10n.loanPayPartTooHigh;
       }
       final expected = amount.value! < _leftTotal ? amount.value! : _leftTotal;
@@ -150,6 +160,10 @@ class _PayFormState extends ConsumerState<_PayForm> {
 
     final total = amount.value!;
     final excess = total > _leftTotal ? total - _leftTotal : 0;
+    // Never above the principal left after this installment (I2).
+    final chosen = parts!;
+    final room = widget.ctx.loan.remainingPrincipalMinor - chosen.principalMinor;
+    final offered = excess < room ? excess : (room < 0 ? 0 : room);
     var accountAmount = fx.accountAmountMinor;
     int? excessAccount;
     if (accountAmount != null && excess > 0) {
@@ -159,7 +173,12 @@ class _PayFormState extends ConsumerState<_PayForm> {
         totalMinor: total,
       );
       accountAmount = split.installmentMinor;
-      excessAccount = split.extraMinor;
+      // The share of a capped excess, scaled half-even.
+      excessAccount = LoanPaymentDefaults.splitAccountAmount(
+        accountAmountMinor: split.extraMinor,
+        installmentMinor: offered,
+        totalMinor: excess,
+      ).installmentMinor;
     }
     setState(() {
       _saving = true;
@@ -169,7 +188,7 @@ class _PayFormState extends ConsumerState<_PayForm> {
         .read(loanRepositoryProvider)
         .payInstallment(
           widget.ctx.loan.id,
-          parts: parts!,
+          parts: chosen,
           paidOn: _inputs.paidOn,
           accountAmountMinor: accountAmount,
           fxRateE8: fx.fxRateE8,
@@ -178,8 +197,8 @@ class _PayFormState extends ConsumerState<_PayForm> {
     switch (result) {
       case Ok():
         final PayInstallmentResult done = (
-          excessMinor: excess,
-          excessAccountMinor: excessAccount,
+          excessMinor: offered,
+          excessAccountMinor: offered > 0 ? excessAccount : null,
           paidOn: _inputs.paidOn,
         );
         Navigator.pop(context, done);
@@ -231,7 +250,10 @@ class _PayFormState extends ConsumerState<_PayForm> {
           onChanged: _onAmount,
         ),
         if (_shortMinor > 0) _Notice(text: l10n.loanPayPartial, minor: _shortMinor, code: code),
-        if (_excessMinor > 0) _Notice(text: l10n.loanPayExcess, minor: _excessMinor, code: code),
+        if (_excessMinor > 0)
+          _offeredMinor == _excessMinor
+              ? _Notice(text: l10n.loanPayExcess, minor: _excessMinor, code: code)
+              : _Notice(text: l10n.loanPayExcessCapped, minor: _offeredMinor, code: code),
         SectionLabel(l10n.loanPaySplit),
         if (_showFee) part('fee', l10n.loanPayFee, _fee),
         part('interest', l10n.loanPayInterest, _interest),
