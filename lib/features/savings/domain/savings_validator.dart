@@ -22,8 +22,12 @@ abstract final class SavingsValidator {
     if (d.initialRateBp < 0 || d.initialRateBp > maxRateBp) {
       errors['rate'] = 'La tasa debe estar entre 0 y 1000 %';
     }
-    if (!_isDate(d.initialRateFrom)) {
+    if (!isDate(d.initialRateFrom)) {
       errors['rateFrom'] = 'Fecha de vigencia no válida';
+    }
+
+    if (d.dayCount != 360 && d.dayCount != 365) {
+      errors['dayCount'] = 'La base de días debe ser 360 o 365';
     }
 
     if (d.withholdingBp < 0 || d.withholdingBp > maxBp) {
@@ -38,6 +42,10 @@ abstract final class SavingsValidator {
     }
 
     if (isCertificate) {
+      final startOn = d.startOn;
+      if (startOn == null || !isDate(startOn)) {
+        errors['startOn'] = 'Fecha de inicio no válida';
+      }
       final term = d.termMonths;
       if (term == null || term < 1 || term > maxTermMonths) {
         errors['term'] = 'El plazo debe estar entre 1 y $maxTermMonths meses';
@@ -57,7 +65,7 @@ abstract final class SavingsValidator {
     if (d.kind == SavingsKind.programmed) {
       final locked = d.lockedUntil;
       if (locked != null &&
-          (!_isDate(locked) || locked.compareTo(accountOpeningDate) <= 0)) {
+          (!isDate(locked) || locked.compareTo(accountOpeningDate) <= 0)) {
         errors['lockedUntil'] =
             'La fecha de bloqueo debe ser posterior a la apertura';
       }
@@ -66,7 +74,7 @@ abstract final class SavingsValidator {
   }
 
   /// Strict `YYYY-MM-DD` that is a real calendar date.
-  static bool _isDate(String s) {
+  static bool isDate(String s) {
     if (!_dateRe.hasMatch(s)) return false;
     final y = int.parse(s.substring(0, 4));
     final m = int.parse(s.substring(5, 7));

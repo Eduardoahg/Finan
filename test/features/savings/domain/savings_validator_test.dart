@@ -7,6 +7,8 @@ SavingsProfileDraft _draft({
   SavingsKind kind = SavingsKind.demand,
   Compounding compounding = Compounding.monthly,
   int withholdingBp = 1000,
+  int dayCount = 360,
+  String? startOn,
   String? lockedUntil,
   int? termMonths,
   CertificatePayout? payout,
@@ -20,6 +22,8 @@ SavingsProfileDraft _draft({
   kind: kind,
   compounding: compounding,
   withholdingBp: withholdingBp,
+  dayCount: dayCount,
+  startOn: startOn ?? (kind == SavingsKind.certificate ? '2026-01-01' : null),
   lockedUntil: lockedUntil,
   termMonths: termMonths,
   payout: payout,
@@ -46,6 +50,31 @@ void main() {
 
     test('non-savings account', () {
       expect(_v(_draft(), type: AccountType.checking).keys, ['account']);
+    });
+
+    test('day count is 360 or 365', () {
+      expect(_v(_draft(dayCount: 365)), isEmpty);
+      expect(_v(_draft(dayCount: 360)), isEmpty);
+      expect(_v(_draft(dayCount: 364)).keys, ['dayCount']);
+      expect(_v(_draft(dayCount: 0)).keys, ['dayCount']);
+    });
+
+    test('certificate start date must be a real date', () {
+      SavingsProfileDraft cert(String? startOn) => SavingsProfileDraft(
+        accountId: 'a1',
+        institution: SavingsInstitution.bank,
+        kind: SavingsKind.certificate,
+        compounding: Compounding.atMaturity,
+        termMonths: 12,
+        payout: CertificatePayout.reinvest,
+        startOn: startOn,
+        initialRateBp: 650,
+        initialRateFrom: '2026-01-01',
+      );
+      expect(_v(cert(null)).keys, ['startOn']);
+      expect(_v(cert('2026-02-30')).keys, ['startOn']);
+      expect(_v(cert('26-01-01')).keys, ['startOn']);
+      expect(_v(cert('2026-01-31')), isEmpty);
     });
 
     test('rate range', () {
