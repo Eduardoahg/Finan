@@ -18,6 +18,7 @@ class AmountField extends StatelessWidget {
     this.allowNegative = false,
     this.large = false,
     this.autofocus = false,
+    this.enabled = true,
     this.onChanged,
   });
 
@@ -29,6 +30,7 @@ class AmountField extends StatelessWidget {
   final bool allowNegative;
   final bool large;
   final bool autofocus;
+  final bool enabled;
   final ValueChanged<String>? onChanged;
 
   @override
@@ -39,6 +41,7 @@ class AmountField extends StatelessWidget {
     return TextField(
       controller: controller,
       autofocus: autofocus,
+      enabled: enabled,
       onChanged: onChanged,
       style: style.copyWith(color: Theme.of(context).colorScheme.onSurface),
       keyboardType: TextInputType.numberWithOptions(decimal: true, signed: allowNegative),

@@ -33,7 +33,14 @@ class LoanAlertsCard extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionLabel(l10n.loanAlertsTitle),
+        SectionLabel(
+          l10n.loanAlertsTitle,
+          trailing: TextButton(
+            key: const ValueKey('loan-alerts-see-all'),
+            onPressed: () => context.push(Routes.loans),
+            child: Text(l10n.actionSeeAll),
+          ),
+        ),
         Card(
           clipBehavior: Clip.antiAlias,
           child: Column(

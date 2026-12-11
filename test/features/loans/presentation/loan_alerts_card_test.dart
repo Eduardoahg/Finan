@@ -8,6 +8,7 @@ import 'package:finan_app/features/dashboard/domain/net_worth.dart';
 import 'package:finan_app/features/dashboard/providers.dart';
 import 'package:finan_app/features/loans/domain/loan.dart';
 import 'package:finan_app/features/loans/presentation/loan_detail_page.dart';
+import 'package:finan_app/features/loans/presentation/loans_page.dart';
 import 'package:finan_app/features/loans/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -126,9 +127,7 @@ void main() {
   });
 
   testWidgets('muestra el saldo pendiente y el modo privacidad lo oculta', (tester) async {
-    final f = await mount(tester, [
-      (loan('l1', 'Moto'), inst('l1', '2026-12-12', paid: 20000)),
-    ]);
+    final f = await mount(tester, [(loan('l1', 'Moto'), inst('l1', '2026-12-12', paid: 20000))]);
     expect(find.textContaining('300.00'), findsOneWidget);
     final container = ProviderScope.containerOf(tester.element(find.byType(FinanApp)));
     container.read(privacyModeProvider.notifier).toggle();
@@ -145,10 +144,7 @@ void main() {
       (loan('l2', 'B'), inst('l2', '2026-12-12')),
     ]);
     expect(find.text('D'), findsNothing);
-    expect(
-      tester.getTopLeft(find.text('A')).dy < tester.getTopLeft(find.text('B')).dy,
-      isTrue,
-    );
+    expect(tester.getTopLeft(find.text('A')).dy < tester.getTopLeft(find.text('B')).dy, isTrue);
     await dispose(tester, f);
   });
 
@@ -160,13 +156,18 @@ void main() {
     await dispose(tester, f);
   });
 
+  testWidgets('"Ver todos" abre la lista de préstamos', (tester) async {
+    final f = await mount(tester, [(loan('l1', 'Moto'), inst('l1', '2026-12-12'))]);
+    await tester.tap(find.byKey(const ValueKey('loan-alerts-see-all')));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoansPage), findsOneWidget);
+    await dispose(tester, f);
+  });
+
   testWidgets('distingue pago y cobro', (tester) async {
     final f = await mount(tester, [
       (loan('l1', 'Moto'), inst('l1', '2026-12-12')),
-      (
-        loan('l2', 'Amigo', direction: LoanDirection.receivable),
-        inst('l2', '2026-12-13'),
-      ),
+      (loan('l2', 'Amigo', direction: LoanDirection.receivable), inst('l2', '2026-12-13')),
     ]);
     expect(find.textContaining('Pago · '), findsOneWidget);
     expect(find.textContaining('Cobro · '), findsOneWidget);

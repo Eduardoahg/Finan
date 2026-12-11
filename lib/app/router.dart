@@ -13,6 +13,8 @@ import '../features/exchange_rates/presentation/exchange_rates_page.dart';
 import '../features/income_sources/presentation/income_source_form_page.dart';
 import '../features/income_sources/presentation/income_sources_page.dart';
 import '../features/loans/presentation/loan_detail_page.dart';
+import '../features/loans/presentation/loan_form_page.dart';
+import '../features/loans/presentation/loans_page.dart';
 import '../features/recurring/presentation/auto_skipped_page.dart';
 import '../features/recurring/presentation/occurrence_edit_page.dart';
 import '../features/recurring/presentation/recurring_rule_form_page.dart';
@@ -60,7 +62,10 @@ abstract final class Routes {
   static const recurring = '/more/recurring';
   static const newRecurring = '/more/recurring/new';
   static String editRecurring(String id) => '/more/recurring/$id';
+  static const loans = '/more/loans';
+  static const newLoan = '/more/loans/new';
   static String loan(String id) => '/more/loans/$id';
+  static String editLoan(String id) => '/more/loans/$id/edit';
 
   /// Opens the rule form prefilled from a transaction ("Hacer recurrente").
   static String recurringFromTransaction(String transactionId) =>
@@ -208,13 +213,26 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'loans',
-                    redirect: (context, state) => state.uri.path == '/more/loans' ? Routes.more : null,
+                    builder: (context, state) => const LoansPage(),
                     routes: [
+                      GoRoute(
+                        path: 'new',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) => const LoanFormPage(),
+                      ),
                       GoRoute(
                         path: ':id',
                         parentNavigatorKey: _rootKey,
                         builder: (context, state) =>
                             LoanDetailPage(loanId: state.pathParameters['id']!),
+                        routes: [
+                          GoRoute(
+                            path: 'edit',
+                            parentNavigatorKey: _rootKey,
+                            builder: (context, state) =>
+                                LoanFormPage(loanId: state.pathParameters['id']),
+                          ),
+                        ],
                       ),
                     ],
                   ),

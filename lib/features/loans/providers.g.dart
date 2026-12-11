@@ -140,6 +140,228 @@ final class LoansProvider
 
 String _$loansHash() => r'd63330e2cd0953bd09610fdedcafc0f5ccb97261';
 
+@ProviderFor(loan)
+final loanProvider = LoanFamily._();
+
+final class LoanProvider
+    extends $FunctionalProvider<AsyncValue<Loan?>, Loan?, Stream<Loan?>>
+    with $FutureModifier<Loan?>, $StreamProvider<Loan?> {
+  LoanProvider._({
+    required LoanFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'loanProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$loanHash();
+
+  @override
+  String toString() {
+    return r'loanProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<Loan?> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<Loan?> create(Ref ref) {
+    final argument = this.argument as String;
+    return loan(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is LoanProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$loanHash() => r'354eebad13d5070060707a13fcdd84607586528a';
+
+final class LoanFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<Loan?>, String> {
+  LoanFamily._()
+    : super(
+        retry: null,
+        name: r'loanProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  LoanProvider call(String id) => LoanProvider._(argument: id, from: this);
+
+  @override
+  String toString() => r'loanProvider';
+}
+
+@ProviderFor(loanInstallments)
+final loanInstallmentsProvider = LoanInstallmentsFamily._();
+
+final class LoanInstallmentsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<LoanInstallment>>,
+          List<LoanInstallment>,
+          Stream<List<LoanInstallment>>
+        >
+    with
+        $FutureModifier<List<LoanInstallment>>,
+        $StreamProvider<List<LoanInstallment>> {
+  LoanInstallmentsProvider._({
+    required LoanInstallmentsFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'loanInstallmentsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$loanInstallmentsHash();
+
+  @override
+  String toString() {
+    return r'loanInstallmentsProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<LoanInstallment>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<LoanInstallment>> create(Ref ref) {
+    final argument = this.argument as String;
+    return loanInstallments(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is LoanInstallmentsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$loanInstallmentsHash() => r'4d6393f30d824b569377ddd4784756e33b89a591';
+
+final class LoanInstallmentsFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<LoanInstallment>>, String> {
+  LoanInstallmentsFamily._()
+    : super(
+        retry: null,
+        name: r'loanInstallmentsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  LoanInstallmentsProvider call(String loanId) =>
+      LoanInstallmentsProvider._(argument: loanId, from: this);
+
+  @override
+  String toString() => r'loanInstallmentsProvider';
+}
+
+@ProviderFor(loanPayments)
+final loanPaymentsProvider = LoanPaymentsFamily._();
+
+final class LoanPaymentsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<LoanPayment>>,
+          List<LoanPayment>,
+          Stream<List<LoanPayment>>
+        >
+    with
+        $FutureModifier<List<LoanPayment>>,
+        $StreamProvider<List<LoanPayment>> {
+  LoanPaymentsProvider._({
+    required LoanPaymentsFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'loanPaymentsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$loanPaymentsHash();
+
+  @override
+  String toString() {
+    return r'loanPaymentsProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<LoanPayment>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<LoanPayment>> create(Ref ref) {
+    final argument = this.argument as String;
+    return loanPayments(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is LoanPaymentsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$loanPaymentsHash() => r'ee273ab5152abac1ede7830b04d2a74aaafedada';
+
+final class LoanPaymentsFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<LoanPayment>>, String> {
+  LoanPaymentsFamily._()
+    : super(
+        retry: null,
+        name: r'loanPaymentsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  LoanPaymentsProvider call(String loanId) =>
+      LoanPaymentsProvider._(argument: loanId, from: this);
+
+  @override
+  String toString() => r'loanPaymentsProvider';
+}
+
 @ProviderFor(openInstallments)
 final openInstallmentsProvider = OpenInstallmentsProvider._();
 

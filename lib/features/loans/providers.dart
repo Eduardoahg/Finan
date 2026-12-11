@@ -50,6 +50,17 @@ LoanNoticeSync loanNoticeSync(Ref ref) => LoanNoticeSync(
 Stream<List<Loan>> loans(Ref ref) => ref.watch(loanRepositoryProvider).watchLoans();
 
 @riverpod
+Stream<Loan?> loan(Ref ref, String id) => ref.watch(loanRepositoryProvider).watchLoan(id);
+
+@riverpod
+Stream<List<LoanInstallment>> loanInstallments(Ref ref, String loanId) =>
+    ref.watch(loanRepositoryProvider).watchInstallments(loanId);
+
+@riverpod
+Stream<List<LoanPayment>> loanPayments(Ref ref, String loanId) =>
+    ref.watch(loanRepositoryProvider).watchPayments(loanId);
+
+@riverpod
 Stream<List<(Loan, LoanInstallment)>> openInstallments(Ref ref) =>
     ref.watch(loanRepositoryProvider).watchOpenInstallments();
 

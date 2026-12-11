@@ -778,4 +778,300 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get transactionLoanOwned =>
       'Este movimiento pertenece a un préstamo. Se modifica desde el préstamo.';
+
+  @override
+  String get loansTitle => 'Préstamos';
+
+  @override
+  String get loansMoreSubtitle => 'Lo que debes y lo que te deben';
+
+  @override
+  String get loansTabPayable => 'Debo';
+
+  @override
+  String get loansTabReceivable => 'Me deben';
+
+  @override
+  String get loansAdd => 'Nuevo préstamo';
+
+  @override
+  String get loansEmptyPayableTitle => 'No tienes deudas registradas';
+
+  @override
+  String get loansEmptyReceivableTitle => 'Nadie te debe por ahora';
+
+  @override
+  String get loansEmptyMessage => 'Registra un préstamo para seguir sus cuotas y su saldo.';
+
+  @override
+  String get loansLoadError => 'No se pudieron cargar los préstamos';
+
+  @override
+  String get loansSelectOne => 'Selecciona un préstamo para ver su detalle';
+
+  @override
+  String get loanNotFound => 'No se encontró el préstamo';
+
+  @override
+  String get loanRemaining => 'Pendiente';
+
+  @override
+  String loanPercentPaid(int percent) {
+    return '$percent % pagado';
+  }
+
+  @override
+  String loanNextInstallment(String date) {
+    return 'Próxima cuota $date';
+  }
+
+  @override
+  String get loanNoNextInstallment => 'Sin cuotas pendientes';
+
+  @override
+  String get loanOpenEnded => 'Sin plazo';
+
+  @override
+  String get loanStatusPaid => 'Pagado';
+
+  @override
+  String get loanStatusWrittenOff => 'Perdonado';
+
+  @override
+  String loanCounterparty(String name) {
+    return 'Con $name';
+  }
+
+  @override
+  String get loanSummaryPrincipal => 'Capital';
+
+  @override
+  String get loanSummaryRate => 'Tasa anual';
+
+  @override
+  String get loanSummaryMethod => 'Método';
+
+  @override
+  String get loanSummaryTerm => 'Plazo';
+
+  @override
+  String loanSummaryTermCount(int count) {
+    return '$count cuotas';
+  }
+
+  @override
+  String get loanMethodNone => 'Sin interés';
+
+  @override
+  String get loanMethodFlat => 'Interés plano';
+
+  @override
+  String get loanMethodFrench => 'Cuota fija (francés)';
+
+  @override
+  String get loanFrequencyWeekly => 'Semanal';
+
+  @override
+  String get loanFrequencyBiweekly => 'Quincenal';
+
+  @override
+  String get loanFrequencyMonthly => 'Mensual';
+
+  @override
+  String get loanFrequencyCustom => 'Cada N días';
+
+  @override
+  String get loanScheduleTitle => 'Calendario de cuotas';
+
+  @override
+  String loanInstallmentLabel(int seq, String date) {
+    return 'Cuota $seq · $date';
+  }
+
+  @override
+  String get loanInstallmentDue => 'Pendiente';
+
+  @override
+  String get loanInstallmentPartial => 'Parcial';
+
+  @override
+  String get loanInstallmentPaid => 'Pagada';
+
+  @override
+  String get loanInstallmentSkipped => 'Omitida';
+
+  @override
+  String get loanInstallmentOverdue => 'Vencida';
+
+  @override
+  String get loanPaymentsTitle => 'Historial de pagos';
+
+  @override
+  String get loanPaymentsEmpty => 'Aún no hay pagos';
+
+  @override
+  String get loanPaymentInstallment => 'Cuota';
+
+  @override
+  String get loanPaymentExtra => 'Abono extra';
+
+  @override
+  String get loanPaymentDisbursement => 'Desembolso';
+
+  @override
+  String get loanPaymentWriteOff => 'Perdón de deuda';
+
+  @override
+  String get loanActionPay => 'Registrar pago';
+
+  @override
+  String get loanActionExtra => 'Abono extra';
+
+  @override
+  String get loanActionRepay => 'Registrar abono';
+
+  @override
+  String get loanActionSoon => 'Disponible próximamente';
+
+  @override
+  String get loanEdit => 'Editar préstamo';
+
+  @override
+  String get loanDelete => 'Eliminar préstamo';
+
+  @override
+  String get loanDeleteTitle => 'Eliminar préstamo';
+
+  @override
+  String loanDeleteBody(String name) {
+    return 'Se eliminará \"$name\" con sus cuotas, pagos y movimientos. Esta acción no se puede deshacer.';
+  }
+
+  @override
+  String get loanDeleteCancel => 'Cancelar';
+
+  @override
+  String get loanDeleteConfirm => 'Eliminar';
+
+  @override
+  String get loanDeleted => 'Préstamo eliminado';
+
+  @override
+  String get loanSaved => 'Préstamo guardado';
+
+  @override
+  String get loanFormNew => 'Nuevo préstamo';
+
+  @override
+  String get loanFormEdit => 'Editar préstamo';
+
+  @override
+  String get loanFormSave => 'Guardar préstamo';
+
+  @override
+  String get loanFormSaveChanges => 'Guardar cambios';
+
+  @override
+  String get loanFormLoadError => 'No se pudo cargar el formulario';
+
+  @override
+  String get loanFormDirection => 'Tipo';
+
+  @override
+  String get loanFormPayable => 'Debo';
+
+  @override
+  String get loanFormReceivable => 'Me deben';
+
+  @override
+  String get loanFormName => 'Nombre';
+
+  @override
+  String get loanFormNameHint => 'Ej.: Préstamo de la moto';
+
+  @override
+  String get loanFormCounterparty => 'Persona o entidad (opcional)';
+
+  @override
+  String get loanFormCurrency => 'Moneda';
+
+  @override
+  String get loanFormPrincipal => 'Capital';
+
+  @override
+  String get loanFormRate => 'Tasa anual (%)';
+
+  @override
+  String get loanFormInvalidRate => 'Tasa no válida';
+
+  @override
+  String get loanFormOpenEnded => 'Sin plazo';
+
+  @override
+  String get loanFormOpenEndedHint => 'Sin cuotas fijas; registras abonos cuando quieras';
+
+  @override
+  String get loanFormMethod => 'Método de interés';
+
+  @override
+  String get loanFormTerm => 'Número de cuotas';
+
+  @override
+  String get loanFormInvalidTerm => 'Número no válido';
+
+  @override
+  String get loanFormFrequency => 'Frecuencia';
+
+  @override
+  String get loanFormIntervalDays => 'Días entre cuotas';
+
+  @override
+  String get loanFormStartOn => 'Fecha de inicio';
+
+  @override
+  String get loanFormFirstDueOn => 'Primera cuota';
+
+  @override
+  String get loanFormPaymentAccount => 'Cuenta de pago';
+
+  @override
+  String get loanFormNoAccount => 'Sin cuenta';
+
+  @override
+  String get loanFormDisbursement => 'Registrar el desembolso en la cuenta';
+
+  @override
+  String get loanFormDisbursementAmount => 'Monto en la moneda de la cuenta';
+
+  @override
+  String get loanFormAlreadyPaid => 'Cuotas ya pagadas';
+
+  @override
+  String get loanFormAlreadyPaidHint => 'Si el préstamo ya estaba en marcha';
+
+  @override
+  String get loanFormNotes => 'Notas (opcional)';
+
+  @override
+  String get loanFormLocked =>
+      'Con pagos registrados solo puedes cambiar nombre, contraparte, cuenta de pago y notas.';
+
+  @override
+  String get loanPreviewTitle => 'Vista previa del calendario';
+
+  @override
+  String get loanPreviewEmpty => 'Completa capital, tasa y plazo para ver las cuotas';
+
+  @override
+  String loanPreviewRow(int seq, String date) {
+    return 'Cuota $seq · $date';
+  }
+
+  @override
+  String get loanPreviewTotalInterest => 'Interés total';
+
+  @override
+  String loanPreviewMore(int count) {
+    return 'y $count cuotas más';
+  }
 }

@@ -1405,6 +1405,564 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Este movimiento pertenece a un préstamo. Se modifica desde el préstamo.'**
   String get transactionLoanOwned;
+
+  /// No description provided for @loansTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Préstamos'**
+  String get loansTitle;
+
+  /// No description provided for @loansMoreSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Lo que debes y lo que te deben'**
+  String get loansMoreSubtitle;
+
+  /// No description provided for @loansTabPayable.
+  ///
+  /// In es, this message translates to:
+  /// **'Debo'**
+  String get loansTabPayable;
+
+  /// No description provided for @loansTabReceivable.
+  ///
+  /// In es, this message translates to:
+  /// **'Me deben'**
+  String get loansTabReceivable;
+
+  /// No description provided for @loansAdd.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo préstamo'**
+  String get loansAdd;
+
+  /// No description provided for @loansEmptyPayableTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'No tienes deudas registradas'**
+  String get loansEmptyPayableTitle;
+
+  /// No description provided for @loansEmptyReceivableTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Nadie te debe por ahora'**
+  String get loansEmptyReceivableTitle;
+
+  /// No description provided for @loansEmptyMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Registra un préstamo para seguir sus cuotas y su saldo.'**
+  String get loansEmptyMessage;
+
+  /// No description provided for @loansLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los préstamos'**
+  String get loansLoadError;
+
+  /// No description provided for @loansSelectOne.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona un préstamo para ver su detalle'**
+  String get loansSelectOne;
+
+  /// No description provided for @loanNotFound.
+  ///
+  /// In es, this message translates to:
+  /// **'No se encontró el préstamo'**
+  String get loanNotFound;
+
+  /// No description provided for @loanRemaining.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendiente'**
+  String get loanRemaining;
+
+  /// No description provided for @loanPercentPaid.
+  ///
+  /// In es, this message translates to:
+  /// **'{percent} % pagado'**
+  String loanPercentPaid(int percent);
+
+  /// No description provided for @loanNextInstallment.
+  ///
+  /// In es, this message translates to:
+  /// **'Próxima cuota {date}'**
+  String loanNextInstallment(String date);
+
+  /// No description provided for @loanNoNextInstallment.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin cuotas pendientes'**
+  String get loanNoNextInstallment;
+
+  /// No description provided for @loanOpenEnded.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin plazo'**
+  String get loanOpenEnded;
+
+  /// No description provided for @loanStatusPaid.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagado'**
+  String get loanStatusPaid;
+
+  /// No description provided for @loanStatusWrittenOff.
+  ///
+  /// In es, this message translates to:
+  /// **'Perdonado'**
+  String get loanStatusWrittenOff;
+
+  /// No description provided for @loanCounterparty.
+  ///
+  /// In es, this message translates to:
+  /// **'Con {name}'**
+  String loanCounterparty(String name);
+
+  /// No description provided for @loanSummaryPrincipal.
+  ///
+  /// In es, this message translates to:
+  /// **'Capital'**
+  String get loanSummaryPrincipal;
+
+  /// No description provided for @loanSummaryRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa anual'**
+  String get loanSummaryRate;
+
+  /// No description provided for @loanSummaryMethod.
+  ///
+  /// In es, this message translates to:
+  /// **'Método'**
+  String get loanSummaryMethod;
+
+  /// No description provided for @loanSummaryTerm.
+  ///
+  /// In es, this message translates to:
+  /// **'Plazo'**
+  String get loanSummaryTerm;
+
+  /// No description provided for @loanSummaryTermCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} cuotas'**
+  String loanSummaryTermCount(int count);
+
+  /// No description provided for @loanMethodNone.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin interés'**
+  String get loanMethodNone;
+
+  /// No description provided for @loanMethodFlat.
+  ///
+  /// In es, this message translates to:
+  /// **'Interés plano'**
+  String get loanMethodFlat;
+
+  /// No description provided for @loanMethodFrench.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuota fija (francés)'**
+  String get loanMethodFrench;
+
+  /// No description provided for @loanFrequencyWeekly.
+  ///
+  /// In es, this message translates to:
+  /// **'Semanal'**
+  String get loanFrequencyWeekly;
+
+  /// No description provided for @loanFrequencyBiweekly.
+  ///
+  /// In es, this message translates to:
+  /// **'Quincenal'**
+  String get loanFrequencyBiweekly;
+
+  /// No description provided for @loanFrequencyMonthly.
+  ///
+  /// In es, this message translates to:
+  /// **'Mensual'**
+  String get loanFrequencyMonthly;
+
+  /// No description provided for @loanFrequencyCustom.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada N días'**
+  String get loanFrequencyCustom;
+
+  /// No description provided for @loanScheduleTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Calendario de cuotas'**
+  String get loanScheduleTitle;
+
+  /// No description provided for @loanInstallmentLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuota {seq} · {date}'**
+  String loanInstallmentLabel(int seq, String date);
+
+  /// No description provided for @loanInstallmentDue.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendiente'**
+  String get loanInstallmentDue;
+
+  /// No description provided for @loanInstallmentPartial.
+  ///
+  /// In es, this message translates to:
+  /// **'Parcial'**
+  String get loanInstallmentPartial;
+
+  /// No description provided for @loanInstallmentPaid.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagada'**
+  String get loanInstallmentPaid;
+
+  /// No description provided for @loanInstallmentSkipped.
+  ///
+  /// In es, this message translates to:
+  /// **'Omitida'**
+  String get loanInstallmentSkipped;
+
+  /// No description provided for @loanInstallmentOverdue.
+  ///
+  /// In es, this message translates to:
+  /// **'Vencida'**
+  String get loanInstallmentOverdue;
+
+  /// No description provided for @loanPaymentsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Historial de pagos'**
+  String get loanPaymentsTitle;
+
+  /// No description provided for @loanPaymentsEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay pagos'**
+  String get loanPaymentsEmpty;
+
+  /// No description provided for @loanPaymentInstallment.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuota'**
+  String get loanPaymentInstallment;
+
+  /// No description provided for @loanPaymentExtra.
+  ///
+  /// In es, this message translates to:
+  /// **'Abono extra'**
+  String get loanPaymentExtra;
+
+  /// No description provided for @loanPaymentDisbursement.
+  ///
+  /// In es, this message translates to:
+  /// **'Desembolso'**
+  String get loanPaymentDisbursement;
+
+  /// No description provided for @loanPaymentWriteOff.
+  ///
+  /// In es, this message translates to:
+  /// **'Perdón de deuda'**
+  String get loanPaymentWriteOff;
+
+  /// No description provided for @loanActionPay.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar pago'**
+  String get loanActionPay;
+
+  /// No description provided for @loanActionExtra.
+  ///
+  /// In es, this message translates to:
+  /// **'Abono extra'**
+  String get loanActionExtra;
+
+  /// No description provided for @loanActionRepay.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar abono'**
+  String get loanActionRepay;
+
+  /// No description provided for @loanActionSoon.
+  ///
+  /// In es, this message translates to:
+  /// **'Disponible próximamente'**
+  String get loanActionSoon;
+
+  /// No description provided for @loanEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar préstamo'**
+  String get loanEdit;
+
+  /// No description provided for @loanDelete.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar préstamo'**
+  String get loanDelete;
+
+  /// No description provided for @loanDeleteTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar préstamo'**
+  String get loanDeleteTitle;
+
+  /// No description provided for @loanDeleteBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Se eliminará \"{name}\" con sus cuotas, pagos y movimientos. Esta acción no se puede deshacer.'**
+  String loanDeleteBody(String name);
+
+  /// No description provided for @loanDeleteCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get loanDeleteCancel;
+
+  /// No description provided for @loanDeleteConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar'**
+  String get loanDeleteConfirm;
+
+  /// No description provided for @loanDeleted.
+  ///
+  /// In es, this message translates to:
+  /// **'Préstamo eliminado'**
+  String get loanDeleted;
+
+  /// No description provided for @loanSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Préstamo guardado'**
+  String get loanSaved;
+
+  /// No description provided for @loanFormNew.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo préstamo'**
+  String get loanFormNew;
+
+  /// No description provided for @loanFormEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar préstamo'**
+  String get loanFormEdit;
+
+  /// No description provided for @loanFormSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar préstamo'**
+  String get loanFormSave;
+
+  /// No description provided for @loanFormSaveChanges.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar cambios'**
+  String get loanFormSaveChanges;
+
+  /// No description provided for @loanFormLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar el formulario'**
+  String get loanFormLoadError;
+
+  /// No description provided for @loanFormDirection.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipo'**
+  String get loanFormDirection;
+
+  /// No description provided for @loanFormPayable.
+  ///
+  /// In es, this message translates to:
+  /// **'Debo'**
+  String get loanFormPayable;
+
+  /// No description provided for @loanFormReceivable.
+  ///
+  /// In es, this message translates to:
+  /// **'Me deben'**
+  String get loanFormReceivable;
+
+  /// No description provided for @loanFormName.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get loanFormName;
+
+  /// No description provided for @loanFormNameHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej.: Préstamo de la moto'**
+  String get loanFormNameHint;
+
+  /// No description provided for @loanFormCounterparty.
+  ///
+  /// In es, this message translates to:
+  /// **'Persona o entidad (opcional)'**
+  String get loanFormCounterparty;
+
+  /// No description provided for @loanFormCurrency.
+  ///
+  /// In es, this message translates to:
+  /// **'Moneda'**
+  String get loanFormCurrency;
+
+  /// No description provided for @loanFormPrincipal.
+  ///
+  /// In es, this message translates to:
+  /// **'Capital'**
+  String get loanFormPrincipal;
+
+  /// No description provided for @loanFormRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa anual (%)'**
+  String get loanFormRate;
+
+  /// No description provided for @loanFormInvalidRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa no válida'**
+  String get loanFormInvalidRate;
+
+  /// No description provided for @loanFormOpenEnded.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin plazo'**
+  String get loanFormOpenEnded;
+
+  /// No description provided for @loanFormOpenEndedHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin cuotas fijas; registras abonos cuando quieras'**
+  String get loanFormOpenEndedHint;
+
+  /// No description provided for @loanFormMethod.
+  ///
+  /// In es, this message translates to:
+  /// **'Método de interés'**
+  String get loanFormMethod;
+
+  /// No description provided for @loanFormTerm.
+  ///
+  /// In es, this message translates to:
+  /// **'Número de cuotas'**
+  String get loanFormTerm;
+
+  /// No description provided for @loanFormInvalidTerm.
+  ///
+  /// In es, this message translates to:
+  /// **'Número no válido'**
+  String get loanFormInvalidTerm;
+
+  /// No description provided for @loanFormFrequency.
+  ///
+  /// In es, this message translates to:
+  /// **'Frecuencia'**
+  String get loanFormFrequency;
+
+  /// No description provided for @loanFormIntervalDays.
+  ///
+  /// In es, this message translates to:
+  /// **'Días entre cuotas'**
+  String get loanFormIntervalDays;
+
+  /// No description provided for @loanFormStartOn.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha de inicio'**
+  String get loanFormStartOn;
+
+  /// No description provided for @loanFormFirstDueOn.
+  ///
+  /// In es, this message translates to:
+  /// **'Primera cuota'**
+  String get loanFormFirstDueOn;
+
+  /// No description provided for @loanFormPaymentAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta de pago'**
+  String get loanFormPaymentAccount;
+
+  /// No description provided for @loanFormNoAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin cuenta'**
+  String get loanFormNoAccount;
+
+  /// No description provided for @loanFormDisbursement.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar el desembolso en la cuenta'**
+  String get loanFormDisbursement;
+
+  /// No description provided for @loanFormDisbursementAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto en la moneda de la cuenta'**
+  String get loanFormDisbursementAmount;
+
+  /// No description provided for @loanFormAlreadyPaid.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuotas ya pagadas'**
+  String get loanFormAlreadyPaid;
+
+  /// No description provided for @loanFormAlreadyPaidHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Si el préstamo ya estaba en marcha'**
+  String get loanFormAlreadyPaidHint;
+
+  /// No description provided for @loanFormNotes.
+  ///
+  /// In es, this message translates to:
+  /// **'Notas (opcional)'**
+  String get loanFormNotes;
+
+  /// No description provided for @loanFormLocked.
+  ///
+  /// In es, this message translates to:
+  /// **'Con pagos registrados solo puedes cambiar nombre, contraparte, cuenta de pago y notas.'**
+  String get loanFormLocked;
+
+  /// No description provided for @loanPreviewTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Vista previa del calendario'**
+  String get loanPreviewTitle;
+
+  /// No description provided for @loanPreviewEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'Completa capital, tasa y plazo para ver las cuotas'**
+  String get loanPreviewEmpty;
+
+  /// No description provided for @loanPreviewRow.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuota {seq} · {date}'**
+  String loanPreviewRow(int seq, String date);
+
+  /// No description provided for @loanPreviewTotalInterest.
+  ///
+  /// In es, this message translates to:
+  /// **'Interés total'**
+  String get loanPreviewTotalInterest;
+
+  /// No description provided for @loanPreviewMore.
+  ///
+  /// In es, this message translates to:
+  /// **'y {count} cuotas más'**
+  String loanPreviewMore(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -1,18 +1,130 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router.dart';
+import '../../../core/result/result.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/clock.dart';
+import '../../../core/utils/dates.dart';
+import '../../../core/widgets/common.dart';
+import '../../../l10n/l10n.dart';
+import '../domain/loan.dart';
 import '../providers.dart';
+import 'loan_actions.dart';
+import 'loan_payment_history.dart';
+import 'loan_schedule_list.dart';
+import 'loan_summary_card.dart';
 
-/// Loan detail. Minimal placeholder until the full detail screen lands.
+/// Loan detail: summary, schedule and payment history. [embedded] is the
+/// right pane of the wide layout (no back button; [onClosed] after delete).
 class LoanDetailPage extends ConsumerWidget {
-  const LoanDetailPage({super.key, required this.loanId});
+  const LoanDetailPage({super.key, required this.loanId, this.embedded = false, this.onClosed});
 
   final String loanId;
+  final bool embedded;
+  final VoidCallback? onClosed;
+
+  Future<void> _delete(BuildContext context, WidgetRef ref, Loan loan) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.loanDeleteTitle),
+        content: Text(l10n.loanDeleteBody(loan.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.loanDeleteCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.loanDeleteConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final result = await ref.read(loanRepositoryProvider).delete(loan.id);
+    if (!context.mounted) return;
+    switch (result) {
+      case Ok():
+        if (embedded) {
+          onClosed?.call();
+          showMessage(context, l10n.loanDeleted);
+        } else {
+          // Wait for the exit: pages kept alive below would show the
+          // snackbar too (duplicate Hero tags).
+          final messenger = ScaffoldMessenger.of(context);
+          final route = ModalRoute.of(context);
+          context.pop();
+          final Future<void> exited = route?.completed ?? Future<void>.value();
+          unawaited(
+            exited.then((_) => messenger.showSnackBar(SnackBar(content: Text(l10n.loanDeleted)))),
+          );
+        }
+      case Err(:final failure):
+        handleFailure(context, failure);
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final loans = ref.watch(loansProvider).value ?? const [];
-    final name = loans.where((l) => l.id == loanId).map((l) => l.name).firstOrNull;
-    return Scaffold(appBar: AppBar(title: Text(name ?? '')));
+    final l10n = context.l10n;
+    final loan = ref.watch(loanProvider(loanId));
+    final installments = ref.watch(loanInstallmentsProvider(loanId)).value ?? const [];
+    final payments = ref.watch(loanPaymentsProvider(loanId)).value ?? const [];
+    final today = LocalDates.format(ref.watch(clockProvider).now());
+
+    return loan.when(
+      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (_, _) => Scaffold(body: Center(child: Text(l10n.loansLoadError))),
+      data: (l) {
+        if (l == null) {
+          return Scaffold(
+            appBar: AppBar(automaticallyImplyLeading: !embedded),
+            body: Center(child: Text(l10n.loanNotFound)),
+          );
+        }
+        return Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: !embedded,
+            title: Text(l.name),
+            actions: [
+              IconButton(
+                tooltip: l10n.loanEdit,
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => context.push(Routes.editLoan(l.id)),
+              ),
+              IconButton(
+                tooltip: l10n.loanDelete,
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => _delete(context, ref, l),
+              ),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.all(Insets.lg),
+            children: [
+              ConstrainedContent(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    LoanSummaryCard(loan: l),
+                    const SizedBox(height: Insets.md),
+                    LoanActions(loan: l),
+                    LoanScheduleList(loan: l, installments: installments, today: today),
+                    LoanPaymentHistory(loan: l, payments: payments),
+                    const SizedBox(height: Insets.xl),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
