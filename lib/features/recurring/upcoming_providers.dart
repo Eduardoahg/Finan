@@ -52,8 +52,9 @@ class UpcomingLoanSchedule {
     required this.withoutRate,
   });
 
-  /// Open installments of loans that take part (active, with payment
-  /// account and term), with their loan.
+  /// Open installments of active loans with a term, with their loan (the
+  /// "Próximos" list). Only those with a payment account become
+  /// [movements]: without one no account moves.
   final List<(Loan, LoanInstallment)> open;
   final List<ScheduledMovement> movements;
 
@@ -83,7 +84,10 @@ UpcomingLoanSchedule? upcomingLoanSchedule(Ref ref) {
   if (open == null || base == null || rates == null || recorded == null) return null;
   final qualifying = [
     for (final e in open)
-      if (InstallmentMovements.qualifies(e.$1) && InstallmentMovements.remainingMinor(e.$2) > 0) e,
+      if (e.$1.status == LoanStatus.active &&
+          e.$1.termCount != null &&
+          InstallmentMovements.remainingMinor(e.$2) > 0)
+        e,
   ];
   if (qualifying.isEmpty) return UpcomingLoanSchedule.empty;
   final accountCurrency = {
