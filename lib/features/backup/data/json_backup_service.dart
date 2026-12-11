@@ -184,6 +184,7 @@ class JsonBackupService {
           continue;
         }
         _assertSafe(h.name, json);
+        if (h.name == 'loans') await _assertLoanAccount(json);
         final existing = await _db
             .customSelect(
               // Table name comes from generated code, never from the file.
@@ -291,12 +292,58 @@ class JsonBackupService {
         throw _ImportRejected('Moneda no soportada en $table');
       }
     }
+    if (table == 'loanInstallments') _assertInstallment(json);
     for (final key in _dateKeys[table] ?? const <String>[]) {
       final value = json[key];
       if (value != null && (value is! String || !_isLocalDate(value))) {
         throw _ImportRejected('Fecha no válida en $table');
       }
     }
+  }
+
+  /// A loan's account must be its hidden loan account: right type for the
+  /// direction and the loan's currency. Accounts are already written (parents
+  /// first), so this sees both backup and pre-existing rows.
+  Future<void> _assertLoanAccount(Map<String, dynamic> loan) async {
+    final accountId = loan['accountId'];
+    final direction = loan['direction'];
+    final currency = loan['currencyCode'];
+    final expectedType = switch (direction) {
+      'payable' => 'loanPayable',
+      'receivable' => 'loanReceivable',
+      _ => null,
+    };
+    final row = accountId is String
+        ? await (_db.select(_db.accounts)..where((a) => a.id.equals(accountId))).getSingleOrNull()
+        : null;
+    if (expectedType == null ||
+        row == null ||
+        row.type != expectedType ||
+        row.currencyCode != currency) {
+      throw const _ImportRejected('Cuenta de préstamo no válida en loans');
+    }
+  }
+
+  static void _assertInstallment(Map<String, dynamic> json) {
+    final parts = [
+      json['principalMinor'],
+      json['interestMinor'],
+      json['feeMinor'],
+      json['paidMinor'],
+    ];
+    if (parts.any((v) => v is! int)) {
+      throw const _ImportRejected('Cuota no válida en loanInstallments');
+    }
+    final total = (parts[0] as int) + (parts[1] as int) + (parts[2] as int);
+    final paid = parts[3] as int;
+    final ok = switch (json['status']) {
+      'paid' => paid == total,
+      'due' => paid == 0,
+      'partial' => paid > 0 && paid < total,
+      'skipped' => paid <= total,
+      _ => false,
+    };
+    if (!ok) throw const _ImportRejected('Cuota no válida en loanInstallments');
   }
 
   /// Local `YYYY-MM-DD` columns compared as text, so their format matters.

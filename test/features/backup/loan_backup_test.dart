@@ -160,4 +160,71 @@ void main() {
     await expectRejected('loanPayments', (r) => r['paidOn'] = 'x');
     await expectRejected('loanPayments', (r) => r['kind'] = 'bogus');
   });
+  group('rejects inconsistent loan data without writing anything', () {
+    Future<void> expectRejected(
+      String table,
+      void Function(Map<String, dynamic> row, Map<String, dynamic> tables) mutate,
+    ) async {
+      await _seed(source);
+      final decoded = jsonDecode(await backup.exportJson()) as Map<String, dynamic>;
+      final tables = decoded['tables'] as Map<String, dynamic>;
+      mutate((tables[table] as List<dynamic>).first as Map<String, dynamic>, tables);
+      final target = newDb();
+      final result = await JsonBackupService(target, const Clock()).import(jsonEncode(decoded));
+      expect(result, isA<Err<ImportSummary>>());
+      expect(await target.select(target.accounts).get(), isEmpty);
+      expect(await target.select(target.transactions).get(), isEmpty);
+      expect(await target.select(target.loans).get(), isEmpty);
+      expect(await target.select(target.loanInstallments).get(), isEmpty);
+      expect(await target.select(target.loanPayments).get(), isEmpty);
+    }
+
+    test('paid above the installment total', () async {
+      await expectRejected('loanInstallments', (r, _) {
+        r['paidMinor'] =
+            (r['principalMinor'] as int) + (r['interestMinor'] as int) + (r['feeMinor'] as int) + 1;
+        r['status'] = 'skipped';
+      });
+    });
+
+    test('status inconsistent with paid', () async {
+      // First installment is partially paid in the seed: partial is valid.
+      await expectRejected('loanInstallments', (r, _) {
+        expect(r['status'], 'partial');
+        r['status'] = 'due';
+      });
+      await expectRejected('loanInstallments', (r, _) => r['status'] = 'paid');
+      await expectRejected('loanInstallments', (r, _) {
+        r['paidMinor'] = 0;
+      });
+      await expectRejected('loanInstallments', (r, _) {
+        r['paidMinor'] =
+            (r['principalMinor'] as int) + (r['interestMinor'] as int) + (r['feeMinor'] as int);
+      });
+    });
+
+    test('loan account of the wrong type or currency', () async {
+      await expectRejected('loans', (r, tables) {
+        final acc = (tables['accounts'] as List<dynamic>).cast<Map<String, dynamic>>().firstWhere(
+          (a) => a['id'] == r['accountId'],
+        );
+        acc['type'] = 'checking';
+      });
+      await expectRejected('loans', (r, tables) {
+        final acc = (tables['accounts'] as List<dynamic>).cast<Map<String, dynamic>>().firstWhere(
+          (a) => a['id'] == r['accountId'],
+        );
+        acc['type'] = 'loanReceivable';
+      });
+      await expectRejected('loans', (r, tables) {
+        final acc = (tables['accounts'] as List<dynamic>).cast<Map<String, dynamic>>().firstWhere(
+          (a) => a['id'] == r['accountId'],
+        );
+        acc['currencyCode'] = 'USD';
+      });
+      await expectRejected('loans', (r, tables) {
+        r['accountId'] = 'missing-account';
+      });
+    });
+  });
 }
