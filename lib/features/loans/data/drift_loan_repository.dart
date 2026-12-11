@@ -745,10 +745,21 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     int toMinor,
     Currency to, {
     int toRateE8 = kFxOne,
-  }) => divRoundHalfEven(
-    BigInt.from(toMinor) * BigInt.from(toRateE8) * pow10(from.exponent),
-    BigInt.from(fromMinor) * pow10(to.exponent),
-  ).toInt();
+    String field = 'accountAmount',
+  }) {
+    final rate = divRoundHalfEven(
+      BigInt.from(toMinor) * BigInt.from(toRateE8) * pow10(from.exponent),
+      BigInt.from(fromMinor) * pow10(to.exponent),
+    );
+    // Same bounds as a typed rate: an absurd pair of amounts is rejected
+    // before any write (and BigInt.toInt() stays exact on Web).
+    if (rate <= BigInt.zero || rate > BigInt.from(_maxRateE8)) {
+      throw _Rollback(ValidationFailure({field: 'El monto en la cuenta no es razonable'}));
+    }
+    return rate.toInt();
+  }
+
+  static const _maxRateE8 = 1000000 * kFxOne;
 
   /// Writes the principal transfer and the interest / fee movements of a
   /// payment. [parts] are in the loan currency; the movements on the payment
@@ -1275,9 +1286,21 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       rateE8 = null;
     } else if (crossCurrency && payable && payment.currencyCode == base) {
       // R24: loan → base rate implied by the disbursement itself.
-      rateE8 = _impliedRate(d.principalMinor, loanCurrency, accountAmount, payCurrency);
+      rateE8 = _impliedRate(
+        d.principalMinor,
+        loanCurrency,
+        accountAmount,
+        payCurrency,
+        field: 'disbursementAmount',
+      );
     } else if (crossCurrency && !payable && d.currencyCode == base) {
-      rateE8 = _impliedRate(accountAmount, payCurrency, d.principalMinor, loanCurrency);
+      rateE8 = _impliedRate(
+        accountAmount,
+        payCurrency,
+        d.principalMinor,
+        loanCurrency,
+        field: 'disbursementAmount',
+      );
     } else {
       // Same currency, or neither side in the base: the account's stored
       // rate; a payable loan's side is that rate × the implied rate.
@@ -1290,6 +1313,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
               accountAmount,
               payCurrency,
               toRateE8: rate.rateE8,
+              field: 'disbursementAmount',
             )
           : rate.rateE8;
     }

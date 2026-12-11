@@ -315,6 +315,10 @@ void main() {
       expect(r, [20, 3, 0]);
     });
 
+    test('throws when the floors add up to more than the values', () {
+      expect(() => Amortization.raiseToFloors([5, 5], [6, 5]), throwsArgumentError);
+    });
+
     test('leaves rows already at or above their floors', () {
       expect(Amortization.raiseToFloors([5, 6], [5, 0]), [5, 6]);
     });

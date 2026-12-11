@@ -338,6 +338,7 @@
   "@loanPayAccountAmount": {"placeholders": {"account": {"type": "String"}}},
   "loanPayAccountAmountHint": "Lo que salió o entró en la cuenta, en su moneda",
   "loanPayAccountAmountRequired": "Indica cuánto salió o entró en la cuenta",
+  "loanPayAccountAmountInvalid": "Revisa el monto en la cuenta: no corresponde a una tasa razonable",
   "loanPayRate": "Tasa {from} → {to}",
   "@loanPayRate": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
   "loanPayRateHint": "1 {from} = ? {to}. Se guarda con el movimiento y no cambia después.",

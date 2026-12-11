@@ -1838,6 +1838,12 @@ abstract class AppLocalizations {
   /// **'Indica cuánto salió o entró en la cuenta'**
   String get loanPayAccountAmountRequired;
 
+  /// No description provided for @loanPayAccountAmountInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa el monto en la cuenta: no corresponde a una tasa razonable'**
+  String get loanPayAccountAmountInvalid;
+
   /// No description provided for @loanPayRate.
   ///
   /// In es, this message translates to:

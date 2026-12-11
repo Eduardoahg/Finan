@@ -287,8 +287,11 @@ abstract final class Amortization {
 
   /// Raises each `values[i]` to at least `floors[i]` and takes the same
   /// amount back from the rows with slack above their floor, last rows
-  /// first, so the sum stays exact. Needs Σ floors <= Σ values.
+  /// first, so the sum stays exact. Throws when Σ floors > Σ values.
   static List<int> raiseToFloors(List<int> values, List<int> floors) {
+    if (floors.fold<int>(0, (a, b) => a + b) > values.fold<int>(0, (a, b) => a + b)) {
+      throw ArgumentError.value(floors, 'floors', 'Sum exceeds the sum of values');
+    }
     final out = [...values];
     var deficit = 0;
     for (var i = 0; i < out.length; i++) {

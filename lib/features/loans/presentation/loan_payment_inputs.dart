@@ -78,7 +78,7 @@ class LoanPaymentInputs {
       'amount' => l10n.loanPayAmountRejected,
       'paidOn' => l10n.loanPayDateBeforeLast,
       'fxRate' => l10n.loanPayMissingRate,
-      'accountAmount' => l10n.loanPayAccountAmountRequired,
+      'accountAmount' => l10n.loanPayAccountAmountInvalid,
       'paymentAccount' => l10n.loanPayNoAccount,
       'installment' => l10n.loanPayNothingDue,
       _ => l10n.loanPayFailed,

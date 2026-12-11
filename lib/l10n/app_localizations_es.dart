@@ -1014,6 +1014,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanPayAccountAmountRequired => 'Indica cuánto salió o entró en la cuenta';
 
   @override
+  String get loanPayAccountAmountInvalid =>
+      'Revisa el monto en la cuenta: no corresponde a una tasa razonable';
+
+  @override
   String loanPayRate(String from, String to) {
     return 'Tasa $from → $to';
   }

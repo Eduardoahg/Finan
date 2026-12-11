@@ -129,4 +129,69 @@ void main() {
     final r = await f.repo.writeOff(loan.id);
     expect((r as Err<void>).failure, isA<ValidationFailure>());
   });
+
+  group('implied rate out of range is rejected before any write', () {
+    Map<String, String> errors<T>(Result<T> r) => switch (r) {
+      Err(failure: ValidationFailure(:final fieldErrors)) => fieldErrors,
+      _ => throw StateError('Expected ValidationFailure, got $r'),
+    };
+
+    Future<List<LoanPaymentRow>> payments(String loanId) => (f.db.select(
+      f.db.loanPayments,
+    )..where((p) => p.loanId.equals(loanId) & p.deletedAt.isNull())).get();
+
+    LoanDraft big(String accountId, {LoanDirection direction = LoanDirection.payable}) => f.draft(
+      paymentAccountId: accountId,
+      direction: direction,
+      principal: 1000000000,
+      rateBp: 0,
+      method: InterestMethod.none,
+      termCount: 1,
+    );
+
+    test('too high: 10M DOP against 0.01 USD', () async {
+      final pay = await f.newAccount('USD');
+      final loan = ok(await f.repo.create(big(pay.id)));
+      final r = await f.repo.payInstallment(
+        loan.id,
+        parts: (feeMinor: 0, interestMinor: 0, principalMinor: 1000000000),
+        paidOn: '2027-01-03',
+        accountAmountMinor: 1,
+      );
+      expect(errors(r), contains('accountAmount'));
+      expect(await payments(loan.id), isEmpty);
+      expect(await live(loan.id), isEmpty);
+    });
+
+    test('rounds to 0: 10M USD against 0.01 DOP', () async {
+      final pay = await f.newAccount('DOP');
+      final loan = ok(
+        await f.repo.create(
+          big(pay.id, direction: LoanDirection.receivable).copyWith(currencyCode: 'USD'),
+        ),
+      );
+      final r = await f.repo.payInstallment(
+        loan.id,
+        parts: (feeMinor: 0, interestMinor: 0, principalMinor: 1000000000),
+        paidOn: '2027-01-03',
+        accountAmountMinor: 1,
+      );
+      expect(errors(r), contains('accountAmount'));
+      expect(await payments(loan.id), isEmpty);
+    });
+
+    test('disbursement with an absurd account amount writes nothing', () async {
+      final pay = await f.newAccount('DOP');
+      final r = await f.repo.create(
+        big(pay.id).copyWith(
+          currencyCode: 'USD',
+          recordDisbursement: true,
+          disbursementAccountAmountMinor: 1,
+        ),
+      );
+      expect(errors(r), contains('disbursementAmount'));
+      expect(await f.db.select(f.db.loans).get(), isEmpty);
+      expect(await f.allTransactions(), isEmpty);
+    });
+  });
 }
