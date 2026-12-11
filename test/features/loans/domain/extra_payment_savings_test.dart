@@ -1,0 +1,102 @@
+import 'package:finan_app/features/loans/domain/amortization.dart';
+import 'package:finan_app/features/loans/domain/extra_payment_savings.dart';
+import 'package:finan_app/features/loans/domain/loan.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Loan _loan({InterestMethod method = InterestMethod.french, int rateBp = 1200}) => Loan(
+  id: 'l1',
+  name: 'Moto',
+  direction: LoanDirection.payable,
+  accountId: 'a1',
+  principalMinor: 120000,
+  currencyCode: 'DOP',
+  interestRateBp: rateBp,
+  interestMethod: method,
+  startOn: '2026-12-01',
+  termCount: 12,
+  frequency: LoanFrequency.monthly,
+  status: LoanStatus.active,
+  remainingPrincipalMinor: 120000,
+);
+
+List<LoanInstallment> _rows(Loan loan) {
+  final plan = Amortization.plan(
+    principalMinor: loan.principalMinor,
+    rateBp: loan.interestRateBp,
+    method: loan.interestMethod,
+    termCount: loan.termCount!,
+    frequency: loan.frequency,
+    firstDueOn: '2027-01-01',
+  );
+  return [
+    for (final p in plan)
+      LoanInstallment(
+        id: 'i${p.seq}',
+        loanId: loan.id,
+        seq: p.seq,
+        dueOn: p.dueOn,
+        principalMinor: p.principalMinor,
+        interestMinor: p.interestMinor,
+        status: InstallmentStatus.due,
+      ),
+  ];
+}
+
+void main() {
+  test('french: each mode saves what the replanned schedule drops', () {
+    final loan = _loan();
+    final rows = _rows(loan);
+    final open = [
+      for (final r in rows)
+        (
+          seq: r.seq,
+          dueOn: r.dueOn,
+          principalMinor: r.principalMinor,
+          interestMinor: r.interestMinor,
+        ),
+    ];
+    int expected(ExtraPaymentMode mode) => Amortization.interestSaving(
+      open,
+      Amortization.replan(
+        open: open,
+        remainingPrincipalMinor: 120000 - 30000,
+        rateBp: 1200,
+        method: InterestMethod.french,
+        frequency: LoanFrequency.monthly,
+        mode: mode,
+      ),
+    );
+
+    final s = ExtraPaymentSavings.compute(loan: loan, installments: rows, principalMinor: 30000);
+    expect(s.reduceTerm, expected(ExtraPaymentMode.reduceTerm));
+    expect(s.lowerInstallment, expected(ExtraPaymentMode.lowerInstallment));
+    expect(s.reduceTerm, greaterThan(s.lowerInstallment));
+    expect(s.lowerInstallment, greaterThan(0));
+  });
+
+  test('flat and none save nothing', () {
+    for (final method in [InterestMethod.flat, InterestMethod.none]) {
+      final loan = _loan(method: method, rateBp: method == InterestMethod.none ? 0 : 1200);
+      final s = ExtraPaymentSavings.compute(
+        loan: loan,
+        installments: _rows(loan),
+        principalMinor: 30000,
+      );
+      expect(s, (reduceTerm: 0, lowerInstallment: 0));
+    }
+  });
+
+  test('an extra covering the whole balance saves all the open interest', () {
+    final loan = _loan();
+    final rows = _rows(loan);
+    final all = rows.fold<int>(0, (a, r) => a + r.interestMinor);
+    final s = ExtraPaymentSavings.compute(loan: loan, installments: rows, principalMinor: 999999);
+    expect(s, (reduceTerm: all, lowerInstallment: all));
+  });
+
+  test('a non-positive amount saves nothing', () {
+    final loan = _loan();
+    final s = ExtraPaymentSavings.compute(loan: loan, installments: _rows(loan), principalMinor: 0);
+    expect(s, (reduceTerm: 0, lowerInstallment: 0));
+  });
+}

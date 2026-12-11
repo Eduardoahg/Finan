@@ -13,9 +13,11 @@ import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/loan.dart';
+import '../domain/loan_payment_defaults.dart';
 import '../providers.dart';
 import 'loan_actions.dart';
 import 'loan_payment_history.dart';
+import 'loan_payment_launcher.dart' as launcher;
 import 'loan_schedule_list.dart';
 import 'loan_summary_card.dart';
 
@@ -82,6 +84,7 @@ class LoanDetailPage extends ConsumerWidget {
     final installments = ref.watch(loanInstallmentsProvider(loanId)).value ?? const [];
     final payments = ref.watch(loanPaymentsProvider(loanId)).value ?? const [];
     final today = LocalDates.format(ref.watch(clockProvider).now());
+    final canUndo = LoanPaymentDefaults.canUndo(payments);
 
     return loan.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
@@ -119,7 +122,14 @@ class LoanDetailPage extends ConsumerWidget {
                   children: [
                     LoanSummaryCard(loan: l),
                     const SizedBox(height: Insets.md),
-                    LoanActions(loan: l),
+                    LoanActions(
+                      loan: l,
+                      onPay: () => launcher.payInstallment(context, l),
+                      onExtra: () => launcher.payExtra(context, l),
+                      onRepay: () => launcher.recordUnscheduled(context, l),
+                      onWriteOff: () => launcher.writeOffLoan(context, ref, l),
+                      onUndo: canUndo ? () => launcher.undoLastPayment(context, ref, l) : null,
+                    ),
                     LoanScheduleList(loan: l, installments: installments, today: today),
                     LoanPaymentHistory(loan: l, payments: payments),
                     const SizedBox(height: Insets.xl),

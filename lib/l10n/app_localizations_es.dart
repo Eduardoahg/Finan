@@ -931,7 +931,159 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanActionRepay => 'Registrar abono';
 
   @override
-  String get loanActionSoon => 'Disponible próximamente';
+  String get loanActionWriteOff => 'Dar por perdido';
+
+  @override
+  String get loanActionUndo => 'Deshacer último pago';
+
+  @override
+  String get loanDialogCancel => 'Cancelar';
+
+  @override
+  String get loanWriteOffTitle => '¿Dar por perdido este préstamo?';
+
+  @override
+  String loanWriteOffBody(String name) {
+    return 'El saldo pendiente de \"$name\" se ajustará a cero. No cuenta como gasto.';
+  }
+
+  @override
+  String get loanWrittenOff => 'Préstamo dado por perdido';
+
+  @override
+  String get loanUndoTitle => '¿Deshacer el último pago?';
+
+  @override
+  String get loanUndoBody =>
+      'Se borrará el último pago con sus movimientos y la cuota volverá a su estado anterior.';
+
+  @override
+  String get loanUndoConfirm => 'Deshacer';
+
+  @override
+  String get loanUndone => 'Pago deshecho';
+
+  @override
+  String get loanPayTitle => 'Pagar cuota';
+
+  @override
+  String loanPayInstallment(int seq, String date) {
+    return 'Cuota $seq · vence $date';
+  }
+
+  @override
+  String get loanPayAmount => 'Monto';
+
+  @override
+  String get loanPaySplit => 'Reparto';
+
+  @override
+  String get loanPayFee => 'Cargo';
+
+  @override
+  String get loanPayInterest => 'Interés';
+
+  @override
+  String get loanPayPrincipal => 'Capital';
+
+  @override
+  String get loanPayPartial => 'La cuota quedará parcial. Faltará:';
+
+  @override
+  String get loanPayExcess => 'El excedente se ofrecerá como abono extra:';
+
+  @override
+  String get loanPayPartTooHigh => 'Supera lo que falta de esta parte';
+
+  @override
+  String get loanPaySplitMismatch => 'El reparto debe sumar el monto (o lo que falta de la cuota)';
+
+  @override
+  String loanPayAccountAmount(String account) {
+    return 'Monto en $account';
+  }
+
+  @override
+  String get loanPayAccountAmountHint => 'Lo que salió o entró en la cuenta, en su moneda';
+
+  @override
+  String get loanPayAccountAmountRequired => 'Indica cuánto salió o entró en la cuenta';
+
+  @override
+  String loanPayRate(String from, String to) {
+    return 'Tasa $from → $to';
+  }
+
+  @override
+  String loanPayRateHint(String from, String to) {
+    return '1 $from = ? $to. Se guarda con el movimiento y no cambia después.';
+  }
+
+  @override
+  String get loanPayRateInvalid => 'Indica una tasa válida';
+
+  @override
+  String get loanPayMissingRate => 'No hay una tasa guardada para esa fecha';
+
+  @override
+  String get loanPayDate => 'Fecha del pago';
+
+  @override
+  String get loanPayDateBeforeLast => 'La fecha no puede ser anterior al último pago';
+
+  @override
+  String get loanPayAmountRejected => 'El monto debe ser mayor que cero y no superar lo pendiente';
+
+  @override
+  String get loanPayNoAccount => 'Elige la cuenta de pago del préstamo para registrar pagos';
+
+  @override
+  String get loanPayNothingDue => 'No hay cuotas pendientes';
+
+  @override
+  String get loanPayFailed => 'No se pudo registrar el pago';
+
+  @override
+  String get loanPaySave => 'Guardar pago';
+
+  @override
+  String get loanPaySaved => 'Pago registrado';
+
+  @override
+  String get loanExtraTitle => 'Abono extra a capital';
+
+  @override
+  String get loanExtraAmount => 'Monto a capital';
+
+  @override
+  String get loanExtraReduceTerm => 'Reducir plazo';
+
+  @override
+  String get loanExtraReduceTermHint => 'Misma cuota, terminas antes';
+
+  @override
+  String get loanExtraLowerInstallment => 'Bajar cuota';
+
+  @override
+  String get loanExtraLowerInstallmentHint => 'Mismo plazo, cuotas menores';
+
+  @override
+  String get loanExtraSaving => 'Ahorro de interés:';
+
+  @override
+  String get loanExtraSave => 'Guardar abono';
+
+  @override
+  String get loanExtraSaved => 'Abono registrado';
+
+  @override
+  String get loanRepayTitle => 'Abono a un préstamo sin plazo';
+
+  @override
+  String get loanRepayPrincipal => 'Capital';
+
+  @override
+  String get loanRepayInterest => 'Interés (opcional)';
 
   @override
   String get loanEdit => 'Editar préstamo';

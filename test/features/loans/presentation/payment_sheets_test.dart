@@ -1,0 +1,324 @@
+import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:finan_app/core/db/app_database.dart';
+import 'package:finan_app/core/money/currency.dart';
+import 'package:finan_app/core/money/money_formatter.dart';
+import 'package:finan_app/core/utils/dates.dart';
+import 'package:finan_app/core/widgets/amount_text.dart';
+import 'package:finan_app/features/accounts/domain/account.dart';
+import 'package:finan_app/features/loans/domain/extra_payment_savings.dart';
+import 'package:finan_app/features/loans/domain/loan.dart';
+import 'package:finan_app/features/loans/presentation/loan_sheet_frame.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../data/loan_fixture.dart';
+import 'loan_ui_harness.dart';
+
+const _fmt = MoneyFormatter();
+final _dop = Currency.of('DOP');
+
+Finder _field(String key) => find.descendant(
+  of: find.byKey(ValueKey(key)),
+  matching: find.byType(TextField),
+  matchRoot: true,
+);
+
+String _text(WidgetTester tester, String key) =>
+    tester.widget<TextField>(_field(key)).controller!.text;
+
+Finder _inSheet(String text) =>
+    find.descendant(of: find.byType(LoanSheetFrame), matching: find.text(text));
+
+/// Interest saving shown in the extra-payment option [mode].
+int _saving(WidgetTester tester, String mode) => tester
+    .widget<AmountText>(
+      find.descendant(
+        of: find.byKey(ValueKey('loan-extra-$mode')),
+        matching: find.byType(AmountText),
+      ),
+    )
+    .minor;
+
+Future<void> _enter(WidgetTester tester, String key, String value) async {
+  final field = _field(key);
+  await tester.ensureVisible(field);
+  await tester.enterText(field, value);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  /// Creates the loan, mounts the app and opens its detail.
+  Future<(LoanUiHarness, Loan, Account)> open(
+    WidgetTester tester, {
+    String accountCurrency = 'DOP',
+    LoanDirection direction = LoanDirection.payable,
+    InterestMethod method = InterestMethod.french,
+    int? termCount = 12,
+    Future<void> Function(LoanUiHarness h, Loan loan)? before,
+  }) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final account = await h.query(() => h.f.newAccount(accountCurrency));
+    final loan = await h.create(
+      h.f.draft(
+        name: 'Moto',
+        paymentAccountId: account.id,
+        direction: direction,
+        method: method,
+        rateBp: method == InterestMethod.none ? 0 : 1200,
+        termCount: termCount,
+      ),
+    );
+    await before?.call(h, loan);
+    await h.mount();
+    await h.openLoans();
+    if (direction == LoanDirection.receivable) {
+      await tester.tap(find.text('Me deben'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Moto'));
+    await tester.pumpAndSettle();
+    return (h, loan, account);
+  }
+
+  Future<LoanInstallmentRow> first(LoanUiHarness h, Loan loan) async =>
+      (await h.query(() => h.f.installments(loan.id))).first;
+
+  Future<List<LoanPaymentRow>> payments(LoanUiHarness h, Loan loan) => h.query(
+    () => (h.f.db.select(
+      h.f.db.loanPayments,
+    )..where((p) => p.loanId.equals(loan.id) & p.deletedAt.isNull())).get(),
+  );
+
+  testWidgets('Registrar pago propone el total de la cuota con reparto editable', (tester) async {
+    final (h, loan, _) = await open(tester);
+    final inst = await first(h, loan);
+    await _tap(tester, find.text('Registrar pago'));
+
+    expect(
+      _text(tester, 'loan-pay-amount'),
+      _fmt.toEditableText(inst.principalMinor + inst.interestMinor, _dop),
+    );
+    expect(_text(tester, 'loan-pay-interest'), _fmt.toEditableText(inst.interestMinor, _dop));
+    expect(_text(tester, 'loan-pay-principal'), _fmt.toEditableText(inst.principalMinor, _dop));
+    expect(_inSheet(LocalDates.short(DateTime(2026, 12, 10))), findsOneWidget);
+
+    // Moving interest into principal: principal above what is left of it.
+    await _enter(tester, 'loan-pay-interest', '0');
+    await _enter(
+      tester,
+      'loan-pay-principal',
+      _fmt.toEditableText(inst.principalMinor + inst.interestMinor, _dop),
+    );
+    await _tap(tester, find.text('Guardar pago'));
+    expect(find.text('Supera lo que falta de esta parte'), findsOneWidget);
+    expect(await payments(h, loan), isEmpty);
+
+    await _enter(tester, 'loan-pay-interest', _fmt.toEditableText(inst.interestMinor, _dop));
+    await _enter(tester, 'loan-pay-principal', _fmt.toEditableText(inst.principalMinor, _dop));
+    await _tap(tester, find.text('Guardar pago'));
+    expect(find.text('Pago registrado'), findsOneWidget);
+    expect((await first(h, loan)).status, 'paid');
+    await h.dispose();
+  });
+
+  testWidgets('un monto menor muestra que la cuota quedará parcial', (tester) async {
+    final (h, loan, _) = await open(tester);
+    final inst = await first(h, loan);
+    await _tap(tester, find.text('Registrar pago'));
+    await _enter(tester, 'loan-pay-amount', '50');
+
+    expect(find.textContaining('quedará parcial'), findsOneWidget);
+    expect(_text(tester, 'loan-pay-interest'), _fmt.toEditableText(inst.interestMinor, _dop));
+    expect(
+      _text(tester, 'loan-pay-principal'),
+      _fmt.toEditableText(5000 - inst.interestMinor, _dop),
+    );
+    await _tap(tester, find.text('Guardar pago'));
+    final row = await first(h, loan);
+    expect(row.status, 'partial');
+    expect(row.paidMinor, 5000);
+    await h.dispose();
+  });
+
+  testWidgets('un monto mayor ofrece el excedente como abono extra', (tester) async {
+    final (h, loan, _) = await open(tester);
+    final inst = await first(h, loan);
+    final total = inst.principalMinor + inst.interestMinor;
+    await _tap(tester, find.text('Registrar pago'));
+    await _enter(tester, 'loan-pay-amount', _fmt.toEditableText(total + 5000, _dop));
+
+    expect(find.textContaining('abono extra'), findsOneWidget);
+    expect(_text(tester, 'loan-pay-principal'), _fmt.toEditableText(inst.principalMinor, _dop));
+    await _tap(tester, find.text('Guardar pago'));
+    expect((await first(h, loan)).status, 'paid');
+
+    // The extra sheet opens with the excess.
+    expect(find.text('Abono extra a capital'), findsOneWidget);
+    expect(_text(tester, 'loan-extra-amount'), _fmt.toEditableText(5000, _dop));
+    await _tap(tester, find.text('Guardar abono'));
+    final kinds = [for (final p in await payments(h, loan)) p.kind]..sort();
+    expect(kinds, ['extra', 'installment']);
+    await h.dispose();
+  });
+
+  testWidgets('entre monedas pide el monto en la cuenta y la tasa', (tester) async {
+    final (h, loan, _) = await open(
+      tester,
+      accountCurrency: 'USD',
+      before: (h, _) => h.query(() => h.f.addRate('2026-12-01', 6000000000)),
+    );
+    await _tap(tester, find.text('Registrar pago'));
+
+    expect(find.text('Monto en Cuenta USD'), findsOneWidget);
+    expect(find.text('Tasa USD → DOP'), findsOneWidget);
+    expect(_text(tester, 'loan-pay-rate'), '60');
+
+    await _tap(tester, find.text('Guardar pago'));
+    expect(find.text('Indica cuánto salió o entró en la cuenta'), findsOneWidget);
+    expect(await payments(h, loan), isEmpty);
+
+    await _enter(tester, 'loan-pay-account-amount', '2');
+    await _tap(tester, find.text('Guardar pago'));
+    expect(await payments(h, loan), hasLength(1));
+    await h.dispose();
+  });
+
+  testWidgets('la fecha propuesta no es anterior al último pago', (tester) async {
+    final (h, _, _) = await open(
+      tester,
+      before: (h, loan) async {
+        final inst = (await h.query(() => h.f.installments(loan.id))).first;
+        ok(
+          await h.query(
+            () => h.f.repo.payInstallment(
+              loan.id,
+              parts: (feeMinor: 0, interestMinor: inst.interestMinor, principalMinor: 0),
+              paidOn: '2026-12-20',
+            ),
+          ),
+        );
+      },
+    );
+    await _tap(tester, find.text('Registrar pago'));
+    expect(_inSheet(LocalDates.short(DateTime(2026, 12, 20))), findsOneWidget);
+    await h.dispose();
+  });
+
+  testWidgets('abono extra con Reducir plazo marcado y el ahorro de cada opción', (tester) async {
+    final (h, loan, _) = await open(tester);
+    await _tap(tester, find.text('Abono extra'));
+    await _enter(tester, 'loan-extra-amount', '300');
+
+    final installments = [
+      for (final r in await h.query(() => h.f.installments(loan.id)))
+        LoanInstallment(
+          id: r.id,
+          loanId: r.loanId,
+          seq: r.seq,
+          dueOn: r.dueOn,
+          principalMinor: r.principalMinor,
+          interestMinor: r.interestMinor,
+          status: InstallmentStatus.values.byName(r.status),
+        ),
+    ];
+    final saving = ExtraPaymentSavings.compute(
+      loan: loan,
+      installments: installments,
+      principalMinor: 30000,
+    );
+    final reduce = tester.widget<ListTile>(find.byKey(const ValueKey('loan-extra-reduceTerm')));
+    final lower = tester.widget<ListTile>(
+      find.byKey(const ValueKey('loan-extra-lowerInstallment')),
+    );
+    expect(reduce.selected, isTrue);
+    expect(lower.selected, isFalse);
+    expect(_saving(tester, 'reduceTerm'), saving.reduceTerm);
+    expect(_saving(tester, 'lowerInstallment'), saving.lowerInstallment);
+    expect(saving.reduceTerm, greaterThan(0));
+
+    await _tap(tester, find.text('Guardar abono'));
+    final paid = await payments(h, loan);
+    expect(paid.single.kind, 'extra');
+    expect(paid.single.principalMinor, 30000);
+    await h.dispose();
+  });
+
+  testWidgets('en flat el abono extra no ahorra interés', (tester) async {
+    final (h, _, _) = await open(tester, method: InterestMethod.flat);
+    await _tap(tester, find.text('Abono extra'));
+    await _enter(tester, 'loan-extra-amount', '300');
+    expect(_saving(tester, 'reduceTerm'), 0);
+    expect(_saving(tester, 'lowerInstallment'), 0);
+    await h.dispose();
+  });
+
+  testWidgets('préstamo sin plazo: Registrar abono con capital e interés', (tester) async {
+    final (h, loan, _) = await open(tester, termCount: null, method: InterestMethod.none);
+    await _tap(tester, find.text('Registrar abono'));
+    await _enter(tester, 'loan-repay-principal', '100');
+    await _enter(tester, 'loan-repay-interest', '5');
+    await _tap(tester, find.text('Guardar abono'));
+    final paid = await payments(h, loan);
+    expect(paid.single.principalMinor, 10000);
+    expect(paid.single.interestMinor, 500);
+    await h.dispose();
+  });
+
+  testWidgets('Dar por perdido no aparece en Debo', (tester) async {
+    final (h, _, _) = await open(tester);
+    expect(find.text('Dar por perdido'), findsNothing);
+    await h.dispose();
+  });
+
+  testWidgets('Dar por perdido en Me deben pide confirmación', (tester) async {
+    final (h, loan, _) = await open(
+      tester,
+      direction: LoanDirection.receivable,
+      method: InterestMethod.none,
+    );
+    await _tap(tester, find.text('Dar por perdido'));
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await _tap(tester, find.text('Cancelar'));
+    expect((await h.query(() => h.f.repo.watchLoan(loan.id).first))!.status, LoanStatus.active);
+
+    await _tap(tester, find.text('Dar por perdido'));
+    await _tap(
+      tester,
+      find.descendant(of: find.byType(AlertDialog), matching: find.text('Dar por perdido')),
+    );
+    expect((await h.query(() => h.f.repo.watchLoan(loan.id).first))!.status, LoanStatus.writtenOff);
+    await h.dispose();
+  });
+
+  testWidgets('Deshacer último pago pide confirmación', (tester) async {
+    final (h, loan, _) = await open(
+      tester,
+      before: (h, loan) async {
+        final inst = (await h.query(() => h.f.installments(loan.id))).first;
+        ok(
+          await h.query(
+            () => h.f.repo.payInstallment(
+              loan.id,
+              parts: (feeMinor: 0, interestMinor: inst.interestMinor, principalMinor: 0),
+              paidOn: '2026-12-10',
+            ),
+          ),
+        );
+      },
+    );
+    await _tap(tester, find.text('Deshacer último pago'));
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await _tap(tester, find.text('Deshacer'));
+    expect(await payments(h, loan), isEmpty);
+    expect(find.text('Deshacer último pago'), findsNothing);
+    await h.dispose();
+  });
+}

@@ -454,3 +454,96 @@ final class LoanDueAlertsProvider
 }
 
 String _$loanDueAlertsHash() => r'656137f1fe7a3960dba9f3dd43aeb43ec6530570';
+
+/// Data of the payment sheets; null while loading or without payment account.
+
+@ProviderFor(loanPaymentContext)
+final loanPaymentContextProvider = LoanPaymentContextFamily._();
+
+/// Data of the payment sheets; null while loading or without payment account.
+
+final class LoanPaymentContextProvider
+    extends
+        $FunctionalProvider<
+          LoanPaymentContext?,
+          LoanPaymentContext?,
+          LoanPaymentContext?
+        >
+    with $Provider<LoanPaymentContext?> {
+  /// Data of the payment sheets; null while loading or without payment account.
+  LoanPaymentContextProvider._({
+    required LoanPaymentContextFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'loanPaymentContextProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$loanPaymentContextHash();
+
+  @override
+  String toString() {
+    return r'loanPaymentContextProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<LoanPaymentContext?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  LoanPaymentContext? create(Ref ref) {
+    final argument = this.argument as String;
+    return loanPaymentContext(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LoanPaymentContext? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LoanPaymentContext?>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is LoanPaymentContextProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$loanPaymentContextHash() =>
+    r'1007af6007ceac4c7ba7e101aa9ca55636c47753';
+
+/// Data of the payment sheets; null while loading or without payment account.
+
+final class LoanPaymentContextFamily extends $Family
+    with $FunctionalFamilyOverride<LoanPaymentContext?, String> {
+  LoanPaymentContextFamily._()
+    : super(
+        retry: null,
+        name: r'loanPaymentContextProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Data of the payment sheets; null while loading or without payment account.
+
+  LoanPaymentContextProvider call(String loanId) =>
+      LoanPaymentContextProvider._(argument: loanId, from: this);
+
+  @override
+  String toString() => r'loanPaymentContextProvider';
+}

@@ -417,7 +417,10 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     final inst = await _oldestOpen(loanId);
     if (inst == null) throw const _Rollback(_noInstallment);
     final left = _total(inst) - inst.paidMinor;
-    if (total > left || parts.principalMinor > c.loan.remainingPrincipalMinor) {
+    // Each part is bounded by what is left of it, so a row is never marked
+    // paid while principal (or interest) is still owed on it.
+    final overPart = PaymentSplit.overRemaining(_mapInstallment(inst), parts).isNotEmpty;
+    if (total > left || overPart || parts.principalMinor > c.loan.remainingPrincipalMinor) {
       throw const _Rollback(
         ValidationFailure({'amount': 'El pago supera lo que falta de la cuota'}),
       );

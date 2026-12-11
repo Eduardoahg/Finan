@@ -4,11 +4,13 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/db/database_provider.dart';
 import '../../core/utils/clock.dart';
+import '../../core/utils/dates.dart';
 import '../../core/utils/id_generator.dart';
 import '../../l10n/app_localizations.dart';
 import '../accounts/providers.dart';
 import '../counterparties/providers.dart';
 import '../recurring/providers.dart';
+import '../settings/providers.dart';
 import '../transactions/data/drift_transaction_repository.dart';
 import 'data/drift_loan_repository.dart';
 import 'data/loan_notice_sync.dart';
@@ -16,6 +18,7 @@ import 'domain/loan.dart';
 import 'domain/loan_due_alerts.dart';
 import 'domain/loan_repository.dart';
 import 'presentation/loan_notice_texts_l10n.dart';
+import 'presentation/loan_payment_context.dart';
 
 part 'providers.g.dart';
 
@@ -69,4 +72,25 @@ Stream<List<(Loan, LoanInstallment)>> openInstallments(Ref ref) =>
 List<LoanDueAlert> loanDueAlerts(Ref ref) {
   final open = ref.watch(openInstallmentsProvider).value ?? const [];
   return LoanDueAlerts.select(open, ref.watch(clockProvider).now());
+}
+
+/// Data of the payment sheets; null while loading or without payment account.
+@riverpod
+LoanPaymentContext? loanPaymentContext(Ref ref, String loanId) {
+  final loan = ref.watch(loanProvider(loanId)).value;
+  final accountId = loan?.paymentAccountId;
+  if (loan == null || accountId == null) return null;
+  final installments = ref.watch(loanInstallmentsProvider(loanId)).value;
+  final payments = ref.watch(loanPaymentsProvider(loanId)).value;
+  final account = ref.watch(accountProvider(accountId)).value?.account;
+  final base = ref.watch(appSettingsProvider).value?.baseCurrency;
+  if (installments == null || payments == null || account == null || base == null) return null;
+  return LoanPaymentContext(
+    loan: loan,
+    installments: installments,
+    payments: payments,
+    account: account,
+    baseCurrency: base,
+    today: LocalDates.format(ref.watch(clockProvider).now()),
+  );
 }

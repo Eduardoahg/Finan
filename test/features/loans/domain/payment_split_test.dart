@@ -151,4 +151,44 @@ void main() {
       );
     });
   });
+
+  group('remaining', () {
+    test('fresh installment owes every part', () {
+      expect(PaymentSplit.remaining(inst()), (
+        feeMinor: 500,
+        interestMinor: 1500,
+        principalMinor: 8000,
+      ));
+    });
+
+    test('paid amount is applied fee, interest, principal', () {
+      expect(PaymentSplit.remaining(inst(paid: 2500)), (
+        feeMinor: 0,
+        interestMinor: 0,
+        principalMinor: 7500,
+      ));
+      expect(PaymentSplit.remaining(inst(paid: 1000)), (
+        feeMinor: 0,
+        interestMinor: 1000,
+        principalMinor: 8000,
+      ));
+    });
+  });
+
+  group('overRemaining', () {
+    test('lists each part above what is left of it', () {
+      final i = inst(paid: 1000);
+      expect(
+        PaymentSplit.overRemaining(i, (feeMinor: 0, interestMinor: 1000, principalMinor: 8000)),
+        isEmpty,
+      );
+      expect(PaymentSplit.overRemaining(i, (feeMinor: 1, interestMinor: 1001, principalMinor: 0)), {
+        'fee',
+        'interest',
+      });
+      expect(PaymentSplit.overRemaining(i, (feeMinor: 0, interestMinor: 0, principalMinor: 8001)), {
+        'principal',
+      });
+    });
+  });
 }

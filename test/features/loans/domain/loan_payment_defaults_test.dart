@@ -1,0 +1,75 @@
+import 'package:finan_app/features/loans/domain/loan.dart';
+import 'package:finan_app/features/loans/domain/loan_payment_defaults.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+LoanPayment _p(String on, LoanPaymentKind kind) =>
+    LoanPayment(id: '$on-${kind.name}', loanId: 'l1', paidOn: on, kind: kind);
+
+LoanInstallment _i(int seq, InstallmentStatus status) => LoanInstallment(
+  id: 'i$seq',
+  loanId: 'l1',
+  seq: seq,
+  dueOn: '2027-0$seq-01',
+  principalMinor: 100,
+  interestMinor: 0,
+  status: status,
+);
+
+void main() {
+  group('paidOn', () {
+    test('today when there is no later payment', () {
+      expect(LoanPaymentDefaults.paidOn('2026-12-10', const []), '2026-12-10');
+      expect(
+        LoanPaymentDefaults.paidOn('2026-12-10', [_p('2026-12-01', LoanPaymentKind.installment)]),
+        '2026-12-10',
+      );
+    });
+
+    test('the latest payment date when it is after today (disbursement ignored)', () {
+      expect(
+        LoanPaymentDefaults.paidOn('2026-12-10', [
+          _p('2026-12-15', LoanPaymentKind.extra),
+          _p('2026-12-12', LoanPaymentKind.installment),
+          _p('2026-12-30', LoanPaymentKind.disbursement),
+        ]),
+        '2026-12-15',
+      );
+    });
+  });
+
+  test('canUndo ignores the disbursement', () {
+    expect(LoanPaymentDefaults.canUndo([_p('2026-12-01', LoanPaymentKind.disbursement)]), isFalse);
+    expect(LoanPaymentDefaults.canUndo([_p('2026-12-01', LoanPaymentKind.writeOff)]), isTrue);
+  });
+
+  test('oldestOpen picks the lowest due or partial seq', () {
+    final rows = [
+      _i(3, InstallmentStatus.due),
+      _i(1, InstallmentStatus.paid),
+      _i(2, InstallmentStatus.partial),
+    ];
+    expect(LoanPaymentDefaults.oldestOpen(rows)?.seq, 2);
+    expect(LoanPaymentDefaults.oldestOpen([_i(1, InstallmentStatus.paid)]), isNull);
+  });
+
+  test('splitAccountAmount scales half-even and keeps the exact sum', () {
+    // 1000 * 300 / 400 = 750.
+    expect(
+      LoanPaymentDefaults.splitAccountAmount(
+        accountAmountMinor: 1000,
+        installmentMinor: 300,
+        totalMinor: 400,
+      ),
+      (installmentMinor: 750, extraMinor: 250),
+    );
+    // 5 * 1 / 2 = 2.5 -> 2 (half-even).
+    expect(
+      LoanPaymentDefaults.splitAccountAmount(
+        accountAmountMinor: 5,
+        installmentMinor: 1,
+        totalMinor: 2,
+      ),
+      (installmentMinor: 2, extraMinor: 3),
+    );
+  });
+}

@@ -17,10 +17,10 @@ abstract final class PaymentSplit {
     if (amountMinor <= 0) {
       throw ArgumentError.value(amountMinor, 'amountMinor', 'Must be > 0');
     }
-    final paid = installment.paidMinor;
-    final feeLeft = _max0(installment.feeMinor - paid);
-    final interestLeft = _max0(installment.interestMinor - _max0(paid - installment.feeMinor));
-    final principalLeft = _max0(installment.totalMinor - paid - feeLeft - interestLeft);
+    final (:feeMinor, :interestMinor, :principalMinor) = remaining(installment);
+    final feeLeft = feeMinor;
+    final interestLeft = interestMinor;
+    final principalLeft = principalMinor;
 
     var rest = amountMinor;
     final fee = rest < feeLeft ? rest : feeLeft;
@@ -33,6 +33,27 @@ abstract final class PaymentSplit {
       parts: (feeMinor: fee, interestMinor: interest, principalMinor: principal),
       excessMinor: rest,
     );
+  }
+
+  /// What is still owed of each part of [installment], assuming
+  /// `paidMinor` was applied fee → interest → principal.
+  static SplitParts remaining(LoanInstallment installment) {
+    final paid = installment.paidMinor;
+    final feeLeft = _max0(installment.feeMinor - paid);
+    final interestLeft = _max0(installment.interestMinor - _max0(paid - installment.feeMinor));
+    final principalLeft = _max0(installment.totalMinor - paid - feeLeft - interestLeft);
+    return (feeMinor: feeLeft, interestMinor: interestLeft, principalMinor: principalLeft);
+  }
+
+  /// Parts of [parts] above what is left of that same part on
+  /// [installment]: any of `fee`, `interest`, `principal`.
+  static Set<String> overRemaining(LoanInstallment installment, SplitParts parts) {
+    final left = remaining(installment);
+    return {
+      if (parts.feeMinor > left.feeMinor) 'fee',
+      if (parts.interestMinor > left.interestMinor) 'interest',
+      if (parts.principalMinor > left.principalMinor) 'principal',
+    };
   }
 
   /// Converts [parts] (loan currency) to the account currency using the
