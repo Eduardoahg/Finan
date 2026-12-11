@@ -6,6 +6,7 @@ import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
+import '../../loans/domain/loan.dart';
 import '../../transactions/domain/transaction_entry.dart';
 import '../upcoming_providers.dart';
 
@@ -39,7 +40,35 @@ class UpcomingList extends ConsumerWidget {
     );
   }
 
-  Widget _row(BuildContext context, FinanColors colors, UpcomingOccurrence o) {
+  Widget _row(BuildContext context, FinanColors colors, UpcomingItem item) {
+    return switch (item) {
+      UpcomingRuleItem() => _ruleRow(context, colors, item),
+      UpcomingInstallmentItem() => _installmentRow(context, colors, item),
+    };
+  }
+
+  Widget _installmentRow(BuildContext context, FinanColors colors, UpcomingInstallmentItem item) {
+    final l10n = context.l10n;
+    final date = LocalDates.short(LocalDates.parse(item.date));
+    final seq = item.installment.seq;
+    final payable = item.loan.direction == LoanDirection.payable;
+    return ListTile(
+      leading: TokenAvatar(icon: Icons.account_balance, color: colors.warning),
+      title: Text(item.loan.name, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        item.withoutRate
+            ? l10n.upcomingInstallmentNoRate(date, seq)
+            : l10n.upcomingInstallmentSubtitle(date, seq),
+      ),
+      trailing: AmountText(
+        item.remainingMinor,
+        item.loan.currencyCode,
+        tone: payable ? AmountTone.expense : AmountTone.income,
+      ),
+    );
+  }
+
+  Widget _ruleRow(BuildContext context, FinanColors colors, UpcomingRuleItem o) {
     final rule = o.rule;
     final (IconData icon, Color tint, AmountTone tone) = switch (rule.kind) {
       TransactionKind.income => (Icons.south_west, colors.income, AmountTone.income),

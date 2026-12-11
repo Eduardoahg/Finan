@@ -675,6 +675,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get upcomingListEmpty => 'No hay vencimientos en los próximos 90 días';
 
   @override
+  String upcomingInstallmentSubtitle(String date, int seq) {
+    return '$date · Cuota $seq';
+  }
+
+  @override
+  String upcomingInstallmentNoRate(String date, int seq) {
+    return '$date · Cuota $seq · sin tasa';
+  }
+
+  @override
   String get upcomingSubscriptionsTitle => 'Suscripciones';
 
   @override

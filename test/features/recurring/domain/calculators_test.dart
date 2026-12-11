@@ -4,6 +4,7 @@ import 'package:finan_app/features/recurring/domain/pending_occurrence.dart';
 import 'package:finan_app/features/recurring/domain/price_change_detector.dart';
 import 'package:finan_app/features/recurring/domain/projection_calculator.dart';
 import 'package:finan_app/features/recurring/domain/recurring_rule.dart';
+import 'package:finan_app/features/recurring/domain/scheduled_movement.dart';
 import 'package:finan_app/features/recurring/domain/upcoming_aggregator.dart';
 import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -364,6 +365,162 @@ void main() {
       );
       expect(r.byCategory, {'c1': 1500, null: 700});
       expect(r.withoutRateCount, 0);
+    });
+  });
+
+  group('scheduled movements (loan installments)', () {
+    // Payable installment due 2027-01-10: 8000 principal + 2000 interest/fee.
+    const principal = ScheduledMovement(
+      date: '2027-01-10',
+      kind: TransactionKind.transfer,
+      accountId: 'a1',
+      amountMinor: 8000,
+      currencyCode: 'DOP',
+      toAccountId: 'loan',
+      toAmountMinor: 8000,
+      label: 'Banco',
+      loanId: 'l1',
+      countsAsOutflow: true,
+    );
+    const interest = ScheduledMovement(
+      date: '2027-01-10',
+      kind: TransactionKind.expense,
+      accountId: 'a1',
+      amountMinor: 2000,
+      currencyCode: 'DOP',
+      categoryId: 'cInt',
+      label: 'Banco',
+      loanId: 'l1',
+    );
+
+    test('projection: payment account loses the total, loan account gains principal', () {
+      final r = ProjectionCalculator.project(
+        accounts: {
+          'a1': _acc(50000),
+          'loan': _acc(-100000, type: AccountType.loanPayable),
+        },
+        rules: const [],
+        pending: const [],
+        futureDated: const [],
+        extra: const [principal, interest],
+        today: today,
+        days: 30,
+      );
+      expect(_on(r['a1']!, '2027-01-09'), 50000);
+      expect(_on(r['a1']!, '2027-01-10'), 40000);
+      expect(_on(r['loan']!, '2027-01-10'), -92000);
+    });
+
+    test('projection: overdue movement lands today', () {
+      final r = ProjectionCalculator.project(
+        accounts: {'a1': _acc(50000)},
+        rules: const [],
+        pending: const [],
+        futureDated: const [],
+        extra: const [
+          ScheduledMovement(
+            date: '2026-12-01',
+            kind: TransactionKind.expense,
+            accountId: 'a1',
+            amountMinor: 2000,
+            currencyCode: 'DOP',
+            label: 'x',
+          ),
+        ],
+        today: today,
+        days: 30,
+      );
+      expect(_on(r['a1']!, '2027-01-01'), 48000);
+    });
+
+    test('category bars count only interest and fee, never the principal transfer', () {
+      final r = UpcomingAggregator.byCategory(
+        rules: const [],
+        extra: const [principal, interest],
+        today: today,
+        days: 30,
+        baseCurrency: 'DOP',
+        latestRatesToBase: const {},
+      );
+      expect(r.byCategory, {'cInt': 2000});
+      expect(r.totalBaseMinor, 2000);
+    });
+
+    test('heat map counts the whole installment of a payable loan', () {
+      final r = UpcomingAggregator.outflowsByDay(
+        rules: const [],
+        extra: const [principal, interest],
+        today: today,
+        days: 30,
+        baseCurrency: 'DOP',
+        latestRatesToBase: const {},
+      );
+      expect(r.byDay, {'2027-01-10': 10000});
+      expect(r.withoutRateCount, 0);
+    });
+
+    test('heat map ignores receivable installments and out-of-window dates', () {
+      final r = UpcomingAggregator.outflowsByDay(
+        rules: const [],
+        extra: const [
+          ScheduledMovement(
+            date: '2027-01-10',
+            kind: TransactionKind.income,
+            accountId: 'a1',
+            amountMinor: 2000,
+            currencyCode: 'DOP',
+            label: 'x',
+          ),
+          ScheduledMovement(
+            date: '2027-06-10',
+            kind: TransactionKind.expense,
+            accountId: 'a1',
+            amountMinor: 2000,
+            currencyCode: 'DOP',
+            label: 'y',
+          ),
+        ],
+        today: today,
+        days: 30,
+        baseCurrency: 'DOP',
+        latestRatesToBase: const {},
+      );
+      expect(r.byDay, isEmpty);
+    });
+
+    test('foreign-currency movement converts to base; no rate counts once', () {
+      const usd = ScheduledMovement(
+        date: '2027-01-10',
+        kind: TransactionKind.transfer,
+        accountId: 'a1',
+        amountMinor: 1000,
+        currencyCode: 'USD',
+        toAccountId: 'loan',
+        toAmountMinor: 1000,
+        label: 'Banco',
+        loanId: 'l1',
+        countsAsOutflow: true,
+      );
+      final ok = UpcomingAggregator.outflowsByDay(
+        rules: const [],
+        extra: const [usd],
+        today: today,
+        days: 30,
+        baseCurrency: 'DOP',
+        latestRatesToBase: const {'USD': 6000000000},
+      );
+      expect(ok.byDay, {'2027-01-10': 60000});
+      final missing = UpcomingAggregator.outflowsByDay(
+        rules: const [],
+        extra: const [usd],
+        extraWithoutRate: 1,
+        today: today,
+        days: 30,
+        baseCurrency: 'DOP',
+        latestRatesToBase: const {},
+      );
+      expect(missing.byDay, isEmpty);
+      expect(missing.withoutRateCount, 2);
     });
   });
 }

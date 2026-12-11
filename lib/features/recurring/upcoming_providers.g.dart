@@ -101,6 +101,59 @@ final class UpcomingFutureDatedProvider
 String _$upcomingFutureDatedHash() =>
     r'cb83ae6b3034302e8c759e93a60529bbe77c7dd7';
 
+/// Loan installments as movements; null while inputs load.
+
+@ProviderFor(upcomingLoanSchedule)
+final upcomingLoanScheduleProvider = UpcomingLoanScheduleProvider._();
+
+/// Loan installments as movements; null while inputs load.
+
+final class UpcomingLoanScheduleProvider
+    extends
+        $FunctionalProvider<
+          UpcomingLoanSchedule?,
+          UpcomingLoanSchedule?,
+          UpcomingLoanSchedule?
+        >
+    with $Provider<UpcomingLoanSchedule?> {
+  /// Loan installments as movements; null while inputs load.
+  UpcomingLoanScheduleProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'upcomingLoanScheduleProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$upcomingLoanScheduleHash();
+
+  @$internal
+  @override
+  $ProviderElement<UpcomingLoanSchedule?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  UpcomingLoanSchedule? create(Ref ref) {
+    return upcomingLoanSchedule(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(UpcomingLoanSchedule? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<UpcomingLoanSchedule?>(value),
+    );
+  }
+}
+
+String _$upcomingLoanScheduleHash() =>
+    r'585cd43386871ceea08985264021112740a4eddf';
+
 /// Daily balance projection per account id; null while inputs load.
 
 @ProviderFor(upcomingProjection)
@@ -154,7 +207,7 @@ final class UpcomingProjectionProvider
 }
 
 String _$upcomingProjectionHash() =>
-    r'a8c96da426376ec8dbd2ad000e7040655ba8f7aa';
+    r'623df85f762b44215af1bdbbc9d6841e2315f538';
 
 /// Expense outflows per day in base currency (calendar window).
 
@@ -224,7 +277,7 @@ final class UpcomingOutflowsProvider
   }
 }
 
-String _$upcomingOutflowsHash() => r'6bc81b590044f13c6fa85269a736cc17ae3e8333';
+String _$upcomingOutflowsHash() => r'2ce84d0b9537ffd37a97b6176cac28eade00ca49';
 
 /// Expense outflows per day in base currency (calendar window).
 
@@ -312,7 +365,7 @@ final class UpcomingByCategoryProvider
 }
 
 String _$upcomingByCategoryHash() =>
-    r'df17bbfc26322663f807d846998c7bd0e533565a';
+    r'3f0749cd971c966b7c6cbff0af069cc4ac95d7ce';
 
 final class UpcomingByCategoryFamily extends $Family
     with $FunctionalFamilyOverride<UpcomingOutflowsByCategory?, int> {
@@ -427,22 +480,25 @@ final class UpcomingBaseCurrencyProvider
 String _$upcomingBaseCurrencyHash() =>
     r'4ee45965cdf5ae16d6ed01b8af18645437f7a14f';
 
-/// Occurrences of active rules in the next [upcomingHorizonDays] days.
+/// Occurrences of active rules and open loan installments in the next
+/// [upcomingHorizonDays] days.
 
 @ProviderFor(upcomingOccurrences)
 final upcomingOccurrencesProvider = UpcomingOccurrencesProvider._();
 
-/// Occurrences of active rules in the next [upcomingHorizonDays] days.
+/// Occurrences of active rules and open loan installments in the next
+/// [upcomingHorizonDays] days.
 
 final class UpcomingOccurrencesProvider
     extends
         $FunctionalProvider<
-          List<UpcomingOccurrence>,
-          List<UpcomingOccurrence>,
-          List<UpcomingOccurrence>
+          List<UpcomingItem>,
+          List<UpcomingItem>,
+          List<UpcomingItem>
         >
-    with $Provider<List<UpcomingOccurrence>> {
-  /// Occurrences of active rules in the next [upcomingHorizonDays] days.
+    with $Provider<List<UpcomingItem>> {
+  /// Occurrences of active rules and open loan installments in the next
+  /// [upcomingHorizonDays] days.
   UpcomingOccurrencesProvider._()
     : super(
         from: null,
@@ -459,26 +515,26 @@ final class UpcomingOccurrencesProvider
 
   @$internal
   @override
-  $ProviderElement<List<UpcomingOccurrence>> $createElement(
+  $ProviderElement<List<UpcomingItem>> $createElement(
     $ProviderPointer pointer,
   ) => $ProviderElement(pointer);
 
   @override
-  List<UpcomingOccurrence> create(Ref ref) {
+  List<UpcomingItem> create(Ref ref) {
     return upcomingOccurrences(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(List<UpcomingOccurrence> value) {
+  Override overrideWithValue(List<UpcomingItem> value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<List<UpcomingOccurrence>>(value),
+      providerOverride: $SyncValueProvider<List<UpcomingItem>>(value),
     );
   }
 }
 
 String _$upcomingOccurrencesHash() =>
-    r'9bf50b54ebdf77fbb35b637c8914c2e24e9291f1';
+    r'b8fa50e709539ff3a6fe9ae2b302fcf5b640f60a';
 
 /// Null while inputs load, or when there is nothing to show.
 
@@ -530,4 +586,4 @@ final class UpcomingWeekProvider
   }
 }
 
-String _$upcomingWeekHash() => r'103f5f8b5085e898faa21ae0804be164e14023dc';
+String _$upcomingWeekHash() => r'634f7f8633246f4bbfdae99c2fb8159b0240ad14';

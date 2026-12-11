@@ -1244,6 +1244,18 @@ abstract class AppLocalizations {
   /// **'No hay vencimientos en los próximos 90 días'**
   String get upcomingListEmpty;
 
+  /// No description provided for @upcomingInstallmentSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'{date} · Cuota {seq}'**
+  String upcomingInstallmentSubtitle(String date, int seq);
+
+  /// No description provided for @upcomingInstallmentNoRate.
+  ///
+  /// In es, this message translates to:
+  /// **'{date} · Cuota {seq} · sin tasa'**
+  String upcomingInstallmentNoRate(String date, int seq);
+
   /// No description provided for @upcomingSubscriptionsTitle.
   ///
   /// In es, this message translates to:

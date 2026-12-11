@@ -4,6 +4,7 @@ import '../../transactions/domain/transaction_entry.dart';
 import 'pending_occurrence.dart';
 import 'recurring_rule.dart';
 import 'schedule.dart';
+import 'scheduled_movement.dart';
 
 class ProjectionAccount {
   const ProjectionAccount({
@@ -36,7 +37,8 @@ abstract final class ProjectionCalculator {
 
   /// Projects each account over [days] days. Signs mirror the balance query:
   /// income +, expense -, transfer - at source and + `toAmountMinor` (or
-  /// `amountMinor`) at destination, adjustment +.
+  /// `amountMinor`) at destination, adjustment +. [extra] are other scheduled
+  /// movements (loan installments) applied on their date, overdue ones today.
   static Map<String, AccountProjection> project({
     required Map<String, ProjectionAccount> accounts,
     required List<RecurringRule> rules,
@@ -44,6 +46,7 @@ abstract final class ProjectionCalculator {
     required List<TransactionEntry> futureDated,
     required String today,
     int days = 90,
+    List<ScheduledMovement> extra = const [],
   }) {
     final startDate = LocalDates.parse(today);
     final dates = [
@@ -120,6 +123,10 @@ abstract final class ProjectionCalculator {
         if (parked.contains((r.id, date))) continue;
         move(date, r.kind, r.accountId, r.amountMinor, r.toAccountId, r.toAmountMinor);
       }
+    }
+
+    for (final m in extra) {
+      move(m.date, m.kind, m.accountId, m.amountMinor, m.toAccountId, m.toAmountMinor);
     }
 
     final result = <String, AccountProjection>{};
