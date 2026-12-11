@@ -629,6 +629,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         syncState: const Value(1),
       ),
     );
+    await _touchLoan(loanId, now);
 
     final installmentId = last.installmentId;
     switch (LoanPaymentKind.values.byName(last.kind)) {
@@ -907,8 +908,16 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
             feeMinor: Value(parts.feeMinor),
           ),
         );
+    await _touchLoan(loanId, now);
     return id;
   }
+
+  /// Marks the loan row changed: a backup merge picks a whole loan by its
+  /// row's `updatedAt` (R30), so every payment or undo must move it.
+  Future<void> _touchLoan(String loanId, int now) =>
+      (_db.update(_db.loans)..where((l) => l.id.equals(loanId))).write(
+        LoansCompanion(updatedAt: Value(now), syncState: const Value(1)),
+      );
 
   /// Most recently recorded payment that can be reverted (R29): by creation
   /// instant, then id (UUID v7), whatever its paid date. Payments apply to
