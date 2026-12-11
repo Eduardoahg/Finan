@@ -72,17 +72,18 @@ abstract final class WithdrawalLock {
     }
   }
 
-  /// With auto-renew, the first maturity on or after [date]: a maturity day
-  /// itself is free, the day after it belongs to the next term.
+  /// Same rule as the certificate card ([CertificateMath.termInEffect]):
+  /// with auto-renew, a maturity day already belongs to the next term.
   static String? _maturityInEffect(SavingsProfile profile, String date) {
     final maturity = profile.maturityOn;
     final term = profile.termMonths;
     if (maturity == null) return null;
-    if (profile.autoRenew != true || term == null || term < 1) return maturity;
-    return CertificateMath.nextTerm(
+    if (term == null || term < 1) return maturity;
+    return CertificateMath.termInEffect(
       maturityOn: maturity,
       termMonths: term,
-      today: addDays(date, -1),
+      autoRenew: profile.autoRenew == true,
+      date: date,
     );
   }
 }

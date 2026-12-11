@@ -339,18 +339,24 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
 
   /// Money leaving a locked savings account (contributions, programmed or
   /// certificate before its date) needs a confirmation. It warns, it does
-  /// not block. Edits that keep the account and kind are not asked again.
+  /// not block. Edits that keep the account, kind and date are not asked
+  /// again (moving the date into the locked period is).
   Future<bool> _confirmIfLocked(Account account) async {
     final outgoing = _kind == TransactionKind.expense || _kind == TransactionKind.transfer;
+    final date = LocalDates.format(_date);
     final initial = widget.initial;
-    final unchanged = initial != null && initial.accountId == account.id && initial.kind == _kind;
+    final unchanged =
+        initial != null &&
+        initial.accountId == account.id &&
+        initial.kind == _kind &&
+        LocalDates.format(initial.occurredAt) == date;
     if (!outgoing || unchanged) return true;
     final profile = ref
         .read(savingsProfilesProvider)
         .value
         ?.where((p) => p.accountId == account.id)
         .firstOrNull;
-    final reason = WithdrawalLock.reason(profile, LocalDates.format(_date));
+    final reason = WithdrawalLock.reason(profile, date);
     if (reason == null) return true;
     return confirmLockedWithdrawal(context, reason);
   }

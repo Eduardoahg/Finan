@@ -25,6 +25,14 @@ class CertificateCard extends ConsumerWidget {
     final colors = context.finanColors;
     final text = Theme.of(context).textTheme;
     final summary = ref.watch(certificateSummaryProvider(account.id));
+    final startOn = profile.startOn;
+    // The summary is null both while its inputs load and when the profile
+    // cannot be computed (missing start or term): only the first spins.
+    final loading =
+        summary == null &&
+        startOn != null &&
+        (!ref.watch(savingsRatesProvider(account.id)).hasValue ||
+            !ref.watch(savingsActivityProvider(account.id, startOn)).hasValue);
     final code = account.currencyCode;
     final payoutId = profile.payout == CertificatePayout.account ? profile.payoutAccountId : null;
     final payoutName = payoutId == null ? null : ref.watch(accountsByIdProvider)[payoutId]?.name;
@@ -44,7 +52,15 @@ class CertificateCard extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.all(Insets.lg),
         child: summary == null
-            ? const Center(child: CircularProgressIndicator())
+            ? (loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : Row(
+                      children: [
+                        Icon(Icons.error_outline, color: colors.warning),
+                        const SizedBox(width: Insets.sm),
+                        Expanded(child: Text(l10n.certificateUnavailable)),
+                      ],
+                    ))
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -74,9 +90,9 @@ class CertificateCard extends ConsumerWidget {
                       const SizedBox(width: Insets.sm),
                       Expanded(
                         child: Text(
-                          summary.daysLeft >= 0
-                              ? l10n.certificateDaysLeft(summary.daysLeft)
-                              : l10n.certificateMatured,
+                          summary.matured
+                              ? l10n.certificateMatured
+                              : l10n.certificateDaysLeft(summary.daysLeft),
                           style: text.bodySmall,
                         ),
                       ),
@@ -99,15 +115,20 @@ class CertificateCard extends ConsumerWidget {
                         : l10n.certificateReinvest,
                     style: text.bodySmall,
                   ),
-                  const Divider(height: Insets.xl),
-                  row(
-                    l10n.certificateCancelToday,
-                    AmountText(summary.cancelNetMinor, code, tone: AmountTone.income),
-                  ),
-                  Text(
-                    l10n.certificateCancelHint(SavingsFormat.percent(profile.earlyPenaltyBp ?? 0)),
-                    style: text.bodySmall,
-                  ),
+                  // A matured certificate (no auto-renew) has nothing to cancel.
+                  if (!summary.matured) ...[
+                    const Divider(height: Insets.xl),
+                    row(
+                      l10n.certificateCancelToday,
+                      AmountText(summary.cancelNetMinor, code, tone: AmountTone.income),
+                    ),
+                    Text(
+                      l10n.certificateCancelHint(
+                        SavingsFormat.percent(profile.earlyPenaltyBp ?? 0),
+                      ),
+                      style: text.bodySmall,
+                    ),
+                  ],
                 ],
               ),
       ),

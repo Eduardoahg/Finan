@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
+import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/providers.dart';
@@ -50,6 +51,10 @@ class SavingsYieldCard extends ConsumerWidget {
   Future<void> _registerInterest(BuildContext context, WidgetRef ref, int estimatedMinor) async {
     final result = await ref.read(savingsRepositoryProvider).interestCategoryId();
     if (!context.mounted) return;
+    if (result is! Ok<String>) {
+      showMessage(context, context.l10n.savingsInterestCategoryError);
+      return;
+    }
     final target = _interestAccountId;
     final targetCurrency = ref.read(accountsByIdProvider)[target]?.currencyCode;
     final draft = TransactionDraft(
@@ -58,7 +63,7 @@ class SavingsYieldCard extends ConsumerWidget {
       // The estimate is in this account's currency.
       amountMinor: targetCurrency == account.currencyCode ? estimatedMinor : 0,
       occurredAt: ref.read(clockProvider).now(),
-      categoryId: result is Ok<String> ? result.value : null,
+      categoryId: result.value,
       description: context.l10n.savingsInterestDescription,
     );
     await context.push(

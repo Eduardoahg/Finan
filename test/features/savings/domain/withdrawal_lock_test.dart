@@ -60,18 +60,24 @@ void main() {
     expect(WithdrawalLock.reason(p, '2027-06-01'), isNull);
   });
 
-  test('certificado con renovación: bloquea hasta el plazo vigente, libre el día de vencer', () {
+  test('certificado con renovación: el día de vencer ya corre (y bloquea) el plazo nuevo', () {
     final p = profile(
       SavingsKind.certificate,
       maturityOn: '2027-01-15',
       termMonths: 6,
       autoRenew: true,
     );
-    expect(WithdrawalLock.reason(p, '2027-01-15'), isNull);
     expect(
-      WithdrawalLock.reason(p, '2027-01-16'),
+      WithdrawalLock.reason(p, '2027-01-14'),
+      const SavingsLockReason.certificate('2027-01-15'),
+    );
+    expect(
+      WithdrawalLock.reason(p, '2027-01-15'),
       const SavingsLockReason.certificate('2027-07-15'),
     );
-    expect(WithdrawalLock.reason(p, '2027-07-15'), isNull);
+    expect(
+      WithdrawalLock.reason(p, '2027-07-15'),
+      const SavingsLockReason.certificate('2028-01-15'),
+    );
   });
 }

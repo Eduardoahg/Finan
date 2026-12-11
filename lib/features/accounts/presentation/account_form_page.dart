@@ -223,6 +223,9 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     if (result case Err(:final failure)) {
       setState(() => _saving = false);
       final fieldErrors = handleFailure(context, failure);
+      // A new account is already saved at this point: say so, so the user
+      // knows only the yield is missing.
+      if (!_isEdit) showMessage(context, context.l10n.savingsAccountCreatedYieldFailed);
       _savings.showErrors(fieldErrors, context.l10n);
       return false;
     }

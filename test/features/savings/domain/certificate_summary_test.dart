@@ -45,6 +45,39 @@ void main() {
     expect(s.cancelNetMinor, 285833 - 28583);
   });
 
+  test('día de vencimiento: sin renovación queda vencido; con renovación empieza el plazo nuevo', () {
+    final plain = CertificateSummary.of(
+      profile: cert(),
+      principalMinor: 10000000,
+      rates: rates,
+      today: '2027-01-01',
+    )!;
+    expect(plain.matured, isTrue);
+    expect(plain.renewed, isFalse);
+    expect(plain.daysLeft, 0);
+
+    final dayBefore = CertificateSummary.of(
+      profile: cert(autoRenew: true),
+      principalMinor: 10000000,
+      rates: rates,
+      today: '2026-12-31',
+    )!;
+    expect(dayBefore.renewed, isFalse);
+    expect(dayBefore.maturityOn, '2027-01-01');
+
+    final renewed = CertificateSummary.of(
+      profile: cert(autoRenew: true),
+      principalMinor: 10000000,
+      rates: rates,
+      today: '2027-01-01',
+    )!;
+    expect(renewed.renewed, isTrue);
+    expect(renewed.matured, isFalse);
+    expect(renewed.termStart, '2027-01-01');
+    expect(renewed.maturityOn, '2028-01-01');
+    expect(renewed.principalMinor, 10547500);
+  });
+
   test('vencido sin renovación: días negativos', () {
     final s = CertificateSummary.of(
       profile: cert(),
@@ -54,6 +87,7 @@ void main() {
     )!;
     expect(s.maturityOn, '2027-01-01');
     expect(s.daysLeft, -4);
+    expect(s.matured, isTrue);
   });
 
   test('renovación automática: reinvertir suma el neto; pagar a cuenta conserva el principal', () {

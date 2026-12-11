@@ -1649,4 +1649,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get savingsLockConfirm => 'Registrar igual';
+
+  @override
+  String get savingsAccountCreatedYieldFailed =>
+      'La cuenta se creó, pero el rendimiento no se guardó. Revisa los datos y guarda de nuevo.';
+
+  @override
+  String get savingsInterestCategoryError =>
+      'No se pudo preparar la categoría de intereses. Inténtalo de nuevo.';
+
+  @override
+  String get certificateUnavailable =>
+      'No se pudo calcular el certificado. Revisa su fecha de inicio y su plazo.';
 }

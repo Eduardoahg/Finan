@@ -13,6 +13,7 @@ final class CertificateSummary {
     required this.cancelNetMinor,
     required this.daysLeft,
     required this.renewed,
+    required this.matured,
   });
 
   /// First day of the term in effect (`startOn`, or the last renewal).
@@ -31,10 +32,15 @@ final class CertificateSummary {
   /// never writes it).
   final bool renewed;
 
+  /// Matured without auto-renew: nothing is left to cancel.
+  final bool matured;
+
   /// [principalMinor]: real balance at the close of the profile's
-  /// `startOn`. With auto-renew, the next terms are computed for display:
-  /// with `reinvest` each one starts from the previous principal plus its
-  /// estimated net, with `account` from the same principal.
+  /// `startOn`. With auto-renew, the term in effect is the one given by
+  /// [CertificateMath.termInEffect] (on a maturity day the next term has
+  /// already started). It is computed for display only: with `reinvest`
+  /// each term starts from the previous principal plus its estimated net,
+  /// with `account` from the same principal.
   static CertificateSummary? of({
     required SavingsProfile profile,
     required int principalMinor,
@@ -52,16 +58,24 @@ final class CertificateSummary {
       return null;
     }
     final terms = InterestTerms.of(profile);
+    final autoRenew = profile.autoRenew == true;
+    final current = CertificateMath.termInEffect(
+      maturityOn: maturityOn,
+      termMonths: term,
+      autoRenew: autoRenew,
+      date: today,
+    );
     var start = startOn;
     var maturity = maturityOn;
     var principal = principalMinor;
     var close = _close(principal, start, maturity, rates, terms);
-    var k = 0;
-    while (profile.autoRenew == true && maturity.compareTo(today) <= 0) {
-      k++;
+    var renewed = false;
+    // Walk the renewals one term at a time up to the term in effect.
+    while (maturity != current) {
+      renewed = true;
       if (terms.reinvest) principal += close.netMinor;
       start = maturity;
-      maturity = addMonthsClamped(maturityOn, k * term);
+      maturity = CertificateMath.nextTerm(maturityOn: maturityOn, termMonths: term, today: start);
       close = _close(principal, start, maturity, rates, terms);
     }
     final cancel = CertificateMath.cancelToday(
@@ -80,7 +94,8 @@ final class CertificateSummary {
       atMaturity: close,
       cancelNetMinor: cancel.netMinor,
       daysLeft: _daysBetween(today, maturity),
-      renewed: k > 0,
+      renewed: renewed,
+      matured: !autoRenew && maturity.compareTo(today) <= 0,
     );
   }
 

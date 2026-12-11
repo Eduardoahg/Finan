@@ -208,6 +208,19 @@ abstract final class CertificateMath {
     return next;
   }
 
+  /// Maturity of the term in effect on [date]. Without [autoRenew] it is
+  /// always [maturityOn]. With it, the first renewal maturity after [date]:
+  /// on a maturity day the next term has already started (and is locked).
+  /// Shared by the certificate card and the withdrawal lock.
+  static String termInEffect({
+    required String maturityOn,
+    required int termMonths,
+    required bool autoRenew,
+    required String date,
+  }) => autoRenew
+      ? nextTerm(maturityOn: maturityOn, termMonths: termMonths, today: date)
+      : maturityOn;
+
   static BigInt _accrued(int principalMinor, String from, String to, RateSchedule rates) {
     final principal = BigInt.from(principalMinor);
     var acc = BigInt.zero;

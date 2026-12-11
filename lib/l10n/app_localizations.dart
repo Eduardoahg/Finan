@@ -2959,6 +2959,24 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Registrar igual'**
   String get savingsLockConfirm;
+
+  /// No description provided for @savingsAccountCreatedYieldFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'La cuenta se creó, pero el rendimiento no se guardó. Revisa los datos y guarda de nuevo.'**
+  String get savingsAccountCreatedYieldFailed;
+
+  /// No description provided for @savingsInterestCategoryError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo preparar la categoría de intereses. Inténtalo de nuevo.'**
+  String get savingsInterestCategoryError;
+
+  /// No description provided for @certificateUnavailable.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo calcular el certificado. Revisa su fecha de inicio y su plazo.'**
+  String get certificateUnavailable;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

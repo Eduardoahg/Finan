@@ -11,11 +11,14 @@ import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
+import 'package:finan_app/features/counterparties/data/drift_counterparty_repository.dart';
 import 'package:finan_app/features/savings/data/drift_savings_repository.dart';
 import 'package:finan_app/features/savings/domain/savings_profile.dart';
 import 'package:finan_app/features/savings/presentation/certificate_card.dart';
 import 'package:finan_app/features/savings/presentation/savings_projection_card.dart';
 import 'package:finan_app/features/savings/presentation/savings_yield_card.dart';
+import 'package:finan_app/features/transactions/data/drift_transaction_repository.dart';
+import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,6 +32,7 @@ class _Harness {
     final ids = IdGenerator();
     accounts = DriftAccountRepository(db, clock, ids);
     savings = DriftSavingsRepository(db, clock, ids);
+    txs = DriftTransactionRepository(db, clock, ids, DriftCounterpartyRepository(db, clock, ids));
   }
 
   final WidgetTester tester;
@@ -36,6 +40,7 @@ class _Harness {
   late final AppDatabase db;
   late final DriftAccountRepository accounts;
   late final DriftSavingsRepository savings;
+  late final DriftTransactionRepository txs;
 
   /// Runs a DB call while pumping the fake clock until it completes.
   Future<T> query<T>(Future<T> Function() body) async {
@@ -76,6 +81,7 @@ class _Harness {
     int? termMonths,
     CertificatePayout? payout,
     String? payoutAccountId,
+    String? lockedUntil,
   }) async {
     ok(
       await query(
@@ -89,6 +95,7 @@ class _Harness {
             termMonths: termMonths,
             payout: payout,
             payoutAccountId: payoutAccountId,
+            lockedUntil: lockedUntil,
             earlyPenaltyBp: kind == SavingsKind.certificate ? 5000 : null,
             initialRateBp: 600,
             initialRateFrom: '2026-01-01',
@@ -152,7 +159,9 @@ String _textOf(WidgetTester tester, Finder finder) => tester
     .join('|');
 
 final _rateRows = find.byWidgetPredicate(
-  (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('savings-rate-row'),
+  (w) =>
+      w.key is ValueKey<String> &&
+      (w.key! as ValueKey<String>).value.startsWith('savings-rate-row'),
 );
 
 void main() {
@@ -418,6 +427,117 @@ void main() {
         reason: '$type',
       );
     }
+    await h.dispose();
+  });
+
+  testWidgets('editar la fecha de un gasto dentro del bloqueo pide confirmación', (tester) async {
+    final h = _Harness(tester);
+    final acc = await h.account('Programado');
+    await h.profile(acc.id, kind: SavingsKind.programmed, lockedUntil: '2027-03-01');
+    final tx = ok(
+      await h.query(
+        () => h.txs.save(
+          TransactionDraft(
+            kind: TransactionKind.expense,
+            accountId: acc.id,
+            amountMinor: 5000,
+            occurredAt: DateTime(2026, 12, 1, 9),
+          ),
+        ),
+      ),
+    );
+    await h.mount();
+
+    // Same account, kind and date: not asked again.
+    await h.go(Routes.editTransaction(tx.id));
+    await h.tap(find.text('Guardar cambios'));
+    expect(find.text('Registrar igual'), findsNothing);
+
+    await h.go(Routes.editTransaction(tx.id));
+    await h.tap(find.widgetWithText(InputDecorator, 'Fecha'));
+    await tester.tap(find.text('5'));
+    await tester.pumpAndSettle();
+    // Confirm button of the picker (its label depends on the locale).
+    await tester.tap(
+      find.descendant(of: find.byType(DatePickerDialog), matching: find.byType(TextButton)).last,
+    );
+    await tester.pumpAndSettle();
+    await h.tap(find.text('Guardar cambios'));
+    expect(
+      find.text('Esta cuenta está bloqueada hasta el 1 mar 2027. ¿Registrar igual?'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    final row = await h.query(() => h.db.select(h.db.transactions).getSingle());
+    expect(row.occurredOn, '2026-12-01');
+    await h.dispose();
+  });
+
+  testWidgets('"Registrar interés real" de un certificado que paga a otra cuenta usa esa cuenta', (
+    tester,
+  ) async {
+    final h = _Harness(tester);
+    final payTo = await h.account('Nómina', type: AccountType.checking);
+    final cert = await h.account('Certificado');
+    await h.profile(
+      cert.id,
+      kind: SavingsKind.certificate,
+      compounding: Compounding.atMaturity,
+      startOn: '2026-06-10',
+      termMonths: 12,
+      payout: CertificatePayout.account,
+      payoutAccountId: payTo.id,
+    );
+    await h.mount();
+    await h.go(Routes.account(cert.id));
+    await h.tap(find.text('Registrar interés real'));
+    expect(find.text('Nómina · DOP'), findsOneWidget);
+    expect(find.text('Certificado · DOP'), findsNothing);
+    await h.tap(find.text('Guardar'));
+    final tx = await h.query(() => h.db.select(h.db.transactions).getSingle());
+    expect(tx.accountId, payTo.id);
+    expect(tx.kind, 'income');
+    await h.dispose();
+  });
+
+  testWidgets('nota de mes de cierre solo en perfiles que no acreditan cada mes; navideño', (
+    tester,
+  ) async {
+    const note =
+        'Tu entidad acredita el interés solo en el mes de cierre: los demás meses el real sale '
+        'en 0. El estimado se calcula mes a mes.';
+    final h = _Harness(tester);
+    final monthly = await h.account('Mensual');
+    await h.profile(monthly.id);
+    final quarterly = await h.account('Trimestral');
+    await h.profile(quarterly.id, compounding: Compounding.quarterly);
+    final xmas = await h.account('Navidad');
+    await h.profile(
+      xmas.id,
+      institution: SavingsInstitution.cooperative,
+      kind: SavingsKind.christmas,
+      compounding: Compounding.none,
+    );
+    await h.mount();
+
+    await h.go(Routes.account(monthly.id));
+    expect(find.text(note), findsNothing);
+    expect(find.text('a entregar el 15 de diciembre'), findsNothing);
+
+    await h.go(Routes.account(quarterly.id));
+    expect(find.text(note), findsOneWidget);
+
+    await h.go(Routes.account(xmas.id));
+    final card = find.byType(SavingsYieldCard);
+    expect(
+      find.descendant(of: card, matching: find.text('Acumulado del ciclo navideño')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('a entregar el 15 de diciembre')),
+      findsOneWidget,
+    );
     await h.dispose();
   });
 }

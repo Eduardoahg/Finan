@@ -548,5 +548,8 @@
   "savingsLockCertificateBody": "Este certificado vence el {date}. ¿Registrar igual?",
   "@savingsLockCertificateBody": {"placeholders": {"date": {"type": "String"}}},
   "savingsLockCancel": "Cancelar",
-  "savingsLockConfirm": "Registrar igual"
+  "savingsLockConfirm": "Registrar igual",
+  "savingsAccountCreatedYieldFailed": "La cuenta se creó, pero el rendimiento no se guardó. Revisa los datos y guarda de nuevo.",
+  "savingsInterestCategoryError": "No se pudo preparar la categoría de intereses. Inténtalo de nuevo.",
+  "certificateUnavailable": "No se pudo calcular el certificado. Revisa su fecha de inicio y su plazo."
 }
