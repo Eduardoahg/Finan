@@ -180,6 +180,18 @@ void main() {
     expect(rates['GBP>DOP'], isNull);
   });
 
+  test('pairRates treats an out-of-range crossed rate as no rate', () {
+    // 1 DOP per 1e-8 XYZ crossed into XYZ would be 1e16 (> 2^53 on Web).
+    final rates = InstallmentMovements.pairRates(
+      pairs: const [('USD', 'XYZ'), ('XYZ', 'USD')],
+      latestRatesToBase: const {'USD': 5875000000, 'XYZ': 1},
+      baseCurrency: 'DOP',
+    );
+    expect(rates.containsKey('USD>XYZ'), isTrue);
+    expect(rates['USD>XYZ'], isNull);
+    expect(rates['XYZ>USD'], isNull); // rounds to 0
+  });
+
   test('a partial row uses its recorded parts, not the waterfall (R25)', () {
     // 5000 paid as principal only: still owes fee 500, interest 1500,
     // principal 3000 — what the next payment will book.

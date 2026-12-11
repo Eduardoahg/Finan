@@ -21,7 +21,8 @@ abstract final class InstallmentMovements {
 
   /// Rates `'FROM>TO'` between the given currencies, crossed through
   /// [baseCurrency] from the latest rates into it. A pair with no known
-  /// rate is absent (null). Half-even, BigInt.
+  /// rate, or a crossed rate outside `(0, 1000000 × kFxOne]`, is null.
+  /// Half-even, BigInt.
   static Map<String, int?> pairRates({
     required Iterable<(String, String)> pairs,
     required Map<String, int> latestRatesToBase,
@@ -37,13 +38,16 @@ abstract final class InstallmentMovements {
         out['$from>$to'] = null;
         continue;
       }
-      out['$from>$to'] = divRoundHalfEven(
-        BigInt.from(f) * BigInt.from(kFxOne),
-        BigInt.from(t),
-      ).toInt();
+      final rate = divRoundHalfEven(BigInt.from(f) * BigInt.from(kFxOne), BigInt.from(t));
+      // Same bounds as a typed rate; keeps toInt() exact on Web.
+      out['$from>$to'] = rate <= BigInt.zero || rate > BigInt.from(_maxRateE8)
+          ? null
+          : rate.toInt();
     }
     return out;
   }
+
+  static const _maxRateE8 = 1000000 * kFxOne;
 
   /// Movements of the open installments in [open].
   ///
