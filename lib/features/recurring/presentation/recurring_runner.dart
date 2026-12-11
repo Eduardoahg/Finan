@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/logging/app_logger.dart';
 import '../../accounts/providers.dart';
+import '../../goals/providers.dart';
 import '../../loans/providers.dart';
+import '../../savings/providers.dart';
 import '../providers.dart';
 
-/// Runs the recurring-transactions generator and resyncs loan and card
-/// notices on startup and every time the app returns to the foreground. Renders [child] untouched and shows no UI.
+/// Runs the recurring-transactions generator and resyncs loan, card, goal
+/// and certificate notices on startup and every time the app returns to the foreground. Renders [child] untouched and shows no UI.
 class RecurringRunner extends ConsumerStatefulWidget {
   const RecurringRunner({required this.child, super.key});
 
@@ -54,6 +56,7 @@ class _RecurringRunnerState extends ConsumerState<RecurringRunner> with WidgetsB
       await ref.read(recurringRepositoryProvider).syncNotices();
     } finally {
       await ref.read(loanNoticeSyncProvider).sync();
+      await ref.read(savingsNoticeSyncProvider).sync();
       _running = false;
     }
   }
@@ -63,7 +66,13 @@ class _RecurringRunnerState extends ConsumerState<RecurringRunner> with WidgetsB
     // Any loan create/update/delete or payment changes these streams.
     ref
       ..listen(openInstallmentsProvider, (_, _) => ref.read(loanNoticeSyncProvider).sync())
-      ..listen(accountsProvider(), (_, _) => ref.read(loanNoticeSyncProvider).sync());
+      ..listen(accountsProvider(), (_, _) {
+        ref.read(loanNoticeSyncProvider).sync();
+        ref.read(savingsNoticeSyncProvider).sync();
+      })
+      // Goal progress, status and certificate profiles drive savings notices.
+      ..listen(goalsProvider, (_, _) => ref.read(savingsNoticeSyncProvider).sync())
+      ..listen(savingsProfilesProvider, (_, _) => ref.read(savingsNoticeSyncProvider).sync());
     return widget.child;
   }
 }

@@ -729,3 +729,113 @@ final class CertificateSummaryFamily extends $Family
   @override
   String toString() => r'certificateSummaryProvider';
 }
+
+/// Pushes goal and certificate notices to the hub. `RecurringRunner` calls
+/// it on start/resume and whenever goals, profiles or accounts change.
+
+@ProviderFor(savingsNoticeSync)
+final savingsNoticeSyncProvider = SavingsNoticeSyncProvider._();
+
+/// Pushes goal and certificate notices to the hub. `RecurringRunner` calls
+/// it on start/resume and whenever goals, profiles or accounts change.
+
+final class SavingsNoticeSyncProvider
+    extends
+        $FunctionalProvider<
+          SavingsNoticeSync,
+          SavingsNoticeSync,
+          SavingsNoticeSync
+        >
+    with $Provider<SavingsNoticeSync> {
+  /// Pushes goal and certificate notices to the hub. `RecurringRunner` calls
+  /// it on start/resume and whenever goals, profiles or accounts change.
+  SavingsNoticeSyncProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'savingsNoticeSyncProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$savingsNoticeSyncHash();
+
+  @$internal
+  @override
+  $ProviderElement<SavingsNoticeSync> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SavingsNoticeSync create(Ref ref) {
+    return savingsNoticeSync(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SavingsNoticeSync value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SavingsNoticeSync>(value),
+    );
+  }
+}
+
+String _$savingsNoticeSyncHash() => r'e922a03ebb30311442fe3d32e9cad90354cb24ea';
+
+/// Goal and certificate alerts for Inicio, relative to the clock's today.
+/// Archived accounts are left out.
+
+@ProviderFor(savingsAlerts)
+final savingsAlertsProvider = SavingsAlertsProvider._();
+
+/// Goal and certificate alerts for Inicio, relative to the clock's today.
+/// Archived accounts are left out.
+
+final class SavingsAlertsProvider
+    extends
+        $FunctionalProvider<
+          List<SavingsAlert>,
+          List<SavingsAlert>,
+          List<SavingsAlert>
+        >
+    with $Provider<List<SavingsAlert>> {
+  /// Goal and certificate alerts for Inicio, relative to the clock's today.
+  /// Archived accounts are left out.
+  SavingsAlertsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'savingsAlertsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$savingsAlertsHash();
+
+  @$internal
+  @override
+  $ProviderElement<List<SavingsAlert>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  List<SavingsAlert> create(Ref ref) {
+    return savingsAlerts(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(List<SavingsAlert> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<List<SavingsAlert>>(value),
+    );
+  }
+}
+
+String _$savingsAlertsHash() => r'e9a005bcdfc773b61e064e8f3f0c35c4027efdec';

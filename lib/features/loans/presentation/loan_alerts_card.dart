@@ -7,18 +7,23 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
+import '../../savings/domain/savings_alerts.dart';
+import '../../savings/providers.dart';
 import '../domain/loan.dart';
 import '../providers.dart';
 
 /// Inicio card with the installments of active loans that are overdue or
-/// due within `LoanDueAlerts.alertDays` days. Hidden when there is none.
+/// due within `LoanDueAlerts.alertDays` days, followed by the savings alerts
+/// (goals behind or past their deadline, certificates about to mature).
+/// Hidden when both lists are empty.
 class LoanAlertsCard extends ConsumerWidget {
   const LoanAlertsCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shown = ref.watch(loanDueAlertsProvider);
-    if (shown.isEmpty) return const SizedBox.shrink();
+    final savings = ref.watch(savingsAlertsProvider);
+    if (shown.isEmpty && savings.isEmpty) return const SizedBox.shrink();
 
     final l10n = context.l10n;
     final colors = context.finanColors;
@@ -34,12 +39,14 @@ class LoanAlertsCard extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionLabel(
-          l10n.loanAlertsTitle,
-          trailing: TextButton(
-            key: const ValueKey('loan-alerts-see-all'),
-            onPressed: () => context.push(Routes.loans),
-            child: Text(l10n.actionSeeAll),
-          ),
+          savings.isEmpty ? l10n.loanAlertsTitle : l10n.alertsTitle,
+          trailing: shown.isEmpty
+              ? null
+              : TextButton(
+                  key: const ValueKey('loan-alerts-see-all'),
+                  onPressed: () => context.push(Routes.loans),
+                  child: Text(l10n.actionSeeAll),
+                ),
         ),
         Card(
           clipBehavior: Clip.antiAlias,
@@ -62,10 +69,53 @@ class LoanAlertsCard extends ConsumerWidget {
                   onTap: () => context.push(Routes.loan(shown[i].loan.id)),
                 ),
               ],
+              for (var i = 0; i < savings.length; i++) ...[
+                if (i > 0 || shown.isNotEmpty) const Divider(indent: 56),
+                _SavingsAlertTile(savings[i]),
+              ],
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// One savings alert row: amber icon plus text (never color alone).
+class _SavingsAlertTile extends StatelessWidget {
+  const _SavingsAlertTile(this.alert);
+
+  final SavingsAlert alert;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = context.finanColors;
+    final (IconData icon, String label, String route) = switch (alert) {
+      GoalBehindAlert(:final goal) => (
+        Icons.schedule,
+        l10n.savingsAlertGoalBehind(goal.name),
+        Routes.goal(goal.id),
+      ),
+      GoalPastDeadlineAlert(:final goal) => (
+        Icons.event_busy_outlined,
+        l10n.savingsAlertGoalPastDeadline(goal.name),
+        Routes.goal(goal.id),
+      ),
+      CertificateDueAlert(:final accountId, :final accountName, :final days) => (
+        Icons.event_outlined,
+        switch (days) {
+          0 => l10n.savingsAlertCertificateToday(accountName),
+          1 => l10n.savingsAlertCertificateTomorrow(accountName),
+          _ => l10n.savingsAlertCertificateDue(days, accountName),
+        },
+        Routes.account(accountId),
+      ),
+    };
+    return ListTile(
+      leading: Icon(icon, color: colors.warning),
+      title: Text(label),
+      onTap: () => context.push(route),
     );
   }
 }

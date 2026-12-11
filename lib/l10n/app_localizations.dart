@@ -248,6 +248,72 @@ abstract class AppLocalizations {
   /// **'Vence en {days} días'**
   String loanAlertDueInDays(int days);
 
+  /// No description provided for @alertsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Alertas'**
+  String get alertsTitle;
+
+  /// No description provided for @savingsAlertGoalBehind.
+  ///
+  /// In es, this message translates to:
+  /// **'Meta atrasada · {name}'**
+  String savingsAlertGoalBehind(String name);
+
+  /// No description provided for @savingsAlertGoalPastDeadline.
+  ///
+  /// In es, this message translates to:
+  /// **'Meta con fecha pasada · {name}'**
+  String savingsAlertGoalPastDeadline(String name);
+
+  /// No description provided for @savingsAlertCertificateToday.
+  ///
+  /// In es, this message translates to:
+  /// **'Certificado vence hoy · {name}'**
+  String savingsAlertCertificateToday(String name);
+
+  /// No description provided for @savingsAlertCertificateTomorrow.
+  ///
+  /// In es, this message translates to:
+  /// **'Certificado vence mañana · {name}'**
+  String savingsAlertCertificateTomorrow(String name);
+
+  /// No description provided for @savingsAlertCertificateDue.
+  ///
+  /// In es, this message translates to:
+  /// **'Certificado vence en {days} días · {name}'**
+  String savingsAlertCertificateDue(int days, String name);
+
+  /// No description provided for @savingsNoticeGoalBehindTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Meta atrasada'**
+  String get savingsNoticeGoalBehindTitle;
+
+  /// No description provided for @savingsNoticeGoalBehindBody.
+  ///
+  /// In es, this message translates to:
+  /// **'{goalName}: vas por debajo del ritmo para llegar a tiempo'**
+  String savingsNoticeGoalBehindBody(String goalName);
+
+  /// No description provided for @savingsNoticeCertificateSoonTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Certificado próximo a vencer'**
+  String get savingsNoticeCertificateSoonTitle;
+
+  /// No description provided for @savingsNoticeCertificateTodayTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Un certificado vence hoy'**
+  String get savingsNoticeCertificateTodayTitle;
+
+  /// No description provided for @savingsNoticeCertificateBody.
+  ///
+  /// In es, this message translates to:
+  /// **'{accountName}, vence el {date}'**
+  String savingsNoticeCertificateBody(String accountName, String date);
+
   /// No description provided for @dueInDays.
   ///
   /// In es, this message translates to:

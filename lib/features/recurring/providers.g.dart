@@ -165,17 +165,20 @@ final class NotificationPermissionStoreProvider
 String _$notificationPermissionStoreHash() =>
     r'782b68724f7a76bcad1e23a71e4fc44dacd0a678';
 
-/// The only path to the OS scheduler: merges recurring, loan and card notices.
+/// The only path to the OS scheduler: merges recurring, loan, card and
+/// savings notices.
 
 @ProviderFor(noticeHub)
 final noticeHubProvider = NoticeHubProvider._();
 
-/// The only path to the OS scheduler: merges recurring, loan and card notices.
+/// The only path to the OS scheduler: merges recurring, loan, card and
+/// savings notices.
 
 final class NoticeHubProvider
     extends $FunctionalProvider<NoticeHub, NoticeHub, NoticeHub>
     with $Provider<NoticeHub> {
-  /// The only path to the OS scheduler: merges recurring, loan and card notices.
+  /// The only path to the OS scheduler: merges recurring, loan, card and
+  /// savings notices.
   NoticeHubProvider._()
     : super(
         from: null,

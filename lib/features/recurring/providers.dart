@@ -73,7 +73,8 @@ FlutterNotificationPlugin? createSystemNotificationPlugin() {
 NotificationPermissionStore notificationPermissionStore(Ref ref) =>
     NotificationPermissionStore(ref.watch(appDatabaseProvider));
 
-/// The only path to the OS scheduler: merges recurring, loan and card notices.
+/// The only path to the OS scheduler: merges recurring, loan, card and
+/// savings notices.
 @Riverpod(keepAlive: true)
 NoticeHub noticeHub(Ref ref) => NoticeHub(ref.watch(notificationSchedulerProvider));
 

@@ -98,6 +98,53 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get alertsTitle => 'Alertas';
+
+  @override
+  String savingsAlertGoalBehind(String name) {
+    return 'Meta atrasada · $name';
+  }
+
+  @override
+  String savingsAlertGoalPastDeadline(String name) {
+    return 'Meta con fecha pasada · $name';
+  }
+
+  @override
+  String savingsAlertCertificateToday(String name) {
+    return 'Certificado vence hoy · $name';
+  }
+
+  @override
+  String savingsAlertCertificateTomorrow(String name) {
+    return 'Certificado vence mañana · $name';
+  }
+
+  @override
+  String savingsAlertCertificateDue(int days, String name) {
+    return 'Certificado vence en $days días · $name';
+  }
+
+  @override
+  String get savingsNoticeGoalBehindTitle => 'Meta atrasada';
+
+  @override
+  String savingsNoticeGoalBehindBody(String goalName) {
+    return '$goalName: vas por debajo del ritmo para llegar a tiempo';
+  }
+
+  @override
+  String get savingsNoticeCertificateSoonTitle => 'Certificado próximo a vencer';
+
+  @override
+  String get savingsNoticeCertificateTodayTitle => 'Un certificado vence hoy';
+
+  @override
+  String savingsNoticeCertificateBody(String accountName, String date) {
+    return '$accountName, vence el $date';
+  }
+
+  @override
   String dueInDays(int days, String date) {
     return 'Vence en $days días · $date';
   }

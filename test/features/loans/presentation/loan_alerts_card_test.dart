@@ -6,10 +6,15 @@ import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/dashboard/domain/net_worth.dart';
 import 'package:finan_app/features/dashboard/providers.dart';
+import 'package:finan_app/features/goals/domain/goal.dart';
+import 'package:finan_app/features/goals/presentation/goal_detail_page.dart';
+import 'package:finan_app/features/goals/providers.dart';
 import 'package:finan_app/features/loans/domain/loan.dart';
 import 'package:finan_app/features/loans/presentation/loan_detail_page.dart';
 import 'package:finan_app/features/loans/presentation/loans_page.dart';
 import 'package:finan_app/features/loans/providers.dart';
+import 'package:finan_app/features/savings/domain/savings_profile.dart';
+import 'package:finan_app/features/savings/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,6 +75,8 @@ void main() {
     WidgetTester tester,
     List<(Loan, LoanInstallment)> open, {
     List<UpcomingPayment> cards = const [],
+    List<Goal> goals = const [],
+    List<SavingsProfile> profiles = const [],
   }) async {
     final f = RecurringFixture(DateTime(2026, 12, 10, 8));
     await query(tester, () => f.newAccount('DOP'));
@@ -83,6 +90,8 @@ void main() {
           clockProvider.overrideWithValue(f.clock),
           openInstallmentsProvider.overrideWith((ref) => Stream.value(open)),
           upcomingPaymentsProvider.overrideWithValue(cards),
+          goalsProvider.overrideWith((ref) => Stream.value(goals)),
+          savingsProfilesProvider.overrideWith((ref) => Stream.value(profiles)),
         ],
         child: const FinanApp(),
       ),
@@ -201,6 +210,81 @@ void main() {
     expect(find.byIcon(Icons.event_busy_outlined), findsOneWidget);
     final sub = tester.widget<Text>(find.textContaining('Vence en 4 días'));
     expect(sub.style?.color, isNotNull);
+    await dispose(tester, f);
+  });
+
+  Goal goal(String id, String name, {String deadline = '2026-12-31'}) => Goal(
+    id: id,
+    name: name,
+    targetMinor: 120000,
+    currencyCode: 'DOP',
+    accountId: 'a',
+    startOn: '2026-01-01',
+    deadline: deadline,
+    status: GoalStatus.active,
+    colorToken: 'slate',
+    progressMinor: 0,
+  );
+
+  testWidgets('meta atrasada aparece con icono y texto y abre su detalle', (tester) async {
+    final f = await mount(tester, const [], goals: [goal('g1', 'Viaje')]);
+    expect(find.text('Alertas'), findsOneWidget);
+    expect(find.text('Meta atrasada · Viaje'), findsOneWidget);
+    final tile = find.ancestor(
+      of: find.text('Meta atrasada · Viaje'),
+      matching: find.byType(ListTile),
+    );
+    expect(find.descendant(of: tile, matching: find.byIcon(Icons.schedule)), findsOneWidget);
+    await tester.tap(find.text('Meta atrasada · Viaje'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<GoalDetailPage>(find.byType(GoalDetailPage)).goalId, 'g1');
+    await dispose(tester, f);
+  });
+
+  testWidgets('meta con fecha pasada va debajo de las cuotas', (tester) async {
+    final f = await mount(
+      tester,
+      [(loan('l1', 'Moto'), inst('l1', '2026-12-12'))],
+      goals: [goal('g1', 'Navidad', deadline: '2026-12-01')],
+    );
+    final past = find.text('Meta con fecha pasada · Navidad');
+    expect(past, findsOneWidget);
+    expect(tester.getTopLeft(find.text('Moto')).dy < tester.getTopLeft(past).dy, isTrue);
+    await dispose(tester, f);
+  });
+
+  testWidgets('certificado por vencer usa el nombre de la cuenta', (tester) async {
+    final f = RecurringFixture(DateTime(2026, 12, 10, 8));
+    final account = await query(tester, () => f.newAccount('DOP'));
+    final profile = SavingsProfile(
+      id: 'p1',
+      accountId: account.id,
+      institution: SavingsInstitution.bank,
+      kind: SavingsKind.certificate,
+      compounding: Compounding.atMaturity,
+      startOn: '2026-06-13',
+      termMonths: 6,
+      maturityOn: '2026-12-13',
+      autoRenew: false,
+    );
+    tester.view.physicalSize = const Size(500, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(f.db),
+          clockProvider.overrideWithValue(f.clock),
+          openInstallmentsProvider.overrideWith((ref) => Stream.value(const [])),
+          upcomingPaymentsProvider.overrideWithValue(const []),
+          goalsProvider.overrideWith((ref) => Stream.value(const [])),
+          savingsProfilesProvider.overrideWith((ref) => Stream.value([profile])),
+        ],
+        child: const FinanApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Certificado vence en 3 días · Cuenta DOP'), findsOneWidget);
     await dispose(tester, f);
   });
 }

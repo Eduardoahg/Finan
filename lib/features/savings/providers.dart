@@ -1,17 +1,25 @@
+import 'dart:ui' show Locale;
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/db/database_provider.dart';
 import '../../core/utils/clock.dart';
 import '../../core/utils/dates.dart';
 import '../../core/utils/id_generator.dart';
+import '../../l10n/app_localizations.dart';
 import '../accounts/providers.dart';
+import '../goals/providers.dart';
+import '../recurring/providers.dart';
 import 'data/drift_savings_repository.dart';
+import 'data/savings_notice_sync.dart';
 import 'domain/certificate_summary.dart';
 import 'domain/interest_comparison.dart';
 import 'domain/interest_engine.dart';
 import 'domain/rate_schedule.dart';
+import 'domain/savings_alerts.dart';
 import 'domain/savings_profile.dart';
 import 'domain/savings_repository.dart';
+import 'presentation/savings_notice_texts_l10n.dart';
 
 part 'providers.g.dart';
 
@@ -147,6 +155,36 @@ CertificateSummary? certificateSummary(Ref ref, String accountId) {
     profile: profile,
     principalMinor: principal,
     rates: RateSchedule(rates),
+    today: LocalDates.format(ref.watch(clockProvider).now()),
+  );
+}
+
+/// Pushes goal and certificate notices to the hub. `RecurringRunner` calls
+/// it on start/resume and whenever goals, profiles or accounts change.
+@Riverpod(keepAlive: true)
+SavingsNoticeSync savingsNoticeSync(Ref ref) => SavingsNoticeSync(
+  ref.watch(goalRepositoryProvider),
+  ref.watch(savingsRepositoryProvider),
+  ref.watch(accountRepositoryProvider),
+  ref.watch(clockProvider),
+  ref.watch(noticeHubProvider),
+  () => L10nSavingsNoticeTexts(lookupAppLocalizations(const Locale('es'))),
+);
+
+/// Goal and certificate alerts for Inicio, relative to the clock's today.
+/// Archived accounts are left out.
+@riverpod
+List<SavingsAlert> savingsAlerts(Ref ref) {
+  final goals = ref.watch(goalsProvider).value ?? const [];
+  final profiles = ref.watch(savingsProfilesProvider).value ?? const [];
+  final accounts = ref.watch(accountsProvider()).value ?? const [];
+  final byId = {for (final a in accounts) a.account.id: a.account};
+  return SavingsAlerts.select(
+    goals: goals,
+    certificates: [
+      for (final p in profiles)
+        if (byId[p.accountId] case final account?) (account, p),
+    ],
     today: LocalDates.format(ref.watch(clockProvider).now()),
   );
 }
