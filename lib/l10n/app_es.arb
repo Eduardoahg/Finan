@@ -663,6 +663,7 @@
   "goalErrorRate": "Indica una tasa válida",
   "goalErrorMissingRate": "Falta la tasa de cambio. Escríbela.",
   "goalErrorDate": "Fecha no válida",
+  "goalErrorDateBeforeStart": "La fecha no puede ser anterior al inicio de la meta",
   "goalErrorArchived": "La meta está archivada",
   "goalErrorContributionSpent": "Ese dinero ya salió de la meta. Borra antes el retiro o la liberación.",
   "goalErrorGeneric": "No se pudo guardar. Revisa los datos.",

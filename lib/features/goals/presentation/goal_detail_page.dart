@@ -105,7 +105,8 @@ class GoalDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final goal = ref.watch(goalProvider(goalId));
-    final contributions = ref.watch(goalContributionsProvider(goalId)).value ?? const [];
+    // Null while loading: the pace card and the history wait for it.
+    final contributions = ref.watch(goalContributionsProvider(goalId)).value;
     final today = LocalDates.format(ref.watch(clockProvider).now());
 
     return goal.when(
@@ -150,16 +151,28 @@ class GoalDetailPage extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _Summary(goal: g, today: today),
-                    GoalBackingNotice(
-                      accountId: g.accountId,
-                      currencyCode: g.currencyCode,
-                      padding: const EdgeInsets.only(top: Insets.md),
-                    ),
-                    if (!archived) ...[const SizedBox(height: Insets.md), _Actions(goal: g)],
-                    const SizedBox(height: Insets.md),
-                    GoalPaceCard(goal: g, contributions: contributions, today: today),
-                    SectionLabel(l10n.goalHistoryTitle),
-                    _History(goal: g, contributions: contributions),
+                    // An archived goal no longer counts in the assigned
+                    // money, so it has nothing to back.
+                    if (!archived) ...[
+                      GoalBackingNotice(
+                        accountId: g.accountId,
+                        currencyCode: g.currencyCode,
+                        padding: const EdgeInsets.only(top: Insets.md),
+                      ),
+                      const SizedBox(height: Insets.md),
+                      _Actions(goal: g),
+                    ],
+                    if (contributions == null)
+                      const Padding(
+                        padding: EdgeInsets.all(Insets.xl),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else ...[
+                      const SizedBox(height: Insets.md),
+                      GoalPaceCard(goal: g, contributions: contributions, today: today),
+                      SectionLabel(l10n.goalHistoryTitle),
+                      _History(goal: g, contributions: contributions, canDelete: !archived),
+                    ],
                     const SizedBox(height: Insets.xl),
                   ],
                 ),
@@ -292,10 +305,13 @@ class _Actions extends StatelessWidget {
 }
 
 class _History extends ConsumerWidget {
-  const _History({required this.goal, required this.contributions});
+  const _History({required this.goal, required this.contributions, required this.canDelete});
 
   final Goal goal;
   final List<GoalContribution> contributions;
+
+  /// False on an archived goal: its history is frozen until restored.
+  final bool canDelete;
 
   Future<void> _delete(BuildContext context, WidgetRef ref, GoalContribution c) async {
     final l10n = context.l10n;
@@ -368,7 +384,7 @@ class _History extends ConsumerWidget {
                   IconButton(
                     tooltip: l10n.goalContributionDelete,
                     icon: const Icon(Icons.delete_outline),
-                    onPressed: () => _delete(context, ref, contributions[i]),
+                    onPressed: canDelete ? () => _delete(context, ref, contributions[i]) : null,
                   ),
                 ],
               ),

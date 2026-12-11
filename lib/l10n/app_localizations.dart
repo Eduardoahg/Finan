@@ -3560,6 +3560,12 @@ abstract class AppLocalizations {
   /// **'Fecha no válida'**
   String get goalErrorDate;
 
+  /// No description provided for @goalErrorDateBeforeStart.
+  ///
+  /// In es, this message translates to:
+  /// **'La fecha no puede ser anterior al inicio de la meta'**
+  String get goalErrorDateBeforeStart;
+
   /// No description provided for @goalErrorArchived.
   ///
   /// In es, this message translates to:

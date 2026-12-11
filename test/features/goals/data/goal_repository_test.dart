@@ -504,6 +504,31 @@ void main() {
     expect(await liveContributions(), isEmpty);
   });
 
+  test('no movement of a goal can be dated before its start', () async {
+    final from = await newAccount('DOP', opening: 500000, type: AccountType.checking);
+    final save = await newAccount('DOP', opening: 10000);
+    final g = await newGoal(save); // starts 2026-12-01
+    const before = '2026-11-30';
+
+    expect(fieldErrors(await repo.assign(g.id, 100, before)), contains('date'));
+    expect(
+      fieldErrors(
+        await repo.deposit(g.id, fromAccountId: from.id, amountMinor: 100, occurredOn: before),
+      ),
+      contains('date'),
+    );
+    ok(await repo.assign(g.id, 5000, '2026-12-01'));
+    expect(fieldErrors(await repo.release(g.id, 100, before)), contains('date'));
+    expect(
+      fieldErrors(
+        await repo.withdraw(g.id, toAccountId: from.id, amountMinor: 100, occurredOn: before),
+      ),
+      contains('date'),
+    );
+    expect(await liveTxs(), isEmpty);
+    expect(await liveContributions(), hasLength(1));
+  });
+
   test('an account holding a live goal cannot be deleted', () async {
     final save = await newAccount('DOP');
     final g = await newGoal(save);

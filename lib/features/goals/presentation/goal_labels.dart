@@ -40,6 +40,9 @@ extension GoalLabels on AppLocalizations {
         },
         'toAmount' => goalErrorToAmount,
         'fxRate' => goalErrorMissingRate,
+        // The money sheet's date comes from a picker: a `date` error means
+        // it falls before the goal's start.
+        'date' when action != null => goalErrorDateBeforeStart,
         'date' => goalErrorDate,
         'status' => goalErrorArchived,
         _ => goalErrorGeneric,

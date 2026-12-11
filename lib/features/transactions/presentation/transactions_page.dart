@@ -238,7 +238,13 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                                     if (i > 0) const Divider(indent: 72),
                                     Dismissible(
                                       key: ValueKey(entry.value[i].id),
-                                      direction: DismissDirection.endToStart,
+                                      // Loan and goal movements are deleted
+                                      // from the loan or the goal only.
+                                      direction:
+                                          entry.value[i].loanId != null ||
+                                              entry.value[i].goalId != null
+                                          ? DismissDirection.none
+                                          : DismissDirection.endToStart,
                                       background: Container(
                                         alignment: Alignment.centerRight,
                                         padding: const EdgeInsets.only(right: Insets.xl),

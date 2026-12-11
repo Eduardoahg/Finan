@@ -1985,6 +1985,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get goalErrorDate => 'Fecha no válida';
 
   @override
+  String get goalErrorDateBeforeStart => 'La fecha no puede ser anterior al inicio de la meta';
+
+  @override
   String get goalErrorArchived => 'La meta está archivada';
 
   @override

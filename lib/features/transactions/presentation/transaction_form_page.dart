@@ -27,7 +27,7 @@ import '../../settings/providers.dart';
 import '../domain/transaction_entry.dart';
 import '../domain/transaction_validator.dart';
 import '../providers.dart';
-import 'loan_transaction_view.dart';
+import 'linked_transaction_view.dart';
 
 /// Create or edit an income, expense or transfer.
 class TransactionFormPage extends ConsumerWidget {

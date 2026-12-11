@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -179,8 +181,15 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
     if (!mounted) return;
     switch (result) {
       case Ok():
+        // While this route leaves, every page kept alive below it would
+        // show the snackbar too (duplicate Hero tags): wait for the exit.
+        final messenger = ScaffoldMessenger.of(context);
+        final route = ModalRoute.of(context);
         context.pop();
-        showMessage(context, l10n.goalSaved);
+        final Future<void> exited = route?.completed ?? Future<void>.value();
+        unawaited(
+          exited.then((_) => messenger.showSnackBar(SnackBar(content: Text(l10n.goalSaved)))),
+        );
       case Err(failure: final ValidationFailure f):
         final accountChanged = _isEdit && widget.goal!.accountId != account.id;
         const inline = {'name', 'target', 'account', 'deadline', 'notes'};

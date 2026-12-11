@@ -70,10 +70,32 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
   bool get _isTransfer =>
       widget.action == GoalMoneyAction.deposit || widget.action == GoalMoneyAction.withdraw;
 
+  DateTime get _startOn => LocalDates.parse(widget.goal.startOn);
+
   @override
   void initState() {
     super.initState();
-    _date = ref.read(clockProvider).now();
+    final now = ref.read(clockProvider).now();
+    final today = DateTime(now.year, now.month, now.day);
+    // Nothing can be dated before the goal's start.
+    _date = today.isBefore(_startOn) ? _startOn : today;
+    switch (widget.action) {
+      case GoalMoneyAction.withdraw:
+        _startPrefill(widget.goal.currencyCode);
+      case GoalMoneyAction.deposit:
+        // The first other account is preselected once the list loads.
+        ref.listenManual(accountsProvider(), (_, next) {
+          if (_otherId != null) return;
+          for (final a in next.value ?? const <AccountWithBalance>[]) {
+            if (a.account.id == widget.goal.accountId) continue;
+            _otherId = a.account.id;
+            _startPrefill(a.account.currencyCode);
+            return;
+          }
+        }, fireImmediately: true);
+      case GoalMoneyAction.assign || GoalMoneyAction.release:
+        break;
+    }
   }
 
   @override
@@ -91,10 +113,15 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
       ? other.currencyCode
       : widget.goal.currencyCode;
 
-  /// Suggests the last known source → base rate, like the transfer form.
-  Future<void> _prefillRate(String source, String base) async {
+  /// Suggests the last known [source] → base rate, like the transfer form.
+  /// A result that arrives after the user picked another source currency
+  /// is dropped.
+  Future<void> _startPrefill(String source) async {
+    _rateFor = source;
+    final base = (await ref.read(settingsRepositoryProvider).get()).baseCurrency;
+    if (source == base) return;
     final rate = await ref.read(transactionRepositoryProvider).latestRate(source, base);
-    if (!mounted || rate == null || _rate.text.isNotEmpty) return;
+    if (!mounted || _rateFor != source || rate == null || _rate.text.isNotEmpty) return;
     setState(() => _rate.text = FxConverter.formatRate(rate));
   }
 
@@ -222,10 +249,6 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
       if (a.id == otherId) other = a;
     }
     final source = _sourceCurrency(other);
-    if (_isTransfer && source != base && _rateFor != source) {
-      _rateFor = source;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _prefillRate(source, base));
-    }
     final cross = _isTransfer && other != null && other.currencyCode != goal.currencyCode;
     final arrivingAccount = action == GoalMoneyAction.deposit ? goalAccount : other;
     final goalAccountName = goalAccount?.name ?? '';
@@ -282,12 +305,16 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
                       child: Text('${a.name} · ${a.currencyCode}', overflow: TextOverflow.ellipsis),
                     ),
                 ],
-                onChanged: (id) => setState(() {
-                  _otherId = id;
-                  _rateFor = null;
-                  _rate.clear();
-                  _toAmount.clear();
-                }),
+                onChanged: (id) {
+                  setState(() {
+                    _otherId = id;
+                    _rate.clear();
+                    _toAmount.clear();
+                  });
+                  for (final a in others) {
+                    if (a.id == id) _startPrefill(_sourceCurrency(a));
+                  }
+                },
               ),
               formGap,
             ],
@@ -331,6 +358,7 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
               value: _date,
               label: l10n.goalMoneyDate,
               errorText: _errors['date'],
+              firstDate: _startOn,
               onChanged: (d) => setState(() => _date = d),
             ),
           ],

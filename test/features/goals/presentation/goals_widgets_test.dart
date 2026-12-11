@@ -10,6 +10,7 @@ import 'package:finan_app/core/privacy/privacy_mode.dart';
 import 'package:finan_app/core/theme/app_theme.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
+import 'package:finan_app/core/widgets/form_fields.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/counterparties/data/drift_counterparty_repository.dart';
@@ -67,6 +68,7 @@ class _Harness {
     String name, {
     AccountType type = AccountType.savings,
     int opening = 0,
+    String currency = 'DOP',
   }) async => ok(
     await query(
       () => accounts.save(
@@ -74,7 +76,7 @@ class _Harness {
           id: '',
           name: name,
           type: type,
-          currencyCode: 'DOP',
+          currencyCode: currency,
           openingBalanceMinor: opening,
           openingDate: DateTime(2026, 1, 1),
         ),
@@ -192,6 +194,133 @@ void main() {
     final contributions = await h.query(() => h.db.select(h.db.goalContributions).get());
     expect(contributions.single.amountMinor, 50000);
     expect(contributions.single.transactionId, isNotNull);
+    await h.dispose();
+  });
+
+  testWidgets('aporte entre monedas guarda lo que llega a la cuenta de la meta', (tester) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro');
+    await h.account('Dólares', type: AccountType.checking, opening: 100000, currency: 'USD');
+    final g = await h.goal(savings);
+    await h.mount();
+    await h.go(Routes.goal(g.id));
+
+    await h.tap(find.widgetWithText(FilledButton, 'Aportar'));
+    // Contributions cannot be dated before the goal's start.
+    expect(tester.widget<DateField>(find.byType(DateField)).firstDate, DateTime(2026, 12, 1));
+    await tester.enterText(find.byKey(const ValueKey('goal-money-amount')), '10');
+    await tester.enterText(find.byKey(const ValueKey('goal-money-to-amount')), '600');
+    await tester.enterText(find.byKey(const ValueKey('goal-money-rate')), '60');
+    await h.tap(find.text('Guardar'));
+
+    final c = await h.query(() => h.db.select(h.db.goalContributions).getSingle());
+    expect(c.amountMinor, 60000);
+    final tx = await h.query(
+      () =>
+          (h.db.select(h.db.transactions)..where((t) => t.id.equals(c.transactionId!))).getSingle(),
+    );
+    expect(tx.amountMinor, 1000);
+    expect(tx.currencyCode, 'USD');
+    expect(tx.toAmountMinor, 60000);
+    expect(find.text('60 % ahorrado'), findsOneWidget);
+    await h.dispose();
+  });
+
+  testWidgets('a un ritmo muy bajo muestra "más de 50 años"', (tester) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro', opening: 100);
+    ok(
+      await h.query(
+        () => h.savings.saveProfile(
+          SavingsProfileDraft(
+            accountId: savings.id,
+            institution: SavingsInstitution.bank,
+            kind: SavingsKind.demand,
+            compounding: Compounding.monthly,
+            initialRateBp: 100,
+            initialRateFrom: '2026-01-01',
+          ),
+        ),
+      ),
+    );
+    final g = await h.goal(savings, target: 100000000, deadline: null);
+    ok(await h.query(() => h.goals.assign(g.id, 100, '2026-12-05')));
+    await h.mount();
+    await h.go(Routes.goal(g.id));
+
+    expect(find.text('A este ritmo tardarías más de 50 años'), findsOneWidget);
+    expect(find.text('Con intereses estimados tardarías más de 50 años'), findsOneWidget);
+    await h.dispose();
+  });
+
+  testWidgets('meta archivada: sin aviso de respaldo ni borrado del historial', (tester) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro', opening: 100000);
+    final checking = await h.account('Corriente', type: AccountType.checking);
+    final g = await h.goal(savings);
+    ok(await h.query(() => h.goals.assign(g.id, 50000, '2026-12-05')));
+    ok(
+      await h.query(
+        () => h.txs.save(
+          TransactionDraft(
+            kind: TransactionKind.transfer,
+            accountId: savings.id,
+            toAccountId: checking.id,
+            amountMinor: 80000,
+            occurredAt: DateTime(2026, 12, 6, 12),
+          ),
+        ),
+      ),
+    );
+    ok(await h.query(() => h.goals.setArchived(g.id, archived: true)));
+    await h.mount();
+    await h.go(Routes.goal(g.id));
+
+    expect(find.text('para respaldar tus metas'), findsNothing);
+    final delete = tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.delete_outline));
+    expect(delete.onPressed, isNull);
+    expect(find.text('Aportar'), findsNothing);
+    await h.dispose();
+  });
+
+  testWidgets('en Movimientos un aporte no se borra deslizando', (tester) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro');
+    final checking = await h.account('Corriente', type: AccountType.checking, opening: 1000000);
+    final g = await h.goal(savings);
+    ok(
+      await h.query(
+        () => h.goals.deposit(
+          g.id,
+          fromAccountId: checking.id,
+          amountMinor: 30000,
+          occurredOn: '2026-12-05',
+        ),
+      ),
+    );
+    final plain = ok(
+      await h.query(
+        () => h.txs.save(
+          TransactionDraft(
+            kind: TransactionKind.transfer,
+            accountId: checking.id,
+            toAccountId: savings.id,
+            amountMinor: 1000,
+            occurredAt: DateTime(2026, 12, 6, 12),
+          ),
+        ),
+      ),
+    );
+    final txId = (await h.query(() => h.db.select(h.db.goalContributions).getSingle()))
+        .transactionId!;
+    await h.mount();
+    await h.tap(find.text('Movimientos').last);
+
+    expect(tester.widget<Dismissible>(find.byKey(ValueKey(txId))).direction, DismissDirection.none);
+    expect(
+      tester.widget<Dismissible>(find.byKey(ValueKey(plain.id))).direction,
+      DismissDirection.endToStart,
+    );
     await h.dispose();
   });
 

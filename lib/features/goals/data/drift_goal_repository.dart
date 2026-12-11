@@ -427,7 +427,8 @@ WHERE a.deleted_at IS NULL
     return row;
   }
 
-  /// A live, non-archived goal and a valid [occurredOn].
+  /// A live, non-archived goal and a valid [occurredOn], not before the
+  /// goal's start.
   Future<Goal> _openGoal(String id, String occurredOn) async {
     final goal = await _loadGoal(id);
     if (goal == null) throw const _Rollback(NotFoundFailure());
@@ -436,6 +437,11 @@ WHERE a.deleted_at IS NULL
     }
     if (!_isDate(occurredOn)) {
       throw const _Rollback(ValidationFailure({'date': 'Fecha no válida'}));
+    }
+    if (occurredOn.compareTo(goal.startOn) < 0) {
+      throw const _Rollback(
+        ValidationFailure({'date': 'La fecha no puede ser anterior al inicio de la meta'}),
+      );
     }
     return goal;
   }
