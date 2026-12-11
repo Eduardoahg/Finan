@@ -10,6 +10,9 @@ import '../features/backup/presentation/csv_import_page.dart';
 import '../features/categories/presentation/categories_page.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/exchange_rates/presentation/exchange_rates_page.dart';
+import '../features/goals/presentation/goal_detail_page.dart';
+import '../features/goals/presentation/goal_form_page.dart';
+import '../features/goals/presentation/goals_page.dart';
 import '../features/income_sources/presentation/income_source_form_page.dart';
 import '../features/income_sources/presentation/income_sources_page.dart';
 import '../features/loans/presentation/loan_detail_page.dart';
@@ -66,6 +69,10 @@ abstract final class Routes {
   static const newLoan = '/more/loans/new';
   static String loan(String id) => '/more/loans/$id';
   static String editLoan(String id) => '/more/loans/$id/edit';
+  static const goals = '/more/goals';
+  static const newGoal = '/more/goals/new';
+  static String goal(String id) => '/more/goals/$id';
+  static String editGoal(String id) => '/more/goals/$id/edit';
 
   /// Opens the rule form prefilled from a transaction ("Hacer recurrente").
   static String recurringFromTransaction(String transactionId) =>
@@ -236,6 +243,31 @@ final routerProvider = Provider<GoRouter>((ref) {
                             parentNavigatorKey: _rootKey,
                             builder: (context, state) =>
                                 LoanFormPage(loanId: state.pathParameters['id']),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'goals',
+                    builder: (context, state) => const GoalsPage(),
+                    routes: [
+                      GoRoute(
+                        path: 'new',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) => const GoalFormPage(),
+                      ),
+                      GoRoute(
+                        path: ':id',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) =>
+                            GoalDetailPage(goalId: state.pathParameters['id']!),
+                        routes: [
+                          GoRoute(
+                            path: 'edit',
+                            parentNavigatorKey: _rootKey,
+                            builder: (context, state) =>
+                                GoalFormPage(goalId: state.pathParameters['id']),
                           ),
                         ],
                       ),

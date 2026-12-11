@@ -1661,4 +1661,390 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get certificateUnavailable =>
       'No se pudo calcular el certificado. Revisa su fecha de inicio y su plazo.';
+
+  @override
+  String get transactionGoalTitle => 'Movimiento de meta';
+
+  @override
+  String get transactionGoalOwned =>
+      'Este movimiento pertenece a una meta. Se modifica desde la meta.';
+
+  @override
+  String get goalsTitle => 'Metas';
+
+  @override
+  String get goalsMoreSubtitle => 'Ahorra para lo que quieres, con fecha y ritmo';
+
+  @override
+  String get goalsAdd => 'Nueva meta';
+
+  @override
+  String get goalsSectionActive => 'Activas';
+
+  @override
+  String get goalsSectionAchieved => 'Logradas';
+
+  @override
+  String get goalsSectionArchived => 'Archivadas';
+
+  @override
+  String get goalsEmptyTitle => 'Aún no tienes metas';
+
+  @override
+  String get goalsEmptyMessage =>
+      'Crea una meta para apartar dinero de una cuenta y seguir tu avance.';
+
+  @override
+  String get goalsLoadError => 'No se pudieron cargar las metas';
+
+  @override
+  String get goalsSelectOne => 'Elige una meta para ver su detalle';
+
+  @override
+  String get goalNotFound => 'La meta no existe';
+
+  @override
+  String goalPercent(int percent) {
+    return '$percent % ahorrado';
+  }
+
+  @override
+  String get goalOfTarget => 'de';
+
+  @override
+  String goalDeadline(String date) {
+    return 'Fecha límite: $date';
+  }
+
+  @override
+  String get goalNoDeadline => 'Sin fecha límite';
+
+  @override
+  String goalAccount(String account) {
+    return 'En $account';
+  }
+
+  @override
+  String goalAchievedOn(String date) {
+    return 'Lograda el $date';
+  }
+
+  @override
+  String get goalStatusBehind => 'Atrasada';
+
+  @override
+  String get goalStatusPastDeadline => 'Fecha pasada';
+
+  @override
+  String get goalStatusAchieved => 'Lograda';
+
+  @override
+  String get goalStatusArchived => 'Archivada';
+
+  @override
+  String get goalPaceTitle => 'Ritmo';
+
+  @override
+  String get goalPaceSuggested => 'Ritmo sugerido';
+
+  @override
+  String get goalPacePerMonth => 'al mes';
+
+  @override
+  String get goalPaceExpected => 'Para ir al día deberías llevar';
+
+  @override
+  String goalPaceAtThisRate(String date) {
+    return 'A este ritmo llegas el $date';
+  }
+
+  @override
+  String get goalPaceAtThisRateNever => 'A este ritmo tardarías más de 50 años';
+
+  @override
+  String get goalPaceAverage => 'Promedio de los últimos 3 meses';
+
+  @override
+  String get goalPaceNoData => 'Aporta para ver cuándo llegas a tu meta.';
+
+  @override
+  String goalPaceWithInterest(String date) {
+    return 'Con intereses estimados llegas el $date';
+  }
+
+  @override
+  String get goalPaceWithInterestNever => 'Con intereses estimados tardarías más de 50 años';
+
+  @override
+  String goalPacePastDeadline(String date) {
+    return 'La fecha límite fue el $date y aún no llegas a la meta. Puedes editarla para poner otra fecha.';
+  }
+
+  @override
+  String get goalBackingBefore => 'Faltan';
+
+  @override
+  String get goalBackingAfter => 'para respaldar tus metas';
+
+  @override
+  String get goalActionDeposit => 'Aportar';
+
+  @override
+  String get goalActionWithdraw => 'Retirar';
+
+  @override
+  String get goalActionAssign => 'Asignar lo que ya tengo';
+
+  @override
+  String get goalActionRelease => 'Liberar';
+
+  @override
+  String get goalEdit => 'Editar meta';
+
+  @override
+  String get goalArchive => 'Archivar';
+
+  @override
+  String get goalUnarchive => 'Restaurar';
+
+  @override
+  String get goalDelete => 'Eliminar meta';
+
+  @override
+  String get goalMoreActions => 'Más opciones';
+
+  @override
+  String get goalDeleteTitle => '¿Eliminar meta?';
+
+  @override
+  String goalDeleteBody(String name) {
+    return 'Se borran «$name» y sus aportes. Sus transferencias quedan como movimientos normales.';
+  }
+
+  @override
+  String get goalDialogCancel => 'Cancelar';
+
+  @override
+  String get goalDeleteConfirm => 'Eliminar';
+
+  @override
+  String get goalDeleted => 'Meta eliminada';
+
+  @override
+  String get goalArchivedMessage => 'Meta archivada';
+
+  @override
+  String get goalUnarchivedMessage => 'Meta restaurada';
+
+  @override
+  String get goalHistoryTitle => 'Historial';
+
+  @override
+  String get goalHistoryEmpty => 'Todavía no hay aportes.';
+
+  @override
+  String get goalKindDeposit => 'Aporte';
+
+  @override
+  String get goalKindWithdrawal => 'Retiro';
+
+  @override
+  String get goalKindAssign => 'Asignado';
+
+  @override
+  String get goalKindRelease => 'Liberado';
+
+  @override
+  String get goalContributionDelete => 'Borrar';
+
+  @override
+  String get goalContributionDeleteTitle => '¿Borrar este movimiento de la meta?';
+
+  @override
+  String get goalContributionDeleteBody =>
+      'Si vino de una transferencia, la transferencia también se borra.';
+
+  @override
+  String get goalContributionDeleted => 'Movimiento borrado';
+
+  @override
+  String get goalMoneyDepositTitle => 'Aportar a la meta';
+
+  @override
+  String get goalMoneyWithdrawTitle => 'Retirar de la meta';
+
+  @override
+  String get goalMoneyAssignTitle => 'Asignar lo que ya tengo';
+
+  @override
+  String get goalMoneyReleaseTitle => 'Liberar de la meta';
+
+  @override
+  String goalMoneyAssignHint(String account) {
+    return 'Aparta dinero que ya está en $account. No crea movimientos.';
+  }
+
+  @override
+  String goalMoneyReleaseHint(String account) {
+    return 'Devuelve dinero de la meta a lo no asignado de $account. No crea movimientos.';
+  }
+
+  @override
+  String get goalMoneyAmount => 'Monto';
+
+  @override
+  String get goalMoneyAmountSent => 'Monto enviado';
+
+  @override
+  String get goalMoneyFromAccount => 'Desde la cuenta';
+
+  @override
+  String get goalMoneyToAccount => 'Hacia la cuenta';
+
+  @override
+  String goalMoneyArriving(String account) {
+    return 'Monto que llega a $account';
+  }
+
+  @override
+  String get goalMoneyArrivingHint => 'En la moneda de esa cuenta';
+
+  @override
+  String goalMoneyRate(String from, String base) {
+    return 'Tasa $from → $base';
+  }
+
+  @override
+  String goalMoneyRateHint(String from, String base) {
+    return '1 $from = ? $base. Se guarda con el movimiento y no cambia después.';
+  }
+
+  @override
+  String get goalMoneyDate => 'Fecha';
+
+  @override
+  String get goalMoneySave => 'Guardar';
+
+  @override
+  String get goalMoneySaved => 'Meta actualizada';
+
+  @override
+  String get goalMoneyNoAccounts => 'No tienes otra cuenta para mover el dinero.';
+
+  @override
+  String get goalErrorName => 'Escribe un nombre de 1 a 80 caracteres';
+
+  @override
+  String get goalErrorTarget => 'Escribe un objetivo mayor que cero';
+
+  @override
+  String get goalErrorAccount => 'Elige una cuenta activa que no sea de préstamo';
+
+  @override
+  String get goalErrorAccountLocked => 'Con aportes registrados no puedes cambiar la cuenta';
+
+  @override
+  String get goalErrorCurrency => 'La moneda debe ser la de la cuenta';
+
+  @override
+  String get goalErrorDeadline => 'La fecha límite debe ser posterior al inicio';
+
+  @override
+  String goalErrorNotes(int max) {
+    return 'Las notas admiten hasta $max caracteres';
+  }
+
+  @override
+  String get goalErrorAmountPositive => 'El monto debe ser mayor que cero';
+
+  @override
+  String get goalErrorAmount => 'Revisa el monto';
+
+  @override
+  String get goalErrorWithdrawTooMuch => 'No puedes retirar más de lo ahorrado en la meta';
+
+  @override
+  String get goalErrorReleaseTooMuch => 'No puedes liberar más de lo ahorrado en la meta';
+
+  @override
+  String get goalErrorAssignTooMuch => 'No puedes asignar más de lo no asignado de la cuenta';
+
+  @override
+  String get goalErrorOtherAccount => 'Elige otra cuenta';
+
+  @override
+  String get goalErrorToAmount => 'Indica el monto que llega';
+
+  @override
+  String get goalErrorRate => 'Indica una tasa válida';
+
+  @override
+  String get goalErrorMissingRate => 'Falta la tasa de cambio. Escríbela.';
+
+  @override
+  String get goalErrorDate => 'Fecha no válida';
+
+  @override
+  String get goalErrorArchived => 'La meta está archivada';
+
+  @override
+  String get goalErrorContributionSpent =>
+      'Ese dinero ya salió de la meta. Borra antes el retiro o la liberación.';
+
+  @override
+  String get goalErrorGeneric => 'No se pudo guardar. Revisa los datos.';
+
+  @override
+  String get goalFormNewTitle => 'Nueva meta';
+
+  @override
+  String get goalFormEditTitle => 'Editar meta';
+
+  @override
+  String get goalFormTemplateChristmas => 'Ahorro navideño';
+
+  @override
+  String get goalTemplateChristmasName => 'Ahorro navideño';
+
+  @override
+  String get goalFormTemplateHint => 'Plantilla';
+
+  @override
+  String get goalFormName => 'Nombre';
+
+  @override
+  String get goalFormAccount => 'Cuenta donde ahorras';
+
+  @override
+  String get goalFormTarget => 'Objetivo';
+
+  @override
+  String get goalFormStart => 'Inicio';
+
+  @override
+  String get goalFormHasDeadline => 'Con fecha límite';
+
+  @override
+  String get goalFormDeadline => 'Fecha límite';
+
+  @override
+  String get goalFormColor => 'Color';
+
+  @override
+  String get goalFormNotes => 'Notas (opcional)';
+
+  @override
+  String get goalFormCreate => 'Crear meta';
+
+  @override
+  String get goalFormSave => 'Guardar cambios';
+
+  @override
+  String get goalFormLoadError => 'No se pudo cargar la meta';
+
+  @override
+  String get goalFormNoAccounts => 'Primero crea una cuenta donde guardar el dinero de la meta.';
+
+  @override
+  String get goalSaved => 'Meta guardada';
 }

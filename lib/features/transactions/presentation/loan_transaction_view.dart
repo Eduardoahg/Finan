@@ -8,10 +8,10 @@ import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../domain/transaction_entry.dart';
 
-/// Read-only view of a movement that belongs to a loan. It is changed from
-/// the loan, never from here (no save, no delete).
-class LoanTransactionView extends StatelessWidget {
-  const LoanTransactionView({super.key, required this.entry, required this.accounts});
+/// Read-only view of a movement that belongs to a loan or to a goal. It is
+/// changed from the loan or the goal, never from here (no save, no delete).
+class LinkedTransactionView extends StatelessWidget {
+  const LinkedTransactionView({super.key, required this.entry, required this.accounts});
 
   final TransactionEntry entry;
   final Map<String, Account> accounts;
@@ -22,8 +22,9 @@ class LoanTransactionView extends StatelessWidget {
     final from = accounts[entry.accountId]?.name ?? '';
     final toId = entry.toAccountId;
     final to = toId == null ? null : accounts[toId]?.name;
+    final ofGoal = entry.loanId == null && entry.goalId != null;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.transactionLoanTitle)),
+      appBar: AppBar(title: Text(ofGoal ? l10n.transactionGoalTitle : l10n.transactionLoanTitle)),
       body: ListView(
         padding: const EdgeInsets.all(Insets.lg),
         children: [
@@ -35,7 +36,9 @@ class LoanTransactionView extends StatelessWidget {
                   children: [
                     const Icon(Icons.info_outline),
                     const SizedBox(width: Insets.sm),
-                    Expanded(child: Text(l10n.transactionLoanOwned)),
+                    Expanded(
+                      child: Text(ofGoal ? l10n.transactionGoalOwned : l10n.transactionLoanOwned),
+                    ),
                   ],
                 ),
                 formGap,

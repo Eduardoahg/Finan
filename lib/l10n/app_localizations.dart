@@ -2977,6 +2977,714 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No se pudo calcular el certificado. Revisa su fecha de inicio y su plazo.'**
   String get certificateUnavailable;
+
+  /// No description provided for @transactionGoalTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Movimiento de meta'**
+  String get transactionGoalTitle;
+
+  /// No description provided for @transactionGoalOwned.
+  ///
+  /// In es, this message translates to:
+  /// **'Este movimiento pertenece a una meta. Se modifica desde la meta.'**
+  String get transactionGoalOwned;
+
+  /// No description provided for @goalsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Metas'**
+  String get goalsTitle;
+
+  /// No description provided for @goalsMoreSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ahorra para lo que quieres, con fecha y ritmo'**
+  String get goalsMoreSubtitle;
+
+  /// No description provided for @goalsAdd.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva meta'**
+  String get goalsAdd;
+
+  /// No description provided for @goalsSectionActive.
+  ///
+  /// In es, this message translates to:
+  /// **'Activas'**
+  String get goalsSectionActive;
+
+  /// No description provided for @goalsSectionAchieved.
+  ///
+  /// In es, this message translates to:
+  /// **'Logradas'**
+  String get goalsSectionAchieved;
+
+  /// No description provided for @goalsSectionArchived.
+  ///
+  /// In es, this message translates to:
+  /// **'Archivadas'**
+  String get goalsSectionArchived;
+
+  /// No description provided for @goalsEmptyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no tienes metas'**
+  String get goalsEmptyTitle;
+
+  /// No description provided for @goalsEmptyMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea una meta para apartar dinero de una cuenta y seguir tu avance.'**
+  String get goalsEmptyMessage;
+
+  /// No description provided for @goalsLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar las metas'**
+  String get goalsLoadError;
+
+  /// No description provided for @goalsSelectOne.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una meta para ver su detalle'**
+  String get goalsSelectOne;
+
+  /// No description provided for @goalNotFound.
+  ///
+  /// In es, this message translates to:
+  /// **'La meta no existe'**
+  String get goalNotFound;
+
+  /// No description provided for @goalPercent.
+  ///
+  /// In es, this message translates to:
+  /// **'{percent} % ahorrado'**
+  String goalPercent(int percent);
+
+  /// No description provided for @goalOfTarget.
+  ///
+  /// In es, this message translates to:
+  /// **'de'**
+  String get goalOfTarget;
+
+  /// No description provided for @goalDeadline.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha límite: {date}'**
+  String goalDeadline(String date);
+
+  /// No description provided for @goalNoDeadline.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin fecha límite'**
+  String get goalNoDeadline;
+
+  /// No description provided for @goalAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'En {account}'**
+  String goalAccount(String account);
+
+  /// No description provided for @goalAchievedOn.
+  ///
+  /// In es, this message translates to:
+  /// **'Lograda el {date}'**
+  String goalAchievedOn(String date);
+
+  /// No description provided for @goalStatusBehind.
+  ///
+  /// In es, this message translates to:
+  /// **'Atrasada'**
+  String get goalStatusBehind;
+
+  /// No description provided for @goalStatusPastDeadline.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha pasada'**
+  String get goalStatusPastDeadline;
+
+  /// No description provided for @goalStatusAchieved.
+  ///
+  /// In es, this message translates to:
+  /// **'Lograda'**
+  String get goalStatusAchieved;
+
+  /// No description provided for @goalStatusArchived.
+  ///
+  /// In es, this message translates to:
+  /// **'Archivada'**
+  String get goalStatusArchived;
+
+  /// No description provided for @goalPaceTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ritmo'**
+  String get goalPaceTitle;
+
+  /// No description provided for @goalPaceSuggested.
+  ///
+  /// In es, this message translates to:
+  /// **'Ritmo sugerido'**
+  String get goalPaceSuggested;
+
+  /// No description provided for @goalPacePerMonth.
+  ///
+  /// In es, this message translates to:
+  /// **'al mes'**
+  String get goalPacePerMonth;
+
+  /// No description provided for @goalPaceExpected.
+  ///
+  /// In es, this message translates to:
+  /// **'Para ir al día deberías llevar'**
+  String get goalPaceExpected;
+
+  /// No description provided for @goalPaceAtThisRate.
+  ///
+  /// In es, this message translates to:
+  /// **'A este ritmo llegas el {date}'**
+  String goalPaceAtThisRate(String date);
+
+  /// No description provided for @goalPaceAtThisRateNever.
+  ///
+  /// In es, this message translates to:
+  /// **'A este ritmo tardarías más de 50 años'**
+  String get goalPaceAtThisRateNever;
+
+  /// No description provided for @goalPaceAverage.
+  ///
+  /// In es, this message translates to:
+  /// **'Promedio de los últimos 3 meses'**
+  String get goalPaceAverage;
+
+  /// No description provided for @goalPaceNoData.
+  ///
+  /// In es, this message translates to:
+  /// **'Aporta para ver cuándo llegas a tu meta.'**
+  String get goalPaceNoData;
+
+  /// No description provided for @goalPaceWithInterest.
+  ///
+  /// In es, this message translates to:
+  /// **'Con intereses estimados llegas el {date}'**
+  String goalPaceWithInterest(String date);
+
+  /// No description provided for @goalPaceWithInterestNever.
+  ///
+  /// In es, this message translates to:
+  /// **'Con intereses estimados tardarías más de 50 años'**
+  String get goalPaceWithInterestNever;
+
+  /// No description provided for @goalPacePastDeadline.
+  ///
+  /// In es, this message translates to:
+  /// **'La fecha límite fue el {date} y aún no llegas a la meta. Puedes editarla para poner otra fecha.'**
+  String goalPacePastDeadline(String date);
+
+  /// No description provided for @goalBackingBefore.
+  ///
+  /// In es, this message translates to:
+  /// **'Faltan'**
+  String get goalBackingBefore;
+
+  /// No description provided for @goalBackingAfter.
+  ///
+  /// In es, this message translates to:
+  /// **'para respaldar tus metas'**
+  String get goalBackingAfter;
+
+  /// No description provided for @goalActionDeposit.
+  ///
+  /// In es, this message translates to:
+  /// **'Aportar'**
+  String get goalActionDeposit;
+
+  /// No description provided for @goalActionWithdraw.
+  ///
+  /// In es, this message translates to:
+  /// **'Retirar'**
+  String get goalActionWithdraw;
+
+  /// No description provided for @goalActionAssign.
+  ///
+  /// In es, this message translates to:
+  /// **'Asignar lo que ya tengo'**
+  String get goalActionAssign;
+
+  /// No description provided for @goalActionRelease.
+  ///
+  /// In es, this message translates to:
+  /// **'Liberar'**
+  String get goalActionRelease;
+
+  /// No description provided for @goalEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar meta'**
+  String get goalEdit;
+
+  /// No description provided for @goalArchive.
+  ///
+  /// In es, this message translates to:
+  /// **'Archivar'**
+  String get goalArchive;
+
+  /// No description provided for @goalUnarchive.
+  ///
+  /// In es, this message translates to:
+  /// **'Restaurar'**
+  String get goalUnarchive;
+
+  /// No description provided for @goalDelete.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar meta'**
+  String get goalDelete;
+
+  /// No description provided for @goalMoreActions.
+  ///
+  /// In es, this message translates to:
+  /// **'Más opciones'**
+  String get goalMoreActions;
+
+  /// No description provided for @goalDeleteTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar meta?'**
+  String get goalDeleteTitle;
+
+  /// No description provided for @goalDeleteBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Se borran «{name}» y sus aportes. Sus transferencias quedan como movimientos normales.'**
+  String goalDeleteBody(String name);
+
+  /// No description provided for @goalDialogCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get goalDialogCancel;
+
+  /// No description provided for @goalDeleteConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar'**
+  String get goalDeleteConfirm;
+
+  /// No description provided for @goalDeleted.
+  ///
+  /// In es, this message translates to:
+  /// **'Meta eliminada'**
+  String get goalDeleted;
+
+  /// No description provided for @goalArchivedMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Meta archivada'**
+  String get goalArchivedMessage;
+
+  /// No description provided for @goalUnarchivedMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Meta restaurada'**
+  String get goalUnarchivedMessage;
+
+  /// No description provided for @goalHistoryTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Historial'**
+  String get goalHistoryTitle;
+
+  /// No description provided for @goalHistoryEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay aportes.'**
+  String get goalHistoryEmpty;
+
+  /// No description provided for @goalKindDeposit.
+  ///
+  /// In es, this message translates to:
+  /// **'Aporte'**
+  String get goalKindDeposit;
+
+  /// No description provided for @goalKindWithdrawal.
+  ///
+  /// In es, this message translates to:
+  /// **'Retiro'**
+  String get goalKindWithdrawal;
+
+  /// No description provided for @goalKindAssign.
+  ///
+  /// In es, this message translates to:
+  /// **'Asignado'**
+  String get goalKindAssign;
+
+  /// No description provided for @goalKindRelease.
+  ///
+  /// In es, this message translates to:
+  /// **'Liberado'**
+  String get goalKindRelease;
+
+  /// No description provided for @goalContributionDelete.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrar'**
+  String get goalContributionDelete;
+
+  /// No description provided for @goalContributionDeleteTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Borrar este movimiento de la meta?'**
+  String get goalContributionDeleteTitle;
+
+  /// No description provided for @goalContributionDeleteBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Si vino de una transferencia, la transferencia también se borra.'**
+  String get goalContributionDeleteBody;
+
+  /// No description provided for @goalContributionDeleted.
+  ///
+  /// In es, this message translates to:
+  /// **'Movimiento borrado'**
+  String get goalContributionDeleted;
+
+  /// No description provided for @goalMoneyDepositTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Aportar a la meta'**
+  String get goalMoneyDepositTitle;
+
+  /// No description provided for @goalMoneyWithdrawTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Retirar de la meta'**
+  String get goalMoneyWithdrawTitle;
+
+  /// No description provided for @goalMoneyAssignTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Asignar lo que ya tengo'**
+  String get goalMoneyAssignTitle;
+
+  /// No description provided for @goalMoneyReleaseTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Liberar de la meta'**
+  String get goalMoneyReleaseTitle;
+
+  /// No description provided for @goalMoneyAssignHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Aparta dinero que ya está en {account}. No crea movimientos.'**
+  String goalMoneyAssignHint(String account);
+
+  /// No description provided for @goalMoneyReleaseHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Devuelve dinero de la meta a lo no asignado de {account}. No crea movimientos.'**
+  String goalMoneyReleaseHint(String account);
+
+  /// No description provided for @goalMoneyAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto'**
+  String get goalMoneyAmount;
+
+  /// No description provided for @goalMoneyAmountSent.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto enviado'**
+  String get goalMoneyAmountSent;
+
+  /// No description provided for @goalMoneyFromAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Desde la cuenta'**
+  String get goalMoneyFromAccount;
+
+  /// No description provided for @goalMoneyToAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Hacia la cuenta'**
+  String get goalMoneyToAccount;
+
+  /// No description provided for @goalMoneyArriving.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto que llega a {account}'**
+  String goalMoneyArriving(String account);
+
+  /// No description provided for @goalMoneyArrivingHint.
+  ///
+  /// In es, this message translates to:
+  /// **'En la moneda de esa cuenta'**
+  String get goalMoneyArrivingHint;
+
+  /// No description provided for @goalMoneyRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa {from} → {base}'**
+  String goalMoneyRate(String from, String base);
+
+  /// No description provided for @goalMoneyRateHint.
+  ///
+  /// In es, this message translates to:
+  /// **'1 {from} = ? {base}. Se guarda con el movimiento y no cambia después.'**
+  String goalMoneyRateHint(String from, String base);
+
+  /// No description provided for @goalMoneyDate.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha'**
+  String get goalMoneyDate;
+
+  /// No description provided for @goalMoneySave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get goalMoneySave;
+
+  /// No description provided for @goalMoneySaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Meta actualizada'**
+  String get goalMoneySaved;
+
+  /// No description provided for @goalMoneyNoAccounts.
+  ///
+  /// In es, this message translates to:
+  /// **'No tienes otra cuenta para mover el dinero.'**
+  String get goalMoneyNoAccounts;
+
+  /// No description provided for @goalErrorName.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un nombre de 1 a 80 caracteres'**
+  String get goalErrorName;
+
+  /// No description provided for @goalErrorTarget.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un objetivo mayor que cero'**
+  String get goalErrorTarget;
+
+  /// No description provided for @goalErrorAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una cuenta activa que no sea de préstamo'**
+  String get goalErrorAccount;
+
+  /// No description provided for @goalErrorAccountLocked.
+  ///
+  /// In es, this message translates to:
+  /// **'Con aportes registrados no puedes cambiar la cuenta'**
+  String get goalErrorAccountLocked;
+
+  /// No description provided for @goalErrorCurrency.
+  ///
+  /// In es, this message translates to:
+  /// **'La moneda debe ser la de la cuenta'**
+  String get goalErrorCurrency;
+
+  /// No description provided for @goalErrorDeadline.
+  ///
+  /// In es, this message translates to:
+  /// **'La fecha límite debe ser posterior al inicio'**
+  String get goalErrorDeadline;
+
+  /// No description provided for @goalErrorNotes.
+  ///
+  /// In es, this message translates to:
+  /// **'Las notas admiten hasta {max} caracteres'**
+  String goalErrorNotes(int max);
+
+  /// No description provided for @goalErrorAmountPositive.
+  ///
+  /// In es, this message translates to:
+  /// **'El monto debe ser mayor que cero'**
+  String get goalErrorAmountPositive;
+
+  /// No description provided for @goalErrorAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa el monto'**
+  String get goalErrorAmount;
+
+  /// No description provided for @goalErrorWithdrawTooMuch.
+  ///
+  /// In es, this message translates to:
+  /// **'No puedes retirar más de lo ahorrado en la meta'**
+  String get goalErrorWithdrawTooMuch;
+
+  /// No description provided for @goalErrorReleaseTooMuch.
+  ///
+  /// In es, this message translates to:
+  /// **'No puedes liberar más de lo ahorrado en la meta'**
+  String get goalErrorReleaseTooMuch;
+
+  /// No description provided for @goalErrorAssignTooMuch.
+  ///
+  /// In es, this message translates to:
+  /// **'No puedes asignar más de lo no asignado de la cuenta'**
+  String get goalErrorAssignTooMuch;
+
+  /// No description provided for @goalErrorOtherAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige otra cuenta'**
+  String get goalErrorOtherAccount;
+
+  /// No description provided for @goalErrorToAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica el monto que llega'**
+  String get goalErrorToAmount;
+
+  /// No description provided for @goalErrorRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica una tasa válida'**
+  String get goalErrorRate;
+
+  /// No description provided for @goalErrorMissingRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Falta la tasa de cambio. Escríbela.'**
+  String get goalErrorMissingRate;
+
+  /// No description provided for @goalErrorDate.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha no válida'**
+  String get goalErrorDate;
+
+  /// No description provided for @goalErrorArchived.
+  ///
+  /// In es, this message translates to:
+  /// **'La meta está archivada'**
+  String get goalErrorArchived;
+
+  /// No description provided for @goalErrorContributionSpent.
+  ///
+  /// In es, this message translates to:
+  /// **'Ese dinero ya salió de la meta. Borra antes el retiro o la liberación.'**
+  String get goalErrorContributionSpent;
+
+  /// No description provided for @goalErrorGeneric.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar. Revisa los datos.'**
+  String get goalErrorGeneric;
+
+  /// No description provided for @goalFormNewTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva meta'**
+  String get goalFormNewTitle;
+
+  /// No description provided for @goalFormEditTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar meta'**
+  String get goalFormEditTitle;
+
+  /// No description provided for @goalFormTemplateChristmas.
+  ///
+  /// In es, this message translates to:
+  /// **'Ahorro navideño'**
+  String get goalFormTemplateChristmas;
+
+  /// No description provided for @goalTemplateChristmasName.
+  ///
+  /// In es, this message translates to:
+  /// **'Ahorro navideño'**
+  String get goalTemplateChristmasName;
+
+  /// No description provided for @goalFormTemplateHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Plantilla'**
+  String get goalFormTemplateHint;
+
+  /// No description provided for @goalFormName.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get goalFormName;
+
+  /// No description provided for @goalFormAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta donde ahorras'**
+  String get goalFormAccount;
+
+  /// No description provided for @goalFormTarget.
+  ///
+  /// In es, this message translates to:
+  /// **'Objetivo'**
+  String get goalFormTarget;
+
+  /// No description provided for @goalFormStart.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicio'**
+  String get goalFormStart;
+
+  /// No description provided for @goalFormHasDeadline.
+  ///
+  /// In es, this message translates to:
+  /// **'Con fecha límite'**
+  String get goalFormHasDeadline;
+
+  /// No description provided for @goalFormDeadline.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha límite'**
+  String get goalFormDeadline;
+
+  /// No description provided for @goalFormColor.
+  ///
+  /// In es, this message translates to:
+  /// **'Color'**
+  String get goalFormColor;
+
+  /// No description provided for @goalFormNotes.
+  ///
+  /// In es, this message translates to:
+  /// **'Notas (opcional)'**
+  String get goalFormNotes;
+
+  /// No description provided for @goalFormCreate.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear meta'**
+  String get goalFormCreate;
+
+  /// No description provided for @goalFormSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar cambios'**
+  String get goalFormSave;
+
+  /// No description provided for @goalFormLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar la meta'**
+  String get goalFormLoadError;
+
+  /// No description provided for @goalFormNoAccounts.
+  ///
+  /// In es, this message translates to:
+  /// **'Primero crea una cuenta donde guardar el dinero de la meta.'**
+  String get goalFormNoAccounts;
+
+  /// No description provided for @goalSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Meta guardada'**
+  String get goalSaved;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

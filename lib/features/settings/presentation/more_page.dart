@@ -63,6 +63,13 @@ class MorePage extends ConsumerWidget {
                         context.l10n.loansMoreSubtitle,
                         Routes.loans,
                       ),
+                      const Divider(indent: 56),
+                      tile(
+                        Icons.flag_outlined,
+                        context.l10n.goalsTitle,
+                        context.l10n.goalsMoreSubtitle,
+                        Routes.goals,
+                      ),
                     ],
                   ),
                 ),

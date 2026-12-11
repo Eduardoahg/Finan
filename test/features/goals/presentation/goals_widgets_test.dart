@@ -1,0 +1,426 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:finan_app/app/app.dart';
+import 'package:finan_app/app/router.dart';
+import 'package:finan_app/core/db/app_database.dart';
+import 'package:finan_app/core/db/database_provider.dart';
+import 'package:finan_app/core/privacy/privacy_mode.dart';
+import 'package:finan_app/core/theme/app_theme.dart';
+import 'package:finan_app/core/utils/clock.dart';
+import 'package:finan_app/core/utils/id_generator.dart';
+import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
+import 'package:finan_app/features/accounts/domain/account.dart';
+import 'package:finan_app/features/counterparties/data/drift_counterparty_repository.dart';
+import 'package:finan_app/features/goals/data/drift_goal_repository.dart';
+import 'package:finan_app/features/goals/domain/goal.dart';
+import 'package:finan_app/features/savings/data/drift_savings_repository.dart';
+import 'package:finan_app/features/savings/domain/savings_profile.dart';
+import 'package:finan_app/features/transactions/data/drift_transaction_repository.dart';
+import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
+import 'package:finan_app/features/transactions/presentation/transaction_detail_panel.dart';
+import 'package:finan_app/l10n/l10n.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../loans/data/loan_fixture.dart' show FakeClock, ok;
+
+const _goalOwned = 'Este movimiento pertenece a una meta. Se modifica desde la meta.';
+
+/// Real in-memory DB, fake clock on 2026-12-10.
+class _Harness {
+  _Harness(this.tester) {
+    db = AppDatabase(NativeDatabase.memory());
+    final ids = IdGenerator();
+    accounts = DriftAccountRepository(db, clock, ids);
+    savings = DriftSavingsRepository(db, clock, ids);
+    txs = DriftTransactionRepository(db, clock, ids, DriftCounterpartyRepository(db, clock, ids));
+    goals = DriftGoalRepository(db, clock, ids, txs);
+  }
+
+  final WidgetTester tester;
+  final FakeClock clock = FakeClock(DateTime(2026, 12, 10, 8));
+  late final AppDatabase db;
+  late final DriftAccountRepository accounts;
+  late final DriftSavingsRepository savings;
+  late final DriftTransactionRepository txs;
+  late final DriftGoalRepository goals;
+
+  /// Runs a DB call while pumping the fake clock until it completes.
+  Future<T> query<T>(Future<T> Function() body) async {
+    T? value;
+    var done = false;
+    body().then((v) {
+      value = v;
+      done = true;
+    }).ignore();
+    for (var i = 0; i < 50 && !done; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(done, isTrue);
+    return value as T;
+  }
+
+  Future<Account> account(
+    String name, {
+    AccountType type = AccountType.savings,
+    int opening = 0,
+  }) async => ok(
+    await query(
+      () => accounts.save(
+        Account(
+          id: '',
+          name: name,
+          type: type,
+          currencyCode: 'DOP',
+          openingBalanceMinor: opening,
+          openingDate: DateTime(2026, 1, 1),
+        ),
+      ),
+    ),
+  );
+
+  Future<Goal> goal(
+    Account a, {
+    String name = 'Viaje',
+    int target = 100000,
+    String startOn = '2026-12-01',
+    String? deadline = '2027-06-30',
+  }) async => ok(
+    await query(
+      () => goals.save(
+        GoalDraft(
+          name: name,
+          targetMinor: target,
+          currencyCode: a.currencyCode,
+          accountId: a.id,
+          startOn: startOn,
+          deadline: deadline,
+        ),
+      ),
+    ),
+  );
+
+  Future<void> mount() async {
+    tester.view.physicalSize = const Size(500, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(clock),
+        ],
+        child: const FinanApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  ProviderContainer get container =>
+      ProviderScope.containerOf(tester.element(find.byType(FinanApp)));
+
+  Future<void> go(String location) async {
+    unawaited(container.read(routerProvider).push(location));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> dispose() async {
+    await tester.pumpWidget(const SizedBox());
+    var closed = false;
+    db.close().then((_) => closed = true).ignore();
+    for (var i = 0; i < 50 && !closed; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(closed, isTrue);
+  }
+}
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  testWidgets('la plantilla navideña prellena nombre y 15 de diciembre', (tester) async {
+    final h = _Harness(tester);
+    await h.account('Ahorro');
+    await h.mount();
+    await h.go(Routes.newGoal);
+
+    await h.tap(find.widgetWithText(ActionChip, 'Ahorro navideño'));
+    final name = tester.widget<TextField>(find.widgetWithText(TextField, 'Nombre'));
+    expect(name.controller!.text, 'Ahorro navideño');
+    // Today is 2026-12-10: fewer than 30 days to Dec 15, so next year.
+    expect(find.text('15 dic 2027'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Objetivo'), '20000');
+    await h.tap(find.text('Crear meta'));
+
+    final rows = await h.query(() => h.db.select(h.db.savingsGoals).get());
+    expect(rows, hasLength(1));
+    expect(rows.single.name, 'Ahorro navideño');
+    expect(rows.single.deadline, '2027-12-15');
+    expect(rows.single.targetMinor, 2000000);
+    expect(rows.single.icon, 'christmas');
+    await h.dispose();
+  });
+
+  testWidgets('aportar desde otra cuenta muestra progreso e historial', (tester) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro');
+    await h.account('Corriente', type: AccountType.checking, opening: 1000000);
+    final g = await h.goal(savings);
+    await h.mount();
+    await h.go(Routes.goal(g.id));
+
+    expect(find.text('0 % ahorrado'), findsOneWidget);
+    await h.tap(find.widgetWithText(FilledButton, 'Aportar'));
+    expect(find.text('Corriente · DOP'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('goal-money-amount')), '500');
+    await h.tap(find.text('Guardar'));
+
+    expect(find.text('50 % ahorrado'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsWidgets);
+    expect(find.text('Aporte'), findsOneWidget);
+    final contributions = await h.query(() => h.db.select(h.db.goalContributions).get());
+    expect(contributions.single.amountMinor, 50000);
+    expect(contributions.single.transactionId, isNotNull);
+    await h.dispose();
+  });
+
+  testWidgets('la meta atrasada muestra chip con icono y el ritmo sugerido', (tester) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro');
+    await h.goal(savings, startOn: '2026-01-01', deadline: '2027-06-30');
+    await h.mount();
+    await h.go(Routes.goals);
+
+    final chip = find.ancestor(of: find.text('Atrasada'), matching: find.byType(Chip));
+    expect(chip, findsOneWidget);
+    expect(find.descendant(of: chip, matching: find.byType(Icon)), findsOneWidget);
+    expect(find.text('Ritmo sugerido'), findsOneWidget);
+    expect(find.text('Fecha límite: 30 jun 2027'), findsOneWidget);
+    await h.dispose();
+  });
+
+  testWidgets('con fecha pasada muestra "Fecha pasada", no "Atrasada"', (tester) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro');
+    await h.goal(savings, startOn: '2026-01-01', deadline: '2026-11-30');
+    await h.mount();
+    await h.go(Routes.goals);
+
+    expect(find.text('Fecha pasada'), findsOneWidget);
+    expect(find.text('Atrasada'), findsNothing);
+    await h.dispose();
+  });
+
+  testWidgets('con cuenta con tasa aparece "con intereses estimados llegas el"', (tester) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro');
+    ok(
+      await h.query(
+        () => h.savings.saveProfile(
+          SavingsProfileDraft(
+            accountId: savings.id,
+            institution: SavingsInstitution.bank,
+            kind: SavingsKind.demand,
+            compounding: Compounding.monthly,
+            initialRateBp: 600,
+            initialRateFrom: '2026-01-01',
+          ),
+        ),
+      ),
+    );
+    final g = await h.goal(savings);
+    await h.mount();
+    await h.go(Routes.goal(g.id));
+
+    expect(find.text('Ritmo sugerido'), findsOneWidget);
+    expect(find.textContaining('Con intereses estimados llegas el'), findsOneWidget);
+    await h.dispose();
+  });
+
+  testWidgets('retirar más que el progreso muestra el error del campo', (tester) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro');
+    final checking = await h.account('Corriente', type: AccountType.checking, opening: 1000000);
+    final g = await h.goal(savings);
+    ok(
+      await h.query(
+        () => h.goals.deposit(
+          g.id,
+          fromAccountId: checking.id,
+          amountMinor: 30000,
+          occurredOn: '2026-12-05',
+        ),
+      ),
+    );
+    await h.mount();
+    await h.go(Routes.goal(g.id));
+
+    await h.tap(find.widgetWithText(OutlinedButton, 'Retirar'));
+    await tester.enterText(find.byKey(const ValueKey('goal-money-amount')), '500');
+    await h.tap(find.text('Guardar'));
+
+    expect(find.text('No puedes retirar más de lo ahorrado en la meta'), findsOneWidget);
+    final contributions = await h.query(() => h.db.select(h.db.goalContributions).get());
+    expect(contributions, hasLength(1));
+    await h.dispose();
+  });
+
+  testWidgets('la transferencia de un aporte se abre en solo lectura desde Movimientos', (
+    tester,
+  ) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro');
+    final checking = await h.account('Corriente', type: AccountType.checking, opening: 1000000);
+    final g = await h.goal(savings);
+    ok(
+      await h.query(
+        () => h.goals.deposit(
+          g.id,
+          fromAccountId: checking.id,
+          amountMinor: 30000,
+          occurredOn: '2026-12-05',
+        ),
+      ),
+    );
+    final txId = (await h.query(() => h.db.select(h.db.goalContributions).getSingle()))
+        .transactionId!;
+    await h.mount();
+    await h.go(Routes.editTransaction(txId));
+
+    expect(find.text(_goalOwned), findsOneWidget);
+    expect(find.text('Corriente → Ahorro'), findsOneWidget);
+    expect(find.text('Guardar'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    await h.dispose();
+  });
+
+  testWidgets('panel de detalle: aporte sin Editar, Eliminar ni Hacer recurrente', (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('es'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: TransactionDetailPanel(
+                entry: TransactionEntry(
+                  id: 'tx1',
+                  kind: TransactionKind.transfer,
+                  status: TransactionStatus.cleared,
+                  occurredAt: DateTime(2026, 12, 1, 12),
+                  accountId: 'a',
+                  amountMinor: 120000,
+                  currencyCode: 'DOP',
+                  fxRateE8: 100000000,
+                  baseAmountMinor: 120000,
+                  origin: TransactionOrigin.manual,
+                  toAccountId: 'b',
+                  toAmountMinor: 120000,
+                  toCurrencyCode: 'DOP',
+                  description: 'Viaje',
+                  goalId: 'goal1',
+                ),
+                onDelete: () {},
+                onClose: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Editar'), findsNothing);
+    expect(find.text('Eliminar'), findsNothing);
+    expect(find.text('Hacer recurrente'), findsNothing);
+    expect(find.text(_goalOwned), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 50));
+    await db.close();
+  });
+
+  testWidgets('si se gastó dinero de la cuenta avisa cuánto falta para respaldar las metas', (
+    tester,
+  ) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro', opening: 100000);
+    final checking = await h.account('Corriente', type: AccountType.checking);
+    final g = await h.goal(savings);
+    ok(await h.query(() => h.goals.assign(g.id, 50000, '2026-12-05')));
+    ok(
+      await h.query(
+        () => h.txs.save(
+          TransactionDraft(
+            kind: TransactionKind.transfer,
+            accountId: savings.id,
+            toAccountId: checking.id,
+            amountMinor: 80000,
+            occurredAt: DateTime(2026, 12, 6, 12),
+          ),
+        ),
+      ),
+    );
+    await h.mount();
+    await h.go(Routes.account(savings.id));
+    expect(find.text('Faltan'), findsOneWidget);
+    expect(find.text('para respaldar tus metas'), findsOneWidget);
+    // The account holds RD$ 200 and its goal RD$ 500: RD$ 300 are missing.
+    expect(find.textContaining('300.00'), findsOneWidget);
+
+    h.container.read(routerProvider).go(Routes.goal(g.id));
+    await tester.pumpAndSettle();
+    expect(find.text('para respaldar tus metas'), findsOneWidget);
+    expect(find.textContaining('300.00'), findsOneWidget);
+    await h.dispose();
+  });
+
+  testWidgets('el modo privacidad oculta los montos de las metas', (tester) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro', opening: 100000);
+    final g = await h.goal(savings);
+    ok(await h.query(() => h.goals.assign(g.id, 50000, '2026-12-05')));
+    await h.mount();
+    h.container.read(privacyModeProvider.notifier).toggle();
+    await h.go(Routes.goals);
+
+    final amounts = tester
+        .widgetList<Text>(find.textContaining('RD\$'))
+        .map((t) => t.data ?? '')
+        .toList();
+    expect(amounts, isNotEmpty);
+    for (final a in amounts) {
+      expect(a, contains('••••'));
+    }
+    expect(find.text('50 % ahorrado'), findsOneWidget);
+
+    await h.tap(find.text('Viaje'));
+    final detailAmounts = tester
+        .widgetList<Text>(find.textContaining('RD\$'))
+        .map((t) => t.data ?? '')
+        .toList();
+    expect(detailAmounts, isNotEmpty);
+    for (final a in detailAmounts) {
+      expect(a, contains('••••'));
+    }
+    await h.dispose();
+  });
+}

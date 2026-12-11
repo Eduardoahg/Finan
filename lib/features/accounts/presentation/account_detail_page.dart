@@ -14,6 +14,7 @@ import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
+import '../../goals/presentation/goal_backing_notice.dart';
 import '../../savings/domain/savings_profile.dart';
 import '../../savings/presentation/certificate_card.dart';
 import '../../savings/presentation/savings_projection_card.dart';
@@ -233,6 +234,12 @@ class _AccountDetail extends ConsumerWidget {
                       ],
                     ),
                   ),
+                ),
+                // Spending money that backs goals is allowed; it is flagged.
+                GoalBackingNotice(
+                  accountId: a.id,
+                  currencyCode: a.currencyCode,
+                  padding: const EdgeInsets.only(top: Insets.md),
                 ),
                 if (profile?.value case final p?) ...[
                   if (p.kind == SavingsKind.certificate) ...[

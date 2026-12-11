@@ -78,8 +78,8 @@ class TransactionFormPage extends ConsumerWidget {
               const Scaffold(body: Center(child: Text('No se pudo cargar el movimiento'))),
           data: (entry) => entry == null
               ? const Scaffold(body: Center(child: Text('El movimiento no existe')))
-              : entry.loanId != null
-              ? LoanTransactionView(
+              : entry.loanId != null || entry.goalId != null
+              ? LinkedTransactionView(
                   entry: entry,
                   accounts: {
                     for (final a

@@ -105,6 +105,9 @@ void main() {
     expect(find.byType(BarChart), findsOneWidget);
     await tester.tap(find.text('Más'));
     await tester.pumpAndSettle();
+    // The "Más" list is taller than a phone screen.
+    await tester.ensureVisible(find.text('Respaldo e importación'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Respaldo e importación'));
     await tester.pumpAndSettle();
     expect(find.text('Movimientos (CSV)'), findsOneWidget);
