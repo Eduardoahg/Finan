@@ -13,6 +13,7 @@ import '../transactions/data/drift_transaction_repository.dart';
 import 'data/drift_loan_repository.dart';
 import 'data/loan_notice_sync.dart';
 import 'domain/loan.dart';
+import 'domain/loan_due_alerts.dart';
 import 'domain/loan_repository.dart';
 import 'presentation/loan_notice_texts_l10n.dart';
 
@@ -51,3 +52,10 @@ Stream<List<Loan>> loans(Ref ref) => ref.watch(loanRepositoryProvider).watchLoan
 @riverpod
 Stream<List<(Loan, LoanInstallment)>> openInstallments(Ref ref) =>
     ref.watch(loanRepositoryProvider).watchOpenInstallments();
+
+/// Due alerts for Inicio, relative to the clock's today.
+@riverpod
+List<LoanDueAlert> loanDueAlerts(Ref ref) {
+  final open = ref.watch(openInstallmentsProvider).value ?? const [];
+  return LoanDueAlerts.select(open, ref.watch(clockProvider).now());
+}

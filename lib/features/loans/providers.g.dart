@@ -180,3 +180,55 @@ final class OpenInstallmentsProvider
 }
 
 String _$openInstallmentsHash() => r'92014698021452295b7f5e321aa9efd09ec142ea';
+
+/// Due alerts for Inicio, relative to the clock's today.
+
+@ProviderFor(loanDueAlerts)
+final loanDueAlertsProvider = LoanDueAlertsProvider._();
+
+/// Due alerts for Inicio, relative to the clock's today.
+
+final class LoanDueAlertsProvider
+    extends
+        $FunctionalProvider<
+          List<LoanDueAlert>,
+          List<LoanDueAlert>,
+          List<LoanDueAlert>
+        >
+    with $Provider<List<LoanDueAlert>> {
+  /// Due alerts for Inicio, relative to the clock's today.
+  LoanDueAlertsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'loanDueAlertsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$loanDueAlertsHash();
+
+  @$internal
+  @override
+  $ProviderElement<List<LoanDueAlert>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  List<LoanDueAlert> create(Ref ref) {
+    return loanDueAlerts(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(List<LoanDueAlert> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<List<LoanDueAlert>>(value),
+    );
+  }
+}
+
+String _$loanDueAlertsHash() => r'656137f1fe7a3960dba9f3dd43aeb43ec6530570';

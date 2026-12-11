@@ -14,6 +14,7 @@ import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/presentation/account_visuals.dart';
 import '../../accounts/providers.dart';
+import '../../loans/domain/loan_due_alerts.dart';
 import '../../loans/presentation/loan_alerts_card.dart';
 import '../../recurring/presentation/upcoming_week_card.dart';
 import '../../transactions/presentation/transaction_tile.dart';
@@ -206,8 +207,6 @@ class _ByTypeCard extends ConsumerWidget {
 class _UpcomingPaymentsCard extends ConsumerWidget {
   const _UpcomingPaymentsCard();
 
-  /// Cards due within this many days are flagged in amber.
-  static const _alertDays = 5;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -234,13 +233,13 @@ class _UpcomingPaymentsCard extends ConsumerWidget {
                 if (i > 0) const Divider(indent: 56),
                 ListTile(
                   leading: Icon(
-                    payments[i].daysLeft <= _alertDays ? Icons.event_busy_outlined : Icons.event_outlined,
-                    color: payments[i].daysLeft <= _alertDays ? colors.warning : colors.textSecondary,
+                    payments[i].daysLeft <= LoanDueAlerts.alertDays ? Icons.event_busy_outlined : Icons.event_outlined,
+                    color: payments[i].daysLeft <= LoanDueAlerts.alertDays ? colors.warning : colors.textSecondary,
                   ),
                   title: Text(payments[i].card.account.name),
                   subtitle: Text(
                     when(payments[i]),
-                    style: payments[i].daysLeft <= _alertDays
+                    style: payments[i].daysLeft <= LoanDueAlerts.alertDays
                         ? text.bodySmall?.copyWith(color: colors.warning)
                         : null,
                   ),

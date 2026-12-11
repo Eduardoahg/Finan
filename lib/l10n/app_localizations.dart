@@ -230,6 +230,18 @@ abstract class AppLocalizations {
   /// **'Vencida'**
   String get loanAlertOverdue;
 
+  /// No description provided for @loanAlertPay.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago'**
+  String get loanAlertPay;
+
+  /// No description provided for @loanAlertCollect.
+  ///
+  /// In es, this message translates to:
+  /// **'Cobro'**
+  String get loanAlertCollect;
+
   /// No description provided for @loanAlertDueInDays.
   ///
   /// In es, this message translates to:

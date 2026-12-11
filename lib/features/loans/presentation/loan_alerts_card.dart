@@ -66,7 +66,8 @@ class LoanAlertsCard extends ConsumerWidget {
                   leading: Icon(Icons.event_busy_outlined, color: colors.warning),
                   title: Text(shown[i].loan.name),
                   subtitle: Text(
-                    when(shown[i].days),
+                    '${shown[i].loan.direction == LoanDirection.payable ? l10n.loanAlertPay : l10n.loanAlertCollect}'
+                    ' · ${when(shown[i].days)}',
                     style: text.bodySmall?.copyWith(color: colors.warning),
                   ),
                   trailing: AmountText(

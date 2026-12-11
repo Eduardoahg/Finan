@@ -87,6 +87,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanAlertOverdue => 'Vencida';
 
   @override
+  String get loanAlertPay => 'Pago';
+
+  @override
+  String get loanAlertCollect => 'Cobro';
+
+  @override
   String loanAlertDueInDays(int days) {
     return 'Vence en $days días';
   }

@@ -19,10 +19,15 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   // Today is 2026-12-10 (fixture clock).
-  Loan loan(String id, String name, {LoanStatus status = LoanStatus.active}) => Loan(
+  Loan loan(
+    String id,
+    String name, {
+    LoanStatus status = LoanStatus.active,
+    LoanDirection direction = LoanDirection.payable,
+  }) => Loan(
     id: id,
     name: name,
-    direction: LoanDirection.payable,
+    direction: direction,
     accountId: 'a',
     principalMinor: 100000,
     currencyCode: 'DOP',
@@ -93,7 +98,7 @@ void main() {
   testWidgets('cuota a 5 días alerta con icono y texto', (tester) async {
     final f = await mount(tester, [(loan('l1', 'Moto'), inst('l1', '2026-12-15'))]);
     expect(find.text('Moto'), findsOneWidget);
-    expect(find.text('Vence en 5 días'), findsOneWidget);
+    expect(find.textContaining('Vence en 5 días'), findsOneWidget);
     expect(find.byIcon(Icons.event_busy_outlined), findsWidgets);
     await dispose(tester, f);
   });
@@ -103,8 +108,8 @@ void main() {
       (loan('l1', 'Moto'), inst('l1', '2026-12-01')),
       (loan('l2', 'Casa'), inst('l2', '2026-12-10')),
     ]);
-    expect(find.text('Vencida'), findsOneWidget);
-    expect(find.text('Vence hoy'), findsOneWidget);
+    expect(find.textContaining('Vencida'), findsOneWidget);
+    expect(find.textContaining('Vence hoy'), findsOneWidget);
     await dispose(tester, f);
   });
 
@@ -152,6 +157,19 @@ void main() {
     await tester.tap(find.text('Moto'));
     await tester.pumpAndSettle();
     expect(find.byType(LoanDetailPage), findsOneWidget);
+    await dispose(tester, f);
+  });
+
+  testWidgets('distingue pago y cobro', (tester) async {
+    final f = await mount(tester, [
+      (loan('l1', 'Moto'), inst('l1', '2026-12-12')),
+      (
+        loan('l2', 'Amigo', direction: LoanDirection.receivable),
+        inst('l2', '2026-12-13'),
+      ),
+    ]);
+    expect(find.textContaining('Pago · '), findsOneWidget);
+    expect(find.textContaining('Cobro · '), findsOneWidget);
     await dispose(tester, f);
   });
 
