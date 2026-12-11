@@ -67,8 +67,8 @@ Tareas
 5. Recurrencias: alquileres, suscripciones, nómina, cuotas; modo automático o "preguntar"; generador idempotente al abrir la app; vista de próximos movimientos. Extras acordados (2026-12-10): saldo proyectado a 90 días, costo anual de suscripciones, detector de cambio de precio, selector de gráfica. "Por confirmar" con avisos a los 15/25/30/45 días (en la app y notificación del sistema en Android/Windows) y salto automático 48 h después del último. Diseño: `docs/superpowers/specs/2026-12-10-phase3-recurrences-design.md`.
 6. Alertas locales en la app (cuota próxima, tarjeta por vencer, meta atrasada) con color ámbar.
 
-**Estado:** Parte 1 (recurrencias) implementada el 2026-12-10 en la rama `feat/phase3-recurrences`.
-**Pendiente:** préstamos, metas de ahorro, alertas de tarjeta/cuota/meta.
+**Estado:** Parte 1 (recurrencias) implementada el 2026-12-10 en la rama `feat/phase3-recurrences`. Parte 2 (préstamos: deudas que debo y dinero que me deben) implementada el 2026-12-10 en la rama `feat/phase3-loans`. Diseño: `docs/superpowers/specs/2026-12-10-phase3-loans-design.md`.
+**Pendiente:** metas de ahorro, alertas de tarjeta/cuota/meta.
 
 Criterios de aceptación
 - Suma de cuotas generadas = capital + intereses exactos al centavo.
