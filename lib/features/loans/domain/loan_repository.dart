@@ -9,6 +9,8 @@ abstract interface class LoanRepository {
 
   Stream<List<LoanInstallment>> watchInstallments(String loanId);
 
+  /// Live payments in recording order (`createdAt`, then id): the last
+  /// revertible one is what [deleteLastPayment] undoes (R29).
   Stream<List<LoanPayment>> watchPayments(String loanId);
 
   /// Unpaid installments (`due` / `partial`) of active loans, oldest first.

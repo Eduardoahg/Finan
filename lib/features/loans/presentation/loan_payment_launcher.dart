@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/dates.dart';
+import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/loan.dart';
@@ -84,13 +86,29 @@ Future<void> recordUnscheduled(BuildContext context, Loan loan) async {
   if (done == true && context.mounted) showMessage(context, context.l10n.loanExtraSaved);
 }
 
-Future<bool> _confirm(BuildContext context, String title, String body, String confirm) async {
+Future<bool> _confirm(
+  BuildContext context,
+  String title,
+  String body,
+  String confirm, {
+  Widget? detail,
+}) async {
   final l10n = context.l10n;
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(title),
-      content: Text(body),
+      content: detail == null
+          ? Text(body)
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(body),
+                const SizedBox(height: Insets.md),
+                detail,
+              ],
+            ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
@@ -130,14 +148,29 @@ Future<void> writeOffLoan(BuildContext context, WidgetRef ref, Loan loan) async 
   }
 }
 
-/// "Deshacer último pago", after confirmation.
-Future<void> undoLastPayment(BuildContext context, WidgetRef ref, Loan loan) async {
+/// "Deshacer último pago", after a confirmation that names [target] (the
+/// payment the repository will revert: its date and total, R32).
+Future<void> undoLastPayment(
+  BuildContext context,
+  WidgetRef ref,
+  Loan loan,
+  LoanPayment target,
+) async {
   final l10n = context.l10n;
+  final total = target.principalMinor + target.interestMinor + target.feeMinor;
   final confirmed = await _confirm(
     context,
     l10n.loanUndoTitle,
     l10n.loanUndoBody,
     l10n.loanUndoConfirm,
+    detail: Row(
+      children: [
+        Expanded(
+          child: Text(l10n.loanUndoTarget(LocalDates.short(LocalDates.parse(target.paidOn)))),
+        ),
+        AmountText(total, loan.currencyCode),
+      ],
+    ),
   );
   if (!confirmed || !context.mounted) return;
   final result = await ref.read(loanRepositoryProvider).deleteLastPayment(loan.id);

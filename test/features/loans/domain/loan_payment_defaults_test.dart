@@ -42,6 +42,14 @@ void main() {
     expect(LoanPaymentDefaults.canUndo([_p('2026-12-01', LoanPaymentKind.writeOff)]), isTrue);
   });
 
+  test('undoTarget is the last revertible payment in recording order (R32)', () {
+    final later = _p('2027-02-01', LoanPaymentKind.installment);
+    final backDated = _p('2027-01-01', LoanPaymentKind.extra);
+    final disbursement = _p('2026-12-01', LoanPaymentKind.disbursement);
+    expect(LoanPaymentDefaults.undoTarget([later, backDated, disbursement]), backDated);
+    expect(LoanPaymentDefaults.undoTarget([disbursement]), isNull);
+  });
+
   test('oldestOpen picks the lowest due or partial seq', () {
     final rows = [
       _i(3, InstallmentStatus.due),

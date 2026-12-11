@@ -320,6 +320,8 @@
   "loanUndoTitle": "¿Deshacer el último pago?",
   "loanUndoBody": "Se borrará el último pago registrado (aunque tenga una fecha anterior) con sus movimientos y la cuota volverá a su estado anterior.",
   "loanUndoConfirm": "Deshacer",
+  "loanUndoTarget": "Pago del {date}",
+  "@loanUndoTarget": {"placeholders": {"date": {"type": "String"}}},
   "loanUndone": "Pago deshecho",
   "loanPayTitle": "Pagar cuota",
   "loanPayInstallment": "Cuota {seq} · vence {date}",

@@ -1742,6 +1742,12 @@ abstract class AppLocalizations {
   /// **'Deshacer'**
   String get loanUndoConfirm;
 
+  /// No description provided for @loanUndoTarget.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago del {date}'**
+  String loanUndoTarget(String date);
+
   /// No description provided for @loanUndone.
   ///
   /// In es, this message translates to:

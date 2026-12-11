@@ -84,7 +84,7 @@ class LoanDetailPage extends ConsumerWidget {
     final installments = ref.watch(loanInstallmentsProvider(loanId)).value ?? const [];
     final payments = ref.watch(loanPaymentsProvider(loanId)).value ?? const [];
     final today = LocalDates.format(ref.watch(clockProvider).now());
-    final canUndo = LoanPaymentDefaults.canUndo(payments);
+    final undoTarget = LoanPaymentDefaults.undoTarget(payments);
 
     return loan.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
@@ -128,7 +128,9 @@ class LoanDetailPage extends ConsumerWidget {
                       onExtra: () => launcher.payExtra(context, l),
                       onRepay: () => launcher.recordUnscheduled(context, l),
                       onWriteOff: () => launcher.writeOffLoan(context, ref, l),
-                      onUndo: canUndo ? () => launcher.undoLastPayment(context, ref, l) : null,
+                      onUndo: undoTarget == null
+                          ? null
+                          : () => launcher.undoLastPayment(context, ref, l, undoTarget),
                     ),
                     LoanScheduleList(loan: l, installments: installments, today: today),
                     LoanPaymentHistory(loan: l, payments: payments),

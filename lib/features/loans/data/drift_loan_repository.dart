@@ -175,7 +175,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     final p = _db.loanPayments;
     return (_db.select(p)
           ..where((x) => x.loanId.equals(loanId) & x.deletedAt.isNull())
-          ..orderBy([(x) => OrderingTerm.asc(x.paidOn), (x) => OrderingTerm.asc(x.createdAt)]))
+          ..orderBy([(x) => OrderingTerm.asc(x.createdAt), (x) => OrderingTerm.asc(x.id)]))
         .watch()
         .map(
           (rows) => [

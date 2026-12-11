@@ -7,6 +7,7 @@ import 'package:finan_app/core/widgets/amount_text.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/loans/domain/extra_payment_savings.dart';
 import 'package:finan_app/features/loans/domain/loan.dart';
+import 'package:finan_app/features/loans/presentation/loan_payment_history.dart';
 import 'package:finan_app/features/loans/presentation/loan_sheet_frame.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -380,6 +381,60 @@ void main() {
       find.descendant(of: find.byType(AlertDialog), matching: find.text('Dar por perdido')),
     );
     expect((await h.query(() => h.f.repo.watchLoan(loan.id).first))!.status, LoanStatus.writtenOff);
+    await h.dispose();
+  });
+
+  testWidgets('Deshacer nombra el último pago registrado, primero en el historial (R32)', (
+    tester,
+  ) async {
+    late int backDatedTotal;
+    final (h, loan, _) = await open(
+      tester,
+      before: (h, loan) async {
+        final inst = (await h.query(() => h.f.installments(loan.id))).first;
+        ok(
+          await h.query(
+            () => h.f.repo.payInstallment(
+              loan.id,
+              parts: (feeMinor: 0, interestMinor: inst.interestMinor, principalMinor: 0),
+              paidOn: '2026-12-20',
+            ),
+          ),
+        );
+        h.f.clock.current = h.f.clock.current.add(const Duration(minutes: 1));
+        backDatedTotal = 1000;
+        ok(
+          await h.query(
+            () => h.f.repo.payInstallment(
+              loan.id,
+              parts: (feeMinor: 0, interestMinor: 0, principalMinor: 1000),
+              paidOn: '2026-12-12',
+            ),
+          ),
+        );
+      },
+    );
+    final history = find.byType(LoanPaymentHistory);
+    await tester.ensureVisible(history);
+    final rows = find.descendant(of: history, matching: find.byType(AmountText));
+    expect(tester.widget<AmountText>(rows.first).minor, backDatedTotal);
+
+    await _tap(tester, find.text('Deshacer último pago'));
+    final dialog = find.byType(AlertDialog);
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.textContaining(LocalDates.short(DateTime(2026, 12, 12))),
+      ),
+      findsOneWidget,
+    );
+    final amount = find.descendant(of: dialog, matching: find.byType(AmountText));
+    expect(tester.widget<AmountText>(amount).minor, backDatedTotal);
+    expect(tester.widget<AmountText>(amount).currencyCode, loan.currencyCode);
+
+    await _tap(tester, find.text('Deshacer'));
+    final left = await payments(h, loan);
+    expect(left.single.paidOn, '2026-12-20');
     await h.dispose();
   });
 

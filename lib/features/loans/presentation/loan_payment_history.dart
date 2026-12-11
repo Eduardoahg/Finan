@@ -7,7 +7,8 @@ import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/loan.dart';
 
-/// Payments of a loan, newest first.
+/// Payments of a loan, most recently recorded first: the top row is the one
+/// "Deshacer último pago" reverts. [payments] come in recording order.
 class LoanPaymentHistory extends StatelessWidget {
   const LoanPaymentHistory({super.key, required this.loan, required this.payments});
 
@@ -18,7 +19,7 @@ class LoanPaymentHistory extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.finanColors;
-    final sorted = [...payments]..sort((a, b) => b.paidOn.compareTo(a.paidOn));
+    final sorted = payments.reversed.toList();
 
     (IconData, String) kind(LoanPaymentKind k) => switch (k) {
       LoanPaymentKind.installment => (Icons.payments_outlined, l10n.loanPaymentInstallment),

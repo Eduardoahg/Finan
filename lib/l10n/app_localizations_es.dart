@@ -961,6 +961,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanUndoConfirm => 'Deshacer';
 
   @override
+  String loanUndoTarget(String date) {
+    return 'Pago del $date';
+  }
+
+  @override
   String get loanUndone => 'Pago deshecho';
 
   @override

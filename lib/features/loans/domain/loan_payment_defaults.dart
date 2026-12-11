@@ -14,8 +14,16 @@ abstract final class LoanPaymentDefaults {
   }
 
   /// Whether there is a payment "Deshacer último pago" can revert.
-  static bool canUndo(List<LoanPayment> payments) =>
-      payments.any((p) => p.kind != LoanPaymentKind.disbursement);
+  static bool canUndo(List<LoanPayment> payments) => undoTarget(payments) != null;
+
+  /// The payment "Deshacer último pago" reverts: the last one in
+  /// [payments] (recording order) that is not the disbursement (R29).
+  static LoanPayment? undoTarget(List<LoanPayment> payments) {
+    for (final p in payments.reversed) {
+      if (p.kind != LoanPaymentKind.disbursement) return p;
+    }
+    return null;
+  }
 
   /// The installment a payment applies to: lowest seq still due or partial.
   static LoanInstallment? oldestOpen(List<LoanInstallment> installments) {
