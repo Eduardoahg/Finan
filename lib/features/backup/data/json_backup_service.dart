@@ -25,6 +25,11 @@ typedef _Handler = ({
 ///
 /// Import is all-or-nothing (one DB transaction) and the database CHECK and
 /// foreign-key constraints act as the final validation layer.
+///
+/// Merging is last-writer-wins per row (`updatedAt`), except for the rows of
+/// a loan present on both sides (R30): the side whose loan row wins supplies
+/// that loan's installments, payments and loan-linked transactions whole,
+/// since a terms edit regenerates installments under new ids.
 class JsonBackupService {
   JsonBackupService(this._db, this._clock);
 
@@ -168,6 +173,14 @@ class JsonBackupService {
         ? const <String, String>{}
         : await _categoryRemap(tables['categories']!);
 
+    final loans = pristine ? _noLoanSides : await _loanSides(tables['loans']!);
+    for (final loanId in loans.incoming) {
+      await _dropLocalLoanRows(loanId, now);
+    }
+    // Incoming loan-linked transactions dropped because the local loan won:
+    // their tags go with them.
+    final droppedTxIds = <String>{};
+
     for (final h in _handlers) {
       final counts = summary.table(h.name);
       var rows = tables[h.name]!;
@@ -185,6 +198,16 @@ class JsonBackupService {
         }
         _assertSafe(h.name, json);
         if (h.name == 'loans') await _assertLoanAccount(json);
+        final loanId = _loanOf(h.name, json);
+        if (loanId != null && loans.local.contains(loanId)) {
+          if (h.name == 'transactions') droppedTxIds.add(id);
+          counts.skipped++;
+          continue;
+        }
+        if (h.name == 'transactionTags' && droppedTxIds.contains(json['transactionId'])) {
+          counts.skipped++;
+          continue;
+        }
         final existing = await _db
             .customSelect(
               // Table name comes from generated code, never from the file.
@@ -193,17 +216,87 @@ class JsonBackupService {
             )
             .getSingleOrNull();
         final incomingUpdated = json['updatedAt'] as int;
-        if (existing != null && existing.read<int>('updated_at') >= incomingUpdated) {
+        // The incoming side won this loan: its rows replace the local ones.
+        final forced = loanId != null && loans.incoming.contains(loanId);
+        if (!forced && existing != null && existing.read<int>('updated_at') >= incomingUpdated) {
           counts.skipped++;
           continue;
         }
         json['syncState'] = 1;
-        await _db.into(h.table).insertOnConflictUpdate(h.fromJson(json));
+        await _db
+            .into(h.table)
+            .insertOnConflictUpdate(forced ? _exact(h.name, json) : h.fromJson(json));
         existing == null ? counts.inserted++ : counts.updated++;
       }
     }
     AppLogger.info('Backup import applied at $now (${summary.mode.name})');
     return summary;
+  }
+
+  /// [json] as a companion that also writes its null columns, so an incoming
+  /// row that won its loan fully replaces the local one (a data class upsert
+  /// leaves columns that are null in it untouched, e.g. `deletedAt`).
+  /// Installments never need it: the local ones were deleted.
+  static Insertable<DataClass> _exact(String table, Map<String, dynamic> json) => switch (table) {
+    'loanPayments' => LoanPaymentRow.fromJson(json).toCompanion(false),
+    'transactions' => TransactionRow.fromJson(json).toCompanion(false),
+    _ => LoanInstallmentRow.fromJson(json).toCompanion(false),
+  };
+
+  /// Loan id a row of [table] belongs to, for the tables merged per loan.
+  static String? _loanOf(String table, Map<String, dynamic> json) {
+    if (table != 'loanInstallments' && table != 'loanPayments' && table != 'transactions') {
+      return null;
+    }
+    final loanId = json['loanId'];
+    return loanId is String ? loanId : null;
+  }
+
+  /// For each incoming loan that also exists locally, which side wins: the
+  /// same rule as any row (the incoming one only if strictly newer).
+  Future<_LoanSides> _loanSides(List<Map<String, dynamic>> incoming) async {
+    final ids = [for (final l in incoming) l['id'] as String];
+    final local = {
+      for (final r in await (_db.select(_db.loans)..where((l) => l.id.isIn(ids))).get())
+        r.id: r.updatedAt,
+    };
+    final sides = (local: <String>{}, incoming: <String>{});
+    for (final l in incoming) {
+      final localUpdated = local[l['id'] as String];
+      if (localUpdated == null) continue;
+      (localUpdated >= (l['updatedAt'] as int) ? sides.local : sides.incoming).add(
+        l['id'] as String,
+      );
+    }
+    return sides;
+  }
+
+  /// Clears the local rows of a loan whose incoming version won, before the
+  /// incoming rows are written. Payments and transactions become tombstones
+  /// (sync still sees them go; incoming rows with the same id overwrite
+  /// them); installments are hard-deleted because of the unique
+  /// (loan_id, seq) index, after the payments let go of them.
+  Future<void> _dropLocalLoanRows(String loanId, int now) async {
+    await (_db.update(_db.loanPayments)
+          ..where((p) => p.loanId.equals(loanId) & p.deletedAt.isNull()))
+        .write(LoanPaymentsCompanion(deletedAt: Value(now)));
+    await (_db.update(_db.loanPayments)..where((p) => p.loanId.equals(loanId))).write(
+      LoanPaymentsCompanion(
+        installmentId: const Value(null),
+        updatedAt: Value(now),
+        syncState: const Value(1),
+      ),
+    );
+    await (_db.delete(_db.loanInstallments)..where((i) => i.loanId.equals(loanId))).go();
+    await (_db.update(
+      _db.transactions,
+    )..where((t) => t.loanId.equals(loanId) & t.deletedAt.isNull())).write(
+      TransactionsCompanion(
+        deletedAt: Value(now),
+        updatedAt: Value(now),
+        syncState: const Value(1),
+      ),
+    );
   }
 
   Future<void> _applySettings(
@@ -369,6 +462,11 @@ class JsonBackupService {
     return d.toIso8601String().startsWith(value);
   }
 }
+
+/// Loans present on both sides, by the side that supplies their rows.
+typedef _LoanSides = ({Set<String> local, Set<String> incoming});
+
+const _LoanSides _noLoanSides = (local: <String>{}, incoming: <String>{});
 
 class _ImportRejected implements Exception {
   const _ImportRejected(this.message);
