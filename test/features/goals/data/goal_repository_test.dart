@@ -4,6 +4,7 @@ import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
+import 'package:finan_app/features/accounts/domain/account_repository.dart';
 import 'package:finan_app/features/counterparties/data/drift_counterparty_repository.dart';
 import 'package:finan_app/features/goals/data/drift_goal_repository.dart';
 import 'package:finan_app/features/goals/domain/goal.dart';
@@ -532,7 +533,7 @@ void main() {
   test('an account holding a live goal cannot be deleted', () async {
     final save = await newAccount('DOP');
     final g = await newGoal(save);
-    expect(fieldErrors(await accounts.delete(save.id)), contains('account'));
+    expect(fieldErrors(await accounts.delete(save.id)), contains(AccountDeleteRefusal.hasGoals));
     ok(await repo.delete(g.id));
     ok(await accounts.delete(save.id));
   });

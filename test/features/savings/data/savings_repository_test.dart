@@ -5,6 +5,7 @@ import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
+import 'package:finan_app/features/accounts/domain/account_repository.dart';
 import 'package:finan_app/features/loans/data/interest_category.dart';
 import 'package:finan_app/features/savings/data/drift_savings_repository.dart';
 import 'package:finan_app/features/savings/domain/interest_comparison.dart';
@@ -255,7 +256,9 @@ void main() {
         ),
       );
       final r = await accounts.delete(pay.id);
-      expect(((r as Err).failure as ValidationFailure).fieldErrors.keys, ['account']);
+      expect(((r as Err).failure as ValidationFailure).fieldErrors.keys, [
+        AccountDeleteRefusal.paysCertificateInterest,
+      ]);
       expect(await accounts.watchAccount(pay.id).first, isNotNull);
 
       // Once the certificate account (and its profile) is gone, it can go.

@@ -141,21 +141,23 @@ FROM accounts a
       if (await _hasTransactions(id)) {
         return const Err(
           ValidationFailure({
-            'account': 'La cuenta tiene movimientos. Puedes archivarla en su lugar',
+            AccountDeleteRefusal.hasTransactions:
+                'La cuenta tiene movimientos. Puedes archivarla en su lugar',
           }),
         );
       }
       if (await _hasGoals(id)) {
         return const Err(
           ValidationFailure({
-            'account': 'La cuenta tiene metas de ahorro. Bórralas o archiva la cuenta en su lugar',
+            AccountDeleteRefusal.hasGoals:
+                'La cuenta tiene metas de ahorro. Bórralas o archiva la cuenta en su lugar',
           }),
         );
       }
       if (await _paysCertificateInterest(id)) {
         return const Err(
           ValidationFailure({
-            'account':
+            AccountDeleteRefusal.paysCertificateInterest:
                 'La cuenta recibe el interés de un certificado. Cambia la cuenta de pago primero',
           }),
         );

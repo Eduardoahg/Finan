@@ -451,6 +451,25 @@ void main() {
     await h.dispose();
   });
 
+  testWidgets('borrar una cuenta con metas explica por qué no se puede', (tester) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro');
+    await h.goal(savings);
+    await h.mount();
+    await h.go(Routes.account(savings.id));
+
+    await h.tap(find.byTooltip('Opciones'));
+    await h.tap(find.text('Eliminar').last);
+    await h.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Eliminar')));
+    final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
+    expect(find.text(l10n.accountDeleteHasGoals), findsOneWidget);
+    final row = await h.query(
+      () => (h.db.select(h.db.accounts)..where((a) => a.id.equals(savings.id))).getSingle(),
+    );
+    expect(row.deletedAt, isNull);
+    await h.dispose();
+  });
+
   testWidgets('la transferencia de un aporte se abre en solo lectura desde Movimientos', (
     tester,
   ) async {

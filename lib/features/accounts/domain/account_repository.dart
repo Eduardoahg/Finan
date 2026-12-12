@@ -16,6 +16,16 @@ abstract interface class AccountRepository {
 
   Future<Result<void>> setArchived(String id, {required bool archived});
 
-  /// Soft-deletes the account. Fails if it still has transactions.
+  /// Soft-deletes the account. Refuses with a `ValidationFailure` keyed by
+  /// an [AccountDeleteRefusal] when it still has transactions, live goals or
+  /// receives a certificate's interest.
   Future<Result<void>> delete(String id);
+}
+
+/// Field keys of the `ValidationFailure` [AccountRepository.delete] returns
+/// when it refuses; the UI shows its own text for each.
+abstract final class AccountDeleteRefusal {
+  static const String hasTransactions = 'hasTransactions';
+  static const String hasGoals = 'hasGoals';
+  static const String paysCertificateInterest = 'paysCertificateInterest';
 }

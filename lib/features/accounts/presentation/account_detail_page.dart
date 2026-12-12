@@ -25,6 +25,7 @@ import '../../transactions/presentation/transaction_tile.dart';
 import '../../transactions/providers.dart';
 import '../domain/account.dart';
 import '../providers.dart';
+import 'account_labels.dart';
 import 'account_visuals.dart';
 
 enum _Action { edit, archive, delete }
@@ -98,7 +99,14 @@ class _AccountDetail extends ConsumerWidget {
             context.pop();
             showMessage(context, 'Cuenta eliminada');
           case Err(:final failure):
-            handleFailure(context, failure);
+            final refusal = failure is ValidationFailure && failure.fieldErrors.length == 1
+                ? context.l10n.accountDeleteRefusal(failure.fieldErrors.keys.single)
+                : null;
+            if (refusal != null) {
+              showMessage(context, refusal);
+            } else {
+              handleFailure(context, failure);
+            }
         }
     }
   }

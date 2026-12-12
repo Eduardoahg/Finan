@@ -3656,6 +3656,24 @@ abstract class AppLocalizations {
   /// **'No se pudo guardar. Revisa los datos.'**
   String get goalErrorGeneric;
 
+  /// No description provided for @accountDeleteHasTransactions.
+  ///
+  /// In es, this message translates to:
+  /// **'La cuenta tiene movimientos. Puedes archivarla en su lugar.'**
+  String get accountDeleteHasTransactions;
+
+  /// No description provided for @accountDeleteHasGoals.
+  ///
+  /// In es, this message translates to:
+  /// **'La cuenta tiene metas de ahorro. Bórralas o archiva la cuenta en su lugar.'**
+  String get accountDeleteHasGoals;
+
+  /// No description provided for @accountDeletePaysInterest.
+  ///
+  /// In es, this message translates to:
+  /// **'La cuenta recibe el interés de un certificado. Cambia la cuenta de pago primero.'**
+  String get accountDeletePaysInterest;
+
   /// No description provided for @goalFormNewTitle.
   ///
   /// In es, this message translates to:

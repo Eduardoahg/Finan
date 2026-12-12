@@ -2048,6 +2048,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get goalErrorGeneric => 'No se pudo guardar. Revisa los datos.';
 
   @override
+  String get accountDeleteHasTransactions =>
+      'La cuenta tiene movimientos. Puedes archivarla en su lugar.';
+
+  @override
+  String get accountDeleteHasGoals =>
+      'La cuenta tiene metas de ahorro. Bórralas o archiva la cuenta en su lugar.';
+
+  @override
+  String get accountDeletePaysInterest =>
+      'La cuenta recibe el interés de un certificado. Cambia la cuenta de pago primero.';
+
+  @override
   String get goalFormNewTitle => 'Nueva meta';
 
   @override
