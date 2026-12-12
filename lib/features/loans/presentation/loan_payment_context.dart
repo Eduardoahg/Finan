@@ -1,6 +1,7 @@
 import '../../accounts/domain/account.dart';
 import '../domain/loan.dart';
 import '../domain/loan_payment_defaults.dart';
+import '../domain/loan_terms_extra.dart';
 import '../domain/payment_split.dart';
 
 /// Everything a payment sheet needs about a loan, loaded once.
@@ -12,6 +13,7 @@ class LoanPaymentContext {
     required this.account,
     required this.baseCurrency,
     required this.today,
+    this.rateChanges = const [],
   });
 
   final Loan loan;
@@ -24,6 +26,9 @@ class LoanPaymentContext {
 
   /// Local `YYYY-MM-DD`.
   final String today;
+
+  /// Live rate changes: an extra payment replans at the rate in force.
+  final List<LoanRateChange> rateChanges;
 
   LoanInstallment? get oldestOpen => LoanPaymentDefaults.oldestOpen(installments);
 

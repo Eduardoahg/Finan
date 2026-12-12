@@ -1,5 +1,7 @@
 import 'package:finan_app/features/loans/domain/amortization.dart';
 import 'package:finan_app/features/loans/domain/loan.dart';
+import 'package:finan_app/features/loans/domain/loan_schedule_changes.dart';
+import 'package:finan_app/features/loans/domain/loan_terms_extra.dart';
 import 'package:finan_app/features/loans/domain/payment_split.dart';
 
 /// Interest saved by an extra principal payment, per mode.
@@ -8,23 +10,27 @@ abstract final class ExtraPaymentSavings {
   /// installments keep their values, the `due` ones are replanned over what
   /// is left. Flat and none never save interest (fixed on the original
   /// principal); neither does French at rate 0. [payments] give the paid
-  /// parts of partial rows (R25).
+  /// parts of partial rows (R25). The replan uses the rate in force on the
+  /// first open row ([rateChanges], else the loan's own), as the repository.
   static ({int reduceTerm, int lowerInstallment}) compute({
     required Loan loan,
     required List<LoanInstallment> installments,
     required int principalMinor,
     required List<LoanPayment> payments,
+    List<LoanRateChange> rateChanges = const [],
   }) {
     const none = (reduceTerm: 0, lowerInstallment: 0);
     final remaining = loan.remainingPrincipalMinor;
     if (principalMinor <= 0 || remaining <= 0) return none;
-    if (loan.interestMethod != InterestMethod.french || loan.interestRateBp <= 0) return none;
+    if (loan.interestMethod != InterestMethod.french) return none;
 
     final dues = [
       for (final i in installments)
         if (i.status == InstallmentStatus.due) i,
     ]..sort((a, b) => a.seq.compareTo(b.seq));
     if (dues.isEmpty) return none;
+    final rateBp = LoanScheduleChanges.rateFor(dues.first.dueOn, loan.interestRateBp, rateChanges);
+    if (rateBp <= 0) return none;
     var partialPrincipal = 0;
     for (final i in installments) {
       if (i.status == InstallmentStatus.partial) {
@@ -52,7 +58,7 @@ abstract final class ExtraPaymentSavings {
       Amortization.replan(
         open: before,
         remainingPrincipalMinor: target,
-        rateBp: loan.interestRateBp,
+        rateBp: rateBp,
         method: loan.interestMethod,
         frequency: loan.frequency,
         intervalDays: loan.intervalDays,

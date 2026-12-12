@@ -76,16 +76,24 @@ abstract final class LoanCharges {
 
   /// What the borrower receives vs. what is paid in total. Null for
   /// interest-only loans and loans without a term.
+  ///
+  /// `skipped` rows (dropped by an extra payment) are never paid; the
+  /// principal and penalty of the live `extra` [payments] are paid instead.
   static ({int receivedMinor, int totalToPayMinor})? realCost({
     required Loan loan,
     required List<LoanInstallment> installments,
+    required List<LoanPayment> payments,
   }) {
     if (loan.interestMethod == InterestMethod.interestOnly || loan.termCount == null) {
       return null;
     }
     var total = loan.closingCostMinor;
     for (final i in installments) {
+      if (i.status == InstallmentStatus.skipped) continue;
       total += i.principalMinor + i.interestMinor + i.insuranceMinor;
+    }
+    for (final p in payments) {
+      if (p.kind == LoanPaymentKind.extra) total += p.principalMinor + p.feeMinor;
     }
     return (receivedMinor: loan.principalMinor - loan.closingCostMinor, totalToPayMinor: total);
   }

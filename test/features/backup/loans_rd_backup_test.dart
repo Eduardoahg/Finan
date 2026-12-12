@@ -180,7 +180,10 @@ void main() {
         if (!imported.contains(r.id)) r.id,
     };
 
-    // The source changes later: a rate change, an insurance and a newer loan row.
+    // The source changes later: a newer loan row, a rate change and insurances.
+    // The rename comes first: with live rate changes a terms rewrite is refused.
+    ok(await source.repo.update(draft.copyWith(id: loan.id, name: 'Moto nueva')));
+    tick(source);
     ok(await source.repo.changeRate(loan.id, effectiveOn: '2027-02-15', rateBp: 1800));
     tick(source);
     ok(
@@ -194,7 +197,6 @@ void main() {
       ),
     );
     tick(source);
-    ok(await source.repo.update(draft.copyWith(id: loan.id, name: 'Moto nueva')));
     ok(
       await source.repo.addInsurance(
         loan.id,

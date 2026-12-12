@@ -195,6 +195,26 @@ void main() {
     await h.dispose();
   });
 
+  testWidgets('cuenta bloqueada y en garantía: Cancelar en el diálogo combinado no guarda', (
+    tester,
+  ) async {
+    final h = _Harness(tester);
+    final acc = await h.savingsAccount(kind: SavingsKind.contributions);
+    await h.pledge(acc.id, 500000);
+    await h.mount();
+    await h.go(Routes.newTransaction(accountId: acc.id));
+
+    await tester.enterText(find.widgetWithText(TextField, 'Monto'), '2000');
+    await h.tap(find.text('Guardar'));
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.textContaining(guaranteeText), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(await h.txCount(), 0);
+    await h.dispose();
+  });
+
   testWidgets('detalle: comprometido, disponible y nombre del préstamo; oculto en privacidad', (
     tester,
   ) async {

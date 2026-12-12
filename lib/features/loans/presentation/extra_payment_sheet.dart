@@ -129,6 +129,7 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
         installments: widget.ctx.installments,
         principalMinor: amountMinor,
         payments: widget.ctx.payments,
+        rateChanges: widget.ctx.rateChanges,
       );
 
   void _onAmount(String text) {

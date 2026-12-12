@@ -1,6 +1,7 @@
 import 'package:finan_app/features/loans/domain/amortization.dart';
 import 'package:finan_app/features/loans/domain/extra_payment_savings.dart';
 import 'package:finan_app/features/loans/domain/loan.dart';
+import 'package:finan_app/features/loans/domain/loan_terms_extra.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Loan _loan({InterestMethod method = InterestMethod.french, int rateBp = 1200}) => Loan(
@@ -160,5 +161,56 @@ void main() {
       payments: payments,
     );
     expect(s.lowerInstallment, expected);
+  });
+
+  test('after a rate change the savings use the rate in force, not the loan own', () {
+    // Created at 12 %, then 24 % from 2026-12-15: rows priced at 24 %.
+    final loan = _loan();
+    final rows = _rows(_loan(rateBp: 2400));
+    final open = [
+      for (final r in rows)
+        PlannedInstallment(
+          seq: r.seq,
+          dueOn: r.dueOn,
+          principalMinor: r.principalMinor,
+          interestMinor: r.interestMinor,
+        ),
+    ];
+    int expected(ExtraPaymentMode mode) => Amortization.interestSaving(
+      open,
+      Amortization.replan(
+        open: open,
+        remainingPrincipalMinor: 120000 - 30000,
+        rateBp: 2400,
+        method: InterestMethod.french,
+        frequency: LoanFrequency.monthly,
+        mode: mode,
+      ),
+    );
+    final s = ExtraPaymentSavings.compute(
+      loan: loan,
+      installments: rows,
+      principalMinor: 30000,
+      payments: const [],
+      rateChanges: const [
+        LoanRateChange(id: 'r1', loanId: 'l1', effectiveOn: '2026-12-15', rateBp: 2400),
+      ],
+    );
+    expect(s.reduceTerm, expected(ExtraPaymentMode.reduceTerm));
+    expect(s.lowerInstallment, expected(ExtraPaymentMode.lowerInstallment));
+  });
+
+  test('a loan created at 0 % saves interest once a rate change applies', () {
+    final loan = _loan(rateBp: 0);
+    final s = ExtraPaymentSavings.compute(
+      loan: loan,
+      installments: _rows(_loan(rateBp: 2400)),
+      principalMinor: 30000,
+      payments: const [],
+      rateChanges: const [
+        LoanRateChange(id: 'r1', loanId: 'l1', effectiveOn: '2026-12-15', rateBp: 2400),
+      ],
+    );
+    expect(s.lowerInstallment, greaterThan(0));
   });
 }

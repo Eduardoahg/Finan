@@ -92,7 +92,14 @@ LoanPaymentContext? loanPaymentContext(Ref ref, String loanId) {
   final payments = ref.watch(loanPaymentsProvider(loanId)).value;
   final account = ref.watch(accountProvider(accountId)).value?.account;
   final base = ref.watch(appSettingsProvider).value?.baseCurrency;
-  if (installments == null || payments == null || account == null || base == null) return null;
+  final rateChanges = ref.watch(loanRateChangesProvider(loanId)).value;
+  if (installments == null ||
+      payments == null ||
+      account == null ||
+      base == null ||
+      rateChanges == null) {
+    return null;
+  }
   return LoanPaymentContext(
     loan: loan,
     installments: installments,
@@ -100,6 +107,7 @@ LoanPaymentContext? loanPaymentContext(Ref ref, String loanId) {
     account: account,
     baseCurrency: base,
     today: LocalDates.format(ref.watch(clockProvider).now()),
+    rateChanges: rateChanges,
   );
 }
 

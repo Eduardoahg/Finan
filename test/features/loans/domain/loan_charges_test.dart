@@ -119,6 +119,7 @@ void main() {
       final r = LoanCharges.realCost(
         loan: _loan(closing: 35000),
         installments: [_inst(1, 500000, 10000, 2000), _inst(2, 500000, 5000, 2000)],
+        payments: const [],
       );
       expect(r, isNotNull);
       expect(r!.receivedMinor, 965000);
@@ -129,10 +130,54 @@ void main() {
         LoanCharges.realCost(
           loan: _loan(method: InterestMethod.interestOnly, term: null),
           installments: const [],
+          payments: const [],
         ),
         isNull,
       );
-      expect(LoanCharges.realCost(loan: _loan(term: null), installments: const []), isNull);
+      expect(
+        LoanCharges.realCost(loan: _loan(term: null), installments: const [], payments: const []),
+        isNull,
+      );
+    });
+  });
+  group('realCost after extra payments', () {
+    LoanPayment payment(String id, LoanPaymentKind kind, int principal, {int fee = 0}) =>
+        LoanPayment(
+          id: id,
+          loanId: 'l1',
+          paidOn: '2026-02-15',
+          kind: kind,
+          principalMinor: principal,
+          feeMinor: fee,
+        );
+
+    test('skipped rows are left out; extras add their principal and fee', () {
+      final rows = [
+        _inst(1, 400000, 10000, 2000).copyWith(paidMinor: 412000, status: InstallmentStatus.paid),
+        _inst(2, 300000, 5000, 2000),
+        // Dropped by the extra: its values stay on the row, but it is never paid.
+        _inst(3, 300000, 5000, 2000).copyWith(status: InstallmentStatus.skipped),
+      ];
+      final r = LoanCharges.realCost(
+        loan: _loan(closing: 35000, term: 3),
+        installments: rows,
+        payments: [
+          payment('p1', LoanPaymentKind.installment, 400000),
+          payment('p2', LoanPaymentKind.extra, 300000, fee: 9000),
+        ],
+      );
+      expect(r!.totalToPayMinor, 35000 + 412000 + 307000 + 300000 + 9000);
+      expect(r.receivedMinor, 965000);
+    });
+
+    test('without extras or skipped rows the total is unchanged', () {
+      final rows = [_inst(1, 500000, 10000, 2000), _inst(2, 500000, 5000, 2000)];
+      final r = LoanCharges.realCost(
+        loan: _loan(closing: 35000),
+        installments: rows,
+        payments: [payment('p1', LoanPaymentKind.installment, 500000)],
+      );
+      expect(r!.totalToPayMinor, 1054000);
     });
   });
   group('closingCost', () {

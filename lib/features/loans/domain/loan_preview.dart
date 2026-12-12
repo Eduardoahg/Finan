@@ -90,6 +90,7 @@ abstract final class LoanPreview {
             status: InstallmentStatus.due,
           ),
       ],
+      payments: const [],
     );
   }
 

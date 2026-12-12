@@ -38,7 +38,7 @@ class LoanSummaryCard extends StatelessWidget {
     final who = loan.counterpartyName;
     final interestOnly = loan.interestMethod == InterestMethod.interestOnly;
     final cost = loan.direction == LoanDirection.payable
-        ? LoanCharges.realCost(loan: loan, installments: installments)
+        ? LoanCharges.realCost(loan: loan, installments: installments, payments: payments)
         : null;
     final note = loan.collateralNote;
     var interestPaid = 0;

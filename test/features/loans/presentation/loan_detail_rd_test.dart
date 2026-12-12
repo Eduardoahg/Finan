@@ -228,6 +228,26 @@ void main() {
       await h.dispose();
     });
 
+    testWidgets('una mora editada no se vuelve a proponer al cambiar la fecha', (tester) async {
+      final (h, loan) = await open(tester, late);
+      await _tap(tester, find.text('Registrar pago'));
+      await _enter(tester, 'loan-pay-fee', '0');
+      final date = find.descendant(
+        of: find.byType(LoanSheetFrame),
+        matching: find.byType(DateField),
+      );
+      tester.widget<DateField>(date).onChanged(DateTime(2026, 12, 12));
+      await tester.pumpAndSettle();
+      expect(_text(tester, 'loan-pay-fee'), '0');
+      await _tap(tester, find.text('Guardar pago'));
+
+      expect(find.text('Pago registrado'), findsOneWidget);
+      final row = (await payments(h, loan)).single;
+      expect(row.feeMinor, 0);
+      expect(row.feeTxId, isNull);
+      await h.dispose();
+    });
+
     testWidgets('dentro de los días de gracia no hay línea de mora', (tester) async {
       final (h, _) = await open(tester, (h, id) => late(h, id).copyWith(lateGraceDays: 15));
       await _tap(tester, find.text('Registrar pago'));

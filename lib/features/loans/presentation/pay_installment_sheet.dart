@@ -89,6 +89,8 @@ class _PayFormState extends ConsumerState<_PayForm> {
   final _principal = TextEditingController();
   // Late fee proposed for the chosen date: 0 inside the grace period.
   int _lateFeeMinor = 0;
+  // The user typed the late fee: date changes stop proposing it.
+  bool _feeEdited = false;
   int _lateDays = 0;
   int _shortMinor = 0;
   int _excessMinor = 0;
@@ -170,13 +172,15 @@ class _PayFormState extends ConsumerState<_PayForm> {
       ],
       principalMinor: _offeredMinor,
       payments: widget.ctx.payments,
+      rateChanges: widget.ctx.rateChanges,
     );
     return (_mode == ExtraPaymentMode.reduceTerm ? saved.reduceTerm : saved.lowerInstallment) -
         _penaltyMinor;
   }
 
   /// Late fee for the chosen date (the loan's rules, minus what was already
-  /// charged on this installment). The user confirms or edits it.
+  /// charged on this installment). The user confirms or edits it; once
+  /// edited, only whether the fee line shows follows the date.
   void _proposeLateFee() {
     final late = LoanCharges.lateFee(
       loan: widget.ctx.loan,
@@ -187,6 +191,7 @@ class _PayFormState extends ConsumerState<_PayForm> {
     );
     _lateFeeMinor = late.amountMinor;
     _lateDays = late.daysLate;
+    if (_feeEdited) return;
     _fee.text = _formatter.toEditableText(late.amountMinor, _currency);
   }
 
@@ -358,6 +363,7 @@ class _PayFormState extends ConsumerState<_PayForm> {
               label: l10n.loanPayLateFee(_lateDays),
               helperText: l10n.loanPayLateFeeHint,
               errorText: _errors['fee'],
+              onChanged: (_) => _feeEdited = true,
             ),
           ),
         if (_errors['split'] != null)
