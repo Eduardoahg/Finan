@@ -201,4 +201,50 @@ void main() {
       expect((await f.installments(loan.id)).first.status, 'paid');
     });
   });
+
+  test('a late fee is stored on the payment but never counts toward the installment', () async {
+    final pay = await f.newAccount('DOP');
+    final loan = ok(await f.repo.create(f.draft(paymentAccountId: pay.id)));
+    final inst = (await f.installments(loan.id)).first;
+
+    // Fee alone: recorded, installment untouched.
+    ok(
+      await f.repo.payInstallment(
+        loan.id,
+        parts: (feeMinor: 700, insuranceMinor: 0, interestMinor: 0, principalMinor: 0),
+        paidOn: '2027-01-03',
+      ),
+    );
+    var row = (await f.installments(loan.id)).first;
+    expect(row.paidMinor, 0);
+    expect(row.status, inst.status);
+
+    // Interest + principal + fee: only the first two count.
+    ok(
+      await f.repo.payInstallment(
+        loan.id,
+        parts: (
+          feeMinor: 99999,
+          insuranceMinor: 0,
+          interestMinor: inst.interestMinor,
+          principalMinor: inst.principalMinor,
+        ),
+        paidOn: '2027-01-03',
+      ),
+    );
+    row = (await f.installments(loan.id)).first;
+    expect(row.paidMinor, inst.interestMinor + inst.principalMinor);
+    expect(row.status, 'paid');
+    final rows = await payments(loan.id);
+    expect(rows.fold<int>(0, (a, p) => a + p.feeMinor), 700 + 99999);
+
+    // Undo restores paidMinor symmetrically.
+    ok(await f.repo.deleteLastPayment(loan.id));
+    row = (await f.installments(loan.id)).first;
+    expect(row.paidMinor, 0);
+    ok(await f.repo.deleteLastPayment(loan.id));
+    row = (await f.installments(loan.id)).first;
+    expect(row.paidMinor, 0);
+    expect(row.status, inst.status);
+  });
 }

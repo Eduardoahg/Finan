@@ -441,7 +441,10 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
   }) => _run('loan.payInstallment', () async {
     final c = await _paymentContext(loanId, paidOn, accountAmountMinor);
     if (c.row.termCount == null) throw const _Rollback(_noInstallment);
-    final total = _checkParts(parts);
+    _checkParts(parts);
+    // The late fee / penalty is outside the installment: it never counts
+    // toward `paidMinor` or the installment status.
+    final total = parts.interestMinor + parts.principalMinor;
     final inst = await _oldestOpen(loanId);
     if (inst == null) throw const _Rollback(_noInstallment);
     final left = _total(inst) - inst.paidMinor;
@@ -645,7 +648,8 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
           final inst = await (_db.select(
             _db.loanInstallments,
           )..where((i) => i.id.equals(installmentId))).getSingle();
-          final applied = last.principalMinor + last.interestMinor + last.feeMinor;
+          // The fee never counted toward paidMinor, so undo leaves it alone.
+          final applied = last.principalMinor + last.interestMinor;
           final paid = inst.paidMinor > applied ? inst.paidMinor - applied : 0;
           await _updateInstallment(
             inst.id,
