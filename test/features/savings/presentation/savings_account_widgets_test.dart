@@ -10,6 +10,7 @@ import 'package:finan_app/core/privacy/privacy_mode.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/core/widgets/amount_text.dart';
+import 'package:finan_app/core/widgets/form_fields.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/counterparties/data/drift_counterparty_repository.dart';
@@ -499,14 +500,12 @@ void main() {
     expect(find.text('Registrar igual'), findsNothing);
 
     await h.go(Routes.editTransaction(tx.id));
-    await h.tap(find.widgetWithText(InputDecorator, 'Fecha'));
-    await tester.tap(find.text('5'));
+    // Set the date through the field's own callback: tapping picker cells
+    // and buttons depends on the calendar layout and the locale.
+    expect(find.byType(DateField), findsOneWidget);
+    tester.widget<DateField>(find.byType(DateField)).onChanged(DateTime(2026, 12, 5));
     await tester.pumpAndSettle();
-    // Confirm button of the picker (its label depends on the locale).
-    await tester.tap(
-      find.descendant(of: find.byType(DatePickerDialog), matching: find.byType(TextButton)).last,
-    );
-    await tester.pumpAndSettle();
+    expect(find.text('5 dic 2026'), findsOneWidget);
     await h.tap(find.text('Guardar cambios'));
     expect(
       find.text('Esta cuenta está bloqueada hasta el 1 mar 2027. ¿Registrar igual?'),
