@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
+import '../../loans/providers.dart';
 import '../providers.dart';
 import 'file_io.dart';
 import 'import_preview_dialog.dart';
@@ -77,6 +79,13 @@ class _BackupPageState extends ConsumerState<BackupPage> {
         if (!mounted) return;
         switch (result) {
           case Ok(value: final s):
+            // Imported open-ended loans may be behind today: top them up.
+            await ref
+                .read(loanRepositoryProvider)
+                .ensureInterestOnlyInstallments(
+                  today: LocalDates.format(ref.read(clockProvider).now()),
+                );
+            if (!mounted) return;
             showMessage(context, importResultMessage(context.l10n, s));
           case Err(:final failure):
             handleFailure(context, failure);

@@ -212,6 +212,50 @@ class LoanTermsWriter {
     );
   }
 
+  // ---------------------------------------------------------- rate changes
+
+  /// Live rate changes of [loanId], oldest first.
+  Future<List<LoanRateChange>> rateChanges(String loanId) =>
+      _rateChangesQuery(loanId).get().then((rows) => rows.map(_toRateChange).toList());
+
+  Future<void> insertRateChange(String loanId, String effectiveOn, int rateBp, int now) => _db
+      .into(_db.loanRateChanges)
+      .insert(
+        LoanRateChangesCompanion.insert(
+          id: _ids.next(),
+          createdAt: now,
+          updatedAt: now,
+          loanId: loanId,
+          effectiveOn: effectiveOn,
+          rateBp: rateBp,
+        ),
+      );
+
+  Future<void> deleteRateChange(String id, int now) =>
+      (_db.update(_db.loanRateChanges)..where((r) => r.id.equals(id))).write(
+        LoanRateChangesCompanion(
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+          syncState: const Value(1),
+        ),
+      );
+
+  // ----------------------------------------------------- insurance changes
+
+  Future<LoanInsuranceRow?> insuranceRow(String id) => (_db.select(
+    _db.loanInsurances,
+  )..where((i) => i.id.equals(id) & i.deletedAt.isNull())).getSingleOrNull();
+
+  /// Ends the insurance [id] at [endsOn] (exclusive: not charged from then).
+  Future<void> endInsurance(String id, String endsOn, int now) =>
+      (_db.update(_db.loanInsurances)..where((i) => i.id.equals(id))).write(
+        LoanInsurancesCompanion(
+          endsOn: Value(endsOn),
+          updatedAt: Value(now),
+          syncState: const Value(1),
+        ),
+      );
+
   // ---------------------------------------------------------------- reads
 
   Future<List<LoanInsurance>> insurances(String loanId) =>
@@ -235,21 +279,16 @@ class LoanTermsWriter {
       LoanGuarantee(id: g.id, loanId: g.loanId, accountId: g.accountId, amountMinor: g.amountMinor);
 
   Stream<List<LoanRateChange>> watchRateChanges(String loanId) =>
-      (_db.select(_db.loanRateChanges)
-            ..where((r) => r.loanId.equals(loanId) & r.deletedAt.isNull())
-            ..orderBy([(r) => OrderingTerm.asc(r.effectiveOn)]))
-          .watch()
-          .map(
-            (rows) => [
-              for (final r in rows)
-                LoanRateChange(
-                  id: r.id,
-                  loanId: r.loanId,
-                  effectiveOn: r.effectiveOn,
-                  rateBp: r.rateBp,
-                ),
-            ],
-          );
+      _rateChangesQuery(loanId).watch().map((rows) => rows.map(_toRateChange).toList());
+
+  SimpleSelectStatement<$LoanRateChangesTable, LoanRateChangeRow> _rateChangesQuery(
+    String loanId,
+  ) => _db.select(_db.loanRateChanges)
+    ..where((r) => r.loanId.equals(loanId) & r.deletedAt.isNull())
+    ..orderBy([(r) => OrderingTerm.asc(r.effectiveOn)]);
+
+  static LoanRateChange _toRateChange(LoanRateChangeRow r) =>
+      LoanRateChange(id: r.id, loanId: r.loanId, effectiveOn: r.effectiveOn, rateBp: r.rateBp);
 
   /// Σ live guarantees of `active` loans, by savings account id.
   Stream<Map<String, int>> watchCommittedByAccount() => _db

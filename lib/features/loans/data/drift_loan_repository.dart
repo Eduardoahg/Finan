@@ -5,6 +5,7 @@ import '../../../core/db/balance_sql.dart';
 import '../../../core/db/repository_guard.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/fx_converter.dart';
+import '../../../core/money/money.dart';
 import '../../../core/money/rounding.dart';
 import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
@@ -832,6 +833,370 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     await _syncPaidStatus(loanId, now);
   });
 
+  // ------------------------------------------------- rate and insurance changes
+
+  @override
+  Future<Result<void>> changeRate(
+    String loanId, {
+    required String effectiveOn,
+    required int rateBp,
+  }) => _run('loan.changeRate', () async {
+    final row = await _activeLoanRow(loanId);
+    if (row.interestMethod == InterestMethod.none.name) {
+      throw const _Rollback(ValidationFailure({'rate': 'Un préstamo sin interés no tiene tasa'}));
+    }
+    if (!_isDate(effectiveOn)) {
+      throw const _Rollback(ValidationFailure({'effectiveOn': 'Fecha no válida'}));
+    }
+    if (effectiveOn.compareTo(row.startOn) < 0) {
+      throw const _Rollback(
+        ValidationFailure({'effectiveOn': 'La fecha no puede ser anterior al inicio del préstamo'}),
+      );
+    }
+    final minRate = _isInterestOnly(row) ? 1 : 0;
+    if (rateBp < minRate || rateBp > LoanValidator.maxRateBp) {
+      throw const _Rollback(ValidationFailure({'rate': 'La tasa no es válida'}));
+    }
+    final changes = await _terms.rateChanges(loanId);
+    if (changes.any((c) => c.effectiveOn == effectiveOn)) {
+      throw const _Rollback(
+        ValidationFailure({'effectiveOn': 'Ya hay un cambio de tasa en esa fecha'}),
+      );
+    }
+    if (changes.any((c) => c.effectiveOn.compareTo(effectiveOn) > 0)) {
+      throw const _Rollback(
+        ValidationFailure({'effectiveOn': 'Debe ser posterior al último cambio de tasa'}),
+      );
+    }
+    final now = _clock.nowUtcMs();
+    await _terms.insertRateChange(loanId, effectiveOn, rateBp, now);
+    await _touchLoan(loanId, now);
+    await _repriceAfterRate(row, effectiveOn, rateBp, now);
+  });
+
+  @override
+  Future<Result<void>> undoLastRateChange(String loanId) => _run(
+    'loan.undoLastRateChange',
+    () async {
+      final row = await _activeLoanRow(loanId);
+      final changes = await _terms.rateChanges(loanId);
+      if (changes.isEmpty) {
+        throw const _Rollback(NotFoundFailure('No hay cambios de tasa para deshacer'));
+      }
+      final last = changes.last;
+      final paidAfter =
+          await (_db.select(_db.loanInstallments)..where(
+                (i) =>
+                    i.loanId.equals(loanId) &
+                    i.deletedAt.isNull() &
+                    i.dueOn.isBiggerThanValue(last.effectiveOn) &
+                    i.paidMinor.isBiggerThanValue(0),
+              ))
+              .get();
+      if (paidAfter.isNotEmpty) {
+        throw const _Rollback(
+          ValidationFailure({'rate': 'Ya hay pagos en cuotas posteriores a ese cambio de tasa'}),
+        );
+      }
+      final now = _clock.nowUtcMs();
+      await _terms.deleteRateChange(last.id, now);
+      await _touchLoan(loanId, now);
+      // Every remaining change is older, so the previous rate is the last
+      // of them, else the loan's own.
+      final previous = changes.length > 1 ? changes[changes.length - 2].rateBp : row.interestRateBp;
+      await _repriceAfterRate(
+        row,
+        last.effectiveOn,
+        previous,
+        now,
+        levelPaymentMinor: await _levelPaymentBefore(
+          row,
+          last.effectiveOn,
+          changes.length > 1 ? changes[changes.length - 2].effectiveOn : null,
+        ),
+      );
+    },
+  );
+
+  /// Level payment (principal + interest) of the schedule in force before a
+  /// rate change at [effectiveOn], so undoing it rebuilds the same rows: that
+  /// of the installment just before it (if it belongs to the schedule of the
+  /// earlier change at [previousChangeOn], when there is one) or, with no
+  /// installment before and no earlier change, the payment the loan was
+  /// created with. Null when it cannot be known (re-derived instead).
+  Future<int?> _levelPaymentBefore(
+    LoanRow row,
+    String effectiveOn,
+    String? previousChangeOn,
+  ) async {
+    final before =
+        await (_db.select(_db.loanInstallments)
+              ..where(
+                (i) =>
+                    i.loanId.equals(row.id) &
+                    i.deletedAt.isNull() &
+                    i.dueOn.isSmallerOrEqualValue(effectiveOn),
+              )
+              ..orderBy([(i) => OrderingTerm.desc(i.seq)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (before != null) {
+      if (previousChangeOn != null && before.dueOn.compareTo(previousChangeOn) <= 0) return null;
+      return before.principalMinor + before.interestMinor;
+    }
+    final term = row.termCount;
+    if (previousChangeOn != null || term == null) return null;
+    final frequency = LoanFrequency.values.byName(row.frequency);
+    final plan = Amortization.plan(
+      principalMinor: row.principalMinor,
+      rateBp: row.interestRateBp,
+      method: InterestMethod.values.byName(row.interestMethod),
+      frequency: frequency,
+      intervalDays: row.intervalDays,
+      termCount: term,
+      firstDueOn:
+          row.firstDueOn ??
+          Amortization.firstDueOnDefault(frequency, row.intervalDays, row.startOn),
+    );
+    return plan.first.principalMinor + plan.first.interestMinor;
+  }
+
+  /// Rebuilds the unpaid `due` installments after [effectiveOn] for [rateBp]:
+  /// the whole schedule for french / flat, the interest of each row for
+  /// interest-only. Paid and partly paid rows are never touched.
+  Future<void> _repriceAfterRate(
+    LoanRow row,
+    String effectiveOn,
+    int rateBp,
+    int now, {
+    int? levelPaymentMinor,
+  }) async {
+    if (_isInterestOnly(row)) {
+      await _recalcInterestOnly(row.id, now);
+      return;
+    }
+    final loan = await _loadLoan(row.id);
+    if (loan == null) throw const _Rollback(NotFoundFailure());
+    final rows = [
+      for (final r
+          in await (_db.select(_db.loanInstallments)
+                ..where((i) => i.loanId.equals(row.id) & i.deletedAt.isNull())
+                ..orderBy([(i) => OrderingTerm.asc(i.seq)]))
+              .get())
+        r,
+    ];
+    final open = [
+      for (final r in rows)
+        if (r.status == InstallmentStatus.due.name &&
+            r.paidMinor == 0 &&
+            r.dueOn.compareTo(effectiveOn) > 0)
+          r,
+    ];
+    final planned = LoanScheduleChanges.afterRateChange(
+      installments: [for (final r in rows) _mapInstallment(r)],
+      effectiveOn: effectiveOn,
+      newRateBp: rateBp,
+      loan: loan,
+      remainingPrincipalMinor: open.fold<int>(0, (a, r) => a + r.principalMinor),
+      levelPaymentMinor: levelPaymentMinor,
+    );
+    final bySeq = {for (final r in open) r.seq: r};
+    for (final p in planned) {
+      final r = bySeq[p.seq]!;
+      if (r.principalMinor == p.principalMinor && r.interestMinor == p.interestMinor) continue;
+      await _updateInstallment(
+        r.id,
+        now,
+        principalMinor: p.principalMinor,
+        interestMinor: p.interestMinor,
+        status: InstallmentStatus.due,
+      );
+    }
+  }
+
+  @override
+  Future<Result<void>> addInsurance(String loanId, LoanInsuranceDraft d) =>
+      _run('loan.addInsurance', () async {
+        final row = await _activeLoanRow(loanId);
+        if (row.direction != LoanDirection.payable.name) {
+          throw const _Rollback(
+            ValidationFailure({'insurances': 'Los seguros solo aplican a lo que debes'}),
+          );
+        }
+        _checkInsuranceAmount(d.amountMinor);
+        if ((d.label?.trim().length ?? 0) > LoanValidator.maxInsuranceLabel) {
+          throw const _Rollback(
+            ValidationFailure({'insurances': 'El nombre del seguro es demasiado largo'}),
+          );
+        }
+        _checkInsuranceDate(d.effectiveOn, row);
+        final now = _clock.nowUtcMs();
+        await _terms.insertInsurances(loanId, [d], now);
+        await _touchLoan(loanId, now);
+        await _repriceInsurance(loanId, d.effectiveOn, now);
+      });
+
+  @override
+  Future<Result<void>> changeInsuranceAmount(
+    String insuranceId, {
+    required int amountMinor,
+    required String fromOn,
+  }) => _run('loan.changeInsuranceAmount', () async {
+    _checkInsuranceAmount(amountMinor);
+    final (old, row) = await _openInsurance(insuranceId);
+    _checkInsuranceDate(fromOn, row);
+    if (fromOn.compareTo(old.effectiveOn) <= 0) {
+      throw const _Rollback(
+        ValidationFailure({'fromOn': 'Debe ser posterior al inicio del seguro'}),
+      );
+    }
+    final now = _clock.nowUtcMs();
+    await _terms.endInsurance(old.id, fromOn, now);
+    await _terms.insertInsurances(row.id, [
+      LoanInsuranceDraft(
+        kind: InsuranceKind.values.byName(old.kind),
+        label: old.label,
+        amountMinor: amountMinor,
+        effectiveOn: fromOn,
+      ),
+    ], now);
+    await _touchLoan(row.id, now);
+    await _repriceInsurance(row.id, fromOn, now);
+  });
+
+  @override
+  Future<Result<void>> endInsurance(String insuranceId, {required String endsOn}) =>
+      _run('loan.endInsurance', () async {
+        final (ins, row) = await _openInsurance(insuranceId);
+        _checkInsuranceDate(endsOn, row);
+        if (endsOn.compareTo(ins.effectiveOn) <= 0) {
+          throw const _Rollback(
+            ValidationFailure({'endsOn': 'Debe ser posterior al inicio del seguro'}),
+          );
+        }
+        final now = _clock.nowUtcMs();
+        await _terms.endInsurance(ins.id, endsOn, now);
+        await _touchLoan(row.id, now);
+        await _repriceInsurance(row.id, endsOn, now);
+      });
+
+  /// The live, not yet ended insurance [id] with its active loan.
+  Future<(LoanInsuranceRow, LoanRow)> _openInsurance(String id) async {
+    final ins = await _terms.insuranceRow(id);
+    if (ins == null) throw const _Rollback(NotFoundFailure());
+    final row = await _activeLoanRow(ins.loanId);
+    if (ins.endsOn != null) {
+      throw const _Rollback(ValidationFailure({'insurance': 'Ese seguro ya terminó'}));
+    }
+    return (ins, row);
+  }
+
+  static void _checkInsuranceAmount(int amountMinor) {
+    if (amountMinor <= 0 || amountMinor > kMaxAbsMinor) {
+      throw const _Rollback(
+        ValidationFailure({'amount': 'El monto del seguro debe ser mayor que cero'}),
+      );
+    }
+  }
+
+  static void _checkInsuranceDate(String date, LoanRow row) {
+    if (!_isDate(date)) throw const _Rollback(ValidationFailure({'date': 'Fecha no válida'}));
+    if (date.compareTo(row.startOn) < 0) {
+      throw const _Rollback(
+        ValidationFailure({'date': 'La fecha no puede ser anterior al inicio del préstamo'}),
+      );
+    }
+  }
+
+  /// Insurance due on the unpaid `due` installments from [fromOn] on, per the
+  /// live policies. Paid and partly paid rows keep what they were charged.
+  Future<void> _repriceInsurance(String loanId, String fromOn, int now) async {
+    final insurances = await _terms.insurances(loanId);
+    final rows =
+        await (_db.select(_db.loanInstallments)..where(
+              (i) =>
+                  i.loanId.equals(loanId) &
+                  i.deletedAt.isNull() &
+                  i.status.equals(InstallmentStatus.due.name) &
+                  i.paidMinor.equals(0) &
+                  i.dueOn.isBiggerOrEqualValue(fromOn),
+            ))
+            .get();
+    for (final r in rows) {
+      final due = LoanScheduleChanges.insuranceFor(r.dueOn, insurances);
+      if (due != r.insuranceMinor) {
+        await _updateInstallment(r.id, now, insuranceMinor: due, status: InstallmentStatus.due);
+      }
+    }
+  }
+
+  // ------------------------------------------------ interest-only generation
+
+  @override
+  Future<int> ensureInterestOnlyInstallments({required String today}) => _db.transaction(() async {
+    final todayDate = LocalDates.parse(today);
+    final loans =
+        await (_db.select(_db.loans)..where(
+              (l) =>
+                  l.deletedAt.isNull() &
+                  l.status.equals(LoanStatus.active.name) &
+                  l.interestMethod.equals(InterestMethod.interestOnly.name),
+            ))
+            .get();
+    final now = _clock.nowUtcMs();
+    var created = 0;
+    for (final row in loans) {
+      final loan = await _loadLoan(row.id);
+      if (loan == null) continue;
+      final existing = await (_db.select(
+        _db.loanInstallments,
+      )..where((i) => i.loanId.equals(row.id))).get();
+      final lastSeq = existing.fold<int>(0, (m, i) => i.seq > m ? i.seq : m);
+      final insurances = await _terms.insurances(row.id);
+      final changes = await _terms.rateChanges(row.id);
+      // Generated from the first due date so a clamped month-end never
+      // shifts the days of the later rows; only the missing ones are kept.
+      final rows = LoanTermsWriter.interestOnlyUpToHorizon(
+        remainingPrincipalMinor: loan.remainingPrincipalMinor,
+        rateBp: loan.interestRateBp,
+        frequency: loan.frequency,
+        intervalDays: loan.intervalDays,
+        firstDueOn:
+            loan.firstDueOn ??
+            Amortization.firstDueOnDefault(loan.frequency, loan.intervalDays, loan.startOn),
+        startSeq: 1,
+        today: todayDate,
+        insurances: insurances,
+      );
+      for (final r in rows.where((r) => r.seq > lastSeq)) {
+        final interest = Amortization.periodInterest(
+          balanceMinor: loan.remainingPrincipalMinor,
+          rateBp: LoanScheduleChanges.rateFor(r.dueOn, loan.interestRateBp, changes),
+          frequency: loan.frequency,
+          intervalDays: loan.intervalDays,
+        );
+        await _db
+            .into(_db.loanInstallments)
+            .insert(
+              LoanInstallmentsCompanion.insert(
+                id: _ids.next(),
+                createdAt: now,
+                updatedAt: now,
+                loanId: row.id,
+                seq: r.seq,
+                dueOn: r.dueOn,
+                principalMinor: 0,
+                interestMinor: interest,
+                insuranceMinor: Value(r.insuranceMinor),
+              ),
+            );
+        created++;
+      }
+      if (created > 0) await _touchLoan(row.id, now);
+    }
+    return created;
+  });
+
   // ------------------------------------------------------ payment helpers
 
   /// Runs [body] in one DB transaction; a [_Rollback] thrown anywhere in it
@@ -1233,12 +1598,14 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     int now, {
     int? principalMinor,
     int? interestMinor,
+    int? insuranceMinor,
     int? paidMinor,
     required InstallmentStatus status,
   }) => (_db.update(_db.loanInstallments)..where((i) => i.id.equals(id))).write(
     LoanInstallmentsCompanion(
       principalMinor: principalMinor == null ? const Value.absent() : Value(principalMinor),
       interestMinor: interestMinor == null ? const Value.absent() : Value(interestMinor),
+      insuranceMinor: insuranceMinor == null ? const Value.absent() : Value(insuranceMinor),
       paidMinor: paidMinor == null ? const Value.absent() : Value(paidMinor),
       status: Value(status.name),
       updatedAt: Value(now),
@@ -1493,23 +1860,18 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       }
       return;
     }
-    final planned = LoanScheduleChanges.afterRateChange(
-      installments: [for (final r in rows) _mapInstallment(r)],
-      effectiveOn: '0000-01-01',
-      newRateBp: loan.interestRateBp,
-      loan: loan,
-      remainingPrincipalMinor: remaining,
-    );
-    final byId = {for (final r in rows) r.seq: r};
-    for (final p in planned) {
-      final r = byId[p.seq]!;
-      if (r.interestMinor != p.interestMinor) {
-        await _updateInstallment(
-          r.id,
-          now,
-          interestMinor: p.interestMinor,
-          status: InstallmentStatus.due,
-        );
+    // Each row owes the interest at the rate in force on its date.
+    final changes = await _terms.rateChanges(loanId);
+    for (final r in rows) {
+      if (r.status != InstallmentStatus.due.name || r.paidMinor != 0) continue;
+      final interest = Amortization.periodInterest(
+        balanceMinor: remaining,
+        rateBp: LoanScheduleChanges.rateFor(r.dueOn, loan.interestRateBp, changes),
+        frequency: loan.frequency,
+        intervalDays: loan.intervalDays,
+      );
+      if (r.interestMinor != interest) {
+        await _updateInstallment(r.id, now, interestMinor: interest, status: InstallmentStatus.due);
       }
     }
   }

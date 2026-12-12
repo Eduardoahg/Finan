@@ -9,12 +9,18 @@ abstract final class LoanScheduleChanges {
   /// paid and `dueOn > effectiveOn`. Same `seq` / `dueOn`; paid or partly paid
   /// installments are never touched. [remainingPrincipalMinor] is the
   /// principal still to be spread over those rows.
+  ///
+  /// French rows get a fresh level payment unless [levelPaymentMinor] is
+  /// given: then that payment is kept (principal + interest of every row but
+  /// the last), which is how an undo gets back the rows of the earlier rate
+  /// to the minor unit instead of re-deriving the payment from the balance.
   static List<PlannedInstallment> afterRateChange({
     required List<LoanInstallment> installments,
     required String effectiveOn,
     required int newRateBp,
     required Loan loan,
     required int remainingPrincipalMinor,
+    int? levelPaymentMinor,
   }) {
     if (loan.interestMethod == InterestMethod.none) {
       throw ArgumentError.value(loan.interestMethod, 'loan', 'Loan has no interest to change');
@@ -54,7 +60,7 @@ abstract final class LoanScheduleChanges {
 
     switch (loan.interestMethod) {
       case InterestMethod.french:
-        final rebuilt = Amortization.rebuild(
+        var rebuilt = Amortization.rebuild(
           open: planned,
           principalMinor: remainingPrincipalMinor,
           interestMinor: 0,
@@ -63,6 +69,29 @@ abstract final class LoanScheduleChanges {
           frequency: loan.frequency,
           intervalDays: loan.intervalDays,
         );
+        if (levelPaymentMinor != null && newRateBp > 0 && remainingPrincipalMinor > 0) {
+          // replan keeps the payment of the first open row (reduce-term mode).
+          final withPayment = Amortization.replan(
+            open: [
+              PlannedInstallment(
+                seq: planned.first.seq,
+                dueOn: planned.first.dueOn,
+                principalMinor: levelPaymentMinor,
+                interestMinor: 0,
+              ),
+              ...planned.skip(1),
+            ],
+            remainingPrincipalMinor: remainingPrincipalMinor,
+            rateBp: newRateBp,
+            method: InterestMethod.french,
+            frequency: loan.frequency,
+            intervalDays: loan.intervalDays,
+            mode: ExtraPaymentMode.reduceTerm,
+          );
+          // A payment that clears the balance early would drop rows: not a
+          // schedule of the same length, so keep the re-derived one.
+          if (withPayment.length == planned.length) rebuilt = withPayment;
+        }
         final insuranceBySeq = {for (final p in planned) p.seq: p.insuranceMinor};
         return [
           for (final r in rebuilt)
@@ -83,6 +112,17 @@ abstract final class LoanScheduleChanges {
       case InterestMethod.none:
         throw ArgumentError.value(loan.interestMethod, 'loan', 'Loan has no interest to change');
     }
+  }
+
+  /// Annual rate that applies to the installment of [dueOn]: the last of
+  /// [changes] with `effectiveOn < dueOn`, else [baseRateBp] (the loan's own).
+  static int rateFor(String dueOn, int baseRateBp, List<LoanRateChange> changes) {
+    LoanRateChange? best;
+    for (final c in changes) {
+      if (c.effectiveOn.compareTo(dueOn) >= 0) continue;
+      if (best == null || c.effectiveOn.compareTo(best.effectiveOn) > 0) best = c;
+    }
+    return best?.rateBp ?? baseRateBp;
   }
 
   /// Insurance due with the installment of [dueOn]: sum of the policies with

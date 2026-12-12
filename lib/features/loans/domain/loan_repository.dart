@@ -102,4 +102,37 @@ abstract interface class LoanRepository {
 
   /// Reverts the most recent payment (installment, extra or write-off).
   Future<Result<void>> deleteLastPayment(String loanId);
+
+  /// Sets the annual rate [rateBp] from [effectiveOn] (after the loan's start
+  /// and after any earlier change) and rebuilds the unpaid installments due
+  /// after that date. Paid and partly paid ones never change. Refused for
+  /// loans without interest.
+  Future<Result<void>> changeRate(
+    String loanId, {
+    required String effectiveOn,
+    required int rateBp,
+  });
+
+  /// Removes the latest rate change and restores the installments it
+  /// rebuilt. Refused when any installment due after it already has a payment.
+  Future<Result<void>> undoLastRateChange(String loanId);
+
+  /// Adds an insurance and reprices the unpaid open installments from its date.
+  Future<Result<void>> addInsurance(String loanId, LoanInsuranceDraft d);
+
+  /// Closes the insurance at [fromOn] and opens another one of [amountMinor]
+  /// from then on; unpaid open installments from [fromOn] are repriced.
+  Future<Result<void>> changeInsuranceAmount(
+    String insuranceId, {
+    required int amountMinor,
+    required String fromOn,
+  });
+
+  /// Ends the insurance at [endsOn] (no longer charged from that date).
+  Future<Result<void>> endInsurance(String insuranceId, {required String endsOn});
+
+  /// Keeps interest-only loans generated up to [today] + the projection
+  /// horizon (and at least one upcoming row). Idempotent; returns how many
+  /// installments it created.
+  Future<int> ensureInterestOnlyInstallments({required String today});
 }

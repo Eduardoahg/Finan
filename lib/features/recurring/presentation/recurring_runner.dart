@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/logging/app_logger.dart';
+import '../../../core/utils/clock.dart';
+import '../../../core/utils/dates.dart';
 import '../../accounts/providers.dart';
 import '../../goals/providers.dart';
 import '../../loans/providers.dart';
@@ -55,9 +57,21 @@ class _RecurringRunnerState extends ConsumerState<RecurringRunner> with WidgetsB
       // hub is not held back waiting for the recurring source.
       await ref.read(recurringRepositoryProvider).syncNotices();
     } finally {
+      await _topUpInterestOnly();
       await ref.read(loanNoticeSyncProvider).sync();
       await ref.read(savingsNoticeSyncProvider).sync();
       _running = false;
+    }
+  }
+
+  /// Open-ended (interest-only) loans get their next installments created
+  /// before the notices are built from them.
+  Future<void> _topUpInterestOnly() async {
+    try {
+      final today = LocalDates.format(ref.read(clockProvider).now());
+      await ref.read(loanRepositoryProvider).ensureInterestOnlyInstallments(today: today);
+    } on Object catch (e, st) {
+      AppLogger.error('interest-only top-up failed', e, st);
     }
   }
 
