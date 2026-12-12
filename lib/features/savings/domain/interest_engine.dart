@@ -143,6 +143,34 @@ abstract final class InterestEngine {
     });
     return [for (final row in rows) row!];
   }
+
+  /// Smallest N in 1..[maxMonths] whose [project] balance at `today + N`
+  /// months is at least [targetMinor], or null. Same simulation as
+  /// [project] with every horizon 1..[maxMonths], but it stops as soon as
+  /// the target is reached.
+  static int? firstMonthReaching({
+    required int balanceMinor,
+    required int targetMinor,
+    required String today,
+    required int maxMonths,
+    int monthlyContributionMinor = 0,
+    required int rateBp,
+    required InterestTerms terms,
+  }) {
+    final sim = _Simulation(balanceMinor, terms, capitalize: true);
+    var from = addDays(today, 1);
+    for (var months = 1; months <= maxMonths; months++) {
+      final end = addMonthsClamped(today, months);
+      _forEachDay(
+        from,
+        end,
+        (day) => sim.step(day, day.day == 1 ? monthlyContributionMinor : 0, rateBp),
+      );
+      if (sim.balance >= targetMinor) return months;
+      from = addDays(end, 1);
+    }
+    return null;
+  }
 }
 
 /// Certificate (fixed-term deposit) math. Interest accrues from `startOn`

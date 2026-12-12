@@ -263,3 +263,95 @@ final class UnassignedByAccountProvider
 }
 
 String _$unassignedByAccountHash() => r'994ae65d3e297df0813b3c0a4ff660f08cf68213';
+
+/// Pace of an active goal, computed here (not in `build`): the interest
+/// estimate simulates up to [GoalPace.maxMonths] months. Null while loading
+/// or when the goal is not active.
+
+@ProviderFor(goalPace)
+final goalPaceProvider = GoalPaceFamily._();
+
+/// Pace of an active goal, computed here (not in `build`): the interest
+/// estimate simulates up to [GoalPace.maxMonths] months. Null while loading
+/// or when the goal is not active.
+
+final class GoalPaceProvider
+    extends $FunctionalProvider<GoalPaceView?, GoalPaceView?, GoalPaceView?>
+    with $Provider<GoalPaceView?> {
+  /// Pace of an active goal, computed here (not in `build`): the interest
+  /// estimate simulates up to [GoalPace.maxMonths] months. Null while loading
+  /// or when the goal is not active.
+  GoalPaceProvider._({required GoalPaceFamily super.from, required String super.argument})
+    : super(
+        retry: null,
+        name: r'goalPaceProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$goalPaceHash();
+
+  @override
+  String toString() {
+    return r'goalPaceProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<GoalPaceView?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  GoalPaceView? create(Ref ref) {
+    final argument = this.argument as String;
+    return goalPace(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GoalPaceView? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GoalPaceView?>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is GoalPaceProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$goalPaceHash() => r'fffe46be02921f3e75a2745c5b85b83eba8d6fb3';
+
+/// Pace of an active goal, computed here (not in `build`): the interest
+/// estimate simulates up to [GoalPace.maxMonths] months. Null while loading
+/// or when the goal is not active.
+
+final class GoalPaceFamily extends $Family with $FunctionalFamilyOverride<GoalPaceView?, String> {
+  GoalPaceFamily._()
+    : super(
+        retry: null,
+        name: r'goalPaceProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Pace of an active goal, computed here (not in `build`): the interest
+  /// estimate simulates up to [GoalPace.maxMonths] months. Null while loading
+  /// or when the goal is not active.
+
+  GoalPaceProvider call(String goalId) => GoalPaceProvider._(argument: goalId, from: this);
+
+  @override
+  String toString() => r'goalPaceProvider';
+}

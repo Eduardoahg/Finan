@@ -553,10 +553,7 @@ void main() {
       final twoTerms = project(reinvest: false, renew: 12).single.interestNetMinor;
       expect(first, 54600);
       expect(twoTerms, 109650);
-      expect(
-        project(reinvest: true, renew: 12).single.interestNetMinor,
-        greaterThan(twoTerms),
-      );
+      expect(project(reinvest: true, renew: 12).single.interestNetMinor, greaterThan(twoTerms));
     });
 
     test('InterestTerms.of reads the payout of a certificate', () {
@@ -576,6 +573,86 @@ void main() {
       );
       expect(InterestTerms.of(cert(CertificatePayout.account)).reinvest, isFalse);
       expect(InterestTerms.of(cert(CertificatePayout.reinvest)).reinvest, isTrue);
+    });
+  });
+
+  group('InterestEngine.firstMonthReaching', () {
+    int? viaProject(
+      int balance,
+      int target,
+      int monthly,
+      int rate,
+      InterestTerms terms,
+      String today,
+    ) {
+      final rows = InterestEngine.project(
+        balanceMinor: balance,
+        today: today,
+        horizonsMonths: [for (var m = 1; m <= 120; m++) m],
+        monthlyContributionMinor: monthly,
+        rateBp: rate,
+        terms: terms,
+      );
+      for (final row in rows) {
+        if (row.balanceMinor >= target) return row.months;
+      }
+      return null;
+    }
+
+    test('matches the first projected month reaching the target', () {
+      final termsList = [
+        _terms(),
+        _terms(compounding: Compounding.quarterly),
+        _terms(compounding: Compounding.none),
+        _terms(compounding: Compounding.none, kind: SavingsKind.christmas),
+        _terms(
+          compounding: Compounding.atMaturity,
+          kind: SavingsKind.certificate,
+          maturityOn: '2027-06-30',
+        ),
+      ];
+      final cases = [
+        (0, 1000000, 50000, 1200),
+        (_million, _million + 500000, 0, 600),
+        (100000, 110000, 0, 1200),
+        (0, 1000, 0, 1200),
+        (0, 7, 7, 0),
+        (5000, 4000000, 30000, 450),
+      ];
+      for (final today in ['2026-12-31', '2027-01-10', '2027-01-31']) {
+        for (final terms in termsList) {
+          for (final (balance, target, monthly, rate) in cases) {
+            expect(
+              InterestEngine.firstMonthReaching(
+                balanceMinor: balance,
+                targetMinor: target,
+                today: today,
+                maxMonths: 120,
+                monthlyContributionMinor: monthly,
+                rateBp: rate,
+                terms: terms,
+              ),
+              viaProject(balance, target, monthly, rate, terms, today),
+              reason: '$today $balance $target $monthly $rate ${terms.compounding}',
+            );
+          }
+        }
+      }
+    });
+
+    test('null when not reached within maxMonths', () {
+      expect(
+        InterestEngine.firstMonthReaching(
+          balanceMinor: 0,
+          targetMinor: 13,
+          today: '2027-01-10',
+          maxMonths: 12,
+          monthlyContributionMinor: 1,
+          rateBp: 0,
+          terms: _terms(),
+        ),
+        isNull,
+      );
     });
   });
 }

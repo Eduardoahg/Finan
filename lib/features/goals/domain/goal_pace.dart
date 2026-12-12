@@ -90,9 +90,10 @@ abstract final class GoalPace {
     return addMonthsClamped(today, months);
   }
 
-  /// Like [reachDate] but with the estimated interest, using a single
-  /// [InterestEngine.project] call over 1..[maxMonths] months. Null if not
-  /// reached within [maxMonths].
+  /// Like [reachDate] but with the estimated interest: the first of
+  /// 1..[maxMonths] months whose [InterestEngine.project] balance reaches the
+  /// target (the simulation stops there). Null if not reached within
+  /// [maxMonths].
   static String? reachDateWithInterest({
     required int progressMinor,
     required int targetMinor,
@@ -102,18 +103,16 @@ abstract final class GoalPace {
     required InterestTerms terms,
   }) {
     if (progressMinor >= targetMinor) return today;
-    final rows = InterestEngine.project(
+    final months = InterestEngine.firstMonthReaching(
       balanceMinor: progressMinor,
+      targetMinor: targetMinor,
       today: today,
-      horizonsMonths: [for (var m = 1; m <= maxMonths; m++) m],
+      maxMonths: maxMonths,
       monthlyContributionMinor: monthlyMinor < 0 ? 0 : monthlyMinor,
       rateBp: rateBp,
       terms: terms,
     );
-    for (final row in rows) {
-      if (row.balanceMinor >= targetMinor) return addMonthsClamped(today, row.months);
-    }
-    return null;
+    return months == null ? null : addMonthsClamped(today, months);
   }
 
   static int _days(String from, String to) {
@@ -125,6 +124,107 @@ abstract final class GoalPace {
       b.day,
     ).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
   }
+}
+
+/// What the goal pace card shows. Built once per input change by the
+/// `goalPace` provider, never inside `build` (the interest estimate can
+/// simulate up to [GoalPace.maxMonths] months).
+final class GoalPaceView {
+  const GoalPaceView({
+    required this.pastDeadline,
+    this.suggested,
+    this.behindExpected,
+    this.average,
+    this.reachDate,
+    this.noData = false,
+    this.withInterest,
+  });
+
+  /// Pace of the active goal [g] on [today]. [rateBp] and [terms] come from
+  /// the account's savings profile; without terms or with a rate <= 0 there
+  /// is no interest estimate.
+  factory GoalPaceView.of(
+    Goal g,
+    List<GoalContribution> contributions,
+    String today, {
+    int rateBp = 0,
+    InterestTerms? terms,
+  }) {
+    final deadline = g.deadline;
+    final bool pastDeadline;
+    int? suggested;
+    int? behindExpected;
+    int? average;
+    String? reachDate;
+    var noData = false;
+    final int monthlyForInterest;
+    if (deadline != null && !GoalPace.isPastDeadline(g, today)) {
+      pastDeadline = false;
+      suggested = GoalPace.suggestedMonthly(
+        targetMinor: g.targetMinor,
+        progressMinor: g.progressMinor,
+        today: today,
+        deadline: deadline,
+      );
+      behindExpected = GoalPace.isBehind(g, today) ? GoalPace.expectedByToday(g, today) : null;
+      monthlyForInterest = suggested ?? 0;
+    } else {
+      pastDeadline = deadline != null;
+      final avg = GoalPace.averageMonthly(contributions, today);
+      if (avg <= 0) {
+        noData = !pastDeadline;
+        monthlyForInterest = 0;
+      } else {
+        average = avg;
+        reachDate = GoalPace.reachDate(
+          remainingMinor: g.targetMinor - g.progressMinor,
+          monthlyMinor: avg,
+          today: today,
+        );
+        monthlyForInterest = avg;
+      }
+    }
+    // Interest alone can still move a goal that already holds money.
+    final canGrow = monthlyForInterest > 0 || g.progressMinor > 0;
+    final withInterest = terms == null || rateBp <= 0 || !canGrow
+        ? null
+        : (
+            date: GoalPace.reachDateWithInterest(
+              progressMinor: g.progressMinor,
+              targetMinor: g.targetMinor,
+              monthlyMinor: monthlyForInterest,
+              today: today,
+              rateBp: rateBp,
+              terms: terms,
+            ),
+          );
+    return GoalPaceView(
+      pastDeadline: pastDeadline,
+      suggested: suggested,
+      behindExpected: behindExpected,
+      average: average,
+      reachDate: reachDate,
+      noData: noData,
+      withInterest: withInterest,
+    );
+  }
+
+  final bool pastDeadline;
+  final int? suggested;
+
+  /// Expected progress by today, only when the goal is behind.
+  final int? behindExpected;
+
+  /// Net monthly average of the last 3 months (no or past deadline), > 0.
+  final int? average;
+  final String? reachDate;
+
+  /// No deadline and no positive average: nothing to project yet.
+  final bool noData;
+
+  /// Interest estimate: null when the account earns nothing; `date` null
+  /// when not reached within [GoalPace.maxMonths].
+  final ({String? date})? withInterest;
 }
 
 abstract final class GoalTemplates {

@@ -273,4 +273,54 @@ void main() {
     expect(GoalTemplates.christmasDeadline('2027-11-15'), '2027-12-15'); // exactly 30 days
     expect(GoalTemplates.christmasDeadline('2027-11-16'), '2028-12-15'); // 29 days
   });
+
+  group('GoalPaceView', () {
+    test('with deadline: suggested, behind and interest estimate', () {
+      final g = _goal(target: 1200000, progress: 0, deadline: '2027-12-31');
+      final view = GoalPaceView.of(g, const [], '2027-07-01', rateBp: 1200, terms: _terms);
+      expect(view.pastDeadline, isFalse);
+      expect(
+        view.suggested,
+        GoalPace.suggestedMonthly(
+          targetMinor: 1200000,
+          progressMinor: 0,
+          today: '2027-07-01',
+          deadline: '2027-12-31',
+        ),
+      );
+      expect(view.behindExpected, GoalPace.expectedByToday(g, '2027-07-01'));
+      expect(view.withInterest, isNotNull);
+      expect(
+        view.withInterest!.date,
+        GoalPace.reachDateWithInterest(
+          progressMinor: 0,
+          targetMinor: 1200000,
+          monthlyMinor: view.suggested!,
+          today: '2027-07-01',
+          rateBp: 1200,
+          terms: _terms,
+        ),
+      );
+    });
+
+    test('no interest estimate without terms or rate', () {
+      final g = _goal(progress: 100);
+      expect(GoalPaceView.of(g, const [], '2027-02-01', rateBp: 1200).withInterest, isNull);
+      expect(GoalPaceView.of(g, const [], '2027-02-01', terms: _terms).withInterest, isNull);
+    });
+
+    test('without deadline and no contributions: no data', () {
+      final view = GoalPaceView.of(_goal(deadline: null), const [], '2027-02-01');
+      expect(view.noData, isTrue);
+      expect(view.average, isNull);
+    });
+
+    test('past deadline with average: reach date', () {
+      final g = _goal(target: 1000, progress: 400, deadline: '2027-01-31');
+      final view = GoalPaceView.of(g, [_c(300, '2027-02-15')], '2027-03-01');
+      expect(view.pastDeadline, isTrue);
+      expect(view.average, 100);
+      expect(view.reachDate, '2027-09-01');
+    });
+  });
 }

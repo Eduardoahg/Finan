@@ -169,7 +169,7 @@ class GoalDetailPage extends ConsumerWidget {
                       )
                     else ...[
                       const SizedBox(height: Insets.md),
-                      GoalPaceCard(goal: g, contributions: contributions, today: today),
+                      GoalPaceCard(goal: g),
                       SectionLabel(l10n.goalHistoryTitle),
                       _History(goal: g, contributions: contributions, canDelete: !archived),
                     ],
