@@ -1707,6 +1707,27 @@ class AppLocalizationsEs extends AppLocalizations {
   String get savingsLockConfirm => 'Registrar igual';
 
   @override
+  String get guaranteeDialogTitle => '¿Sacar dinero que respalda un préstamo?';
+
+  @override
+  String get guaranteeShortfallBefore =>
+      'Esta cuenta respalda un préstamo. Quedarías por debajo de lo comprometido por';
+
+  @override
+  String get guaranteeShortfallAfter => '. ¿Registrar igual?';
+
+  @override
+  String get guaranteeCommitted => 'Comprometido en garantía';
+
+  @override
+  String get guaranteeAvailable => 'Disponible';
+
+  @override
+  String guaranteeOfLoans(String names) {
+    return 'En garantía de: $names';
+  }
+
+  @override
   String get savingsAccountCreatedYieldFailed =>
       'La cuenta se creó, pero el rendimiento no se guardó. Revisa los datos y guarda de nuevo.';
 

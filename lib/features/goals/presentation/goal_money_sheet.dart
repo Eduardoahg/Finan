@@ -14,6 +14,7 @@ import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/providers.dart';
+import '../../loans/presentation/guarantee_shortfall.dart';
 import '../../savings/domain/savings_profile.dart';
 import '../../savings/domain/withdrawal_lock.dart';
 import '../../savings/presentation/withdrawal_lock.dart';
@@ -185,7 +186,21 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
       }
       if (!mounted) return;
       final reason = WithdrawalLock.reason(profile, LocalDates.format(_date));
-      if (reason != null && !await confirmLockedWithdrawal(context, reason)) return;
+      final shortfall = await guaranteeShortfall(
+        ref,
+        accountId: goal.accountId,
+        withdrawMinor: amount.value!,
+      );
+      if (!mounted) return;
+      if ((reason != null || shortfall != null) &&
+          !await confirmLockedWithdrawal(
+            context,
+            lock: reason,
+            guaranteeShortfallMinor: shortfall,
+            currencyCode: goal.currencyCode,
+          )) {
+        return;
+      }
       if (!mounted) return;
     }
     setState(() {

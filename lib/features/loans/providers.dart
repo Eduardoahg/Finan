@@ -17,6 +17,7 @@ import 'data/loan_notice_sync.dart';
 import 'domain/loan.dart';
 import 'domain/loan_due_alerts.dart';
 import 'domain/loan_repository.dart';
+import 'domain/loan_terms_extra.dart';
 import 'domain/payment_split.dart';
 import 'presentation/loan_notice_texts_l10n.dart';
 import 'presentation/loan_payment_context.dart';
@@ -99,4 +100,27 @@ LoanPaymentContext? loanPaymentContext(Ref ref, String loanId) {
     baseCurrency: base,
     today: LocalDates.format(ref.watch(clockProvider).now()),
   );
+}
+
+/// Σ live guarantees of active loans, by savings account id (account currency).
+@riverpod
+Stream<Map<String, int>> committedByAccount(Ref ref) =>
+    ref.watch(loanRepositoryProvider).watchCommittedByAccount();
+
+@riverpod
+Stream<List<LoanGuarantee>> loanGuarantees(Ref ref, String loanId) =>
+    ref.watch(loanRepositoryProvider).watchGuarantees(loanId);
+
+/// Names of the active loans that pledge [accountId], for its detail page.
+@riverpod
+List<String> guaranteeLoanNames(Ref ref, String accountId) {
+  final loans = ref.watch(loansProvider).value ?? const <Loan>[];
+  return [
+    for (final loan in loans)
+      if (loan.status == LoanStatus.active &&
+          (ref.watch(loanGuaranteesProvider(loan.id)).value ?? const <LoanGuarantee>[]).any(
+            (g) => g.accountId == accountId,
+          ))
+        loan.name,
+  ];
 }

@@ -20,6 +20,7 @@ import '../../counterparties/domain/counterparty.dart';
 import '../../counterparties/providers.dart';
 import '../../income_sources/domain/income_source.dart';
 import '../../income_sources/providers.dart';
+import '../../loans/presentation/guarantee_shortfall.dart';
 import '../../savings/domain/withdrawal_lock.dart';
 import '../../savings/presentation/withdrawal_lock.dart';
 import '../../savings/providers.dart';
@@ -297,7 +298,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       setState(() => _errors = errors);
       return;
     }
-    if (!await _confirmIfLocked(account)) return;
+    if (!await _confirmIfLocked(account, amount.value!)) return;
     if (!mounted) return;
 
     final draft = TransactionDraft(
@@ -338,11 +339,14 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   }
 
   /// Money leaving a locked savings account (contributions, programmed or
-  /// certificate before its date) needs a confirmation. It warns, it does
-  /// not block. Edits that keep the account, kind and date are not asked
-  /// again (moving the date into the locked period is).
-  Future<bool> _confirmIfLocked(Account account) async {
+  /// certificate before its date) or dipping below what loans pledge on it
+  /// needs a confirmation, in one dialog. It warns, it does not block. Edits
+  /// that keep the account, kind and date are not asked about the lock again
+  /// (moving the date into the locked period is), and an edit that takes out
+  /// no more than before is not asked about the guarantee again.
+  Future<bool> _confirmIfLocked(Account account, int amountMinor) async {
     final outgoing = _kind == TransactionKind.expense || _kind == TransactionKind.transfer;
+    if (!outgoing) return true;
     final date = LocalDates.format(_date);
     final initial = widget.initial;
     final unchanged =
@@ -350,15 +354,40 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         initial.accountId == account.id &&
         initial.kind == _kind &&
         LocalDates.format(initial.occurredAt) == date;
-    if (!outgoing || unchanged) return true;
-    final profile = ref
-        .read(savingsProfilesProvider)
-        .value
-        ?.where((p) => p.accountId == account.id)
-        .firstOrNull;
-    final reason = WithdrawalLock.reason(profile, date);
-    if (reason == null) return true;
-    return confirmLockedWithdrawal(context, reason);
+    SavingsLockReason? reason;
+    if (!unchanged) {
+      final profile = ref
+          .read(savingsProfilesProvider)
+          .value
+          ?.where((p) => p.accountId == account.id)
+          .firstOrNull;
+      reason = WithdrawalLock.reason(profile, date);
+    }
+    int? shortfall;
+    if (account.type == AccountType.savings) {
+      final alreadyOut =
+          initial != null &&
+              initial.accountId == account.id &&
+              (initial.kind == TransactionKind.expense || initial.kind == TransactionKind.transfer)
+          ? initial.amountMinor
+          : 0;
+      if (amountMinor > alreadyOut) {
+        shortfall = await guaranteeShortfall(
+          ref,
+          accountId: account.id,
+          withdrawMinor: amountMinor,
+          returnedMinor: alreadyOut,
+        );
+        if (!mounted) return false;
+      }
+    }
+    if (reason == null && shortfall == null) return true;
+    return confirmLockedWithdrawal(
+      context,
+      lock: reason,
+      guaranteeShortfallMinor: shortfall,
+      currencyCode: account.currencyCode,
+    );
   }
 
   /// Keeps the original time of day when editing, or uses "now" for today.

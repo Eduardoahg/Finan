@@ -3044,6 +3044,42 @@ abstract class AppLocalizations {
   /// **'Registrar igual'**
   String get savingsLockConfirm;
 
+  /// No description provided for @guaranteeDialogTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Sacar dinero que respalda un préstamo?'**
+  String get guaranteeDialogTitle;
+
+  /// No description provided for @guaranteeShortfallBefore.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta cuenta respalda un préstamo. Quedarías por debajo de lo comprometido por'**
+  String get guaranteeShortfallBefore;
+
+  /// No description provided for @guaranteeShortfallAfter.
+  ///
+  /// In es, this message translates to:
+  /// **'. ¿Registrar igual?'**
+  String get guaranteeShortfallAfter;
+
+  /// No description provided for @guaranteeCommitted.
+  ///
+  /// In es, this message translates to:
+  /// **'Comprometido en garantía'**
+  String get guaranteeCommitted;
+
+  /// No description provided for @guaranteeAvailable.
+  ///
+  /// In es, this message translates to:
+  /// **'Disponible'**
+  String get guaranteeAvailable;
+
+  /// No description provided for @guaranteeOfLoans.
+  ///
+  /// In es, this message translates to:
+  /// **'En garantía de: {names}'**
+  String guaranteeOfLoans(String names);
+
   /// No description provided for @savingsAccountCreatedYieldFailed.
   ///
   /// In es, this message translates to:
