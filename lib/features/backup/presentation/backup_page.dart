@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/clock.dart';
@@ -79,12 +80,18 @@ class _BackupPageState extends ConsumerState<BackupPage> {
         if (!mounted) return;
         switch (result) {
           case Ok(value: final s):
-            // Imported open-ended loans may be behind today: top them up.
-            await ref
-                .read(loanRepositoryProvider)
-                .ensureInterestOnlyInstallments(
-                  today: LocalDates.format(ref.read(clockProvider).now()),
-                );
+            // Imported open-ended loans may be behind today: top them up. A
+            // failure must not hide the import result; the runner retries on
+            // the next foreground.
+            try {
+              await ref
+                  .read(loanRepositoryProvider)
+                  .ensureInterestOnlyInstallments(
+                    today: LocalDates.format(ref.read(clockProvider).now()),
+                  );
+            } on Object catch (e, st) {
+              AppLogger.error('interest-only top-up after import failed', e, st);
+            }
             if (!mounted) return;
             showMessage(context, importResultMessage(context.l10n, s));
           case Err(:final failure):

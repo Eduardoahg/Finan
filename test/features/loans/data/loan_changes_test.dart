@@ -1,3 +1,4 @@
+import 'package:finan_app/core/db/app_database.dart';
 import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/features/loans/domain/amortization.dart';
 import 'package:finan_app/features/loans/domain/loan.dart';
@@ -243,6 +244,48 @@ void main() {
       expect(after.fold<int>(0, (a, r) => a + r.principalMinor), 120000);
     });
 
+    test('flat undo restores every row when the total does not divide evenly', () async {
+      final pay = await f.newAccount('DOP');
+      final loan = ok(
+        await f.repo.create(
+          f.draft(
+            paymentAccountId: pay.id,
+            principal: 100003,
+            termCount: 7,
+            rateBp: 1337,
+            method: InterestMethod.flat,
+            startOn: '2026-01-01',
+          ),
+        ),
+      );
+      final before = await shape(loan.id);
+      expect(before.map((r) => r.$3).toSet().length, greaterThan(1), reason: 'needs remainders');
+      ok(await f.repo.changeRate(loan.id, effectiveOn: '2026-01-15', rateBp: 2999));
+      expect(await shape(loan.id), isNot(before));
+      ok(await f.repo.undoLastRateChange(loan.id));
+      expect(await shape(loan.id), before);
+    });
+
+    test('change dated before paid rows leaves them alone; undo is refused', () async {
+      final pay = await f.newAccount('DOP');
+      final loan = await frenchLoan(pay.id);
+      for (var i = 0; i < 3; i++) {
+        await payOldest(loan.id);
+      }
+      final before = await f.installments(loan.id);
+      ok(await f.repo.changeRate(loan.id, effectiveOn: '2026-01-15', rateBp: 2400));
+      final after = await f.installments(loan.id);
+      for (var i = 0; i < 3; i++) {
+        expect(after[i].principalMinor, before[i].principalMinor);
+        expect(after[i].interestMinor, before[i].interestMinor);
+        expect(after[i].status, 'paid');
+      }
+      expect(after.fold<int>(0, (a, r) => a + r.principalMinor), 120000);
+      final r = await f.repo.undoLastRateChange(loan.id);
+      expect((r as Err<void>).failure, isA<ValidationFailure>());
+      expect(await f.repo.watchRateChanges(loan.id).first, hasLength(1));
+    });
+
     test('french at rate 0 spreads principal evenly without interest', () async {
       final pay = await f.newAccount('DOP');
       final loan = await frenchLoan(pay.id);
@@ -390,6 +433,30 @@ void main() {
 
       expect(await f.repo.ensureInterestOnlyInstallments(today: '2026-12-10'), 0);
       expect(await f.installments(loan.id), hasLength(rows.length));
+    });
+
+    test('a loan with nothing to create keeps its updatedAt and syncState', () async {
+      await openEnded();
+      // Second loan created "today": it already reaches the horizon.
+      final second = ok(
+        await f.repo.create(
+          f.draft(
+            principal: 1000000,
+            rateBp: 24000,
+            method: InterestMethod.interestOnly,
+            termCount: null,
+            startOn: '2026-12-01',
+          ),
+        ),
+      );
+      Future<LoanRow> row() =>
+          (f.db.select(f.db.loans)..where((l) => l.id.equals(second.id))).getSingle();
+      final before = await row();
+      f.clock.current = DateTime(2026, 12, 12, 9);
+      expect(await f.repo.ensureInterestOnlyInstallments(today: '2026-12-10'), greaterThan(0));
+      final after = await row();
+      expect(after.updatedAt, before.updatedAt);
+      expect(after.syncState, before.syncState);
     });
 
     test('later today adds the next rows; paid loans and others are left alone', () async {

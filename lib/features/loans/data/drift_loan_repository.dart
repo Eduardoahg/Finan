@@ -909,6 +909,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         last.effectiveOn,
         previous,
         now,
+        interestBySeq: await _originalFlatInterest(row, changes.length == 1),
         levelPaymentMinor: await _levelPaymentBefore(
           row,
           last.effectiveOn,
@@ -917,6 +918,30 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       );
     },
   );
+
+  /// Per-seq interest of the original flat plan (its total is spread with
+  /// remainders on the first rows), for an undo that returns to the loan's
+  /// own rate. Null for other methods, or when an earlier change remains
+  /// (it wrote uniform interest, which re-deriving reproduces).
+  Future<Map<int, int>?> _originalFlatInterest(LoanRow row, bool backToOriginal) async {
+    final term = row.termCount;
+    if (!backToOriginal || term == null || row.interestMethod != InterestMethod.flat.name) {
+      return null;
+    }
+    final frequency = LoanFrequency.values.byName(row.frequency);
+    final plan = Amortization.plan(
+      principalMinor: row.principalMinor,
+      rateBp: row.interestRateBp,
+      method: InterestMethod.flat,
+      frequency: frequency,
+      intervalDays: row.intervalDays,
+      termCount: term,
+      firstDueOn:
+          row.firstDueOn ??
+          Amortization.firstDueOnDefault(frequency, row.intervalDays, row.startOn),
+    );
+    return {for (final p in plan) p.seq: p.interestMinor};
+  }
 
   /// Level payment (principal + interest) of the schedule in force before a
   /// rate change at [effectiveOn], so undoing it rebuilds the same rows: that
@@ -970,6 +995,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     int rateBp,
     int now, {
     int? levelPaymentMinor,
+    Map<int, int>? interestBySeq,
   }) async {
     if (_isInterestOnly(row)) {
       await _recalcInterestOnly(row.id, now);
@@ -1003,12 +1029,13 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     final bySeq = {for (final r in open) r.seq: r};
     for (final p in planned) {
       final r = bySeq[p.seq]!;
-      if (r.principalMinor == p.principalMinor && r.interestMinor == p.interestMinor) continue;
+      final interest = interestBySeq?[p.seq] ?? p.interestMinor;
+      if (r.principalMinor == p.principalMinor && r.interestMinor == interest) continue;
       await _updateInstallment(
         r.id,
         now,
         principalMinor: p.principalMinor,
-        interestMinor: p.interestMinor,
+        interestMinor: interest,
         status: InstallmentStatus.due,
       );
     }
@@ -1168,6 +1195,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         today: todayDate,
         insurances: insurances,
       );
+      var createdHere = 0;
       for (final r in rows.where((r) => r.seq > lastSeq)) {
         final interest = Amortization.periodInterest(
           balanceMinor: loan.remainingPrincipalMinor,
@@ -1191,8 +1219,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
               ),
             );
         created++;
+        createdHere++;
       }
-      if (created > 0) await _touchLoan(row.id, now);
+      if (createdHere > 0) await _touchLoan(row.id, now);
     }
     return created;
   });
