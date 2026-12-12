@@ -256,6 +256,13 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         final prepared = await _prepare(input);
         if (prepared is Err<_Prepared>) return Err(prepared.failure);
         final p = (prepared as Ok<_Prepared>).value;
+        // The closing-cost expense is only written here, never on update.
+        final payment = p.payment;
+        if (p.draft.closingCostMinor > 0 &&
+            payment != null &&
+            payment.currencyCode != p.draft.currencyCode) {
+          return const Err(_closingCostCurrency);
+        }
 
         final now = _clock.nowUtcMs();
         final accountId = _ids.next();
@@ -1378,9 +1385,6 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         : d.principalMinor;
     final paymentId = d.paymentAccountId;
     final payment = paymentId == null ? null : rows.firstWhere((a) => a.id == paymentId);
-    if (d.closingCostMinor > 0 && payment != null && payment.currencyCode != d.currencyCode) {
-      return const Err(_closingCostCurrency);
-    }
     return Ok(_Prepared(d, plan, remaining, payment));
   }
 

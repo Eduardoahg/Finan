@@ -202,6 +202,24 @@ void main() {
     );
   });
 
+  test('update can move the payment account to another currency with a closing cost', () async {
+    final pay = await f.newAccount('DOP');
+    final usd = await f.newAccount('USD');
+    final loan = ok(
+      await f.repo.create(f.draft(paymentAccountId: pay.id).copyWith(closingCostMinor: 35000)),
+    );
+    ok(
+      await f.repo.update(
+        f.draft(paymentAccountId: usd.id).copyWith(id: loan.id, closingCostMinor: 35000),
+      ),
+    );
+    final txs = await f.allTransactions();
+    expect(txs, hasLength(1));
+    expect(txs.single.accountId, pay.id);
+    expect(txs.single.amountMinor, 35000);
+    expect(txs.single.deletedAt, isNull);
+  });
+
   test('update without payments rewrites insurance on the installments', () async {
     final loan = ok(await f.repo.create(f.draft().copyWith(insurances: [life])));
     ok(
