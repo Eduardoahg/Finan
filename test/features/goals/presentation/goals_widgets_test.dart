@@ -16,6 +16,9 @@ import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/counterparties/data/drift_counterparty_repository.dart';
 import 'package:finan_app/features/goals/data/drift_goal_repository.dart';
 import 'package:finan_app/features/goals/domain/goal.dart';
+import 'package:finan_app/features/loans/data/drift_loan_repository.dart';
+import 'package:finan_app/features/loans/domain/loan.dart';
+import 'package:finan_app/features/loans/domain/loan_terms_extra.dart';
 import 'package:finan_app/features/savings/data/drift_savings_repository.dart';
 import 'package:finan_app/features/savings/domain/savings_profile.dart';
 import 'package:finan_app/features/transactions/data/drift_transaction_repository.dart';
@@ -443,6 +446,66 @@ void main() {
     expect(find.text('¿Sacar dinero de una cuenta bloqueada?'), findsOneWidget);
     await h.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Cancelar')));
     expect(find.text('¿Sacar dinero de una cuenta bloqueada?'), findsNothing);
+    expect(await h.query(() => h.db.select(h.db.goalContributions).get()), hasLength(1));
+
+    await h.tap(find.text('Guardar'));
+    await h.tap(find.text('Registrar igual'));
+    expect(await h.query(() => h.db.select(h.db.goalContributions).get()), hasLength(2));
+    await h.dispose();
+  });
+
+  testWidgets('retirar de una cuenta en garantía avisa; Cancelar no guarda, Registrar igual sí', (
+    tester,
+  ) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro');
+    final checking = await h.account('Corriente', type: AccountType.checking, opening: 1000000);
+    final g = await h.goal(savings);
+    ok(
+      await h.query(
+        () => h.goals.deposit(
+          g.id,
+          fromAccountId: checking.id,
+          amountMinor: 30000,
+          occurredOn: '2026-12-05',
+        ),
+      ),
+    );
+    final ids = IdGenerator();
+    final loans = DriftLoanRepository(
+      h.db,
+      h.clock,
+      ids,
+      h.txs,
+      DriftCounterpartyRepository(h.db, h.clock, ids),
+    );
+    ok(
+      await h.query(
+        () => loans.create(
+          LoanDraft(
+            name: 'Préstamo casa',
+            direction: LoanDirection.payable,
+            currencyCode: 'DOP',
+            principalMinor: 120000,
+            interestRateBp: 1200,
+            interestMethod: InterestMethod.french,
+            termCount: 12,
+            frequency: LoanFrequency.monthly,
+            startOn: '2026-12-01',
+            guarantees: [LoanGuaranteeDraft(accountId: savings.id, amountMinor: 25000)],
+          ),
+        ),
+      ),
+    );
+    await h.mount();
+    await h.go(Routes.goal(g.id));
+
+    await h.tap(find.widgetWithText(OutlinedButton, 'Retirar'));
+    await tester.enterText(find.byKey(const ValueKey('goal-money-amount')), '100');
+    await h.tap(find.text('Guardar'));
+    expect(find.text('¿Sacar dinero que respalda un préstamo?'), findsOneWidget);
+    await h.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Cancelar')));
+    expect(find.text('¿Sacar dinero que respalda un préstamo?'), findsNothing);
     expect(await h.query(() => h.db.select(h.db.goalContributions).get()), hasLength(1));
 
     await h.tap(find.text('Guardar'));
