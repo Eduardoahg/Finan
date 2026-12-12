@@ -48,7 +48,7 @@ void main() {
     final rows = _rows(loan);
     final open = [
       for (final r in rows)
-        (
+        PlannedInstallment(
           seq: r.seq,
           dueOn: r.dueOn,
           principalMinor: r.principalMinor,
@@ -134,7 +134,7 @@ void main() {
     ];
     final dues = [
       for (final r in rows.skip(1))
-        (
+        PlannedInstallment(
           seq: r.seq,
           dueOn: r.dueOn,
           principalMinor: r.principalMinor,

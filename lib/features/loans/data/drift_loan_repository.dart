@@ -1013,7 +1013,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     return paidMinor >= totalMinor ? InstallmentStatus.paid : InstallmentStatus.partial;
   }
 
-  static PlannedInstallment _planned(LoanInstallmentRow i) => (
+  static PlannedInstallment _planned(LoanInstallmentRow i) => PlannedInstallment(
     seq: i.seq,
     dueOn: i.dueOn,
     principalMinor: i.principalMinor,

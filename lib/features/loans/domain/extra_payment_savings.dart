@@ -36,7 +36,7 @@ abstract final class ExtraPaymentSavings {
     final target = remaining - applied - partialPrincipal;
     final before = [
       for (final d in dues)
-        (
+        PlannedInstallment(
           seq: d.seq,
           dueOn: d.dueOn,
           principalMinor: d.principalMinor,

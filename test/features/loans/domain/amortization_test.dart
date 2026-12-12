@@ -327,4 +327,38 @@ void main() {
       expect(Amortization.raiseToFloors([5, 6], [5, 0]), [5, 6]);
     });
   });
+
+  group('interestOnlyRows', () {
+    List<PlannedInstallment> rows({
+      int remaining = 1000000,
+      String through = '2026-04-30',
+      int min = 1,
+      String first = '2026-02-01',
+    }) => Amortization.interestOnlyRows(
+      remainingPrincipalMinor: remaining,
+      rateBp: 24000,
+      frequency: LoanFrequency.monthly,
+      firstDueOn: first,
+      startSeq: 1,
+      throughOn: through,
+      minCount: min,
+    );
+
+    test('one row per period through the date, principal 0', () {
+      final r = rows();
+      expect(r.map((e) => e.dueOn), ['2026-02-01', '2026-03-01', '2026-04-01']);
+      expect(r.map((e) => e.seq), [1, 2, 3]);
+      expect(r.every((e) => e.interestMinor == 200000 && e.principalMinor == 0), isTrue);
+    });
+
+    test('interest follows the remaining principal', () {
+      expect(rows(remaining: 600000).first.interestMinor, 120000);
+    });
+
+    test('throughOn before first date still gives minCount rows', () {
+      final r = rows(through: '2026-01-01');
+      expect(r.length, 1);
+      expect(r.single.dueOn, '2026-02-01');
+    });
+  });
 }

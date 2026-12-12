@@ -2,8 +2,40 @@ import 'package:finan_app/core/money/rounding.dart';
 import 'package:finan_app/core/utils/dates.dart';
 import 'package:finan_app/features/loans/domain/loan.dart';
 
-/// One planned installment (not yet persisted).
-typedef PlannedInstallment = ({int seq, String dueOn, int principalMinor, int interestMinor});
+/// One planned installment (not yet persisted). [insuranceMinor] is charged
+/// on top of principal and interest; it does not take part in the schedule math.
+class PlannedInstallment {
+  const PlannedInstallment({
+    required this.seq,
+    required this.dueOn,
+    required this.principalMinor,
+    required this.interestMinor,
+    this.insuranceMinor = 0,
+  });
+
+  final int seq;
+  final String dueOn;
+  final int principalMinor;
+  final int interestMinor;
+  final int insuranceMinor;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlannedInstallment &&
+      other.seq == seq &&
+      other.dueOn == dueOn &&
+      other.principalMinor == principalMinor &&
+      other.interestMinor == interestMinor &&
+      other.insuranceMinor == insuranceMinor;
+
+  @override
+  int get hashCode => Object.hash(seq, dueOn, principalMinor, interestMinor, insuranceMinor);
+
+  @override
+  String toString() =>
+      'PlannedInstallment(seq: $seq, dueOn: $dueOn, principalMinor: $principalMinor, '
+      'interestMinor: $interestMinor, insuranceMinor: $insuranceMinor)';
+}
 
 /// Pure schedule math for loans. Integer / BigInt only: no floating point.
 abstract final class Amortization {
@@ -75,6 +107,53 @@ abstract final class Amortization {
     return [for (var i = 0; i < n; i++) base + (i < rem ? 1 : 0)];
   }
 
+  /// Interest for one period on [balanceMinor] at [rateBp] (annual), half-even.
+  static int periodInterest({
+    required int balanceMinor,
+    required int rateBp,
+    required LoanFrequency frequency,
+    int? intervalDays,
+  }) => _interestOn(balanceMinor, _rate(rateBp, frequency, intervalDays));
+
+  /// Interest-only rows (principal 0, interest = remaining x period rate) from
+  /// [firstDueOn] (date of [startSeq]) through [throughOn] inclusive, at least
+  /// [minCount] rows.
+  static List<PlannedInstallment> interestOnlyRows({
+    required int remainingPrincipalMinor,
+    required int rateBp,
+    required LoanFrequency frequency,
+    int? intervalDays,
+    required String firstDueOn,
+    required int startSeq,
+    required String throughOn,
+    int minCount = 1,
+  }) {
+    final start = LocalDates.parse(firstDueOn);
+    final interest = periodInterest(
+      balanceMinor: remainingPrincipalMinor,
+      rateBp: rateBp,
+      frequency: frequency,
+      intervalDays: intervalDays,
+    );
+    final rows = <PlannedInstallment>[];
+    for (var i = 0; ; i++) {
+      final due = _shift(start, frequency, intervalDays, i);
+      // ISO dates compare correctly as strings.
+      if (i >= minCount && due.compareTo(throughOn) > 0) break;
+      if (i < minCount || due.compareTo(throughOn) <= 0) {
+        rows.add(
+          PlannedInstallment(
+            seq: startSeq + i,
+            dueOn: due,
+            principalMinor: 0,
+            interestMinor: interest,
+          ),
+        );
+      }
+    }
+    return rows;
+  }
+
   static int _interestOn(int balance, (BigInt, BigInt) r) =>
       divRoundHalfEven(BigInt.from(balance) * r.$1, r.$2).toInt();
 
@@ -131,7 +210,12 @@ abstract final class Amortization {
     }
     return [
       for (var i = 0; i < termCount; i++)
-        (seq: i + 1, dueOn: dates[i], principalMinor: principals[i], interestMinor: interests[i]),
+        PlannedInstallment(
+          seq: i + 1,
+          dueOn: dates[i],
+          principalMinor: principals[i],
+          interestMinor: interests[i],
+        ),
     ];
   }
 
@@ -154,7 +238,14 @@ abstract final class Amortization {
       var principal = payments[i] - interest;
       if (principal < 0) principal = 0;
       if (isLast || principal >= bal) principal = bal;
-      rows.add((seq: seqs[i], dueOn: dates[i], principalMinor: principal, interestMinor: interest));
+      rows.add(
+        PlannedInstallment(
+          seq: seqs[i],
+          dueOn: dates[i],
+          principalMinor: principal,
+          interestMinor: interest,
+        ),
+      );
       bal -= principal;
     }
     return rows;
@@ -207,7 +298,7 @@ abstract final class Amortization {
       final principals = _allocate(remainingPrincipalMinor, open.length);
       return [
         for (var i = 0; i < open.length; i++)
-          (
+          PlannedInstallment(
             seq: open[i].seq,
             dueOn: open[i].dueOn,
             principalMinor: principals[i],
@@ -237,7 +328,7 @@ abstract final class Amortization {
     final extra = _allocate(dropped, keep);
     return [
       for (var i = 0; i < keep; i++)
-        (
+        PlannedInstallment(
           seq: open[i].seq,
           dueOn: open[i].dueOn,
           principalMinor: principals[i],
@@ -279,7 +370,7 @@ abstract final class Amortization {
     final interests = _allocate(interestMinor < 0 ? 0 : interestMinor, open.length);
     return [
       for (var i = 0; i < open.length; i++)
-        (
+        PlannedInstallment(
           seq: open[i].seq,
           dueOn: open[i].dueOn,
           principalMinor: principals[i],
