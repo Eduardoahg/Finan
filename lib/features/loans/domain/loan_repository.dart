@@ -21,6 +21,11 @@ abstract interface class LoanRepository {
   /// null), by installment id: what each part of a row received (R25).
   Stream<Map<String, SplitParts>> watchRecordedParts([String? loanId]);
 
+  /// Σ `fee_minor` of the live `installment`-kind payments of [loanId], by
+  /// installment id: the late fees already charged on each installment, so a
+  /// new proposal only asks for what is not charged yet.
+  Stream<Map<String, int>> watchChargedLateFees(String loanId);
+
   /// Annual rate changes of [loanId], oldest first.
   Stream<List<LoanRateChange>> watchRateChanges(String loanId);
 
@@ -51,21 +56,33 @@ abstract interface class LoanRepository {
   /// required iff the payment account uses another currency. [fxRateE8] is
   /// the rate payment-account currency → base; null looks up the last known
   /// rate on or before [paidOn]. Returns the payment id.
+  ///
+  /// [SplitParts.feeMinor] is the late fee: an out-of-installment charge. It
+  /// never counts toward the installment. A positive [extraPrincipalMinor]
+  /// also records an `extra` payment (with [extraFeeMinor] as its penalty and
+  /// [extraMode]) in the same DB transaction; [accountAmountMinor] then covers
+  /// both and is split between them in proportion to their loan-currency
+  /// totals.
   Future<Result<String>> payInstallment(
     String loanId, {
     required SplitParts parts,
     required String paidOn,
+    int extraPrincipalMinor = 0,
+    ExtraPaymentMode extraMode = ExtraPaymentMode.reduceTerm,
+    int extraFeeMinor = 0,
     int? accountAmountMinor,
     int? fxRateE8,
   });
 
-  /// Extra principal-only payment (capped at the remaining principal). The
-  /// open installments are recomputed with [mode].
+  /// Extra principal payment (capped at the remaining principal) with an
+  /// optional prepayment penalty [feeMinor]. The open installments are
+  /// recomputed with [mode]; interest-only loans recompute their open interest.
   Future<Result<String>> payExtra(
     String loanId, {
     required int principalMinor,
     required ExtraPaymentMode mode,
     required String paidOn,
+    int feeMinor = 0,
     int? accountAmountMinor,
     int? fxRateE8,
   });

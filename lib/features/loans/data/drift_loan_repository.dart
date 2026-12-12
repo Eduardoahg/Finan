@@ -17,9 +17,11 @@ import '../../transactions/domain/transaction_validator.dart';
 import '../domain/amortization.dart';
 import '../domain/loan.dart';
 import '../domain/loan_repository.dart';
+import '../domain/loan_schedule_changes.dart';
 import '../domain/loan_terms_extra.dart';
 import '../domain/loan_validator.dart';
 import '../domain/payment_split.dart';
+import 'insurance_category.dart';
 import 'interest_category.dart';
 import 'loan_terms_writer.dart';
 
@@ -41,8 +43,12 @@ const _amountPositive = ValidationFailure({'amount': 'El monto debe ser mayor qu
 
 const _noInstallment = ValidationFailure({'installment': 'No hay cuotas pendientes'});
 
+const _unreasonableAccountAmount = ValidationFailure({
+  'accountAmount': 'El monto en la cuenta no es razonable',
+});
+
 /// Transaction ids written by one payment.
-typedef _TxIds = ({String? principal, String? interest, String? fee});
+typedef _TxIds = ({String? principal, String? interest, String? insurance, String? fee});
 
 /// Thrown inside a DB transaction to roll it back; never leaves this file.
 class _Rollback implements Exception {
@@ -489,15 +495,27 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     String loanId, {
     required SplitParts parts,
     required String paidOn,
+    int extraPrincipalMinor = 0,
+    ExtraPaymentMode extraMode = ExtraPaymentMode.reduceTerm,
+    int extraFeeMinor = 0,
     int? accountAmountMinor,
     int? fxRateE8,
   }) => _run('loan.payInstallment', () async {
     final c = await _paymentContext(loanId, paidOn, accountAmountMinor);
-    if (c.row.termCount == null) throw const _Rollback(_noInstallment);
+    if (!_hasInstallments(c.row)) throw const _Rollback(_noInstallment);
     _checkParts(parts);
+    if (c.row.direction == LoanDirection.receivable.name && parts.insuranceMinor > 0) {
+      throw const _Rollback(
+        ValidationFailure({'insurance': 'Un préstamo que te deben no lleva seguro'}),
+      );
+    }
+    final hasExtra = extraPrincipalMinor > 0;
+    if (extraPrincipalMinor < 0 || extraFeeMinor < 0 || (!hasExtra && extraFeeMinor > 0)) {
+      throw const _Rollback(_amountPositive);
+    }
     // The late fee / penalty is outside the installment: it never counts
     // toward `paidMinor` or the installment status.
-    final total = parts.interestMinor + parts.principalMinor;
+    final total = parts.insuranceMinor + parts.interestMinor + parts.principalMinor;
     final inst = await _oldestOpen(loanId);
     if (inst == null) throw const _Rollback(_noInstallment);
     final left = _total(inst) - inst.paidMinor;
@@ -509,14 +527,33 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       parts,
       paid: paidParts,
     ).isNotEmpty;
-    if (total > left || overPart || parts.principalMinor > c.loan.remainingPrincipalMinor) {
+    final remaining = c.loan.remainingPrincipalMinor;
+    if (total > left || overPart || parts.principalMinor > remaining) {
       throw const _Rollback(
         ValidationFailure({'amount': 'El pago supera lo que falta de la cuota'}),
       );
     }
+    if (extraPrincipalMinor > remaining - parts.principalMinor) {
+      throw const _Rollback(ValidationFailure({'amount': 'El abono supera el capital pendiente'}));
+    }
+
+    // One account amount covers both payments: split by loan-currency totals,
+    // the extra takes the residue so the movements add up exactly.
+    final instTotal = total + parts.feeMinor;
+    var instAccount = accountAmountMinor;
+    int? extraAccount;
+    if (hasExtra && accountAmountMinor != null) {
+      final extraTotal = extraPrincipalMinor + extraFeeMinor;
+      instAccount = divRoundHalfEven(
+        BigInt.from(accountAmountMinor) * BigInt.from(instTotal),
+        BigInt.from(instTotal + extraTotal),
+      ).toInt();
+      extraAccount = accountAmountMinor - instAccount;
+      if (instAccount <= 0 || extraAccount <= 0) throw const _Rollback(_unreasonableAccountAmount);
+    }
 
     final now = _clock.nowUtcMs();
-    final txIds = await _writePaymentTxs(c, parts, paidOn, accountAmountMinor, fxRateE8, now);
+    final txIds = await _writePaymentTxs(c, parts, paidOn, instAccount, fxRateE8, now);
     final paymentId = await _insertPayment(
       c.row.id,
       LoanPaymentKind.installment,
@@ -527,7 +564,27 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       installmentId: inst.id,
     );
     final paid = inst.paidMinor + total;
-    await _updateInstallment(inst.id, now, paidMinor: paid, status: _statusFor(paid, _total(inst)));
+    // `now - 1` when an extra follows: its undo finds the rows it replanned
+    // by `updatedAt == createdAt`, and this row must not look replanned.
+    await _updateInstallment(
+      inst.id,
+      hasExtra ? now - 1 : now,
+      paidMinor: paid,
+      status: _statusFor(paid, _total(inst)),
+    );
+    if (hasExtra) {
+      await _recordExtra(
+        c,
+        principalMinor: extraPrincipalMinor,
+        feeMinor: extraFeeMinor,
+        remainingBefore: remaining - parts.principalMinor,
+        mode: extraMode,
+        paidOn: paidOn,
+        accountAmountMinor: extraAccount,
+        fxRateE8: fxRateE8,
+        now: now,
+      );
+    }
     await _syncPaidStatus(c.row.id, now);
     return paymentId;
   });
@@ -538,16 +595,17 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     required int principalMinor,
     required ExtraPaymentMode mode,
     required String paidOn,
+    int feeMinor = 0,
     int? accountAmountMinor,
     int? fxRateE8,
   }) => _run('loan.payExtra', () async {
     final c = await _paymentContext(loanId, paidOn, accountAmountMinor);
-    if (c.row.termCount == null) {
+    if (!_hasInstallments(c.row)) {
       throw const _Rollback(
         ValidationFailure({'term': 'En un préstamo sin plazo usa "Registrar abono"'}),
       );
     }
-    if (principalMinor <= 0) throw const _Rollback(_amountPositive);
+    if (principalMinor <= 0 || feeMinor < 0) throw const _Rollback(_amountPositive);
     final remaining = c.loan.remainingPrincipalMinor;
     if (remaining <= 0) throw const _Rollback(_amountPositive);
 
@@ -557,14 +615,55 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     var accountAmount = accountAmountMinor;
     if (accountAmount != null && applied < principalMinor) {
       accountAmount = divRoundHalfEven(
-        BigInt.from(accountAmount) * BigInt.from(applied),
-        BigInt.from(principalMinor),
+        BigInt.from(accountAmount) * BigInt.from(applied + feeMinor),
+        BigInt.from(principalMinor + feeMinor),
       ).toInt();
     }
-    final parts = (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: applied);
-
     final now = _clock.nowUtcMs();
-    final txIds = await _writePaymentTxs(c, parts, paidOn, accountAmount, fxRateE8, now);
+    final paymentId = await _recordExtra(
+      c,
+      principalMinor: applied,
+      feeMinor: feeMinor,
+      remainingBefore: remaining,
+      mode: mode,
+      paidOn: paidOn,
+      accountAmountMinor: accountAmount,
+      fxRateE8: fxRateE8,
+      now: now,
+    );
+    await _syncPaidStatus(c.row.id, now);
+    return paymentId;
+  });
+
+  /// Whether the loan has installments to pay: a term, or interest-only
+  /// (open-ended, rows created by horizon).
+  static bool _hasInstallments(LoanRow row) =>
+      row.termCount != null || row.interestMethod == InterestMethod.interestOnly.name;
+
+  static bool _isInterestOnly(LoanRow row) =>
+      row.interestMethod == InterestMethod.interestOnly.name;
+
+  /// Writes the movements and the `extra` payment of [principalMinor] (already
+  /// capped) with the optional penalty [feeMinor], then recomputes the open
+  /// installments. Returns the payment id.
+  Future<String> _recordExtra(
+    _PaymentContext c, {
+    required int principalMinor,
+    required int feeMinor,
+    required int remainingBefore,
+    required ExtraPaymentMode mode,
+    required String paidOn,
+    required int? accountAmountMinor,
+    required int? fxRateE8,
+    required int now,
+  }) async {
+    final parts = (
+      feeMinor: feeMinor,
+      insuranceMinor: 0,
+      interestMinor: 0,
+      principalMinor: principalMinor,
+    );
+    final txIds = await _writePaymentTxs(c, parts, paidOn, accountAmountMinor, fxRateE8, now);
     final paymentId = await _insertPayment(
       c.row.id,
       LoanPaymentKind.extra,
@@ -573,10 +672,13 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       txIds,
       now,
     );
-    await _replanAfterExtra(c.row, remaining - applied, mode, now);
-    await _syncPaidStatus(c.row.id, now);
+    if (_isInterestOnly(c.row)) {
+      await _recalcInterestOnly(c.row.id, now);
+    } else {
+      await _replanAfterExtra(c.row, remainingBefore - principalMinor, mode, now);
+    }
     return paymentId;
-  });
+  }
 
   @override
   Future<Result<String>> recordUnscheduled(
@@ -615,6 +717,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       txIds,
       now,
     );
+    if (_isInterestOnly(c.row) && principalMinor > 0) await _recalcInterestOnly(c.row.id, now);
     await _syncPaidStatus(c.row.id, now);
     return paymentId;
   });
@@ -657,7 +760,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       LoanPaymentKind.writeOff,
       paidOn,
       (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: remaining),
-      (principal: adjustmentId, interest: null, fee: null),
+      (principal: adjustmentId, interest: null, insurance: null, fee: null),
       now,
     );
     await _setLoanStatus(loanId, LoanStatus.writtenOff, now);
@@ -673,7 +776,12 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     if (last == null) throw const _Rollback(NotFoundFailure('No hay pagos para borrar'));
     final now = _clock.nowUtcMs();
 
-    final txIds = [last.principalTxId, last.interestTxId, last.feeTxId].whereType<String>();
+    final txIds = [
+      last.principalTxId,
+      last.interestTxId,
+      last.insuranceTxId,
+      last.feeTxId,
+    ].whereType<String>();
     if (txIds.isNotEmpty) {
       await (_db.update(
         _db.transactions,
@@ -702,7 +810,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
             _db.loanInstallments,
           )..where((i) => i.id.equals(installmentId))).getSingle();
           // The fee never counted toward paidMinor, so undo leaves it alone.
-          final applied = last.principalMinor + last.interestMinor;
+          final applied = last.principalMinor + last.interestMinor + last.insuranceMinor;
           final paid = inst.paidMinor > applied ? inst.paidMinor - applied : 0;
           await _updateInstallment(
             inst.id,
@@ -722,6 +830,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         // Never selected by _lastPayment.
         break;
     }
+    // Interest-only interest depends on the principal left: recompute the
+    // open rows after any undo (the loan status is synced below first).
+    if (_isInterestOnly(row)) await _recalcInterestOnly(loanId, now);
     await _syncPaidStatus(loanId, now);
   });
 
@@ -799,8 +910,13 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
 
   /// Each part >= 0 and the sum > 0. Returns the sum.
   static int _checkParts(SplitParts parts) {
-    final total = parts.feeMinor + parts.interestMinor + parts.principalMinor;
-    if (parts.feeMinor < 0 || parts.interestMinor < 0 || parts.principalMinor < 0 || total <= 0) {
+    final total =
+        parts.feeMinor + parts.insuranceMinor + parts.interestMinor + parts.principalMinor;
+    if (parts.feeMinor < 0 ||
+        parts.insuranceMinor < 0 ||
+        parts.interestMinor < 0 ||
+        parts.principalMinor < 0 ||
+        total <= 0) {
       throw const _Rollback(_amountPositive);
     }
     return total;
@@ -876,7 +992,8 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     final needLoanRate = !payable && parts.principalMinor > 0;
     if (cross) {
       // R24: the payment itself fixes the rate between its two sides.
-      final loanTotal = parts.feeMinor + parts.interestMinor + parts.principalMinor;
+      final loanTotal =
+          parts.feeMinor + parts.insuranceMinor + parts.interestMinor + parts.principalMinor;
       final loanCurrency = Currency.of(row.currencyCode);
       final payCur = Currency.of(payCurrency);
       if (payCurrency == c.base) {
@@ -940,8 +1057,24 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     }
 
     final interestId = await charge(acct.interestMinor);
+    // Insurance only exists on payable loans (an expense in "Seguros").
+    String? insuranceId;
+    if (acct.insuranceMinor > 0) {
+      insuranceId = await _writeTx(
+        TransactionDraft(
+          kind: TransactionKind.expense,
+          accountId: c.payment.id,
+          amountMinor: acct.insuranceMinor,
+          fxRateE8: payRate,
+          categoryId: await InsuranceCategory.findOrCreate(_db, _ids, now),
+          occurredAt: at,
+          description: row.name,
+          loanId: row.id,
+        ),
+      );
+    }
     final feeId = await charge(acct.feeMinor);
-    return (principal: principalId, interest: interestId, fee: feeId);
+    return (principal: principalId, interest: interestId, insurance: insuranceId, fee: feeId);
   }
 
   Future<String> _insertPayment(
@@ -967,10 +1100,12 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
             principalTxId: Value(txIds.principal),
             interestTxId: Value(txIds.interest),
             feeTxId: Value(txIds.fee),
+            insuranceTxId: Value(txIds.insurance),
             kind: kind.name,
             principalMinor: Value(parts.principalMinor),
             interestMinor: Value(parts.interestMinor),
             feeMinor: Value(parts.feeMinor),
+            insuranceMinor: Value(parts.insuranceMinor),
           ),
         );
     await _touchLoan(loanId, now);
@@ -1026,7 +1161,18 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     return rows.isEmpty ? null : rows.first;
   }
 
-  static int _total(LoanInstallmentRow i) => i.principalMinor + i.interestMinor + i.feeMinor;
+  static int _total(LoanInstallmentRow i) =>
+      i.principalMinor + i.interestMinor + i.insuranceMinor + i.feeMinor;
+
+  @override
+  Stream<Map<String, int>> watchChargedLateFees(String loanId) =>
+      _recordedQuery(loanId).watch().map((rows) {
+        final out = <String, int>{};
+        for (final r in rows) {
+          if (r.feeMinor > 0) out[r.installmentId!] = (out[r.installmentId!] ?? 0) + r.feeMinor;
+        }
+        return out;
+      });
 
   @override
   Stream<Map<String, SplitParts>> watchRecordedParts([String? loanId]) =>
@@ -1129,7 +1275,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     final recorded = await _recordedParts(loanId);
     for (final r in await _openRows(loanId)) {
       final left = PaymentSplit.remaining(_mapInstallment(r), paid: _paidParts(r, recorded));
-      if (left.feeMinor + left.interestMinor + left.principalMinor == 0) {
+      if (left.insuranceMinor + left.interestMinor + left.principalMinor == 0) {
         await _updateInstallment(r.id, now, status: InstallmentStatus.paid);
       }
     }
@@ -1307,8 +1453,68 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         now,
         principalMinor: principalMinor,
         interestMinor: interestMinor,
-        status: _statusFor(r.paidMinor, principalMinor + interestMinor + r.feeMinor),
+        status: _statusFor(
+          r.paidMinor,
+          principalMinor + interestMinor + r.insuranceMinor + r.feeMinor,
+        ),
       );
+    }
+  }
+
+  /// Interest-only rows with nothing paid owe the interest of the principal
+  /// that is left now: recomputed after any change of that principal (extra
+  /// payment, unscheduled payment or an undo). With nothing left they are
+  /// `skipped` (values untouched); `skipped` rows come back as `due` when
+  /// principal is owed again.
+  Future<void> _recalcInterestOnly(String loanId, int now) async {
+    final loan = await _loadLoan(loanId);
+    if (loan == null) return;
+    final remaining = loan.remainingPrincipalMinor;
+    final skipped =
+        await (_db.select(_db.loanInstallments)..where(
+              (i) =>
+                  i.loanId.equals(loanId) &
+                  i.deletedAt.isNull() &
+                  i.status.equals(InstallmentStatus.skipped.name) &
+                  i.paidMinor.equals(0),
+            ))
+            .get();
+    if (remaining > 0) {
+      for (final r in skipped) {
+        await _updateInstallment(r.id, now, status: InstallmentStatus.due);
+      }
+    }
+    final rows =
+        await (_db.select(_db.loanInstallments)
+              ..where((i) => i.loanId.equals(loanId) & i.deletedAt.isNull())
+              ..orderBy([(i) => OrderingTerm.asc(i.seq)]))
+            .get();
+    if (remaining <= 0) {
+      for (final r in rows) {
+        if (r.status == InstallmentStatus.due.name && r.paidMinor == 0) {
+          await _updateInstallment(r.id, now, status: InstallmentStatus.skipped);
+        }
+      }
+      return;
+    }
+    final planned = LoanScheduleChanges.afterRateChange(
+      installments: [for (final r in rows) _mapInstallment(r)],
+      effectiveOn: '0000-01-01',
+      newRateBp: loan.interestRateBp,
+      loan: loan,
+      remainingPrincipalMinor: remaining,
+    );
+    final byId = {for (final r in rows) r.seq: r};
+    for (final p in planned) {
+      final r = byId[p.seq]!;
+      if (r.interestMinor != p.interestMinor) {
+        await _updateInstallment(
+          r.id,
+          now,
+          interestMinor: p.interestMinor,
+          status: InstallmentStatus.due,
+        );
+      }
     }
   }
 
@@ -1586,7 +1792,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       LoanPaymentKind.closingCost,
       d.startOn,
       (feeMinor: d.closingCostMinor, insuranceMinor: 0, interestMinor: 0, principalMinor: 0),
-      (principal: null, interest: null, fee: txId),
+      (principal: null, interest: null, insurance: null, fee: txId),
       now,
     );
   }
