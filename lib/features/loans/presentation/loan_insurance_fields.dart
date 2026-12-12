@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money/currency.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
@@ -104,6 +105,11 @@ class LoanInsuranceFields extends StatelessWidget {
               },
             ),
           ),
+          if (row.endsOn != null)
+            Padding(
+              padding: const EdgeInsets.only(top: Insets.sm),
+              child: Text(l10n.loanInsuranceUntil(LocalDates.short(row.endsOn!))),
+            ),
           const Divider(),
         ],
         if (error != null)

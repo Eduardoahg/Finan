@@ -2618,6 +2618,12 @@ abstract class AppLocalizations {
   /// **'Monto por cuota'**
   String get loanInsuranceAmount;
 
+  /// No description provided for @loanInsuranceUntil.
+  ///
+  /// In es, this message translates to:
+  /// **'Terminó el {date}'**
+  String loanInsuranceUntil(String date);
+
   /// No description provided for @loanInsuranceFrom.
   ///
   /// In es, this message translates to:

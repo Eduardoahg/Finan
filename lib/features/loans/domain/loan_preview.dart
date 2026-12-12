@@ -37,6 +37,7 @@ abstract final class LoanPreview {
           label: ins.label,
           amountMinor: ins.amountMinor,
           effectiveOn: ins.effectiveOn,
+          endsOn: ins.endsOn,
         ),
     ];
     return [

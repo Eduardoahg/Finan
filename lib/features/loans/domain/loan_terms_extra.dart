@@ -36,6 +36,9 @@ abstract class LoanInsuranceDraft with _$LoanInsuranceDraft {
     String? label,
     required int amountMinor,
     required String effectiveOn,
+
+    /// Exclusive end date of a policy that already ended (null: open).
+    String? endsOn,
   }) = _LoanInsuranceDraft;
 }
 

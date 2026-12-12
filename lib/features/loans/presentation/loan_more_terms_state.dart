@@ -18,6 +18,7 @@ class InsuranceInput {
     String label = '',
     String amount = '',
     required this.effectiveOn,
+    this.endsOn,
   }) : label = TextEditingController(text: label),
        amount = TextEditingController(text: amount);
 
@@ -25,6 +26,9 @@ class InsuranceInput {
   final TextEditingController label;
   final TextEditingController amount;
   DateTime effectiveOn;
+
+  /// Set for a policy that already ended; kept as is (read-only in the UI).
+  final DateTime? endsOn;
 
   void dispose() {
     label.dispose();
@@ -79,6 +83,7 @@ class LoanMoreTermsState {
           label: i.label ?? '',
           amount: _formatter.toEditableText(i.amountMinor, currency),
           effectiveOn: LocalDates.parse(i.effectiveOn),
+          endsOn: i.endsOn == null ? null : LocalDates.parse(i.endsOn!),
         ),
       );
     }
@@ -244,6 +249,7 @@ class LoanMoreTermsState {
             label: label.isEmpty ? null : label,
             amountMinor: parsed.value!,
             effectiveOn: LocalDates.format(row.effectiveOn),
+            endsOn: row.endsOn == null ? null : LocalDates.format(row.endsOn!),
           ),
         );
       }

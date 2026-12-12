@@ -1430,6 +1430,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanInsuranceAmount => 'Monto por cuota';
 
   @override
+  String loanInsuranceUntil(String date) {
+    return 'Terminó el $date';
+  }
+
+  @override
   String get loanInsuranceFrom => 'Desde';
 
   @override

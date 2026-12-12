@@ -12,10 +12,7 @@ abstract final class LoanValidator {
   static const int maxGraceDays = 60;
   static const int maxCollateralNote = 200;
 
-  static Map<String, String> validate(
-    LoanDraft d, {
-    required Map<String, AccountFacts> accounts,
-  }) {
+  static Map<String, String> validate(LoanDraft d, {required Map<String, AccountFacts> accounts}) {
     final errors = <String, String>{};
 
     final name = d.name.trim();
@@ -154,6 +151,10 @@ abstract final class LoanValidator {
         errors['insurances'] = 'Los seguros solo aplican a lo que debes';
       } else if (d.insurances.any((i) => i.amountMinor <= 0 || i.amountMinor > kMaxAbsMinor)) {
         errors['insurances'] = 'El monto del seguro debe ser mayor que cero';
+      } else if (d.insurances.any(
+        (i) => i.endsOn != null && i.endsOn!.compareTo(i.effectiveOn) <= 0,
+      )) {
+        errors['insurances'] = 'El fin del seguro debe ser posterior a su inicio';
       } else if (d.insurances.any((i) => (i.label?.length ?? 0) > maxInsuranceLabel)) {
         errors['insurances'] = 'El nombre del seguro admite hasta $maxInsuranceLabel caracteres';
       }

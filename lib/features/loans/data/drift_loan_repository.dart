@@ -2185,10 +2185,12 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
   }
 
   bool _insurancesChanged(List<LoanInsurance> stored, List<LoanInsuranceDraft> drafts) {
-    String key(InsuranceKind k, String? label, int amount, String on) =>
-        '${k.name}|${label?.trim() ?? ''}|$amount|$on';
-    final a = [for (final i in stored) key(i.kind, i.label, i.amountMinor, i.effectiveOn)]..sort();
-    final b = [for (final i in drafts) key(i.kind, i.label, i.amountMinor, i.effectiveOn)]..sort();
+    String key(InsuranceKind k, String? label, int amount, String on, String? end) =>
+        '${k.name}|${label?.trim() ?? ''}|$amount|$on|${end ?? ''}';
+    final a = [for (final i in stored) key(i.kind, i.label, i.amountMinor, i.effectiveOn, i.endsOn)]
+      ..sort();
+    final b = [for (final i in drafts) key(i.kind, i.label, i.amountMinor, i.effectiveOn, i.endsOn)]
+      ..sort();
     if (a.length != b.length) return true;
     for (var i = 0; i < a.length; i++) {
       if (a[i] != b[i]) return true;

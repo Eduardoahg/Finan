@@ -479,6 +479,8 @@
   "loanInsuranceKindOther": "Otro seguro",
   "loanInsuranceLabel": "Nombre (opcional)",
   "loanInsuranceAmount": "Monto por cuota",
+  "loanInsuranceUntil": "Terminó el {date}",
+  "@loanInsuranceUntil": {"placeholders": {"date": {"type": "String"}}},
   "loanInsuranceFrom": "Desde",
   "loanPreviewInstallment": "Cuota",
   "loanPreviewInsurance": "Seguro",

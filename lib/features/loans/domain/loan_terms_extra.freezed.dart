@@ -570,7 +570,8 @@ as String?,
 /// @nodoc
 mixin _$LoanInsuranceDraft {
 
- InsuranceKind get kind; String? get label; int get amountMinor; String get effectiveOn;
+ InsuranceKind get kind; String? get label; int get amountMinor; String get effectiveOn;/// Exclusive end date of a policy that already ended (null: open).
+ String? get endsOn;
 /// Create a copy of LoanInsuranceDraft
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -582,20 +583,20 @@ $LoanInsuranceDraftCopyWith<LoanInsuranceDraft> get copyWith => _$LoanInsuranceD
 @override
 bool operator ==(Object other) {
   final _this = this as LoanInsuranceDraft;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoanInsuranceDraft&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.amountMinor, _this.amountMinor) || other.amountMinor == _this.amountMinor)&&(identical(other.effectiveOn, _this.effectiveOn) || other.effectiveOn == _this.effectiveOn));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoanInsuranceDraft&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.amountMinor, _this.amountMinor) || other.amountMinor == _this.amountMinor)&&(identical(other.effectiveOn, _this.effectiveOn) || other.effectiveOn == _this.effectiveOn)&&(identical(other.endsOn, _this.endsOn) || other.endsOn == _this.endsOn));
 }
 
 
 @override
 int get hashCode {
   final _this = this as LoanInsuranceDraft;
-  return Object.hash(runtimeType,_this.kind,_this.label,_this.amountMinor,_this.effectiveOn);
+  return Object.hash(runtimeType,_this.kind,_this.label,_this.amountMinor,_this.effectiveOn,_this.endsOn);
 }
 
 @override
 String toString() {
   final _this = this as LoanInsuranceDraft;
-  return 'LoanInsuranceDraft(kind: ${_this.kind}, label: ${_this.label}, amountMinor: ${_this.amountMinor}, effectiveOn: ${_this.effectiveOn})';
+  return 'LoanInsuranceDraft(kind: ${_this.kind}, label: ${_this.label}, amountMinor: ${_this.amountMinor}, effectiveOn: ${_this.effectiveOn}, endsOn: ${_this.endsOn})';
 }
 
 
@@ -606,7 +607,7 @@ abstract mixin class $LoanInsuranceDraftCopyWith<$Res>  {
   factory $LoanInsuranceDraftCopyWith(LoanInsuranceDraft value, $Res Function(LoanInsuranceDraft) _then) = _$LoanInsuranceDraftCopyWithImpl;
 @useResult
 $Res call({
- InsuranceKind kind, String? label, int amountMinor, String effectiveOn
+ InsuranceKind kind, String? label, int amountMinor, String effectiveOn, String? endsOn
 });
 
 
@@ -623,13 +624,14 @@ class _$LoanInsuranceDraftCopyWithImpl<$Res>
 
 /// Create a copy of LoanInsuranceDraft
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? kind = null,Object? label = freezed,Object? amountMinor = null,Object? effectiveOn = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? kind = null,Object? label = freezed,Object? amountMinor = null,Object? effectiveOn = null,Object? endsOn = freezed,}) {
   return _then(LoanInsuranceDraft(
 kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as InsuranceKind,label: freezed == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String?,amountMinor: null == amountMinor ? _self.amountMinor : amountMinor // ignore: cast_nullable_to_non_nullable
 as int,effectiveOn: null == effectiveOn ? _self.effectiveOn : effectiveOn // ignore: cast_nullable_to_non_nullable
-as String,
+as String,endsOn: freezed == endsOn ? _self.endsOn : endsOn // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -714,10 +716,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( InsuranceKind kind,  String? label,  int amountMinor,  String effectiveOn)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( InsuranceKind kind,  String? label,  int amountMinor,  String effectiveOn,  String? endsOn)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LoanInsuranceDraft() when $default != null:
-return $default(_that.kind,_that.label,_that.amountMinor,_that.effectiveOn);case _:
+return $default(_that.kind,_that.label,_that.amountMinor,_that.effectiveOn,_that.endsOn);case _:
   return orElse();
 
 }
@@ -735,10 +737,10 @@ return $default(_that.kind,_that.label,_that.amountMinor,_that.effectiveOn);case
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( InsuranceKind kind,  String? label,  int amountMinor,  String effectiveOn)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( InsuranceKind kind,  String? label,  int amountMinor,  String effectiveOn,  String? endsOn)  $default,) {final _that = this;
 switch (_that) {
 case _LoanInsuranceDraft():
-return $default(_that.kind,_that.label,_that.amountMinor,_that.effectiveOn);case _:
+return $default(_that.kind,_that.label,_that.amountMinor,_that.effectiveOn,_that.endsOn);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -755,10 +757,10 @@ return $default(_that.kind,_that.label,_that.amountMinor,_that.effectiveOn);case
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( InsuranceKind kind,  String? label,  int amountMinor,  String effectiveOn)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( InsuranceKind kind,  String? label,  int amountMinor,  String effectiveOn,  String? endsOn)?  $default,) {final _that = this;
 switch (_that) {
 case _LoanInsuranceDraft() when $default != null:
-return $default(_that.kind,_that.label,_that.amountMinor,_that.effectiveOn);case _:
+return $default(_that.kind,_that.label,_that.amountMinor,_that.effectiveOn,_that.endsOn);case _:
   return null;
 
 }
@@ -770,13 +772,15 @@ return $default(_that.kind,_that.label,_that.amountMinor,_that.effectiveOn);case
 
 
 class _LoanInsuranceDraft implements LoanInsuranceDraft {
-  const _LoanInsuranceDraft({required this.kind, this.label, required this.amountMinor, required this.effectiveOn});
+  const _LoanInsuranceDraft({required this.kind, this.label, required this.amountMinor, required this.effectiveOn, this.endsOn});
   
 
 @override final  InsuranceKind kind;
 @override final  String? label;
 @override final  int amountMinor;
 @override final  String effectiveOn;
+/// Exclusive end date of a policy that already ended (null: open).
+@override final  String? endsOn;
 
 /// Create a copy of LoanInsuranceDraft
 /// with the given fields replaced by the non-null parameter values.
@@ -788,18 +792,18 @@ _$LoanInsuranceDraftCopyWith<_LoanInsuranceDraft> get copyWith => __$LoanInsuran
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoanInsuranceDraft&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.label, label) || other.label == label)&&(identical(other.amountMinor, amountMinor) || other.amountMinor == amountMinor)&&(identical(other.effectiveOn, effectiveOn) || other.effectiveOn == effectiveOn));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoanInsuranceDraft&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.label, label) || other.label == label)&&(identical(other.amountMinor, amountMinor) || other.amountMinor == amountMinor)&&(identical(other.effectiveOn, effectiveOn) || other.effectiveOn == effectiveOn)&&(identical(other.endsOn, endsOn) || other.endsOn == endsOn));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,kind,label,amountMinor,effectiveOn);
+    return Object.hash(runtimeType,kind,label,amountMinor,effectiveOn,endsOn);
 }
 
 @override
 String toString() {
-    return 'LoanInsuranceDraft(kind: $kind, label: $label, amountMinor: $amountMinor, effectiveOn: $effectiveOn)';
+    return 'LoanInsuranceDraft(kind: $kind, label: $label, amountMinor: $amountMinor, effectiveOn: $effectiveOn, endsOn: $endsOn)';
 }
 
 
@@ -810,7 +814,7 @@ abstract mixin class _$LoanInsuranceDraftCopyWith<$Res> implements $LoanInsuranc
   factory _$LoanInsuranceDraftCopyWith(_LoanInsuranceDraft value, $Res Function(_LoanInsuranceDraft) _then) = __$LoanInsuranceDraftCopyWithImpl;
 @override @useResult
 $Res call({
- InsuranceKind kind, String? label, int amountMinor, String effectiveOn
+ InsuranceKind kind, String? label, int amountMinor, String effectiveOn, String? endsOn
 });
 
 
@@ -827,13 +831,14 @@ class __$LoanInsuranceDraftCopyWithImpl<$Res>
 
 /// Create a copy of LoanInsuranceDraft
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? kind = null,Object? label = freezed,Object? amountMinor = null,Object? effectiveOn = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? kind = null,Object? label = freezed,Object? amountMinor = null,Object? effectiveOn = null,Object? endsOn = freezed,}) {
   return _then(_LoanInsuranceDraft(
 kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as InsuranceKind,label: freezed == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String?,amountMinor: null == amountMinor ? _self.amountMinor : amountMinor // ignore: cast_nullable_to_non_nullable
 as int,effectiveOn: null == effectiveOn ? _self.effectiveOn : effectiveOn // ignore: cast_nullable_to_non_nullable
-as String,
+as String,endsOn: freezed == endsOn ? _self.endsOn : endsOn // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

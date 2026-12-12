@@ -344,6 +344,40 @@ void main() {
       expect(insurances.firstWhere((i) => i.id != old.id).amountMinor, 165000);
     });
 
+    test('editing the term keeps the end dates of a changed insurance', () async {
+      final pay = await f.newAccount('DOP');
+      final loan = await insuredLoan(pay.id);
+      final old = (await f.repo.watchInsurances(loan.id).first).single;
+      ok(await f.repo.changeInsuranceAmount(old.id, amountMinor: 165000, fromOn: '2026-07-01'));
+      final stored = await f.repo.watchInsurances(loan.id).first;
+      ok(
+        await f.repo.update(
+          f
+              .draft(paymentAccountId: pay.id, startOn: '2026-01-01', termCount: 10)
+              .copyWith(
+                id: loan.id,
+                insurances: [
+                  for (final i in stored)
+                    LoanInsuranceDraft(
+                      kind: i.kind,
+                      label: i.label,
+                      amountMinor: i.amountMinor,
+                      effectiveOn: i.effectiveOn,
+                      endsOn: i.endsOn,
+                    ),
+                ],
+              ),
+        ),
+      );
+      final rows = await f.installments(loan.id);
+      expect(rows, hasLength(10));
+      for (final r in rows) {
+        expect(r.insuranceMinor, r.dueOn.compareTo('2026-07-01') >= 0 ? 165000 : 150000);
+      }
+      final after = await f.repo.watchInsurances(loan.id).first;
+      expect(after.where((i) => i.endsOn == '2026-07-01'), hasLength(1));
+    });
+
     test('rows before the date keep the old amount when they are still open', () async {
       final pay = await f.newAccount('DOP');
       final loan = await insuredLoan(pay.id);

@@ -112,6 +112,7 @@ class LoanTermsWriter {
         label: (label == null || label.isEmpty) ? null : label,
         amountMinor: d.amountMinor,
         effectiveOn: d.effectiveOn,
+        endsOn: d.endsOn,
       );
       await _db
           .into(_db.loanInsurances)
@@ -125,6 +126,7 @@ class LoanTermsWriter {
               label: Value(entity.label),
               amountMinor: entity.amountMinor,
               effectiveOn: entity.effectiveOn,
+              endsOn: Value(entity.endsOn),
             ),
           );
       out.add(entity);
