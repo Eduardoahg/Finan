@@ -29,7 +29,7 @@ El usuario no tiene préstamos propios, pero quienes usen Finan sí: préstamos 
 - Cobrar mora, seguros o penalidades sin confirmación.
 - Reenganche/refinanciamiento, límites de préstamo de cooperativa, garantes, órdenes de compra.
 - Fechas reales de quincena (15 y 30): "quincenal" sigue siendo cada 14 días, como en la parte 2.
-- FK `transactions.loan_id → loans.id` (ARCHITECTURE la anuncia "para la próxima versión de esquema"): **no** entra en v5; se actualiza ese texto para decir que va en la versión que reconstruya `transactions` *(decisión del implementador del diseño: reconstruir `transactions` es un riesgo ajeno a esta parte)*.
+- *(Corrección 2026-12-12: la FK `transactions.loan_id → loans.id` ya existe desde v4; el párrafo de ARCHITECTURE §4.2 que la daba como pendiente está desactualizado y se corrige en la tarea de esquema.)*
 
 ## Anti-objetivos (fracaso aunque funcione)
 
