@@ -405,6 +405,52 @@ void main() {
     await h.dispose();
   });
 
+  testWidgets('retirar de una cuenta bloqueada avisa; Cancelar no guarda nada', (tester) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Aportaciones');
+    final checking = await h.account('Corriente', type: AccountType.checking, opening: 1000000);
+    ok(
+      await h.query(
+        () => h.savings.saveProfile(
+          SavingsProfileDraft(
+            accountId: savings.id,
+            institution: SavingsInstitution.cooperative,
+            kind: SavingsKind.contributions,
+            compounding: Compounding.monthly,
+            initialRateBp: 600,
+            initialRateFrom: '2026-01-01',
+          ),
+        ),
+      ),
+    );
+    final g = await h.goal(savings);
+    ok(
+      await h.query(
+        () => h.goals.deposit(
+          g.id,
+          fromAccountId: checking.id,
+          amountMinor: 30000,
+          occurredOn: '2026-12-05',
+        ),
+      ),
+    );
+    await h.mount();
+    await h.go(Routes.goal(g.id));
+
+    await h.tap(find.widgetWithText(OutlinedButton, 'Retirar'));
+    await tester.enterText(find.byKey(const ValueKey('goal-money-amount')), '100');
+    await h.tap(find.text('Guardar'));
+    expect(find.text('¿Sacar dinero de una cuenta bloqueada?'), findsOneWidget);
+    await h.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Cancelar')));
+    expect(find.text('¿Sacar dinero de una cuenta bloqueada?'), findsNothing);
+    expect(await h.query(() => h.db.select(h.db.goalContributions).get()), hasLength(1));
+
+    await h.tap(find.text('Guardar'));
+    await h.tap(find.text('Registrar igual'));
+    expect(await h.query(() => h.db.select(h.db.goalContributions).get()), hasLength(2));
+    await h.dispose();
+  });
+
   testWidgets('la transferencia de un aporte se abre en solo lectura desde Movimientos', (
     tester,
   ) async {

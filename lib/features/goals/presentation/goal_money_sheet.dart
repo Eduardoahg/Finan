@@ -13,6 +13,9 @@ import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/providers.dart';
+import '../../savings/domain/withdrawal_lock.dart';
+import '../../savings/presentation/withdrawal_lock.dart';
+import '../../savings/providers.dart';
 import '../../settings/providers.dart';
 import '../../transactions/providers.dart';
 import '../domain/goal.dart';
@@ -166,6 +169,13 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
       setState(() => _errors = errors);
       return;
     }
+    // Money leaving a locked savings account: warn, do not block.
+    if (action == GoalMoneyAction.withdraw) {
+      final profile = ref.read(savingsProfileProvider(goal.accountId)).value;
+      final reason = WithdrawalLock.reason(profile, LocalDates.format(_date));
+      if (reason != null && !await confirmLockedWithdrawal(context, reason)) return;
+      if (!mounted) return;
+    }
     setState(() {
       _saving = true;
       _errors = const {};
@@ -238,6 +248,8 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
     final goal = widget.goal;
     final action = widget.action;
     final base = ref.watch(appSettingsProvider).value?.baseCurrency ?? goal.currencyCode;
+    // Loaded ahead of _save for the locked-withdrawal warning.
+    if (widget.action == GoalMoneyAction.withdraw) ref.watch(savingsProfileProvider(goal.accountId));
     final goalAccount = ref.watch(accountsByIdProvider)[goal.accountId];
     final others = [
       for (final a in ref.watch(accountsProvider()).value ?? const <AccountWithBalance>[])
