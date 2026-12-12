@@ -258,7 +258,7 @@ void main() {
           await h.query(
             () => h.f.repo.payInstallment(
               loan.id,
-              parts: (feeMinor: 0, interestMinor: 0, principalMinor: 5000),
+              parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: 5000),
               paidOn: '2026-12-10',
             ),
           ),
@@ -285,7 +285,12 @@ void main() {
           await h.query(
             () => h.f.repo.payInstallment(
               loan.id,
-              parts: (feeMinor: 0, interestMinor: inst.interestMinor, principalMinor: 0),
+              parts: (
+                feeMinor: 0,
+                insuranceMinor: 0,
+                interestMinor: inst.interestMinor,
+                principalMinor: 0,
+              ),
               paidOn: '2026-12-20',
             ),
           ),
@@ -396,7 +401,12 @@ void main() {
           await h.query(
             () => h.f.repo.payInstallment(
               loan.id,
-              parts: (feeMinor: 0, interestMinor: inst.interestMinor, principalMinor: 0),
+              parts: (
+                feeMinor: 0,
+                insuranceMinor: 0,
+                interestMinor: inst.interestMinor,
+                principalMinor: 0,
+              ),
               paidOn: '2026-12-20',
             ),
           ),
@@ -407,7 +417,7 @@ void main() {
           await h.query(
             () => h.f.repo.payInstallment(
               loan.id,
-              parts: (feeMinor: 0, interestMinor: 0, principalMinor: 1000),
+              parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: 1000),
               paidOn: '2026-12-12',
             ),
           ),
@@ -447,7 +457,12 @@ void main() {
           await h.query(
             () => h.f.repo.payInstallment(
               loan.id,
-              parts: (feeMinor: 0, interestMinor: inst.interestMinor, principalMinor: 0),
+              parts: (
+                feeMinor: 0,
+                insuranceMinor: 0,
+                interestMinor: inst.interestMinor,
+                principalMinor: 0,
+              ),
               paidOn: '2026-12-10',
             ),
           ),

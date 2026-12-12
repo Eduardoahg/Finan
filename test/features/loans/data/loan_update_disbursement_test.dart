@@ -7,8 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'loan_fixture.dart';
 
-SplitParts _full(LoanInstallmentRow i) =>
-    (feeMinor: i.feeMinor, interestMinor: i.interestMinor, principalMinor: i.principalMinor);
+SplitParts _full(LoanInstallmentRow i) => (
+  feeMinor: i.feeMinor,
+  insuranceMinor: 0,
+  interestMinor: i.interestMinor,
+  principalMinor: i.principalMinor,
+);
 
 void main() {
   late LoanFixture f;

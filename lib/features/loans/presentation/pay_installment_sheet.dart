@@ -72,7 +72,8 @@ class _PayFormState extends ConsumerState<_PayForm> {
   late final LoanInstallment _installment = widget.installment;
   late final SplitParts _paid = widget.ctx.paidFor(_installment);
   late final SplitParts _left = PaymentSplit.remaining(_installment, paid: _paid);
-  late final int _leftTotal = _left.feeMinor + _left.interestMinor + _left.principalMinor;
+  late final int _leftTotal =
+      _left.feeMinor + _left.insuranceMinor + _left.interestMinor + _left.principalMinor;
   late final bool _showFee = _installment.feeMinor > 0;
   final _amount = TextEditingController();
   final _fee = TextEditingController();
@@ -144,7 +145,12 @@ class _PayFormState extends ConsumerState<_PayForm> {
     final principal = _part(_principal, 'principal', errors);
     SplitParts? parts;
     if (errors.isEmpty) {
-      parts = (feeMinor: fee!, interestMinor: interest!, principalMinor: principal!);
+      parts = (
+        feeMinor: fee!,
+        insuranceMinor: 0,
+        interestMinor: interest!,
+        principalMinor: principal!,
+      );
       for (final key in PaymentSplit.overRemaining(_installment, parts, paid: _paid)) {
         errors[key] = l10n.loanPayPartTooHigh;
       }

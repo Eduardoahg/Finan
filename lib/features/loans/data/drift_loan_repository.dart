@@ -51,7 +51,8 @@ class DriftLoanRepository implements LoanRepository {
 
   /// Loan row + counterparty name + hidden-account balance (computed like
   /// the account balance query). Values are bound as parameters.
-  static const String _loanSelect = '''
+  static const String _loanSelect =
+      '''
 SELECT l.*, c.name AS counterparty_name,
   $accountBalanceSql
   AS balance_minor,
@@ -504,7 +505,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         BigInt.from(principalMinor),
       ).toInt();
     }
-    final parts = (feeMinor: 0, interestMinor: 0, principalMinor: applied);
+    final parts = (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: applied);
 
     final now = _clock.nowUtcMs();
     final txIds = await _writePaymentTxs(c, parts, paidOn, accountAmount, fxRateE8, now);
@@ -536,7 +537,12 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         ValidationFailure({'term': 'Solo para préstamos sin plazo; usa "Registrar pago"'}),
       );
     }
-    final parts = (feeMinor: 0, interestMinor: interestMinor, principalMinor: principalMinor);
+    final parts = (
+      feeMinor: 0,
+      insuranceMinor: 0,
+      interestMinor: interestMinor,
+      principalMinor: principalMinor,
+    );
     _checkParts(parts);
     if (principalMinor > c.loan.remainingPrincipalMinor) {
       throw const _Rollback(ValidationFailure({'amount': 'El abono supera el capital pendiente'}));
@@ -594,7 +600,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       loanId,
       LoanPaymentKind.writeOff,
       paidOn,
-      (feeMinor: 0, interestMinor: 0, principalMinor: remaining),
+      (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: remaining),
       (principal: adjustmentId, interest: null, fee: null),
       now,
     );
@@ -986,9 +992,12 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
   static Map<String, SplitParts> _sumParts(List<LoanPaymentRow> rows) {
     final out = <String, SplitParts>{};
     for (final r in rows) {
-      final prev = out[r.installmentId!] ?? (feeMinor: 0, interestMinor: 0, principalMinor: 0);
+      final prev =
+          out[r.installmentId!] ??
+          (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: 0);
       out[r.installmentId!] = (
         feeMinor: prev.feeMinor + r.feeMinor,
+        insuranceMinor: prev.insuranceMinor + r.insuranceMinor,
         interestMinor: prev.interestMinor + r.interestMinor,
         principalMinor: prev.principalMinor + r.principalMinor,
       );

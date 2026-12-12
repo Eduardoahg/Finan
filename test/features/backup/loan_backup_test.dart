@@ -19,7 +19,12 @@ Future<String> _seed(LoanFixture f) async {
   ok(
     await f.repo.payInstallment(
       loan.id,
-      parts: (feeMinor: 0, interestMinor: inst.interestMinor, principalMinor: 100),
+      parts: (
+        feeMinor: 0,
+        insuranceMinor: 0,
+        interestMinor: inst.interestMinor,
+        principalMinor: 100,
+      ),
       paidOn: '2026-12-05',
     ),
   );
@@ -253,7 +258,12 @@ void main() {
       ok(
         await source.repo.payInstallment(
           loan.id,
-          parts: (feeMinor: 0, interestMinor: inst.interestMinor, principalMinor: 100),
+          parts: (
+            feeMinor: 0,
+            insuranceMinor: 0,
+            interestMinor: inst.interestMinor,
+            principalMinor: 100,
+          ),
           paidOn: '2026-12-05',
         ),
       );
@@ -283,6 +293,7 @@ void main() {
           loan.id,
           parts: (
             feeMinor: 0,
+            insuranceMinor: 0,
             interestMinor: inst.interestMinor,
             principalMinor: inst.principalMinor,
           ),

@@ -110,7 +110,7 @@ abstract final class InstallmentMovements {
 
       final date = inst.dueOn.compareTo(today) < 0 ? today : inst.dueOn;
       final payable = loan.direction == LoanDirection.payable;
-      final extraAcct = acctParts.interestMinor + acctParts.feeMinor;
+      final extraAcct = acctParts.interestMinor + acctParts.insuranceMinor + acctParts.feeMinor;
       if (loanParts.principalMinor > 0 || acctParts.principalMinor > 0) {
         movements.add(
           payable

@@ -32,7 +32,7 @@ LoanInstallment _inst({
   String dueOn = '2027-01-10',
   int principal = 8000,
   int interest = 1500,
-  int fee = 500,
+  int insurance = 500,
   int paid = 0,
   InstallmentStatus status = InstallmentStatus.due,
 }) => LoanInstallment(
@@ -42,7 +42,7 @@ LoanInstallment _inst({
   dueOn: dueOn,
   principalMinor: principal,
   interestMinor: interest,
-  feeMinor: fee,
+  insuranceMinor: insurance,
   paidMinor: paid,
   status: status,
 );
@@ -63,7 +63,7 @@ LoanInstallment _inst({
 );
 
 void main() {
-  test('payable DOP installment: transfer of principal + expense of interest and fee', () {
+  test('payable DOP installment: transfer of principal + expense of interest and insurance', () {
     final r = InstallmentMovements.forLoans(
       open: [(_loan(), _inst())],
       today: '2027-01-01',
@@ -116,13 +116,16 @@ void main() {
     expect(r.movements.map((m) => m.date).toSet(), {'2027-01-01'});
   });
 
-  test('partial installment moves only the remaining part, fee then interest then principal', () {
-    final r = _run([(_loan(), _inst(paid: 3000, status: InstallmentStatus.partial))]);
-    // fee 500 + interest 1500 = 2000 paid first, then 1000 of principal: 7000 left.
-    expect(r.movements, hasLength(1));
-    expect(r.movements[0].kind, TransactionKind.transfer);
-    expect(r.movements[0].amountMinor, 7000);
-  });
+  test(
+    'partial installment moves only the remaining part, insurance then interest then principal',
+    () {
+      final r = _run([(_loan(), _inst(paid: 3000, status: InstallmentStatus.partial))]);
+      // insurance 500 + interest 1500 = 2000 paid first, then 1000 of principal: 7000 left.
+      expect(r.movements, hasLength(1));
+      expect(r.movements[0].kind, TransactionKind.transfer);
+      expect(r.movements[0].amountMinor, 7000);
+    },
+  );
 
   test('paid and skipped installments are ignored', () {
     final r = _run([
@@ -193,7 +196,7 @@ void main() {
   });
 
   test('a partial row uses its recorded parts, not the waterfall (R25)', () {
-    // 5000 paid as principal only: still owes fee 500, interest 1500,
+    // 5000 paid as principal only: still owes insurance 500, interest 1500,
     // principal 3000 — what the next payment will book.
     final r = InstallmentMovements.forLoans(
       open: [(_loan(), _inst(paid: 5000, status: InstallmentStatus.partial))],
@@ -201,7 +204,9 @@ void main() {
       rateE8ByPair: const {},
       accountCurrency: const {'pay': 'DOP', 'loanacc': 'DOP'},
       interestCategoryIds: const {LoanDirection.payable: 'cat-exp'},
-      recordedParts: const {'i1': (feeMinor: 0, interestMinor: 0, principalMinor: 5000)},
+      recordedParts: const {
+        'i1': (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: 5000),
+      },
     );
     final t = r.movements.singleWhere((m) => m.kind == TransactionKind.transfer);
     expect(t.amountMinor, 3000);

@@ -30,6 +30,7 @@ void main() {
       loan.id,
       parts: (
         feeMinor: 0,
+        insuranceMinor: 0,
         interestMinor: 0,
         principalMinor: inst.principalMinor + inst.interestMinor,
       ),
@@ -39,37 +40,57 @@ void main() {
 
     final interestTooHigh = await f.repo.payInstallment(
       loan.id,
-      parts: (feeMinor: 0, interestMinor: inst.interestMinor + 1, principalMinor: 0),
+      parts: (
+        feeMinor: 0,
+        insuranceMinor: 0,
+        interestMinor: inst.interestMinor + 1,
+        principalMinor: 0,
+      ),
       paidOn: '2027-01-03',
     );
     expect(_fieldErrors(interestTooHigh), contains('amount'));
 
-    final feeTooHigh = await f.repo.payInstallment(
+    final insuranceTooHigh = await f.repo.payInstallment(
       loan.id,
-      parts: (feeMinor: 1, interestMinor: 0, principalMinor: 0),
+      parts: (feeMinor: 0, insuranceMinor: 1, interestMinor: 0, principalMinor: 0),
       paidOn: '2027-01-03',
     );
-    expect(_fieldErrors(feeTooHigh), contains('amount'));
+    expect(_fieldErrors(insuranceTooHigh), contains('amount'));
     expect(await payments(loan.id), isEmpty);
 
     // After paying the interest, only principal is left on the row.
     ok(
       await f.repo.payInstallment(
         loan.id,
-        parts: (feeMinor: 0, interestMinor: inst.interestMinor, principalMinor: 0),
+        parts: (
+          feeMinor: 0,
+          insuranceMinor: 0,
+          interestMinor: inst.interestMinor,
+          principalMinor: 0,
+        ),
         paidOn: '2027-01-03',
       ),
     );
     final again = await f.repo.payInstallment(
       loan.id,
-      parts: (feeMinor: 0, interestMinor: 1, principalMinor: inst.principalMinor - 1),
+      parts: (
+        feeMinor: 0,
+        insuranceMinor: 0,
+        interestMinor: 1,
+        principalMinor: inst.principalMinor - 1,
+      ),
       paidOn: '2027-01-03',
     );
     expect(_fieldErrors(again), contains('amount'));
     ok(
       await f.repo.payInstallment(
         loan.id,
-        parts: (feeMinor: 0, interestMinor: 0, principalMinor: inst.principalMinor),
+        parts: (
+          feeMinor: 0,
+          insuranceMinor: 0,
+          interestMinor: 0,
+          principalMinor: inst.principalMinor,
+        ),
         paidOn: '2027-01-03',
       ),
     );
@@ -93,14 +114,19 @@ void main() {
       ok(
         await f.repo.payInstallment(
           loan.id,
-          parts: (feeMinor: 0, interestMinor: 0, principalMinor: 5000),
+          parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: 5000),
           paidOn: '2027-01-03',
         ),
       );
       final restId = ok(
         await f.repo.payInstallment(
           loan.id,
-          parts: (feeMinor: 0, interestMinor: interest, principalMinor: principal - 5000),
+          parts: (
+            feeMinor: 0,
+            insuranceMinor: 0,
+            interestMinor: interest,
+            principalMinor: principal - 5000,
+          ),
           paidOn: '2027-01-03',
         ),
       );
@@ -123,6 +149,7 @@ void main() {
             loan.id,
             parts: (
               feeMinor: r.feeMinor,
+              insuranceMinor: 0,
               interestMinor: r.interestMinor,
               principalMinor: r.principalMinor,
             ),
@@ -139,13 +166,14 @@ void main() {
       final inst = (await f.installments(loan.id)).first;
       final rest = (
         feeMinor: 0,
+        insuranceMinor: 0,
         interestMinor: inst.interestMinor,
         principalMinor: inst.principalMinor - 5000,
       );
       ok(
         await f.repo.payInstallment(
           loan.id,
-          parts: (feeMinor: 0, interestMinor: 0, principalMinor: 5000),
+          parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: 5000),
           paidOn: '2027-01-03',
         ),
       );
@@ -160,7 +188,12 @@ void main() {
       // Interest is still owed in full: a principal-heavier split is rejected.
       final wrong = await f.repo.payInstallment(
         loan.id,
-        parts: (feeMinor: 0, interestMinor: 0, principalMinor: inst.principalMinor - 4999),
+        parts: (
+          feeMinor: 0,
+          insuranceMinor: 0,
+          interestMinor: 0,
+          principalMinor: inst.principalMinor - 4999,
+        ),
         paidOn: '2027-01-03',
       );
       expect(_fieldErrors(wrong), contains('amount'));

@@ -52,6 +52,7 @@ void main() {
         loan.id,
         parts: (
           feeMinor: 0,
+          insuranceMinor: 0,
           interestMinor: inst.interestMinor,
           principalMinor: inst.principalMinor,
         ),
@@ -79,6 +80,7 @@ void main() {
         loan.id,
         parts: (
           feeMinor: 0,
+          insuranceMinor: 0,
           interestMinor: inst.interestMinor,
           principalMinor: inst.principalMinor,
         ),
@@ -154,7 +156,7 @@ void main() {
       final loan = ok(await f.repo.create(big(pay.id)));
       final r = await f.repo.payInstallment(
         loan.id,
-        parts: (feeMinor: 0, interestMinor: 0, principalMinor: 1000000000),
+        parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: 1000000000),
         paidOn: '2027-01-03',
         accountAmountMinor: 1,
       );
@@ -172,7 +174,7 @@ void main() {
       );
       final r = await f.repo.payInstallment(
         loan.id,
-        parts: (feeMinor: 0, interestMinor: 0, principalMinor: 1000000000),
+        parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: 1000000000),
         paidOn: '2027-01-03',
         accountAmountMinor: 1,
       );

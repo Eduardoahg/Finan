@@ -90,8 +90,12 @@ void main() {
 
   void tick(LoanFixture f) => f.clock.current = f.clock.current.add(const Duration(minutes: 1));
 
-  SplitParts full(LoanInstallmentRow i) =>
-      (feeMinor: i.feeMinor, interestMinor: i.interestMinor, principalMinor: i.principalMinor);
+  SplitParts full(LoanInstallmentRow i) => (
+    feeMinor: i.feeMinor,
+    insuranceMinor: 0,
+    interestMinor: i.interestMinor,
+    principalMinor: i.principalMinor,
+  );
 
   /// A loan with a disbursement and its first installment paid.
   Future<(Loan, String)> seed(LoanFixture f) async {

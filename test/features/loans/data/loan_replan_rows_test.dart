@@ -34,7 +34,7 @@ void main() {
     ok(
       await f.repo.payInstallment(
         loan.id,
-        parts: (feeMinor: 0, interestMinor: 0, principalMinor: 4000),
+        parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: 4000),
         paidOn: '2026-12-10',
       ),
     );
@@ -48,7 +48,9 @@ void main() {
       ),
     );
     final parts = await f.repo.watchRecordedParts(loan.id).first;
-    expect(parts, {first.id: (feeMinor: 0, interestMinor: 0, principalMinor: 4000)});
+    expect(parts, {
+      first.id: (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: 4000),
+    });
   });
 
   test('rows an extra leaves with nothing owed become paid; undo reopens them', () async {
@@ -72,7 +74,7 @@ void main() {
     ok(
       await f.repo.payInstallment(
         loan.id,
-        parts: (feeMinor: 0, interestMinor: 0, principalMinor: 1),
+        parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: 1),
         paidOn: '2026-12-10',
       ),
     );
@@ -103,7 +105,7 @@ void main() {
     ok(
       await f.repo.payInstallment(
         loan.id,
-        parts: (feeMinor: 0, interestMinor: 0, principalMinor: 9900),
+        parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: 9900),
         paidOn: '2026-12-10',
       ),
     );
@@ -144,6 +146,7 @@ void main() {
         loan.id,
         parts: (
           feeMinor: 0,
+          insuranceMinor: 0,
           interestMinor: 0,
           principalMinor: next.principalMinor - next.paidMinor,
         ),

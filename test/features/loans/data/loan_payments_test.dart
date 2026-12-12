@@ -28,8 +28,12 @@ class _FailingInterestTxs extends DriftTransactionRepository {
   }
 }
 
-SplitParts _full(LoanInstallmentRow i) =>
-    (feeMinor: i.feeMinor, interestMinor: i.interestMinor, principalMinor: i.principalMinor);
+SplitParts _full(LoanInstallmentRow i) => (
+  feeMinor: i.feeMinor,
+  insuranceMinor: 0,
+  interestMinor: i.interestMinor,
+  principalMinor: i.principalMinor,
+);
 
 int _total(LoanInstallmentRow i) => i.principalMinor + i.interestMinor + i.feeMinor;
 
@@ -142,7 +146,7 @@ void main() {
       ok(
         await f.repo.payInstallment(
           loan.id,
-          parts: (feeMinor: 0, interestMinor: 0, principalMinor: 100),
+          parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: 100),
           paidOn: '2027-03-01',
         ),
       );
@@ -182,7 +186,7 @@ void main() {
       ok(
         await f.repo.payInstallment(
           loan.id,
-          parts: (feeMinor: 0, interestMinor: 1200, principalMinor: 3800),
+          parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 1200, principalMinor: 3800),
           paidOn: '2027-01-02',
         ),
       );
@@ -196,7 +200,7 @@ void main() {
       ok(
         await f.repo.payInstallment(
           loan.id,
-          parts: (feeMinor: 0, interestMinor: 0, principalMinor: rest),
+          parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: rest),
           paidOn: '2027-01-20',
         ),
       );
@@ -235,6 +239,7 @@ void main() {
         loan.id,
         parts: (
           feeMinor: 0,
+          insuranceMinor: 0,
           interestMinor: inst.interestMinor,
           principalMinor: inst.principalMinor + 1,
         ),
@@ -243,13 +248,13 @@ void main() {
       expect(_fieldErrors(tooMuch), contains('amount'));
       final zero = await f.repo.payInstallment(
         loan.id,
-        parts: (feeMinor: 0, interestMinor: 0, principalMinor: 0),
+        parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: 0),
         paidOn: '2027-01-03',
       );
       expect(_fieldErrors(zero), contains('amount'));
       final negative = await f.repo.payInstallment(
         loan.id,
-        parts: (feeMinor: 0, interestMinor: -1, principalMinor: 100),
+        parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: -1, principalMinor: 100),
         paidOn: '2027-01-03',
       );
       expect(_fieldErrors(negative), contains('amount'));
@@ -417,7 +422,7 @@ void main() {
 
       final again = await f.repo.payInstallment(
         loan.id,
-        parts: (feeMinor: 0, interestMinor: 0, principalMinor: 1),
+        parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 0, principalMinor: 1),
         paidOn: '2027-12-02',
       );
       expect(_fieldErrors(again), contains('status'));
@@ -527,7 +532,7 @@ void main() {
       ok(
         await f.repo.payInstallment(
           loan.id,
-          parts: (feeMinor: 0, interestMinor: 1200, principalMinor: 3800),
+          parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 1200, principalMinor: 3800),
           paidOn: '2027-01-02',
         ),
       );
@@ -554,7 +559,7 @@ void main() {
       ok(
         await f.repo.payInstallment(
           loan.id,
-          parts: (feeMinor: 0, interestMinor: 1200, principalMinor: 3800),
+          parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 1200, principalMinor: 3800),
           paidOn: '2027-01-02',
         ),
       );
@@ -776,7 +781,7 @@ void main() {
       ok(
         await f.repo.payInstallment(
           loan.id,
-          parts: (feeMinor: 0, interestMinor: 500, principalMinor: 0),
+          parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 500, principalMinor: 0),
           paidOn: '2027-01-05',
         ),
       );
@@ -797,7 +802,12 @@ void main() {
       ok(
         await f.repo.payInstallment(
           loan.id,
-          parts: (feeMinor: 0, interestMinor: insts[1].interestMinor, principalMinor: 2000),
+          parts: (
+            feeMinor: 0,
+            insuranceMinor: 0,
+            interestMinor: insts[1].interestMinor,
+            principalMinor: 2000,
+          ),
           paidOn: '2027-01-20',
         ),
       );
@@ -809,6 +819,7 @@ void main() {
           loan.id,
           parts: (
             feeMinor: rest[1].feeMinor,
+            insuranceMinor: 0,
             interestMinor: 0,
             principalMinor: rest[1].principalMinor - 2000,
           ),
@@ -874,7 +885,7 @@ void main() {
       ok(
         await f.repo.payInstallment(
           loan.id,
-          parts: (feeMinor: 0, interestMinor: 500, principalMinor: 0),
+          parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 500, principalMinor: 0),
           paidOn: '2027-02-01',
         ),
       );
@@ -976,7 +987,7 @@ void main() {
       ok(
         await f.repo.payInstallment(
           loan.id,
-          parts: (feeMinor: 0, interestMinor: 1200, principalMinor: 3800),
+          parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 1200, principalMinor: 3800),
           paidOn: '2027-01-02',
         ),
       );
