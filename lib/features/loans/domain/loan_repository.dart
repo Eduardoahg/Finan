@@ -1,5 +1,6 @@
 import '../../../core/result/result.dart';
 import 'loan.dart';
+import 'loan_terms_extra.dart';
 import 'payment_split.dart';
 
 abstract interface class LoanRepository {
@@ -20,13 +21,24 @@ abstract interface class LoanRepository {
   /// null), by installment id: what each part of a row received (R25).
   Stream<Map<String, SplitParts>> watchRecordedParts([String? loanId]);
 
+  /// Annual rate changes of [loanId], oldest first.
+  Stream<List<LoanRateChange>> watchRateChanges(String loanId);
+
+  Stream<List<LoanInsurance>> watchInsurances(String loanId);
+
+  Stream<List<LoanGuarantee>> watchGuarantees(String loanId);
+
+  /// Σ live guarantees of `active` loans, by savings account id.
+  Stream<Map<String, int>> watchCommittedByAccount();
+
   /// Creates the hidden loan account, the loan, its installments and the
   /// optional disbursement in one DB transaction.
   Future<Result<Loan>> create(LoanDraft d);
 
-  /// Updates the loan [LoanDraft.id]. Name, counterparty, payment account
-  /// and notes are always editable; financial terms only while no payment
-  /// exists.
+  /// Updates the loan [LoanDraft.id]. Name, counterparty, payment account,
+  /// notes, late fee, prepayment penalty, collateral and guarantees are always
+  /// editable; financial terms and insurances only while no payment exists.
+  /// The closing cost never changes.
   Future<Result<Loan>> update(LoanDraft d);
 
   /// Soft-deletes the loan with its installments, payments, transactions

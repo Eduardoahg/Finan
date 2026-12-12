@@ -17,12 +17,22 @@ import '../../transactions/domain/transaction_validator.dart';
 import '../domain/amortization.dart';
 import '../domain/loan.dart';
 import '../domain/loan_repository.dart';
+import '../domain/loan_terms_extra.dart';
 import '../domain/loan_validator.dart';
 import '../domain/payment_split.dart';
 import 'interest_category.dart';
+import 'loan_terms_writer.dart';
 
 const _termsLocked = ValidationFailure({
   'terms': 'Con pagos registrados solo puedes cambiar nombre, contraparte, cuenta de pago y notas',
+});
+
+const _closingCostLocked = ValidationFailure({
+  'closingCost': 'Los gastos de cierre no se pueden cambiar después de crear el préstamo',
+});
+
+const _closingCostCurrency = ValidationFailure({
+  'closingCost': 'La cuenta de pago debe usar la moneda del préstamo para los gastos de cierre',
 });
 
 const _missingRate = ValidationFailure({'fxRate': 'Falta la tasa de cambio'});
@@ -48,6 +58,8 @@ class DriftLoanRepository implements LoanRepository {
   final IdGenerator _ids;
   final DriftTransactionRepository _txs;
   final CounterpartyRepository _counterparties;
+
+  late final LoanTermsWriter _terms = LoanTermsWriter(_db, _ids);
 
   /// Loan row + counterparty name + hidden-account balance (computed like
   /// the account balance query). Values are bound as parameters.
@@ -96,6 +108,18 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       )
       .watchSingleOrNull()
       .map((r) => r == null ? null : _mapLoan(r));
+
+  @override
+  Stream<List<LoanRateChange>> watchRateChanges(String loanId) => _terms.watchRateChanges(loanId);
+
+  @override
+  Stream<List<LoanInsurance>> watchInsurances(String loanId) => _terms.watchInsurances(loanId);
+
+  @override
+  Stream<List<LoanGuarantee>> watchGuarantees(String loanId) => _terms.watchGuarantees(loanId);
+
+  @override
+  Stream<Map<String, int>> watchCommittedByAccount() => _terms.watchCommittedByAccount();
 
   Future<Loan?> _loadLoan(String id) async {
     final row = await _db
@@ -254,9 +278,12 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
                 counterpartyId,
               ).copyWith(id: Value(loanId), createdAt: Value(now), updatedAt: Value(now)),
             );
-        await _insertInstallments(loanId, p, now);
+        final insurances = await _terms.insertInsurances(loanId, p.draft.insurances, now);
+        await _insertInstallments(loanId, p, insurances, now);
+        await _terms.insertGuarantees(loanId, p.draft.guarantees, now);
 
         if (disbursementDraft != null) await _writeTx(disbursementDraft);
+        await _writeClosingCost(loanId, p, now);
         final loan = await _loadLoan(loanId);
         if (loan == null) throw const _Rollback(NotFoundFailure());
         return Ok(loan);
@@ -286,7 +313,11 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         final p = (prepared as Ok<_Prepared>).value;
         final d = p.draft;
 
-        final termsChanged = _termsChanged(existing, d);
+        if (existing.closingCostMinor != d.closingCostMinor) return const Err(_closingCostLocked);
+
+        final storedInsurances = await _terms.insurances(id);
+        final termsChanged =
+            _termsChanged(existing, d) || _insurancesChanged(storedInsurances, d.insurances);
         final hasPayments = await _hasTermPayments(id);
         if (termsChanged && hasPayments) return const Err(_termsLocked);
 
@@ -312,6 +343,15 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
               counterpartyId: Value(counterpartyId),
               paymentAccountId: Value(d.paymentAccountId),
               notes: Value(d.notes),
+              rateEntry: Value(d.rateEntry.name),
+              lateFeeKind: Value(d.lateFeeKind.name),
+              lateFeeBp: Value(d.lateFeeBp),
+              lateFeeMinor: Value(d.lateFeeMinor),
+              lateGraceDays: Value(d.lateGraceDays),
+              prepayPenaltyBp: Value(d.prepayPenaltyBp),
+              prepayPenaltyMonths: Value(d.prepayPenaltyMonths),
+              collateralKind: Value(d.collateralKind.name),
+              collateralNote: Value(d.collateralNote),
               updatedAt: Value(now),
               syncState: const Value(1),
             ),
@@ -357,7 +397,8 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
                 ),
               );
           await (_db.delete(_db.loanInstallments)..where((i) => i.loanId.equals(id))).go();
-          await _insertInstallments(id, p, now);
+          final insurances = await _terms.replaceInsurances(id, d.insurances, now);
+          await _insertInstallments(id, p, insurances, now);
 
           if (disbursementDraft != null) {
             await _writeTx(disbursementDraft);
@@ -370,6 +411,10 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
               ),
             );
           }
+        }
+        if (_guaranteesChanged(await _terms.guarantees(id), d.guarantees)) {
+          await _terms.replaceGuarantees(id, d.guarantees, now);
+          await _touchLoan(id, now);
         }
         final loan = await _loadLoan(id);
         if (loan == null) throw const _Rollback(NotFoundFailure());
@@ -425,6 +470,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       )..where((a) => a.id.equals(loan.accountId) & a.deletedAt.isNull())).write(
         AccountsCompanion(deletedAt: Value(now), updatedAt: Value(now), syncState: const Value(1)),
       );
+      await _terms.deleteAll(id, now);
       return const Ok(null);
     }),
   );
@@ -1298,12 +1344,26 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     };
     final errors = LoanValidator.validate(d, accounts: facts);
     if (errors.isNotEmpty) return Err(ValidationFailure(errors));
+    final guaranteeFailure = LoanTermsWriter.checkGuarantees(d.guarantees, {
+      for (final a in rows) a.id: a.type,
+    });
+    if (guaranteeFailure != null) return Err(guaranteeFailure);
 
     final term = d.termCount;
     final firstDueOn =
         d.firstDueOn ?? Amortization.firstDueOnDefault(d.frequency, d.intervalDays, d.startOn);
     final plan = term == null
-        ? const <PlannedInstallment>[]
+        ? (d.interestMethod == InterestMethod.interestOnly
+              ? LoanTermsWriter.interestOnlyUpToHorizon(
+                  remainingPrincipalMinor: d.principalMinor,
+                  rateBp: d.interestRateBp,
+                  frequency: d.frequency,
+                  intervalDays: d.intervalDays,
+                  firstDueOn: firstDueOn,
+                  startSeq: 1,
+                  today: _clock.now(),
+                )
+              : const <PlannedInstallment>[])
         : Amortization.plan(
             principalMinor: d.principalMinor,
             rateBp: d.interestRateBp,
@@ -1318,6 +1378,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         : d.principalMinor;
     final paymentId = d.paymentAccountId;
     final payment = paymentId == null ? null : rows.firstWhere((a) => a.id == paymentId);
+    if (d.closingCostMinor > 0 && payment != null && payment.currencyCode != d.currencyCode) {
+      return const Err(_closingCostCurrency);
+    }
     return Ok(_Prepared(d, plan, remaining, payment));
   }
 
@@ -1445,10 +1508,25 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         firstDueOn: Value(d.firstDueOn),
         status: const Value('active'),
         notes: Value(d.notes),
+        rateEntry: Value(d.rateEntry.name),
+        closingCostMinor: Value(d.closingCostMinor),
+        lateFeeKind: Value(d.lateFeeKind.name),
+        lateFeeBp: Value(d.lateFeeBp),
+        lateFeeMinor: Value(d.lateFeeMinor),
+        lateGraceDays: Value(d.lateGraceDays),
+        prepayPenaltyBp: Value(d.prepayPenaltyBp),
+        prepayPenaltyMonths: Value(d.prepayPenaltyMonths),
+        collateralKind: Value(d.collateralKind.name),
+        collateralNote: Value(d.collateralNote),
       );
 
-  Future<void> _insertInstallments(String loanId, _Prepared p, int now) async {
-    for (final row in p.plan) {
+  Future<void> _insertInstallments(
+    String loanId,
+    _Prepared p,
+    List<LoanInsurance> insurances,
+    int now,
+  ) async {
+    for (final row in LoanTermsWriter.withInsurance(p.plan, insurances)) {
       final paid = row.seq <= p.draft.alreadyPaidCount;
       await _db
           .into(_db.loanInstallments)
@@ -1462,11 +1540,70 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
               dueOn: row.dueOn,
               principalMinor: row.principalMinor,
               interestMinor: row.interestMinor,
-              paidMinor: Value(paid ? row.principalMinor + row.interestMinor : 0),
+              insuranceMinor: Value(row.insuranceMinor),
+              paidMinor: Value(
+                paid ? row.principalMinor + row.interestMinor + row.insuranceMinor : 0,
+              ),
               status: Value(paid ? 'paid' : 'due'),
             ),
           );
     }
+  }
+
+  /// One-off closing cost: an expense on the payment account dated at the
+  /// start, plus the `closingCost` payment that points at it.
+  Future<void> _writeClosingCost(String loanId, _Prepared p, int now) async {
+    final d = p.draft;
+    final payment = p.payment;
+    if (d.closingCostMinor <= 0 || payment == null) return;
+    final base = await _baseCurrency();
+    final rate = await _rateFor(payment.currencyCode, base, d.startOn, null, null);
+    final categoryId = await InterestCategory.findOrCreate(
+      _db,
+      _ids,
+      TransactionKind.expense.name,
+      now,
+    );
+    final day = LocalDates.parse(d.startOn);
+    final txId = await _writeTx(
+      TransactionDraft(
+        kind: TransactionKind.expense,
+        accountId: payment.id,
+        amountMinor: d.closingCostMinor,
+        fxRateE8: rate,
+        categoryId: categoryId,
+        occurredAt: DateTime(day.year, day.month, day.day, 12),
+        description: d.name,
+        loanId: loanId,
+      ),
+    );
+    await _insertPayment(
+      loanId,
+      LoanPaymentKind.closingCost,
+      d.startOn,
+      (feeMinor: d.closingCostMinor, insuranceMinor: 0, interestMinor: 0, principalMinor: 0),
+      (principal: null, interest: null, fee: txId),
+      now,
+    );
+  }
+
+  bool _insurancesChanged(List<LoanInsurance> stored, List<LoanInsuranceDraft> drafts) {
+    String key(InsuranceKind k, String? label, int amount, String on) =>
+        '${k.name}|${label?.trim() ?? ''}|$amount|$on';
+    final a = [for (final i in stored) key(i.kind, i.label, i.amountMinor, i.effectiveOn)]..sort();
+    final b = [for (final i in drafts) key(i.kind, i.label, i.amountMinor, i.effectiveOn)]..sort();
+    if (a.length != b.length) return true;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return true;
+    }
+    return false;
+  }
+
+  bool _guaranteesChanged(List<LoanGuarantee> stored, List<LoanGuaranteeDraft> drafts) {
+    final a = {for (final g in stored) g.accountId: g.amountMinor};
+    final b = {for (final g in drafts) g.accountId: g.amountMinor};
+    if (a.length != b.length) return true;
+    return a.entries.any((e) => b[e.key] != e.value);
   }
 
   Future<String?> _counterpartyId(String? name) =>
