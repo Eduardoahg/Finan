@@ -514,6 +514,38 @@ void main() {
       expect(await t.liveRates(s.saving, '2026-06-01'), isEmpty);
     });
 
+    test('an incoming tombstone is applied before the live rows of its key', () async {
+      // Device C saw the local rate Y, deleted it, then got X (same day) from
+      // another device: its file holds X live and Y deleted, X listed first.
+      t.at(DateTime(2026, 12, 11, 10));
+      final y = ok(await t.savings.addRate(s.saving, rateBp: 900, effectiveOn: '2026-09-01'));
+      final yRow = await (t.db.select(
+        t.db.savingsRates,
+      )..where((r) => r.id.equals(y.id))).getSingle();
+      final deletedAt = DateTime(2026, 12, 11, 11).millisecondsSinceEpoch;
+      final file = _edit(await source.backup.exportJson(), (tables) {
+        final rates = _rows(tables, 'savingsRates');
+        rates.addAll([
+          {
+            ...yRow.toJson(),
+            'id': 'rate-x',
+            'rateBp': 950,
+            'updatedAt': DateTime(2026, 12, 11, 9, 30).millisecondsSinceEpoch,
+          },
+          {...yRow.toJson(), 'deletedAt': deletedAt, 'updatedAt': deletedAt},
+        ]);
+      });
+
+      final preview = ok(await t.backup.preview(file));
+      final summary = ok(await t.backup.import(file));
+      for (final sum in [preview, summary]) {
+        expect(sum.table('savingsRates').inserted, 1, reason: 'X');
+        expect(sum.table('savingsRates').updated, 1, reason: 'Y deleted');
+      }
+      final live = await t.liveRates(s.saving, '2026-09-01');
+      expect(live.map((r) => (r.id, r.rateBp)), [('rate-x', 950)]);
+    });
+
     test('a newer incoming profile replaces every column, nulls included', () async {
       source.at(DateTime(2026, 12, 12, 9));
       ok(await source.savings.saveProfile(source.demand(s.certificate)));
@@ -586,9 +618,13 @@ void main() {
       t.at(DateTime(2026, 12, 12, 9));
       ok(await t.savings.deleteProfile(s.saving));
 
+      final preview = ok(await t.backup.preview(await source.backup.exportJson()));
       final summary = ok(await t.backup.import(await source.backup.exportJson()));
-      expect(summary.table('savingsRates').inserted, 1);
-      expect(summary.table('savingsRates').updated, 1);
+      for (final sum in [preview, summary]) {
+        // Inserted and then buried in the same import: counted once, as new.
+        expect(sum.table('savingsRates').inserted, 1);
+        expect(sum.table('savingsRates').updated, 0);
+      }
       expect(t.liveProfiles(s.saving), completion(isEmpty));
       expect(
         await (t.db.select(

@@ -195,14 +195,24 @@ class JsonBackupService {
     // Incoming loan-linked transactions dropped because the local loan won:
     // their tags go with them.
     final droppedTxIds = <String>{};
+    // Ids each table wrote in this import, so the cascade counts a row once.
+    final written = <String, Set<String>>{};
 
     for (final h in _handlers) {
       final counts = summary.table(h.name);
+      final writtenIds = written[h.name] = <String>{};
       var rows = tables[h.name]!;
       if (h.name == 'categories') {
         // Parents first so child rows satisfy the foreign key.
         rows = [...rows]
           ..sort((a, b) => (a['parentId'] == null ? 0 : 1) - (b['parentId'] == null ? 0 : 1));
+      } else if (_naturalKeys.containsKey(h.name)) {
+        // Tombstones first: a live incoming row must not lose its key to a
+        // local row that this same file deletes.
+        rows = [
+          ...rows.where((r) => r['deletedAt'] != null),
+          ...rows.where((r) => r['deletedAt'] == null),
+        ];
       }
       for (final original in rows) {
         final json = _remapCategories(original, categoryRemap);
@@ -249,9 +259,10 @@ class JsonBackupService {
               forced || _exactTables.contains(h.name) ? _exact(h.name, json) : h.fromJson(json),
             );
         existing == null ? counts.inserted++ : counts.updated++;
+        writtenIds.add(id);
       }
     }
-    await _cascadeOrphans(now, summary);
+    await _cascadeOrphans(now, summary, written);
     await _assertSavingsAndGoals();
     AppLogger.info('Backup import applied at $now (${summary.mode.name})');
     return summary;
@@ -338,11 +349,23 @@ class JsonBackupService {
   ///   transfers again, as when a goal is deleted;
   /// - live rates of an account with no live profile (one side deleted the
   ///   profile, the other added a rate to it).
-  /// The stamp is never older than the live row it replaces.
-  Future<void> _cascadeOrphans(int now, ImportSummary summary) async {
+  /// The stamp is never older than the live row it replaces. A row this
+  /// import already wrote ([written], by table) keeps its count (inserted
+  /// or updated): only the untouched local rows add to updated.
+  Future<void> _cascadeOrphans(
+    int now,
+    ImportSummary summary,
+    Map<String, Set<String>> written,
+  ) async {
     Future<void> bury(String table, TableInfo<Table, DataClass> info, String orphan) async {
-      final n = await _db.customUpdate(
-        // Table names and conditions come from code, never from the file.
+      final name = _handlers.firstWhere((h) => h.table == info).name;
+      // Table names and conditions come from code, never from the file.
+      final ids = await _db
+          .customSelect('SELECT id FROM $table WHERE deleted_at IS NULL AND $orphan')
+          .map((r) => r.read<String>('id'))
+          .get();
+      if (ids.isEmpty) return;
+      await _db.customUpdate(
         'UPDATE $table SET deleted_at = MAX(?1, updated_at + 1), '
         'updated_at = MAX(?1, updated_at + 1), sync_state = 1 '
         'WHERE deleted_at IS NULL AND $orphan',
@@ -350,7 +373,8 @@ class JsonBackupService {
         updates: {info},
         updateKind: UpdateKind.update,
       );
-      summary.table(_handlers.firstWhere((h) => h.table == info).name).updated += n;
+      final seen = written[name] ?? const <String>{};
+      summary.table(name).updated += ids.where((id) => !seen.contains(id)).length;
     }
 
     await bury(
