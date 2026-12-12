@@ -87,8 +87,8 @@ void main() {
 
   test('rate', () {
     expect(_v(_draft(interestRateBp: -1)).keys, contains('rate'));
-    expect(_v(_draft(interestRateBp: 100001)).keys, contains('rate'));
-    expect(_v(_draft(interestRateBp: 100000)).keys, isNot(contains('rate')));
+    expect(_v(_draft(interestRateBp: 1000001)).keys, contains('rate'));
+    expect(_v(_draft(interestRateBp: 1000000)).keys, isNot(contains('rate')));
   });
 
   test('term', () {
@@ -239,6 +239,17 @@ void main() {
         _v(_draft(direction: LoanDirection.receivable, insurances: const [ins])).keys,
         contains('insurances'),
       );
+    });
+
+    test('insurance label length', () {
+      LoanInsuranceDraft withLabel(int n) => LoanInsuranceDraft(
+        kind: InsuranceKind.life,
+        label: 'x' * n,
+        amountMinor: 500,
+        effectiveOn: '2026-01-01',
+      );
+      expect(_v(_draft(insurances: [withLabel(60)])), isEmpty);
+      expect(_v(_draft(insurances: [withLabel(61)])).keys, contains('insurances'));
     });
 
     test('guarantees', () {

@@ -4,7 +4,8 @@ import '../../transactions/domain/transaction_validator.dart';
 import 'loan.dart';
 
 abstract final class LoanValidator {
-  static const int maxRateBp = 100000;
+  static const int maxRateBp = 1000000;
+  static const int maxInsuranceLabel = 60;
   static const int maxTerm = 600;
   static const int maxIntervalDays = 366;
   static const int maxPercentBp = 10000;
@@ -33,7 +34,7 @@ abstract final class LoanValidator {
     }
 
     if (d.interestRateBp < 0 || d.interestRateBp > maxRateBp) {
-      errors['rate'] = 'La tasa debe estar entre 0 y 1000 %';
+      errors['rate'] = 'La tasa debe estar entre 0 y 10000 %';
     }
 
     final term = d.termCount;
@@ -148,12 +149,14 @@ abstract final class LoanValidator {
       errors['collateralNote'] = 'La nota de garantía admite hasta $maxCollateralNote caracteres';
     }
 
-    if (d.insurances.isNotEmpty &&
-        (receivable ||
-            d.insurances.any((i) => i.amountMinor <= 0 || i.amountMinor > kMaxAbsMinor))) {
-      errors['insurances'] = receivable
-          ? 'Los seguros solo aplican a lo que debes'
-          : 'El monto del seguro debe ser mayor que cero';
+    if (d.insurances.isNotEmpty) {
+      if (receivable) {
+        errors['insurances'] = 'Los seguros solo aplican a lo que debes';
+      } else if (d.insurances.any((i) => i.amountMinor <= 0 || i.amountMinor > kMaxAbsMinor)) {
+        errors['insurances'] = 'El monto del seguro debe ser mayor que cero';
+      } else if (d.insurances.any((i) => (i.label?.length ?? 0) > maxInsuranceLabel)) {
+        errors['insurances'] = 'El nombre del seguro admite hasta $maxInsuranceLabel caracteres';
+      }
     }
 
     if (d.guarantees.isNotEmpty &&
