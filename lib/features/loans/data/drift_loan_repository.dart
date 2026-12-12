@@ -564,14 +564,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       installmentId: inst.id,
     );
     final paid = inst.paidMinor + total;
-    // `now - 1` when an extra follows: its undo finds the rows it replanned
-    // by `updatedAt == createdAt`, and this row must not look replanned.
-    await _updateInstallment(
-      inst.id,
-      hasExtra ? now - 1 : now,
-      paidMinor: paid,
-      status: _statusFor(paid, _total(inst)),
-    );
+    await _updateInstallment(inst.id, now, paidMinor: paid, status: _statusFor(paid, _total(inst)));
     if (hasExtra) {
       await _recordExtra(
         c,
@@ -582,7 +575,10 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         paidOn: paidOn,
         accountAmountMinor: extraAccount,
         fxRateE8: fxRateE8,
-        now: now,
+        // Strictly later instant: the extra sorts after its installment
+        // payment (undo order) and its replanned rows (`updatedAt`) are
+        // told apart from the installment row.
+        now: now + 1,
       );
     }
     await _syncPaidStatus(c.row.id, now);

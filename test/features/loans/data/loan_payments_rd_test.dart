@@ -302,4 +302,32 @@ void main() {
     expect(await livePayments(loan.id), isEmpty);
     expect(await live(loan.id), isEmpty);
   });
+
+  test('combined extra is created strictly after its installment payment', () async {
+    final pay = await f.newAccount('DOP');
+    final loan = ok(await f.repo.create(f.draft(paymentAccountId: pay.id)));
+    final before = await f.installments(loan.id);
+    final inst = before.first;
+    ok(
+      await f.repo.payInstallment(
+        loan.id,
+        parts: parts(inst),
+        paidOn: '2027-01-03',
+        extraPrincipalMinor: 20000,
+      ),
+    );
+    final payments = await livePayments(loan.id);
+    expect(payments.map((p) => p.kind), ['installment', 'extra']);
+    expect(payments.last.createdAt, greaterThan(payments.first.createdAt));
+
+    ok(await f.repo.deleteLastPayment(loan.id));
+    expect((await livePayments(loan.id)).single.kind, 'installment');
+    ok(await f.repo.deleteLastPayment(loan.id));
+    expect(await livePayments(loan.id), isEmpty);
+    expect(await live(loan.id), isEmpty);
+    final after = await f.installments(loan.id);
+    expect(after.map((r) => (r.status, r.paidMinor)), before.map((r) => (r.status, r.paidMinor)));
+    expect(after.fold<int>(0, (a, r) => a + r.principalMinor), 120000);
+    expect((await f.repo.watchLoan(loan.id).first)!.remainingPrincipalMinor, 120000);
+  });
 }
