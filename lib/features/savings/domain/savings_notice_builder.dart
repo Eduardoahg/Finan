@@ -33,8 +33,9 @@ abstract final class SavingsNoticeBuilder {
   /// Days before the maturity of the early certificate notice.
   static const leadDays = 5;
 
-  /// Behind goals: one notice on day 1 of next month (rebuilt on every
-  /// sync, so it disappears once the goal is back on pace). Certificates:
+  /// Behind goals: one notice on day 1 of next month for a goal that will
+  /// be behind on that day (rebuilt on every sync, so it disappears once
+  /// the goal is back on pace). Certificates:
   /// 5 days before and on the maturity in effect
   /// ([CertificateMath.termInEffect]); an auto-renewing one also gets the
   /// following term's. Behind goals whose deadline falls before that day 1
@@ -54,7 +55,8 @@ abstract final class SavingsNoticeBuilder {
     for (final g in goals) {
       final bool behind;
       try {
-        behind = GoalPace.isBehind(g, today);
+        // Judged on the day the notice fires, not today.
+        behind = GoalPace.isBehind(g, firstOfNextDay);
       } on FormatException {
         continue;
       }

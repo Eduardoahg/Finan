@@ -1,6 +1,7 @@
 import 'package:finan_app/core/notifications/fnv1a.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/goals/domain/goal.dart';
+import 'package:finan_app/features/goals/domain/goal_pace.dart';
 import 'package:finan_app/features/savings/domain/savings_notice_builder.dart';
 import 'package:finan_app/features/savings/domain/savings_profile.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,6 +78,20 @@ void main() {
     expect(notices.single.title, 'BEHIND');
     expect(notices.single.body, 'Viaje 2027');
     expect(notices.single.id, noticeIdOf('savings|goal|g1|2027-01-01'));
+  });
+
+  test('a goal on pace today but behind by day 1 of next month gets the notice', () {
+    final onPaceToday = GoalPace.expectedByToday(_goal('g1'), '2026-12-10')!;
+    final g = _goal('g1', progress: onPaceToday);
+    expect(GoalPace.isBehind(g, '2026-12-10'), isFalse);
+    expect(GoalPace.isBehind(g, '2027-01-01'), isTrue);
+    final notices = SavingsNoticeBuilder.build(
+      goals: [g],
+      certificates: const [],
+      now: _now,
+      texts: _Texts(),
+    );
+    expect(notices.single.at, DateTime(2027, 1, 1, 9));
   });
 
   test('a goal due this month gets no notice next month (past deadline then)', () {
