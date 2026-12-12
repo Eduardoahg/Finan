@@ -13,6 +13,7 @@ import '../recurring/providers.dart';
 import 'data/drift_savings_repository.dart';
 import 'data/savings_notice_sync.dart';
 import 'domain/certificate_summary.dart';
+import 'domain/christmas_cycle.dart';
 import 'domain/interest_comparison.dart';
 import 'domain/interest_engine.dart';
 import 'domain/rate_schedule.dart';
