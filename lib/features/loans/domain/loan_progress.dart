@@ -26,4 +26,15 @@ abstract final class LoanProgress {
     final frac = (bp % 100).toString().padLeft(2, '0').replaceFirst(RegExp(r'0+$'), '');
     return frac.isEmpty ? '$whole' : '$whole.$frac';
   }
+
+  /// The last three scheduled payments (installments and extras, in
+  /// recording order) paid no principal: the debt is not going down.
+  static bool interestOnlyStuck(List<LoanPayment> payments) {
+    final relevant = [
+      for (final p in payments)
+        if (p.kind == LoanPaymentKind.installment || p.kind == LoanPaymentKind.extra) p,
+    ];
+    if (relevant.length < 3) return false;
+    return relevant.sublist(relevant.length - 3).every((p) => p.principalMinor == 0);
+  }
 }

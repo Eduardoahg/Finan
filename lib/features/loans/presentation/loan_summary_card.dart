@@ -7,14 +7,26 @@ import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/loan.dart';
+import '../domain/loan_charges.dart';
 import '../domain/loan_progress.dart';
 import 'loan_labels.dart';
 
 /// Header of the loan detail: remaining principal, progress and terms.
 class LoanSummaryCard extends StatelessWidget {
-  const LoanSummaryCard({super.key, required this.loan});
+  const LoanSummaryCard({
+    super.key,
+    required this.loan,
+    required this.installments,
+    required this.payments,
+    this.currentRateBp,
+  });
 
   final Loan loan;
+  final List<LoanInstallment> installments;
+  final List<LoanPayment> payments;
+
+  /// Annual rate in force today (after rate changes); the loan's own when null.
+  final int? currentRateBp;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +36,15 @@ class LoanSummaryCard extends StatelessWidget {
     final percent = LoanProgress.paidPercent(loan);
     final term = loan.termCount;
     final who = loan.counterpartyName;
+    final interestOnly = loan.interestMethod == InterestMethod.interestOnly;
+    final cost = loan.direction == LoanDirection.payable
+        ? LoanCharges.realCost(loan: loan, installments: installments)
+        : null;
+    final note = loan.collateralNote;
+    var interestPaid = 0;
+    for (final p in payments) {
+      if (p.kind == LoanPaymentKind.installment) interestPaid += p.interestMinor;
+    }
 
     Widget row(String label, Widget value) => Padding(
       padding: const EdgeInsets.symmetric(vertical: Insets.xs),
@@ -70,7 +91,10 @@ class LoanSummaryCard extends StatelessWidget {
               ),
             const Divider(height: Insets.xl),
             row(l10n.loanSummaryPrincipal, AmountText(loan.principalMinor, loan.currencyCode)),
-            row(l10n.loanSummaryRate, Text('${LoanProgress.rateText(loan.interestRateBp)} %')),
+            row(
+              l10n.loanSummaryRate,
+              Text('${LoanProgress.rateText(currentRateBp ?? loan.interestRateBp)} %'),
+            ),
             if (term != null) ...[
               row(l10n.loanSummaryMethod, Text(l10n.methodLabel(loan.interestMethod))),
               row(l10n.loanSummaryTerm, Text(l10n.loanSummaryTermCount(term))),
@@ -78,6 +102,24 @@ class LoanSummaryCard extends StatelessWidget {
             ] else
               row(l10n.loanSummaryTerm, Text(l10n.loanOpenEnded)),
             row(l10n.loanFormStartOn, Text(LocalDates.short(LocalDates.parse(loan.startOn)))),
+            if (interestOnly) ...[
+              row(l10n.loanSummaryInterestPaid, AmountText(interestPaid, loan.currencyCode)),
+              row(
+                l10n.loanSummaryPrincipalPaid,
+                AmountText(loan.principalMinor - loan.remainingPrincipalMinor, loan.currencyCode),
+              ),
+            ],
+            if (cost != null) ...[
+              const Divider(height: Insets.xl),
+              Text(l10n.loanSummaryRealCost, style: text.titleSmall),
+              row(l10n.loanPreviewReceived, AmountText(cost.receivedMinor, loan.currencyCode)),
+              row(l10n.loanPreviewTotalToPay, AmountText(cost.totalToPayMinor, loan.currencyCode)),
+            ],
+            if (loan.collateralKind != CollateralKind.none) ...[
+              const Divider(height: Insets.xl),
+              row(l10n.loanCollateralTitle, Text(l10n.collateralLabel(loan.collateralKind))),
+              if (note != null && note.isNotEmpty) Text(note, style: text.bodySmall),
+            ],
           ],
         ),
       ),

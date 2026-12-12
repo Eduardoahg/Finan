@@ -1,9 +1,25 @@
 import 'package:finan_app/features/loans/domain/loan.dart';
+import 'package:finan_app/features/loans/domain/loan_terms_extra.dart';
 
 /// Exact conversion between per-period and annual rates, in basis points.
 /// Uses the same periods-per-year convention as `Amortization`
 /// (12 / 26 / 52, or 365 / N days for custom). BigInt only.
 abstract final class LoanRate {
+  /// Annual rate in force on [today]: the latest change taking effect on or
+  /// before it, else the loan's own rate ([initialBp]).
+  static int currentAnnualBp(int initialBp, List<LoanRateChange> changes, String today) {
+    var bp = initialBp;
+    String? latest;
+    for (final c in changes) {
+      if (c.effectiveOn.compareTo(today) <= 0 &&
+          (latest == null || c.effectiveOn.compareTo(latest) > 0)) {
+        latest = c.effectiveOn;
+        bp = c.rateBp;
+      }
+    }
+    return bp;
+  }
+
   /// Annual bp for a [periodBp] rate, or null when it is not an exact int.
   static int? toAnnualBp(int periodBp, LoanFrequency f, int? intervalDays) {
     final r = _ratio(f, intervalDays);

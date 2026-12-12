@@ -10,6 +10,7 @@ import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/loan.dart';
 import '../providers.dart';
+import 'change_rate_sheet.dart';
 import 'extra_payment_sheet.dart';
 import 'pay_installment_sheet.dart';
 import 'unscheduled_payment_sheet.dart';
@@ -76,6 +77,26 @@ Future<void> payExtra(BuildContext context, Loan loan, {ExtraPaymentPrefill? pre
     // The excess of an installment payment was not recorded (I1). No amount
     // in the text: a snackbar would bypass the privacy mode.
     showMessage(context, context.l10n.loanExtraNotRecorded);
+  }
+}
+
+/// "Cambiar tasa".
+Future<void> changeRate(BuildContext context, Loan loan) async {
+  final done = await _showSheet<bool>(context, ChangeRateSheet(loan: loan));
+  if (done == true && context.mounted) showMessage(context, context.l10n.loanRateSaved);
+}
+
+/// "Deshacer último cambio de tasa": the repository refuses it once an
+/// installment due after the change has a payment.
+Future<void> undoRateChange(BuildContext context, WidgetRef ref, Loan loan) async {
+  final l10n = context.l10n;
+  final result = await ref.read(loanRepositoryProvider).undoLastRateChange(loan.id);
+  if (!context.mounted) return;
+  switch (result) {
+    case Ok():
+      showMessage(context, l10n.loanRateUndone);
+    case Err():
+      showMessage(context, l10n.loanRateUndoFailed);
   }
 }
 
@@ -157,7 +178,8 @@ Future<void> undoLastPayment(
   LoanPayment target,
 ) async {
   final l10n = context.l10n;
-  final total = target.principalMinor + target.interestMinor + target.feeMinor;
+  final total =
+      target.principalMinor + target.interestMinor + target.feeMinor + target.insuranceMinor;
   final confirmed = await _confirm(
     context,
     l10n.loanUndoTitle,

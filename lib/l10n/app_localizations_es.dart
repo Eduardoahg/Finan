@@ -2308,4 +2308,102 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get goalSaved => 'Meta guardada';
+
+  @override
+  String get loanSummaryRealCost => 'Costo real';
+
+  @override
+  String get loanSummaryInterestPaid => 'Rédito pagado';
+
+  @override
+  String get loanSummaryPrincipalPaid => 'Capital pagado';
+
+  @override
+  String get loanScheduleInsurance => 'Seguro';
+
+  @override
+  String get loanRatesTitle => 'Historial de tasas';
+
+  @override
+  String get loanRatesInitial => 'Tasa inicial';
+
+  @override
+  String loanRatesFrom(String date) {
+    return 'Desde $date';
+  }
+
+  @override
+  String loanInsuranceSince(String date) {
+    return 'Desde $date';
+  }
+
+  @override
+  String get loanInterestOnlyStuckTitle => 'Tu deuda no está bajando';
+
+  @override
+  String get loanInterestOnlyStuckBody =>
+      'Los últimos 3 pagos fueron solo rédito. Abona a capital para reducir el saldo.';
+
+  @override
+  String get loanActionChangeRate => 'Cambiar tasa';
+
+  @override
+  String get loanActionUndoRate => 'Deshacer último cambio de tasa';
+
+  @override
+  String get loanRateSheetTitle => 'Cambiar tasa';
+
+  @override
+  String get loanRateSheetHint =>
+      'Se recalculan las cuotas pendientes que vencen desde esa fecha. Las pagadas no cambian.';
+
+  @override
+  String get loanRateEffective => 'Vigente desde';
+
+  @override
+  String get loanRateSave => 'Guardar tasa';
+
+  @override
+  String get loanRateSaved => 'Tasa cambiada';
+
+  @override
+  String get loanRateUndone => 'Cambio de tasa deshecho';
+
+  @override
+  String get loanRateDateInvalid =>
+      'La fecha debe ser posterior al inicio del préstamo y al último cambio de tasa';
+
+  @override
+  String get loanRateInvalid => 'La tasa no es válida para este préstamo';
+
+  @override
+  String get loanRateFailed => 'No se pudo cambiar la tasa';
+
+  @override
+  String get loanRateUndoFailed =>
+      'No se pudo deshacer: ya hay pagos en cuotas posteriores al cambio';
+
+  @override
+  String loanPayLateFee(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Mora por $days días de atraso',
+      one: 'Mora por 1 día de atraso',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loanPayLateFeeHint => 'Se cobra aparte de la cuota. Ponla en 0 para no cobrarla.';
+
+  @override
+  String get loanExtraPenalty => 'Penalidad por pago anticipado';
+
+  @override
+  String get loanExtraPenaltyHint =>
+      'Se cobra aparte del capital abonado. Ponla en 0 para no cobrarla.';
+
+  @override
+  String get loanExtraSavingNet => 'Ahorro neto de interés:';
 }

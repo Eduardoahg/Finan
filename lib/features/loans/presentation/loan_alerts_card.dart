@@ -67,9 +67,10 @@ class LoanAlertsCard extends ConsumerWidget {
                         style: text.bodySmall?.copyWith(color: colors.warning),
                       ),
                       if (shown[i].days < 0 && (shown[i].accruingLateFeeMinor ?? 0) > 0)
-                        Row(
+                        // Wraps on narrow tiles instead of overflowing.
+                        Wrap(
                           key: ValueKey('loan-alert-late-fee-${shown[i].installment.id}'),
-                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
                               '${l10n.loanAlertLateFee}: ',

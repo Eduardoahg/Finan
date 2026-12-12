@@ -46,7 +46,10 @@ class LoanPaymentHistory extends StatelessWidget {
                         title: Text(kind(sorted[n].kind).$2),
                         subtitle: Text(LocalDates.short(LocalDates.parse(sorted[n].paidOn))),
                         trailing: AmountText(
-                          sorted[n].principalMinor + sorted[n].interestMinor + sorted[n].feeMinor,
+                          sorted[n].principalMinor +
+                              sorted[n].interestMinor +
+                              sorted[n].feeMinor +
+                              sorted[n].insuranceMinor,
                           loan.currencyCode,
                         ),
                       ),

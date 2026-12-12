@@ -14,6 +14,7 @@ import '../../../l10n/l10n.dart';
 import '../../transactions/providers.dart';
 import '../domain/extra_payment_savings.dart';
 import '../domain/loan.dart';
+import '../domain/loan_charges.dart';
 import '../providers.dart';
 import 'loan_payment_context.dart';
 import 'loan_payment_fields.dart';
@@ -24,7 +25,8 @@ import 'loan_sheet_frame.dart';
 typedef ExtraPaymentPrefill = ({int amountMinor, int? accountAmountMinor, String paidOn});
 
 /// "Abono extra": principal-only payment. "Reducir plazo" comes selected;
-/// each option shows the interest it saves.
+/// each option shows the interest it saves, net of the prepayment penalty
+/// (proposed from the loan's terms, editable, never charged unconfirmed).
 class ExtraPaymentSheet extends ConsumerWidget {
   const ExtraPaymentSheet({super.key, required this.loanId, this.prefill});
 
@@ -63,6 +65,9 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
   );
   late final Currency _currency = Currency.of(widget.ctx.loan.currencyCode);
   final _amount = TextEditingController();
+  final _penalty = TextEditingController();
+  // The user typed the penalty: amount and date changes stop proposing it.
+  bool _penaltyEdited = false;
   ExtraPaymentMode _mode = ExtraPaymentMode.reduceTerm;
   ({int reduceTerm, int lowerInstallment}) _savings = (reduceTerm: 0, lowerInstallment: 0);
   int _amountMinor = 0;
@@ -84,6 +89,7 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
       _amountMinor = p.amountMinor;
     }
     _recompute();
+    _proposePenalty();
     final repo = ref.read(transactionRepositoryProvider);
     _inputs.prefillRate(repo, widget.ctx.baseCurrency).then((changed) {
       if (changed && mounted) setState(() {});
@@ -93,6 +99,7 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
   @override
   void dispose() {
     _amount.dispose();
+    _penalty.dispose();
     _inputs.dispose();
     super.dispose();
   }
@@ -111,6 +118,28 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
     _capMinor = _amountMinor > remaining ? (remaining < 0 ? 0 : remaining) : null;
   }
 
+  bool get _hasPenaltyTerms => widget.ctx.loan.prepayPenaltyBp > 0;
+
+  /// Penalty on the principal this payment will apply (capped at what is
+  /// owed), by the loan's terms. Skipped once the user edited the field.
+  void _proposePenalty() {
+    if (!_hasPenaltyTerms || _penaltyEdited) return;
+    final applied = _capMinor ?? _amountMinor;
+    final penalty = LoanCharges.prepayPenalty(
+      loan: widget.ctx.loan,
+      principalMinor: applied,
+      paidOn: _inputs.paidOn,
+    );
+    _penalty.text = _formatter.toEditableText(penalty, _currency);
+  }
+
+  /// The penalty in the field; 0 when it is hidden, empty or invalid.
+  int get _penaltyMinor {
+    if (!_hasPenaltyTerms) return 0;
+    final parsed = MoneyParser.parse(_penalty.text.trim().isEmpty ? '0' : _penalty.text, _currency);
+    return parsed.isOk ? parsed.value! : 0;
+  }
+
   ({int reduceTerm, int lowerInstallment}) _savingsFor(int amountMinor) =>
       ExtraPaymentSavings.compute(
         loan: widget.ctx.loan,
@@ -124,6 +153,7 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
     setState(() {
       _amountMinor = parsed.isOk ? parsed.value! : 0;
       _recompute();
+      _proposePenalty();
     });
   }
 
@@ -132,6 +162,8 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
     final errors = <String, String>{};
     final amount = MoneyParser.parse(_amount.text, _currency);
     if (!amount.isOk) errors['amount'] = amount.message!;
+    final penalty = MoneyParser.parse(_hasPenaltyTerms ? _penalty.text : '0', _currency);
+    if (!penalty.isOk) errors['penalty'] = penalty.message!;
     final fx = _inputs.read(l10n, errors);
     if (errors.isNotEmpty) {
       setState(() => _errors = errors);
@@ -147,6 +179,7 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
           widget.ctx.loan.id,
           principalMinor: amount.value!,
           mode: _mode,
+          feeMinor: penalty.value!,
           paidOn: _inputs.paidOn,
           accountAmountMinor: fx.accountAmountMinor,
           fxRateE8: fx.fxRateE8,
@@ -199,12 +232,26 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
               ],
             ),
           ),
+        if (_hasPenaltyTerms)
+          Padding(
+            padding: const EdgeInsets.only(top: Insets.md),
+            child: AmountField(
+              key: const ValueKey('loan-extra-penalty'),
+              controller: _penalty,
+              currency: _currency,
+              label: l10n.loanExtraPenalty,
+              helperText: l10n.loanExtraPenaltyHint,
+              errorText: _errors['penalty'],
+              onChanged: (_) => setState(() => _penaltyEdited = true),
+            ),
+          ),
         const SizedBox(height: Insets.md),
         _ModeOption(
           mode: ExtraPaymentMode.reduceTerm,
           title: l10n.loanExtraReduceTerm,
           hint: l10n.loanExtraReduceTermHint,
-          savingMinor: _savings.reduceTerm,
+          savingMinor: _savings.reduceTerm - _penaltyMinor,
+          net: _penaltyMinor > 0,
           code: code,
           selected: _mode == ExtraPaymentMode.reduceTerm,
           onTap: () => setState(() => _mode = ExtraPaymentMode.reduceTerm),
@@ -213,7 +260,8 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
           mode: ExtraPaymentMode.lowerInstallment,
           title: l10n.loanExtraLowerInstallment,
           hint: l10n.loanExtraLowerInstallmentHint,
-          savingMinor: _savings.lowerInstallment,
+          savingMinor: _savings.lowerInstallment - _penaltyMinor,
+          net: _penaltyMinor > 0,
           code: code,
           selected: _mode == ExtraPaymentMode.lowerInstallment,
           onTap: () => setState(() => _mode = ExtraPaymentMode.lowerInstallment),
@@ -225,7 +273,10 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
           baseCurrency: widget.ctx.baseCurrency,
           errors: _errors,
           firstDate: LocalDates.parse(widget.ctx.loan.startOn),
-          onDate: (d) => setState(() => _inputs.paidOn = LocalDates.format(d)),
+          onDate: (d) => setState(() {
+            _inputs.paidOn = LocalDates.format(d);
+            _proposePenalty();
+          }),
         ),
       ],
     );
@@ -239,6 +290,7 @@ class _ModeOption extends StatelessWidget {
     required this.title,
     required this.hint,
     required this.savingMinor,
+    required this.net,
     required this.code,
     required this.selected,
     required this.onTap,
@@ -248,6 +300,9 @@ class _ModeOption extends StatelessWidget {
   final String title;
   final String hint;
   final int savingMinor;
+
+  /// [savingMinor] is net of a prepayment penalty.
+  final bool net;
   final String code;
   final bool selected;
   final VoidCallback onTap;
@@ -267,10 +322,11 @@ class _ModeOption extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(hint),
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Insets.xs,
             children: [
-              Text(context.l10n.loanExtraSaving),
-              const SizedBox(width: Insets.xs),
+              Text(net ? context.l10n.loanExtraSavingNet : context.l10n.loanExtraSaving),
               AmountText(savingMinor, code, textAlign: TextAlign.start),
             ],
           ),

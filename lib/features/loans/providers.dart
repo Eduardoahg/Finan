@@ -109,6 +109,16 @@ Stream<Map<String, int>> committedByAccount(Ref ref) =>
     ref.watch(loanRepositoryProvider).watchCommittedByAccount();
 
 @riverpod
+Stream<List<LoanRateChange>> loanRateChanges(Ref ref, String loanId) =>
+    ref.watch(loanRepositoryProvider).watchRateChanges(loanId);
+
+/// Late fees already charged per installment id, so a new proposal only asks
+/// for what is not charged yet.
+@riverpod
+Stream<Map<String, int>> chargedLateFees(Ref ref, String loanId) =>
+    ref.watch(loanRepositoryProvider).watchChargedLateFees(loanId);
+
+@riverpod
 Stream<List<LoanInsurance>> loanInsurances(Ref ref, String loanId) =>
     ref.watch(loanRepositoryProvider).watchInsurances(loanId);
 

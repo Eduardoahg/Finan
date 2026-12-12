@@ -4159,6 +4159,168 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Meta guardada'**
   String get goalSaved;
+
+  /// No description provided for @loanSummaryRealCost.
+  ///
+  /// In es, this message translates to:
+  /// **'Costo real'**
+  String get loanSummaryRealCost;
+
+  /// No description provided for @loanSummaryInterestPaid.
+  ///
+  /// In es, this message translates to:
+  /// **'Rédito pagado'**
+  String get loanSummaryInterestPaid;
+
+  /// No description provided for @loanSummaryPrincipalPaid.
+  ///
+  /// In es, this message translates to:
+  /// **'Capital pagado'**
+  String get loanSummaryPrincipalPaid;
+
+  /// No description provided for @loanScheduleInsurance.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguro'**
+  String get loanScheduleInsurance;
+
+  /// No description provided for @loanRatesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Historial de tasas'**
+  String get loanRatesTitle;
+
+  /// No description provided for @loanRatesInitial.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa inicial'**
+  String get loanRatesInitial;
+
+  /// No description provided for @loanRatesFrom.
+  ///
+  /// In es, this message translates to:
+  /// **'Desde {date}'**
+  String loanRatesFrom(String date);
+
+  /// No description provided for @loanInsuranceSince.
+  ///
+  /// In es, this message translates to:
+  /// **'Desde {date}'**
+  String loanInsuranceSince(String date);
+
+  /// No description provided for @loanInterestOnlyStuckTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu deuda no está bajando'**
+  String get loanInterestOnlyStuckTitle;
+
+  /// No description provided for @loanInterestOnlyStuckBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Los últimos 3 pagos fueron solo rédito. Abona a capital para reducir el saldo.'**
+  String get loanInterestOnlyStuckBody;
+
+  /// No description provided for @loanActionChangeRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar tasa'**
+  String get loanActionChangeRate;
+
+  /// No description provided for @loanActionUndoRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Deshacer último cambio de tasa'**
+  String get loanActionUndoRate;
+
+  /// No description provided for @loanRateSheetTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar tasa'**
+  String get loanRateSheetTitle;
+
+  /// No description provided for @loanRateSheetHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Se recalculan las cuotas pendientes que vencen desde esa fecha. Las pagadas no cambian.'**
+  String get loanRateSheetHint;
+
+  /// No description provided for @loanRateEffective.
+  ///
+  /// In es, this message translates to:
+  /// **'Vigente desde'**
+  String get loanRateEffective;
+
+  /// No description provided for @loanRateSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar tasa'**
+  String get loanRateSave;
+
+  /// No description provided for @loanRateSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa cambiada'**
+  String get loanRateSaved;
+
+  /// No description provided for @loanRateUndone.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambio de tasa deshecho'**
+  String get loanRateUndone;
+
+  /// No description provided for @loanRateDateInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'La fecha debe ser posterior al inicio del préstamo y al último cambio de tasa'**
+  String get loanRateDateInvalid;
+
+  /// No description provided for @loanRateInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'La tasa no es válida para este préstamo'**
+  String get loanRateInvalid;
+
+  /// No description provided for @loanRateFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cambiar la tasa'**
+  String get loanRateFailed;
+
+  /// No description provided for @loanRateUndoFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo deshacer: ya hay pagos en cuotas posteriores al cambio'**
+  String get loanRateUndoFailed;
+
+  /// No description provided for @loanPayLateFee.
+  ///
+  /// In es, this message translates to:
+  /// **'{days, plural, =1{Mora por 1 día de atraso} other{Mora por {days} días de atraso}}'**
+  String loanPayLateFee(int days);
+
+  /// No description provided for @loanPayLateFeeHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Se cobra aparte de la cuota. Ponla en 0 para no cobrarla.'**
+  String get loanPayLateFeeHint;
+
+  /// No description provided for @loanExtraPenalty.
+  ///
+  /// In es, this message translates to:
+  /// **'Penalidad por pago anticipado'**
+  String get loanExtraPenalty;
+
+  /// No description provided for @loanExtraPenaltyHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Se cobra aparte del capital abonado. Ponla en 0 para no cobrarla.'**
+  String get loanExtraPenaltyHint;
+
+  /// No description provided for @loanExtraSavingNet.
+  ///
+  /// In es, this message translates to:
+  /// **'Ahorro neto de interés:'**
+  String get loanExtraSavingNet;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

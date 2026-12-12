@@ -72,7 +72,24 @@ class LoanScheduleList extends StatelessWidget {
                           LocalDates.short(LocalDates.parse(i.dueOn)),
                         ),
                       ),
-                      subtitle: Text(label, style: text.bodySmall?.copyWith(color: tint)),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(label, style: text.bodySmall?.copyWith(color: tint)),
+                          if (i.insuranceMinor > 0)
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text('${l10n.loanScheduleInsurance}: ', style: text.bodySmall),
+                                AmountText(
+                                  i.insuranceMinor,
+                                  loan.currencyCode,
+                                  textAlign: TextAlign.start,
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
                       trailing: AmountText(i.totalMinor, loan.currencyCode),
                     );
                   },

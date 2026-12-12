@@ -16,6 +16,8 @@ class LoanActions extends StatelessWidget {
     required this.onRepay,
     required this.onWriteOff,
     this.onUndo,
+    this.onChangeRate,
+    this.onUndoRate,
   });
 
   final Loan loan;
@@ -25,10 +27,18 @@ class LoanActions extends StatelessWidget {
   final VoidCallback onWriteOff;
   final VoidCallback? onUndo;
 
+  /// "Cambiar tasa" (loans with interest); null hides it.
+  final VoidCallback? onChangeRate;
+
+  /// "Deshacer último cambio de tasa"; null hides it.
+  final VoidCallback? onUndoRate;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final active = loan.status == LoanStatus.active;
+    // Interest-only loans have no term but a schedule of interest dues.
+    final scheduled = loan.termCount != null || loan.interestMethod == InterestMethod.interestOnly;
     final undo = onUndo;
     if (!active && undo == null) return const SizedBox.shrink();
 
@@ -38,13 +48,13 @@ class LoanActions extends StatelessWidget {
         spacing: Insets.sm,
         runSpacing: Insets.sm,
         children: [
-          if (active && loan.termCount == null)
+          if (active && !scheduled)
             FilledButton.icon(
               onPressed: onRepay,
               icon: const Icon(Icons.payments_outlined),
               label: Text(l10n.loanActionRepay),
             ),
-          if (active && loan.termCount != null) ...[
+          if (active && scheduled) ...[
             FilledButton.icon(
               onPressed: onPay,
               icon: const Icon(Icons.payments_outlined),
@@ -61,6 +71,18 @@ class LoanActions extends StatelessWidget {
               onPressed: onWriteOff,
               icon: const Icon(Icons.cancel_outlined),
               label: Text(l10n.loanActionWriteOff),
+            ),
+          if (active && onChangeRate != null)
+            OutlinedButton.icon(
+              onPressed: onChangeRate,
+              icon: const Icon(Icons.percent),
+              label: Text(l10n.loanActionChangeRate),
+            ),
+          if (active && onUndoRate != null)
+            TextButton.icon(
+              onPressed: onUndoRate,
+              icon: const Icon(Icons.undo),
+              label: Text(l10n.loanActionUndoRate),
             ),
           if (undo != null)
             TextButton.icon(

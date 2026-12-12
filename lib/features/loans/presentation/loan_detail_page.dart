@@ -14,10 +14,15 @@ import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/loan.dart';
 import '../domain/loan_payment_defaults.dart';
+import '../domain/loan_progress.dart';
+import '../domain/loan_rate.dart';
 import '../providers.dart';
+import 'interest_only_notice.dart';
 import 'loan_actions.dart';
+import 'loan_insurances_card.dart';
 import 'loan_payment_history.dart';
 import 'loan_payment_launcher.dart' as launcher;
+import 'loan_rate_history.dart';
 import 'loan_schedule_list.dart';
 import 'loan_summary_card.dart';
 
@@ -83,6 +88,8 @@ class LoanDetailPage extends ConsumerWidget {
     final loan = ref.watch(loanProvider(loanId));
     final installments = ref.watch(loanInstallmentsProvider(loanId)).value ?? const [];
     final payments = ref.watch(loanPaymentsProvider(loanId)).value ?? const [];
+    final rateChanges = ref.watch(loanRateChangesProvider(loanId)).value ?? const [];
+    final insurances = ref.watch(loanInsurancesProvider(loanId)).value ?? const [];
     final today = LocalDates.format(ref.watch(clockProvider).now());
     final undoTarget = LoanPaymentDefaults.undoTarget(payments);
 
@@ -120,8 +127,17 @@ class LoanDetailPage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    LoanSummaryCard(loan: l),
+                    LoanSummaryCard(
+                      loan: l,
+                      installments: installments,
+                      payments: payments,
+                      currentRateBp: LoanRate.currentAnnualBp(l.interestRateBp, rateChanges, today),
+                    ),
                     const SizedBox(height: Insets.md),
+                    if (l.interestMethod == InterestMethod.interestOnly &&
+                        l.status == LoanStatus.active &&
+                        LoanProgress.interestOnlyStuck(payments))
+                      const InterestOnlyNotice(),
                     LoanActions(
                       loan: l,
                       onPay: () => launcher.payInstallment(context, l),
@@ -131,8 +147,16 @@ class LoanDetailPage extends ConsumerWidget {
                       onUndo: undoTarget == null
                           ? null
                           : () => launcher.undoLastPayment(context, ref, l, undoTarget),
+                      onChangeRate: l.interestMethod == InterestMethod.none
+                          ? null
+                          : () => launcher.changeRate(context, l),
+                      onUndoRate: rateChanges.isEmpty
+                          ? null
+                          : () => launcher.undoRateChange(context, ref, l),
                     ),
                     LoanScheduleList(loan: l, installments: installments, today: today),
+                    LoanRateHistory(loan: l, changes: rateChanges),
+                    LoanInsurancesCard(loan: l, insurances: insurances),
                     LoanPaymentHistory(loan: l, payments: payments),
                     const SizedBox(height: Insets.xl),
                   ],

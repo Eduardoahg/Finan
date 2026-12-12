@@ -29,7 +29,8 @@ typedef _Handler = ({
 ///
 /// Merging is last-writer-wins per row (`updatedAt`), except for the rows of
 /// a loan present on both sides (R30): the side whose loan row wins supplies
-/// that loan's installments, payments and loan-linked transactions whole,
+/// that loan's installments, payments, rate changes, insurances, guarantees
+/// and loan-linked transactions whole,
 /// since a terms edit regenerates installments under new ids. Savings
 /// profiles and rates are matched by their natural key (account; account and
 /// day), not by id, so two devices that created the same one under different
@@ -53,6 +54,11 @@ class JsonBackupService {
     // Loans reference accounts and counterparties; installments reference loans.
     (name: 'loans', table: _db.loans, fromJson: LoanRow.fromJson),
     (name: 'loanInstallments', table: _db.loanInstallments, fromJson: LoanInstallmentRow.fromJson),
+    // RD terms of a loan: part of the loan aggregate (R30). Guarantees also
+    // reference accounts, which are already written.
+    (name: 'loanRateChanges', table: _db.loanRateChanges, fromJson: LoanRateChangeRow.fromJson),
+    (name: 'loanInsurances', table: _db.loanInsurances, fromJson: LoanInsuranceRow.fromJson),
+    (name: 'loanGuarantees', table: _db.loanGuarantees, fromJson: LoanGuaranteeRow.fromJson),
     (name: 'transactions', table: _db.transactions, fromJson: TransactionRow.fromJson),
     // Payments reference installments and the transactions they created.
     (name: 'loanPayments', table: _db.loanPayments, fromJson: LoanPaymentRow.fromJson),
@@ -153,11 +159,39 @@ class JsonBackupService {
         return bad('Respaldo dañado ($name)');
       }
       totalRows += maps.length;
+      if (version < 5) _fillV5Defaults(name, maps);
       tables[name] = maps;
     }
     if (totalRows > 500000) return bad('El respaldo tiene demasiadas filas');
     if (tables['userSettings']!.length > 1) return bad('Respaldo dañado (preferencias)');
     return Ok(tables);
+  }
+
+  /// Columns that schema v5 added to the loan tables, with the value a row
+  /// from an older backup has (`NOT NULL` ones only: nullable ones read null).
+  static const _v5Defaults = <String, Map<String, Object>>{
+    'loans': {
+      'rateEntry': 'annual',
+      'closingCostMinor': 0,
+      'lateFeeKind': 'none',
+      'lateFeeBp': 0,
+      'lateFeeMinor': 0,
+      'lateGraceDays': 0,
+      'prepayPenaltyBp': 0,
+      'collateralKind': 'none',
+    },
+    'loanInstallments': {'insuranceMinor': 0},
+    'loanPayments': {'insuranceMinor': 0},
+  };
+
+  static void _fillV5Defaults(String table, List<Map<String, dynamic>> rows) {
+    final defaults = _v5Defaults[table];
+    if (defaults == null) return;
+    for (final row in rows) {
+      for (final entry in defaults.entries) {
+        row.putIfAbsent(entry.key, () => entry.value);
+      }
+    }
   }
 
   Future<bool> _isPristine() async {
@@ -279,6 +313,9 @@ class JsonBackupService {
     'savingsRates' => SavingsRateRow.fromJson(json).toCompanion(false),
     'savingsGoals' => SavingsGoalRow.fromJson(json).toCompanion(false),
     'goalContributions' => GoalContributionRow.fromJson(json).toCompanion(false),
+    'loanRateChanges' => LoanRateChangeRow.fromJson(json).toCompanion(false),
+    'loanInsurances' => LoanInsuranceRow.fromJson(json).toCompanion(false),
+    'loanGuarantees' => LoanGuaranteeRow.fromJson(json).toCompanion(false),
     _ => LoanInstallmentRow.fromJson(json).toCompanion(false),
   };
 
@@ -290,6 +327,9 @@ class JsonBackupService {
     'savingsRates',
     'savingsGoals',
     'goalContributions',
+    'loanRateChanges',
+    'loanInsurances',
+    'loanGuarantees',
   };
 
   /// Natural keys of the tables with a partial unique index on live rows:
@@ -456,9 +496,15 @@ class JsonBackupService {
 
   /// Loan id a row of [table] belongs to, for the tables merged per loan.
   static String? _loanOf(String table, Map<String, dynamic> json) {
-    if (table != 'loanInstallments' && table != 'loanPayments' && table != 'transactions') {
-      return null;
-    }
+    const perLoan = {
+      'loanInstallments',
+      'loanPayments',
+      'transactions',
+      'loanRateChanges',
+      'loanInsurances',
+      'loanGuarantees',
+    };
+    if (!perLoan.contains(table)) return null;
     final loanId = json['loanId'];
     return loanId is String ? loanId : null;
   }
@@ -501,6 +547,35 @@ class JsonBackupService {
       ),
     );
     await (_db.delete(_db.loanInstallments)..where((i) => i.loanId.equals(loanId))).go();
+    // RD terms become tombstones: the incoming ones (same ids overwrite
+    // them) are the loan's whole truth, the live unique indexes are freed.
+    await (_db.update(
+      _db.loanRateChanges,
+    )..where((r) => r.loanId.equals(loanId) & r.deletedAt.isNull())).write(
+      LoanRateChangesCompanion(
+        deletedAt: Value(now),
+        updatedAt: Value(now),
+        syncState: const Value(1),
+      ),
+    );
+    await (_db.update(
+      _db.loanInsurances,
+    )..where((r) => r.loanId.equals(loanId) & r.deletedAt.isNull())).write(
+      LoanInsurancesCompanion(
+        deletedAt: Value(now),
+        updatedAt: Value(now),
+        syncState: const Value(1),
+      ),
+    );
+    await (_db.update(
+      _db.loanGuarantees,
+    )..where((r) => r.loanId.equals(loanId) & r.deletedAt.isNull())).write(
+      LoanGuaranteesCompanion(
+        deletedAt: Value(now),
+        updatedAt: Value(now),
+        syncState: const Value(1),
+      ),
+    );
     final transactions =
         await (_db.update(
           _db.transactions,
@@ -654,11 +729,13 @@ class JsonBackupService {
       json['interestMinor'],
       json['feeMinor'],
       json['paidMinor'],
+      // Absent in v4 backups: no insurance then.
+      json['insuranceMinor'] ?? 0,
     ];
     if (parts.any((v) => v is! int)) {
       throw const _ImportRejected('Cuota no válida en loanInstallments');
     }
-    final total = (parts[0] as int) + (parts[1] as int) + (parts[2] as int);
+    final total = (parts[0] as int) + (parts[1] as int) + (parts[2] as int) + (parts[4] as int);
     final paid = parts[3] as int;
     final ok = switch (json['status']) {
       // A partial row is closed as it is when an extra pays the loan off.
@@ -708,6 +785,8 @@ class JsonBackupService {
     'transactions': ['recurringDueOn'],
     'loans': ['startOn', 'firstDueOn'],
     'loanInstallments': ['dueOn'],
+    'loanRateChanges': ['effectiveOn'],
+    'loanInsurances': ['effectiveOn', 'endsOn'],
     'loanPayments': ['paidOn'],
     'savingsProfiles': ['lockedUntil', 'startOn', 'maturityOn'],
     'savingsRates': ['effectiveOn'],

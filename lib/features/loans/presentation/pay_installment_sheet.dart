@@ -14,6 +14,7 @@ import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../../transactions/providers.dart';
 import '../domain/loan.dart';
+import '../domain/loan_charges.dart';
 import '../domain/loan_payment_defaults.dart';
 import '../domain/payment_split.dart';
 import '../providers.dart';
@@ -27,7 +28,8 @@ import 'loan_sheet_frame.dart';
 typedef PayInstallmentResult = ({int excessMinor, int? excessAccountMinor, String paidOn});
 
 /// "Registrar pago": pays the oldest open installment. Proposes what is
-/// left of it, split fee → interest → principal (editable).
+/// left of it, split insurance → interest → principal (editable), and a
+/// late fee on top when it is overdue (editable, never charged unconfirmed).
 class PayInstallmentSheet extends ConsumerWidget {
   const PayInstallmentSheet({super.key, required this.loanId});
 
@@ -36,7 +38,8 @@ class PayInstallmentSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ctx = ref.watch(loanPaymentContextProvider(loanId));
-    if (ctx == null) {
+    final charged = ref.watch(chargedLateFeesProvider(loanId)).value;
+    if (ctx == null || charged == null) {
       return const Padding(
         padding: EdgeInsets.all(Insets.xl),
         child: Center(child: CircularProgressIndicator()),
@@ -49,15 +52,18 @@ class PayInstallmentSheet extends ConsumerWidget {
         child: Text(context.l10n.loanPayNothingDue),
       );
     }
-    return _PayForm(ctx: ctx, installment: installment);
+    return _PayForm(ctx: ctx, installment: installment, charged: charged[installment.id] ?? 0);
   }
 }
 
 class _PayForm extends ConsumerStatefulWidget {
-  const _PayForm({required this.ctx, required this.installment});
+  const _PayForm({required this.ctx, required this.installment, required this.charged});
 
   final LoanPaymentContext ctx;
   final LoanInstallment installment;
+
+  /// Late fees already charged on [installment] (loan currency).
+  final int charged;
 
   @override
   ConsumerState<_PayForm> createState() => _PayFormState();
@@ -74,11 +80,14 @@ class _PayFormState extends ConsumerState<_PayForm> {
   late final SplitParts _left = PaymentSplit.remaining(_installment, paid: _paid);
   late final int _leftTotal =
       _left.feeMinor + _left.insuranceMinor + _left.interestMinor + _left.principalMinor;
-  late final bool _showFee = _installment.feeMinor > 0;
   final _amount = TextEditingController();
   final _fee = TextEditingController();
+  final _insurance = TextEditingController();
   final _interest = TextEditingController();
   final _principal = TextEditingController();
+  // Late fee proposed for the chosen date: 0 inside the grace period.
+  int _lateFeeMinor = 0;
+  int _lateDays = 0;
   int _shortMinor = 0;
   int _excessMinor = 0;
   // Excess that can still go to principal after this installment (I2).
@@ -91,6 +100,7 @@ class _PayFormState extends ConsumerState<_PayForm> {
     super.initState();
     _amount.text = _formatter.toEditableText(_leftTotal, _currency);
     _propose(_leftTotal);
+    _proposeLateFee();
     final repo = ref.read(transactionRepositoryProvider);
     _inputs.prefillRate(repo, widget.ctx.baseCurrency).then((changed) {
       if (changed && mounted) setState(() {});
@@ -99,7 +109,7 @@ class _PayFormState extends ConsumerState<_PayForm> {
 
   @override
   void dispose() {
-    for (final c in [_amount, _fee, _interest, _principal]) {
+    for (final c in [_amount, _fee, _insurance, _interest, _principal]) {
       c.dispose();
     }
     _inputs.dispose();
@@ -113,7 +123,7 @@ class _PayFormState extends ConsumerState<_PayForm> {
       amountMinor: amountMinor,
       paid: _paid,
     );
-    _fee.text = _formatter.toEditableText(proposal.parts.feeMinor, _currency);
+    _insurance.text = _formatter.toEditableText(proposal.parts.insuranceMinor, _currency);
     _interest.text = _formatter.toEditableText(proposal.parts.interestMinor, _currency);
     _principal.text = _formatter.toEditableText(proposal.parts.principalMinor, _currency);
     _excessMinor = proposal.excessMinor;
@@ -121,6 +131,21 @@ class _PayFormState extends ConsumerState<_PayForm> {
     final cap = room < 0 ? 0 : room;
     _offeredMinor = _excessMinor < cap ? _excessMinor : cap;
     _shortMinor = amountMinor < _leftTotal ? _leftTotal - amountMinor : 0;
+  }
+
+  /// Late fee for the chosen date (the loan's rules, minus what was already
+  /// charged on this installment). The user confirms or edits it.
+  void _proposeLateFee() {
+    final late = LoanCharges.lateFee(
+      loan: widget.ctx.loan,
+      installment: _installment,
+      pendingMinor: _leftTotal,
+      paidOn: _inputs.paidOn,
+      alreadyChargedMinor: widget.charged,
+    );
+    _lateFeeMinor = late.amountMinor;
+    _lateDays = late.daysLate;
+    _fee.text = _formatter.toEditableText(late.amountMinor, _currency);
   }
 
   void _onAmount(String text) {
@@ -140,14 +165,15 @@ class _PayFormState extends ConsumerState<_PayForm> {
     final errors = <String, String>{};
     final amount = MoneyParser.parse(_amount.text, _currency);
     if (!amount.isOk) errors['amount'] = amount.message!;
-    final fee = _showFee ? _part(_fee, 'fee', errors) : 0;
+    final fee = _lateFeeMinor > 0 ? _part(_fee, 'fee', errors) : 0;
+    final insurance = _left.insuranceMinor > 0 ? _part(_insurance, 'insurance', errors) : 0;
     final interest = _part(_interest, 'interest', errors);
     final principal = _part(_principal, 'principal', errors);
     SplitParts? parts;
     if (errors.isEmpty) {
       parts = (
         feeMinor: fee!,
-        insuranceMinor: 0,
+        insuranceMinor: insurance!,
         interestMinor: interest!,
         principalMinor: principal!,
       );
@@ -155,7 +181,8 @@ class _PayFormState extends ConsumerState<_PayForm> {
         errors[key] = l10n.loanPayPartTooHigh;
       }
       final expected = amount.value! < _leftTotal ? amount.value! : _leftTotal;
-      final sum = parts.feeMinor + parts.interestMinor + parts.principalMinor;
+      // The late fee is outside the installment: it never counts here.
+      final sum = parts.insuranceMinor + parts.interestMinor + parts.principalMinor;
       if (errors.isEmpty && sum != expected) errors['split'] = l10n.loanPaySplitMismatch;
     }
     final fx = _inputs.read(l10n, errors);
@@ -173,10 +200,11 @@ class _PayFormState extends ConsumerState<_PayForm> {
     var accountAmount = fx.accountAmountMinor;
     int? excessAccount;
     if (accountAmount != null && excess > 0) {
+      // The late fee belongs to the installment side of the account amount.
       final split = LoanPaymentDefaults.splitAccountAmount(
         accountAmountMinor: accountAmount,
-        installmentMinor: _leftTotal,
-        totalMinor: total,
+        installmentMinor: _leftTotal + chosen.feeMinor,
+        totalMinor: total + chosen.feeMinor,
       );
       accountAmount = split.installmentMinor;
       // The share of a capped excess, scaled half-even.
@@ -261,9 +289,21 @@ class _PayFormState extends ConsumerState<_PayForm> {
               ? _Notice(text: l10n.loanPayExcess, minor: _excessMinor, code: code)
               : _Notice(text: l10n.loanPayExcessCapped, minor: _offeredMinor, code: code),
         SectionLabel(l10n.loanPaySplit),
-        if (_showFee) part('fee', l10n.loanPayFee, _fee),
+        if (_left.insuranceMinor > 0) part('insurance', l10n.loanPreviewInsurance, _insurance),
         part('interest', l10n.loanPayInterest, _interest),
         part('principal', l10n.loanPayPrincipal, _principal),
+        if (_lateFeeMinor > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Insets.md),
+            child: AmountField(
+              key: const ValueKey('loan-pay-fee'),
+              controller: _fee,
+              currency: _currency,
+              label: l10n.loanPayLateFee(_lateDays),
+              helperText: l10n.loanPayLateFeeHint,
+              errorText: _errors['fee'],
+            ),
+          ),
         if (_errors['split'] != null)
           Padding(
             padding: const EdgeInsets.only(bottom: Insets.md),
@@ -275,7 +315,10 @@ class _PayFormState extends ConsumerState<_PayForm> {
           baseCurrency: widget.ctx.baseCurrency,
           errors: _errors,
           firstDate: LocalDates.parse(widget.ctx.loan.startOn),
-          onDate: (d) => setState(() => _inputs.paidOn = LocalDates.format(d)),
+          onDate: (d) => setState(() {
+            _inputs.paidOn = LocalDates.format(d);
+            _proposeLateFee();
+          }),
         ),
       ],
     );
