@@ -69,7 +69,8 @@ Tareas
 
 **Estado:** Parte 1 (recurrencias) implementada el 2026-12-10 en la rama `feat/phase3-recurrences`. Parte 2 (préstamos: deudas que debo y dinero que me deben) implementada el 2026-12-10 en la rama `feat/phase3-loans`. Diseño: `docs/superpowers/specs/2026-12-10-phase3-loans-design.md`.
 **Parte 3 (implementada el 2026-12-11 en la rama `feat/phase3-savings-goals`):** ahorro y metas: rendimiento de cuentas de ahorro (tasa con historial, interés simple/compuesto, retención, certificados, estimado vs. real, proyección), metas con aportes vinculados a transferencias, ritmo sugerido y alertas (meta atrasada, certificado por vencer). Proyección con horizontes de 3/6/12/24 meses y libre de 1 a 600 meses. Esquema v4. Diseño: `docs/superpowers/specs/2026-12-11-phase3-savings-goals-design.md`.
-**Pendiente (partes siguientes):** parte 4, préstamos estilo RD (tasa mensual, solo rédito, tasa variable, seguros, mora, penalidad, garantía en ahorros); parte 5, san; parte 6, impuesto 0.20 % a transferencias y tarjetas (interés, extrafinanciamientos).
+**Parte 4 (implementada el 2026-12-12 en la rama `feat/phase3-rd-loans`, sin fusionar ni subir):** préstamos estilo RD: tasa mensual, solo rédito, tasa variable, seguros, mora, penalidad y garantía en ahorros. Esquema v5 y respaldo v5. Diseño: `docs/superpowers/specs/2026-12-12-phase3-rd-loans-design.md`. Plan: `docs/superpowers/plans/2026-12-12-phase3-rd-loans.md`.
+**Pendiente (partes siguientes):** parte 5, san; parte 6, impuesto 0.20 % a transferencias y tarjetas (interés, extrafinanciamientos).
 
 Criterios de aceptación
 - Suma de cuotas generadas = capital + intereses exactos al centavo.
