@@ -13,6 +13,7 @@ import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/providers.dart';
+import '../../savings/domain/savings_profile.dart';
 import '../../savings/domain/withdrawal_lock.dart';
 import '../../savings/presentation/withdrawal_lock.dart';
 import '../../savings/providers.dart';
@@ -171,7 +172,16 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
     }
     // Money leaving a locked savings account: warn, do not block.
     if (action == GoalMoneyAction.withdraw) {
-      final profile = ref.read(savingsProfileProvider(goal.accountId)).value;
+      // Wait for the profile when it is still loading, so the warning is
+      // never skipped. A failed read means no known lock: the repository
+      // still validates the withdrawal itself.
+      SavingsProfile? profile;
+      try {
+        profile = await ref.read(savingsProfileProvider(goal.accountId).future);
+      } on Object {
+        profile = null;
+      }
+      if (!mounted) return;
       final reason = WithdrawalLock.reason(profile, LocalDates.format(_date));
       if (reason != null && !await confirmLockedWithdrawal(context, reason)) return;
       if (!mounted) return;
