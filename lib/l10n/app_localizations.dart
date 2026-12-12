@@ -1889,7 +1889,7 @@ abstract class AppLocalizations {
   /// No description provided for @loanPayExcess.
   ///
   /// In es, this message translates to:
-  /// **'El excedente se ofrecerá como abono extra:'**
+  /// **'El excedente se aplicará como abono a capital:'**
   String get loanPayExcess;
 
   /// No description provided for @loanPayExcessCapped.
@@ -2053,12 +2053,6 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Supera el capital pendiente; se registrará como máximo:'**
   String get loanExtraOverRemaining;
-
-  /// No description provided for @loanExtraNotRecorded.
-  ///
-  /// In es, this message translates to:
-  /// **'El excedente no se registró como abono extra'**
-  String get loanExtraNotRecorded;
 
   /// No description provided for @loanExtraSave.
   ///
@@ -4321,6 +4315,102 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Ahorro neto de interés:'**
   String get loanExtraSavingNet;
+
+  /// No description provided for @loanPayExtraTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Abono a capital'**
+  String get loanPayExtraTitle;
+
+  /// No description provided for @loanPayExtraAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Se abona a capital'**
+  String get loanPayExtraAmount;
+
+  /// No description provided for @loanInsuranceSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguro guardado'**
+  String get loanInsuranceSaved;
+
+  /// No description provided for @loanInsuranceChange.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar monto'**
+  String get loanInsuranceChange;
+
+  /// No description provided for @loanInsuranceEnd.
+  ///
+  /// In es, this message translates to:
+  /// **'Terminar'**
+  String get loanInsuranceEnd;
+
+  /// No description provided for @loanInsuranceSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar seguro'**
+  String get loanInsuranceSave;
+
+  /// No description provided for @loanInsuranceChangeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar el monto del seguro'**
+  String get loanInsuranceChangeTitle;
+
+  /// No description provided for @loanInsuranceChangeFrom.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo monto desde'**
+  String get loanInsuranceChangeFrom;
+
+  /// No description provided for @loanInsuranceChangeSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar cambio'**
+  String get loanInsuranceChangeSave;
+
+  /// No description provided for @loanInsuranceEndTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Terminar el seguro'**
+  String get loanInsuranceEndTitle;
+
+  /// No description provided for @loanInsuranceEndFrom.
+  ///
+  /// In es, this message translates to:
+  /// **'Deja de cobrarse desde'**
+  String get loanInsuranceEndFrom;
+
+  /// No description provided for @loanInsuranceEndSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Terminar seguro'**
+  String get loanInsuranceEndSave;
+
+  /// No description provided for @loanInsuranceAmountInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'El monto debe ser mayor que cero'**
+  String get loanInsuranceAmountInvalid;
+
+  /// No description provided for @loanInsuranceDateInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'La fecha debe ser posterior al inicio del seguro y no anterior al inicio del préstamo'**
+  String get loanInsuranceDateInvalid;
+
+  /// No description provided for @loanInsuranceFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar el seguro'**
+  String get loanInsuranceFailed;
+
+  /// No description provided for @loanInsuranceNameTooLong.
+  ///
+  /// In es, this message translates to:
+  /// **'El nombre del seguro es demasiado largo'**
+  String get loanInsuranceNameTooLong;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

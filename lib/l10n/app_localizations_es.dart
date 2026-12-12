@@ -1051,7 +1051,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanPayPartial => 'La cuota quedará parcial. Faltará:';
 
   @override
-  String get loanPayExcess => 'El excedente se ofrecerá como abono extra:';
+  String get loanPayExcess => 'El excedente se aplicará como abono a capital:';
 
   @override
   String get loanPayExcessCapped =>
@@ -1141,9 +1141,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get loanExtraOverRemaining => 'Supera el capital pendiente; se registrará como máximo:';
-
-  @override
-  String get loanExtraNotRecorded => 'El excedente no se registró como abono extra';
 
   @override
   String get loanExtraSave => 'Guardar abono';
@@ -2406,4 +2403,53 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get loanExtraSavingNet => 'Ahorro neto de interés:';
+
+  @override
+  String get loanPayExtraTitle => 'Abono a capital';
+
+  @override
+  String get loanPayExtraAmount => 'Se abona a capital';
+
+  @override
+  String get loanInsuranceSaved => 'Seguro guardado';
+
+  @override
+  String get loanInsuranceChange => 'Cambiar monto';
+
+  @override
+  String get loanInsuranceEnd => 'Terminar';
+
+  @override
+  String get loanInsuranceSave => 'Guardar seguro';
+
+  @override
+  String get loanInsuranceChangeTitle => 'Cambiar el monto del seguro';
+
+  @override
+  String get loanInsuranceChangeFrom => 'Nuevo monto desde';
+
+  @override
+  String get loanInsuranceChangeSave => 'Guardar cambio';
+
+  @override
+  String get loanInsuranceEndTitle => 'Terminar el seguro';
+
+  @override
+  String get loanInsuranceEndFrom => 'Deja de cobrarse desde';
+
+  @override
+  String get loanInsuranceEndSave => 'Terminar seguro';
+
+  @override
+  String get loanInsuranceAmountInvalid => 'El monto debe ser mayor que cero';
+
+  @override
+  String get loanInsuranceDateInvalid =>
+      'La fecha debe ser posterior al inicio del seguro y no anterior al inicio del préstamo';
+
+  @override
+  String get loanInsuranceFailed => 'No se pudo guardar el seguro';
+
+  @override
+  String get loanInsuranceNameTooLong => 'El nombre del seguro es demasiado largo';
 }

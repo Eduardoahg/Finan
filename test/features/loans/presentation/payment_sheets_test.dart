@@ -153,24 +153,24 @@ void main() {
     await h.dispose();
   });
 
-  testWidgets('un monto mayor ofrece el excedente como abono extra', (tester) async {
+  testWidgets('un monto mayor ofrece el excedente como abono a capital en la misma hoja', (
+    tester,
+  ) async {
     final (h, loan, _) = await open(tester);
     final inst = await first(h, loan);
     final total = inst.principalMinor + inst.interestMinor;
     await _tap(tester, find.text('Registrar pago'));
     await _enter(tester, 'loan-pay-amount', _fmt.toEditableText(total + 5000, _dop));
 
-    expect(find.textContaining('abono extra'), findsOneWidget);
+    expect(find.text('Abono a capital'), findsOneWidget);
     expect(_text(tester, 'loan-pay-principal'), _fmt.toEditableText(inst.principalMinor, _dop));
+    // One save records the installment and the extra payment.
     await _tap(tester, find.text('Guardar pago'));
     expect((await first(h, loan)).status, 'paid');
-
-    // The extra sheet opens with the excess.
-    expect(find.text('Abono extra a capital'), findsOneWidget);
-    expect(_text(tester, 'loan-extra-amount'), _fmt.toEditableText(5000, _dop));
-    await _tap(tester, find.text('Guardar abono'));
-    final kinds = [for (final p in await payments(h, loan)) p.kind]..sort();
-    expect(kinds, ['extra', 'installment']);
+    expect(find.text('Abono extra a capital'), findsNothing);
+    final rows = await payments(h, loan);
+    expect([for (final p in rows) p.kind]..sort(), ['extra', 'installment']);
+    expect(rows.firstWhere((p) => p.kind == 'extra').principalMinor, 5000);
     await h.dispose();
   });
 
@@ -211,22 +211,20 @@ void main() {
     await h.dispose();
   });
 
-  testWidgets('cancelar el abono extra del excedente avisa que no se registró', (tester) async {
+  testWidgets('cancelar la hoja con excedente no guarda nada', (tester) async {
     final (h, loan, _) = await open(tester);
     final inst = await first(h, loan);
     final total = inst.principalMinor + inst.interestMinor;
     await _tap(tester, find.text('Registrar pago'));
     await _enter(tester, 'loan-pay-amount', _fmt.toEditableText(total + 5000, _dop));
-    await _tap(tester, find.text('Guardar pago'));
-    expect(find.text('Abono extra a capital'), findsOneWidget);
-
     await _tap(tester, find.text('Cancelar'));
-    expect(find.text('El excedente no se registró como abono extra'), findsOneWidget);
-    expect(await payments(h, loan), hasLength(1));
+
+    expect(await payments(h, loan), isEmpty);
+    expect((await first(h, loan)).status, 'due');
     await h.dispose();
   });
 
-  testWidgets('el excedente se limita al capital pendiente y el abono extra avisa', (tester) async {
+  testWidgets('el excedente se limita al capital pendiente', (tester) async {
     // No interest: 12 installments of 100.00, 1 200.00 owed.
     final (h, loan, _) = await open(tester, method: InterestMethod.none);
     await _tap(tester, find.text('Registrar pago'));
@@ -235,13 +233,8 @@ void main() {
     // After this installment only 1 100.00 of principal is left.
     expect(find.textContaining('supera el capital pendiente'), findsOneWidget);
     await _tap(tester, find.text('Guardar pago'));
-    expect(_text(tester, 'loan-extra-amount'), '1100.00');
-
-    await _enter(tester, 'loan-extra-amount', '2000');
-    expect(find.textContaining('Supera el capital pendiente'), findsOneWidget);
-    await _enter(tester, 'loan-extra-amount', '1100');
-    expect(find.textContaining('Supera el capital pendiente'), findsNothing);
-    await _tap(tester, find.text('Guardar abono'));
+    final rows = await payments(h, loan);
+    expect(rows.firstWhere((p) => p.kind == 'extra').principalMinor, 110000);
     expect((await h.query(() => h.f.repo.watchLoan(loan.id).first))!.status, LoanStatus.paid);
     await h.dispose();
   });

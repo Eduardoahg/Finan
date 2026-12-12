@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
@@ -11,14 +12,26 @@ import 'loan_labels.dart';
 /// Insurances charged with each installment, with the dates they cover.
 /// Nothing when the loan has none.
 class LoanInsurancesCard extends StatelessWidget {
-  const LoanInsurancesCard({super.key, required this.loan, required this.insurances});
+  const LoanInsurancesCard({
+    super.key,
+    required this.loan,
+    required this.insurances,
+    this.onAdd,
+    this.onChangeAmount,
+    this.onEnd,
+  });
 
   final Loan loan;
   final List<LoanInsurance> insurances;
 
+  /// Management actions (payable, active loans); null hides them.
+  final VoidCallback? onAdd;
+  final ValueChanged<LoanInsurance>? onChangeAmount;
+  final ValueChanged<LoanInsurance>? onEnd;
+
   @override
   Widget build(BuildContext context) {
-    if (insurances.isEmpty) return const SizedBox.shrink();
+    if (insurances.isEmpty && onAdd == null) return const SizedBox.shrink();
     final l10n = context.l10n;
     String date(String d) => LocalDates.short(LocalDates.parse(d));
     return Column(
@@ -43,7 +56,38 @@ class LoanInsurancesCard extends StatelessWidget {
                   ),
                   trailing: AmountText(insurances[n].amountMinor, loan.currencyCode),
                 ),
+                if (insurances[n].endsOn == null && (onChangeAmount != null || onEnd != null))
+                  Padding(
+                    padding: const EdgeInsets.only(left: Insets.lg, bottom: Insets.sm),
+                    child: Wrap(
+                      spacing: Insets.sm,
+                      children: [
+                        if (onChangeAmount != null)
+                          TextButton(
+                            key: ValueKey('loan-insurance-change-${insurances[n].id}'),
+                            onPressed: () => onChangeAmount!(insurances[n]),
+                            child: Text(l10n.loanInsuranceChange),
+                          ),
+                        if (onEnd != null)
+                          TextButton(
+                            key: ValueKey('loan-insurance-end-${insurances[n].id}'),
+                            onPressed: () => onEnd!(insurances[n]),
+                            child: Text(l10n.loanInsuranceEnd),
+                          ),
+                      ],
+                    ),
+                  ),
               ],
+              if (onAdd != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const ValueKey('loan-insurance-add'),
+                    onPressed: onAdd,
+                    icon: const Icon(Icons.add),
+                    label: Text(l10n.loanInsuranceAdd),
+                  ),
+                ),
             ],
           ),
         ),

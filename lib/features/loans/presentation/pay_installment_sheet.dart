@@ -13,19 +13,16 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../../transactions/providers.dart';
+import '../domain/extra_payment_savings.dart';
 import '../domain/loan.dart';
 import '../domain/loan_charges.dart';
-import '../domain/loan_payment_defaults.dart';
 import '../domain/payment_split.dart';
 import '../providers.dart';
 import 'loan_payment_context.dart';
 import 'loan_payment_fields.dart';
 import 'loan_payment_inputs.dart';
 import 'loan_sheet_frame.dart';
-
-/// What is left after paying an installment with more than it owed: the
-/// excess (loan currency), its share of the account amount and the date.
-typedef PayInstallmentResult = ({int excessMinor, int? excessAccountMinor, String paidOn});
+import 'pay_extra_section.dart';
 
 /// "Registrar pago": pays the oldest open installment. Proposes what is
 /// left of it, split insurance → interest → principal (editable), and a
@@ -83,6 +80,10 @@ class _PayFormState extends ConsumerState<_PayForm> {
   final _amount = TextEditingController();
   final _fee = TextEditingController();
   final _insurance = TextEditingController();
+  final _extraPenalty = TextEditingController();
+  // The user typed the penalty: amount and date changes stop proposing it.
+  bool _penaltyEdited = false;
+  ExtraPaymentMode _mode = ExtraPaymentMode.reduceTerm;
   final _interest = TextEditingController();
   final _principal = TextEditingController();
   // Late fee proposed for the chosen date: 0 inside the grace period.
@@ -109,7 +110,7 @@ class _PayFormState extends ConsumerState<_PayForm> {
 
   @override
   void dispose() {
-    for (final c in [_amount, _fee, _insurance, _interest, _principal]) {
+    for (final c in [_amount, _fee, _insurance, _extraPenalty, _interest, _principal]) {
       c.dispose();
     }
     _inputs.dispose();
@@ -130,7 +131,47 @@ class _PayFormState extends ConsumerState<_PayForm> {
     final room = widget.ctx.loan.remainingPrincipalMinor - proposal.parts.principalMinor;
     final cap = room < 0 ? 0 : room;
     _offeredMinor = _excessMinor < cap ? _excessMinor : cap;
+    _proposePenalty();
     _shortMinor = amountMinor < _leftTotal ? _leftTotal - amountMinor : 0;
+  }
+
+  bool get _hasPenaltyTerms => widget.ctx.loan.prepayPenaltyBp > 0;
+
+  /// Penalty on the principal offered as extra, by the loan's terms. Skipped
+  /// once the user edited the field.
+  void _proposePenalty() {
+    if (!_hasPenaltyTerms || _penaltyEdited) return;
+    final penalty = LoanCharges.prepayPenalty(
+      loan: widget.ctx.loan,
+      principalMinor: _offeredMinor,
+      paidOn: _inputs.paidOn,
+    );
+    _extraPenalty.text = _formatter.toEditableText(penalty, _currency);
+  }
+
+  int get _penaltyMinor {
+    if (!_hasPenaltyTerms) return 0;
+    final text = _extraPenalty.text.trim().isEmpty ? '0' : _extraPenalty.text;
+    final parsed = MoneyParser.parse(text, _currency);
+    return parsed.isOk ? parsed.value! : 0;
+  }
+
+  /// Interest the selected mode saves on the offered principal, as it will
+  /// be once this installment is paid (so without it in the open rows).
+  int get _extraSaving {
+    final loan = widget.ctx.loan;
+    final rest = loan.remainingPrincipalMinor - _left.principalMinor;
+    final saved = ExtraPaymentSavings.compute(
+      loan: loan.copyWith(remainingPrincipalMinor: rest < 0 ? 0 : rest),
+      installments: [
+        for (final i in widget.ctx.installments)
+          if (i.id != _installment.id) i,
+      ],
+      principalMinor: _offeredMinor,
+      payments: widget.ctx.payments,
+    );
+    return (_mode == ExtraPaymentMode.reduceTerm ? saved.reduceTerm : saved.lowerInstallment) -
+        _penaltyMinor;
   }
 
   /// Late fee for the chosen date (the loan's rules, minus what was already
@@ -185,6 +226,11 @@ class _PayFormState extends ConsumerState<_PayForm> {
       final sum = parts.insuranceMinor + parts.interestMinor + parts.principalMinor;
       if (errors.isEmpty && sum != expected) errors['split'] = l10n.loanPaySplitMismatch;
     }
+    final penalty = MoneyParser.parse(
+      _hasPenaltyTerms && _offeredMinor > 0 ? _extraPenalty.text : '0',
+      _currency,
+    );
+    if (!penalty.isOk) errors['penalty'] = penalty.message!;
     final fx = _inputs.read(l10n, errors);
     if (errors.isNotEmpty) {
       setState(() => _errors = errors);
@@ -197,23 +243,6 @@ class _PayFormState extends ConsumerState<_PayForm> {
     final chosen = parts!;
     final room = widget.ctx.loan.remainingPrincipalMinor - chosen.principalMinor;
     final offered = excess < room ? excess : (room < 0 ? 0 : room);
-    var accountAmount = fx.accountAmountMinor;
-    int? excessAccount;
-    if (accountAmount != null && excess > 0) {
-      // The late fee belongs to the installment side of the account amount.
-      final split = LoanPaymentDefaults.splitAccountAmount(
-        accountAmountMinor: accountAmount,
-        installmentMinor: _leftTotal + chosen.feeMinor,
-        totalMinor: total + chosen.feeMinor,
-      );
-      accountAmount = split.installmentMinor;
-      // The share of a capped excess, scaled half-even.
-      excessAccount = LoanPaymentDefaults.splitAccountAmount(
-        accountAmountMinor: split.extraMinor,
-        installmentMinor: offered,
-        totalMinor: excess,
-      ).installmentMinor;
-    }
     setState(() {
       _saving = true;
       _errors = const {};
@@ -224,18 +253,16 @@ class _PayFormState extends ConsumerState<_PayForm> {
           widget.ctx.loan.id,
           parts: chosen,
           paidOn: _inputs.paidOn,
-          accountAmountMinor: accountAmount,
+          extraPrincipalMinor: offered,
+          extraMode: _mode,
+          extraFeeMinor: offered > 0 ? penalty.value! : 0,
+          accountAmountMinor: fx.accountAmountMinor,
           fxRateE8: fx.fxRateE8,
         );
     if (!mounted) return;
     switch (result) {
       case Ok():
-        final PayInstallmentResult done = (
-          excessMinor: offered,
-          excessAccountMinor: offered > 0 ? excessAccount : null,
-          paidOn: _inputs.paidOn,
-        );
-        Navigator.pop(context, done);
+        Navigator.pop(context, true);
       case Err(:final failure):
         setState(() {
           _saving = false;
@@ -288,6 +315,21 @@ class _PayFormState extends ConsumerState<_PayForm> {
           _offeredMinor == _excessMinor
               ? _Notice(text: l10n.loanPayExcess, minor: _excessMinor, code: code)
               : _Notice(text: l10n.loanPayExcessCapped, minor: _offeredMinor, code: code),
+        if (_offeredMinor > 0)
+          PayExtraSection(
+            offeredMinor: _offeredMinor,
+            code: code,
+            currency: _currency,
+            mode: _mode,
+            onMode: (m) => setState(() => _mode = m),
+            showModes: widget.ctx.loan.interestMethod != InterestMethod.interestOnly,
+            penalty: _extraPenalty,
+            hasPenalty: _hasPenaltyTerms,
+            penaltyError: _errors['penalty'],
+            onPenaltyChanged: (_) => setState(() => _penaltyEdited = true),
+            savingMinor: _extraSaving,
+            netOfPenalty: _penaltyMinor > 0,
+          ),
         SectionLabel(l10n.loanPaySplit),
         if (_left.insuranceMinor > 0) part('insurance', l10n.loanPreviewInsurance, _insurance),
         part('interest', l10n.loanPayInterest, _interest),
@@ -318,6 +360,7 @@ class _PayFormState extends ConsumerState<_PayForm> {
           onDate: (d) => setState(() {
             _inputs.paidOn = LocalDates.format(d);
             _proposeLateFee();
+            _proposePenalty();
           }),
         ),
       ],

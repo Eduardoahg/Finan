@@ -17,6 +17,7 @@ import '../domain/loan_payment_defaults.dart';
 import '../domain/loan_progress.dart';
 import '../domain/loan_rate.dart';
 import '../providers.dart';
+import 'insurance_sheet.dart';
 import 'interest_only_notice.dart';
 import 'loan_actions.dart';
 import 'loan_insurances_card.dart';
@@ -103,6 +104,8 @@ class LoanDetailPage extends ConsumerWidget {
             body: Center(child: Text(l10n.loanNotFound)),
           );
         }
+        // Insurances only exist on what the user owes, and only while active.
+        final manageable = l.direction == LoanDirection.payable && l.status == LoanStatus.active;
         return Scaffold(
           appBar: AppBar(
             automaticallyImplyLeading: !embedded,
@@ -156,7 +159,29 @@ class LoanDetailPage extends ConsumerWidget {
                     ),
                     LoanScheduleList(loan: l, installments: installments, today: today),
                     LoanRateHistory(loan: l, changes: rateChanges),
-                    LoanInsurancesCard(loan: l, insurances: insurances),
+                    LoanInsurancesCard(
+                      loan: l,
+                      insurances: insurances,
+                      onAdd: manageable
+                          ? () => launcher.manageInsurance(context, l, InsuranceSheetMode.add)
+                          : null,
+                      onChangeAmount: manageable
+                          ? (i) => launcher.manageInsurance(
+                              context,
+                              l,
+                              InsuranceSheetMode.changeAmount,
+                              insurance: i,
+                            )
+                          : null,
+                      onEnd: manageable
+                          ? (i) => launcher.manageInsurance(
+                              context,
+                              l,
+                              InsuranceSheetMode.end,
+                              insurance: i,
+                            )
+                          : null,
+                    ),
                     LoanPaymentHistory(loan: l, payments: payments),
                     const SizedBox(height: Insets.xl),
                   ],

@@ -282,12 +282,23 @@ void main() {
         'loan-pay-amount',
         _fmt.toEditableText(first.interestMinor + 100000, _dop),
       );
+      // The excess is offered in the same sheet with the 2 % penalty proposed.
+      expect(find.text('Abono a capital'), findsOneWidget);
+      expect(_text(tester, 'loan-pay-extra-penalty'), _fmt.toEditableText(2000, _dop));
       await _tap(tester, find.text('Guardar pago'));
 
-      // The excess opens the extra payment, with the 2 % penalty proposed.
-      expect(find.text('Abono extra a capital'), findsOneWidget);
-      expect(_text(tester, 'loan-extra-amount'), _fmt.toEditableText(100000, _dop));
-      expect(_text(tester, 'loan-extra-penalty'), _fmt.toEditableText(2000, _dop));
+      final rows = await payments(h, loan);
+      expect([for (final p in rows) p.kind]..sort(), ['extra', 'installment']);
+      final extra = rows.firstWhere((p) => p.kind == 'extra');
+      expect(extra.principalMinor, 100000);
+      expect(extra.feeMinor, 2000);
+      // The penalty is an expense on the payment account.
+      final expenses = await h.query(
+        () => (h.f.db.select(
+          h.f.db.transactions,
+        )..where((t) => t.kind.equals('expense') & t.loanId.equals(loan.id))).get(),
+      );
+      expect(expenses.map((t) => t.amountMinor), contains(2000));
       await h.dispose();
     });
 
@@ -313,6 +324,94 @@ void main() {
       final extra = (await payments(h, loan)).firstWhere((p) => p.kind == 'extra');
       expect(extra.feeMinor, 1000);
       expect(extra.principalMinor, 50000);
+      await h.dispose();
+    });
+  });
+
+  group('seguros', () {
+    const life = LoanInsuranceDraft(
+      kind: InsuranceKind.life,
+      label: 'Vida',
+      amountMinor: 150000,
+      effectiveOn: '2026-12-01',
+    );
+
+    Future<List<LoanInsuranceRow>> insurances(LoanUiHarness h, Loan loan) => h.query(
+      () =>
+          (h.f.db.select(h.f.db.loanInsurances)
+                ..where((i) => i.loanId.equals(loan.id) & i.deletedAt.isNull())
+                ..orderBy([(i) => OrderingTerm.asc(i.effectiveOn)]))
+              .get(),
+    );
+
+    Future<List<LoanInstallmentRow>> rows(LoanUiHarness h, Loan loan) =>
+        h.query(() => h.f.installments(loan.id));
+
+    testWidgets('agregar un seguro lo cobra en las cuotas pendientes', (tester) async {
+      final (h, loan) = await open(tester, french);
+      await _tap(tester, find.byKey(const ValueKey('loan-insurance-add')));
+      await _enter(tester, 'loan-insurance-sheet-amount', '500');
+      await _tap(tester, find.text('Guardar seguro'));
+
+      final stored = (await insurances(h, loan)).single;
+      expect(stored.amountMinor, 50000);
+      expect(stored.effectiveOn, '2026-12-10');
+      expect((await rows(h, loan)).every((r) => r.insuranceMinor == 50000), isTrue);
+      await h.dispose();
+    });
+
+    testWidgets('cambiar el monto desde una fecha reprecia las cuotas abiertas desde ella', (
+      tester,
+    ) async {
+      final (h, loan) = await open(tester, (h, id) => french(h, id).copyWith(insurances: [life]));
+      final id = (await insurances(h, loan)).single.id;
+      await _tap(tester, find.byKey(ValueKey('loan-insurance-change-$id')));
+      await _enter(tester, 'loan-insurance-sheet-amount', '2000');
+      tester.widget<DateField>(find.byType(DateField)).onChanged(DateTime(2027, 3, 15));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Guardar cambio'));
+
+      final stored = await insurances(h, loan);
+      expect(stored, hasLength(2));
+      expect(stored.first.amountMinor, 150000);
+      expect(stored.first.endsOn, '2027-03-15');
+      expect(stored.last.amountMinor, 200000);
+      expect(stored.last.effectiveOn, '2027-03-15');
+      for (final r in await rows(h, loan)) {
+        expect(r.insuranceMinor, r.dueOn.compareTo('2027-03-15') >= 0 ? 200000 : 150000);
+      }
+      await h.dispose();
+    });
+
+    testWidgets('terminar un seguro deja de cobrarlo desde esa fecha', (tester) async {
+      final (h, loan) = await open(tester, (h, id) => french(h, id).copyWith(insurances: [life]));
+      final id = (await insurances(h, loan)).single.id;
+      await _tap(tester, find.byKey(ValueKey('loan-insurance-end-$id')));
+      tester.widget<DateField>(find.byType(DateField)).onChanged(DateTime(2027, 6, 1));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Terminar seguro'));
+
+      expect((await insurances(h, loan)).single.endsOn, '2027-06-01');
+      for (final r in await rows(h, loan)) {
+        expect(r.insuranceMinor, r.dueOn.compareTo('2027-06-01') >= 0 ? 0 : 150000);
+      }
+      expect(find.byKey(ValueKey('loan-insurance-change-$id')), findsNothing);
+      await h.dispose();
+    });
+
+    testWidgets('una fecha que no es posterior al inicio del seguro se muestra en la hoja', (
+      tester,
+    ) async {
+      final (h, loan) = await open(tester, (h, id) => french(h, id).copyWith(insurances: [life]));
+      final id = (await insurances(h, loan)).single.id;
+      await _tap(tester, find.byKey(ValueKey('loan-insurance-change-$id')));
+      await _enter(tester, 'loan-insurance-sheet-amount', '2000');
+      tester.widget<DateField>(find.byType(DateField)).onChanged(DateTime(2026, 12, 1));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Guardar cambio'));
+
+      expect(find.textContaining('posterior al inicio del seguro'), findsOneWidget);
+      expect(await insurances(h, loan), hasLength(1));
       await h.dispose();
     });
   });

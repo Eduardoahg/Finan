@@ -9,9 +9,11 @@ import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/loan.dart';
+import '../domain/loan_terms_extra.dart';
 import '../providers.dart';
 import 'change_rate_sheet.dart';
 import 'extra_payment_sheet.dart';
+import 'insurance_sheet.dart';
 import 'pay_installment_sheet.dart';
 import 'unscheduled_payment_sheet.dart';
 
@@ -40,44 +42,34 @@ bool _hasAccount(BuildContext context, Loan loan) {
   return false;
 }
 
-/// "Registrar pago". Any excess over the installment opens the extra
-/// payment sheet prefilled with it: it is never dropped silently.
+/// "Registrar pago". An excess over the installment is paid as principal
+/// in the same sheet and the same save.
 Future<void> payInstallment(BuildContext context, Loan loan) async {
   if (!_hasAccount(context, loan)) return;
-  final done = await _showSheet<PayInstallmentResult>(
-    context,
-    PayInstallmentSheet(loanId: loan.id),
-  );
-  if (done == null || !context.mounted) return;
-  showMessage(context, context.l10n.loanPaySaved);
-  if (done.excessMinor > 0) {
-    await payExtra(
-      context,
-      loan,
-      prefill: (
-        amountMinor: done.excessMinor,
-        accountAmountMinor: done.excessAccountMinor,
-        paidOn: done.paidOn,
-      ),
-    );
-  }
+  final done = await _showSheet<bool>(context, PayInstallmentSheet(loanId: loan.id));
+  if (done == true && context.mounted) showMessage(context, context.l10n.loanPaySaved);
 }
 
 /// "Abono extra".
-Future<void> payExtra(BuildContext context, Loan loan, {ExtraPaymentPrefill? prefill}) async {
+Future<void> payExtra(BuildContext context, Loan loan) async {
   if (!_hasAccount(context, loan)) return;
+  final done = await _showSheet<bool>(context, ExtraPaymentSheet(loanId: loan.id));
+  if (done == true && context.mounted) showMessage(context, context.l10n.loanExtraSaved);
+}
+
+/// Adds, reprices or ends an insurance in a sheet; the saved message is the
+/// same for the three.
+Future<void> manageInsurance(
+  BuildContext context,
+  Loan loan,
+  InsuranceSheetMode mode, {
+  LoanInsurance? insurance,
+}) async {
   final done = await _showSheet<bool>(
     context,
-    ExtraPaymentSheet(loanId: loan.id, prefill: prefill),
+    InsuranceSheet(loan: loan, mode: mode, insurance: insurance),
   );
-  if (!context.mounted) return;
-  if (done == true) {
-    showMessage(context, context.l10n.loanExtraSaved);
-  } else if (prefill != null) {
-    // The excess of an installment payment was not recorded (I1). No amount
-    // in the text: a snackbar would bypass the privacy mode.
-    showMessage(context, context.l10n.loanExtraNotRecorded);
-  }
+  if (done == true && context.mounted) showMessage(context, context.l10n.loanInsuranceSaved);
 }
 
 /// "Cambiar tasa".

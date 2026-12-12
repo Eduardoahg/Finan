@@ -21,17 +21,13 @@ import 'loan_payment_fields.dart';
 import 'loan_payment_inputs.dart';
 import 'loan_sheet_frame.dart';
 
-/// Optional prefill, e.g. the excess of an installment payment.
-typedef ExtraPaymentPrefill = ({int amountMinor, int? accountAmountMinor, String paidOn});
-
 /// "Abono extra": principal-only payment. "Reducir plazo" comes selected;
 /// each option shows the interest it saves, net of the prepayment penalty
 /// (proposed from the loan's terms, editable, never charged unconfirmed).
 class ExtraPaymentSheet extends ConsumerWidget {
-  const ExtraPaymentSheet({super.key, required this.loanId, this.prefill});
+  const ExtraPaymentSheet({super.key, required this.loanId});
 
   final String loanId;
-  final ExtraPaymentPrefill? prefill;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,15 +38,14 @@ class ExtraPaymentSheet extends ConsumerWidget {
         child: Center(child: CircularProgressIndicator()),
       );
     }
-    return _ExtraForm(ctx: ctx, prefill: prefill);
+    return _ExtraForm(ctx: ctx);
   }
 }
 
 class _ExtraForm extends ConsumerStatefulWidget {
-  const _ExtraForm({required this.ctx, this.prefill});
+  const _ExtraForm({required this.ctx});
 
   final LoanPaymentContext ctx;
-  final ExtraPaymentPrefill? prefill;
 
   @override
   ConsumerState<_ExtraForm> createState() => _ExtraFormState();
@@ -59,10 +54,7 @@ class _ExtraForm extends ConsumerStatefulWidget {
 class _ExtraFormState extends ConsumerState<_ExtraForm> {
   static const _formatter = MoneyFormatter();
 
-  late final LoanPaymentInputs _inputs = LoanPaymentInputs(
-    widget.ctx,
-    paidOn: widget.prefill?.paidOn,
-  );
+  late final LoanPaymentInputs _inputs = LoanPaymentInputs(widget.ctx);
   late final Currency _currency = Currency.of(widget.ctx.loan.currencyCode);
   final _amount = TextEditingController();
   final _penalty = TextEditingController();
@@ -79,15 +71,6 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
   @override
   void initState() {
     super.initState();
-    final p = widget.prefill;
-    if (p != null) {
-      _amount.text = _formatter.toEditableText(p.amountMinor, _currency);
-      final account = p.accountAmountMinor;
-      if (account != null) {
-        _inputs.accountAmount.text = _formatter.toEditableText(account, _inputs.accountCurrency);
-      }
-      _amountMinor = p.amountMinor;
-    }
     _recompute();
     _proposePenalty();
     final repo = ref.read(transactionRepositoryProvider);
