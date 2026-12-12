@@ -90,6 +90,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanAlertPay => 'Pago';
 
   @override
+  String get loanAlertLateFee => 'Mora acumulada';
+
+  @override
   String get loanAlertCollect => 'Cobro';
 
   @override

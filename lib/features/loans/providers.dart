@@ -78,7 +78,8 @@ Stream<Map<String, SplitParts>> recordedInstallmentParts(Ref ref) =>
 @riverpod
 List<LoanDueAlert> loanDueAlerts(Ref ref) {
   final open = ref.watch(openInstallmentsProvider).value ?? const [];
-  return LoanDueAlerts.select(open, ref.watch(clockProvider).now());
+  final recorded = ref.watch(recordedInstallmentPartsProvider).value ?? const {};
+  return LoanDueAlerts.select(open, ref.watch(clockProvider).now(), recorded: recorded);
 }
 
 /// Data of the payment sheets; null while loading or without payment account.

@@ -1,11 +1,18 @@
 import 'package:finan_app/features/loans/domain/loan.dart';
 import 'package:finan_app/features/loans/domain/loan_due_alerts.dart';
+import 'package:finan_app/features/loans/domain/payment_split.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   final today = DateTime(2026, 12, 10, 15);
 
-  Loan loan(String id, {LoanStatus status = LoanStatus.active}) => Loan(
+  Loan loan(
+    String id, {
+    LoanStatus status = LoanStatus.active,
+    LateFeeKind lateFeeKind = LateFeeKind.none,
+    int lateFeeBp = 0,
+    int lateGraceDays = 0,
+  }) => Loan(
     id: id,
     name: id,
     direction: LoanDirection.payable,
@@ -18,16 +25,28 @@ void main() {
     frequency: LoanFrequency.monthly,
     status: status,
     remainingPrincipalMinor: 100000,
+    lateFeeKind: lateFeeKind,
+    lateFeeBp: lateFeeBp,
+    lateGraceDays: lateGraceDays,
   );
 
-  LoanInstallment inst(String loanId, String dueOn) => LoanInstallment(
+  LoanInstallment inst(
+    String loanId,
+    String dueOn, {
+    int principal = 1000,
+    int interest = 0,
+    int insurance = 0,
+    int paid = 0,
+  }) => LoanInstallment(
     id: 'i-$loanId',
     loanId: loanId,
     seq: 1,
     dueOn: dueOn,
-    principalMinor: 1000,
-    interestMinor: 0,
-    status: InstallmentStatus.due,
+    principalMinor: principal,
+    interestMinor: interest,
+    insuranceMinor: insurance,
+    paidMinor: paid,
+    status: paid > 0 ? InstallmentStatus.partial : InstallmentStatus.due,
   );
 
   List<String> ids(List<(Loan, LoanInstallment)> open) =>
@@ -69,5 +88,49 @@ void main() {
       ]),
       ['a', 'b', 'c'],
     );
+  });
+
+  group('accruing late fee', () {
+    // Today is 2026-12-10: due 2026-11-30 is 10 days late.
+    Loan feeLoan() => loan('a', lateFeeKind: LateFeeKind.percent, lateFeeBp: 500, lateGraceDays: 5);
+    int? fee(Loan l, LoanInstallment i, {Map<String, SplitParts> recorded = const {}}) =>
+        LoanDueAlerts.select([(l, i)], today, recorded: recorded).single.accruingLateFeeMinor;
+
+    test('10 days late, 500 bp, grace 5: 5% of the pending total incl. insurance', () {
+      final i = inst('a', '2026-11-30', principal: 10000, interest: 2000, insurance: 1500);
+      expect(fee(feeLoan(), i), 675);
+    });
+
+    test('pending excludes what is already paid', () {
+      final i = inst(
+        'a',
+        '2026-11-30',
+        principal: 10000,
+        interest: 2000,
+        insurance: 1500,
+        paid: 3500,
+      );
+      expect(fee(feeLoan(), i), 500);
+    });
+
+    test('within grace the fee is 0, not null', () {
+      expect(fee(feeLoan(), inst('a', '2026-12-07', principal: 10000)), 0);
+    });
+
+    test('not yet due: 0', () {
+      expect(fee(feeLoan(), inst('a', '2026-12-12', principal: 10000)), 0);
+    });
+
+    test('no late fee configured: null', () {
+      expect(fee(loan('a'), inst('a', '2026-11-30', principal: 10000)), isNull);
+    });
+
+    test('fee already charged on the installment is subtracted', () {
+      final i = inst('a', '2026-11-30', principal: 10000);
+      final charged = <String, SplitParts>{
+        'i-a': (feeMinor: 200, insuranceMinor: 0, interestMinor: 0, principalMinor: 0),
+      };
+      expect(fee(feeLoan(), i, recorded: charged), 300);
+    });
   });
 }

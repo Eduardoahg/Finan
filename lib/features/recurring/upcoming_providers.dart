@@ -6,6 +6,7 @@ import '../accounts/providers.dart';
 import '../categories/domain/category.dart';
 import '../categories/providers.dart';
 import '../exchange_rates/providers.dart';
+import '../loans/data/insurance_category.dart';
 import '../loans/data/interest_category.dart';
 import '../loans/domain/installment_movements.dart';
 import '../loans/domain/loan.dart';
@@ -52,7 +53,7 @@ class UpcomingLoanSchedule {
     required this.withoutRate,
   });
 
-  /// Open installments of active loans with a term, with their loan (the
+  /// Open installments of active loans, with their loan (the
   /// "Próximos" list). Only those with a payment account become
   /// [movements]: without one no account moves.
   final List<(Loan, LoanInstallment)> open;
@@ -84,10 +85,7 @@ UpcomingLoanSchedule? upcomingLoanSchedule(Ref ref) {
   if (open == null || base == null || rates == null || recorded == null) return null;
   final qualifying = [
     for (final e in open)
-      if (e.$1.status == LoanStatus.active &&
-          e.$1.termCount != null &&
-          InstallmentMovements.remainingMinor(e.$2) > 0)
-        e,
+      if (e.$1.status == LoanStatus.active && InstallmentMovements.remainingMinor(e.$2) > 0) e,
   ];
   if (qualifying.isEmpty) return UpcomingLoanSchedule.empty;
   final accountCurrency = {
@@ -97,6 +95,17 @@ UpcomingLoanSchedule? upcomingLoanSchedule(Ref ref) {
   String? interestId(CategoryKind kind) {
     for (final c in categories) {
       if (c.kind == kind && c.name.toLowerCase() == InterestCategory.name.toLowerCase()) {
+        return c.id;
+      }
+    }
+    return null;
+  }
+
+  String? insuranceId() {
+    for (final c in categories) {
+      if (c.kind == CategoryKind.expense &&
+          c.parentId == null &&
+          c.name.toLowerCase() == InsuranceCategory.name.toLowerCase()) {
         return c.id;
       }
     }
@@ -117,6 +126,7 @@ UpcomingLoanSchedule? upcomingLoanSchedule(Ref ref) {
     ),
     accountCurrency: accountCurrency,
     recordedParts: recorded,
+    insuranceCategoryId: insuranceId(),
     interestCategoryIds: {
       LoanDirection.payable: interestId(CategoryKind.expense),
       LoanDirection.receivable: interestId(CategoryKind.income),

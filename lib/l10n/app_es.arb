@@ -27,6 +27,7 @@
   "loanAlertsTitle": "Préstamos por vencer",
   "loanAlertOverdue": "Vencida",
   "loanAlertPay": "Pago",
+  "loanAlertLateFee": "Mora acumulada",
   "loanAlertCollect": "Cobro",
   "loanAlertDueInDays": "Vence en {days} días",
   "@loanAlertDueInDays": {"placeholders": {"days": {"type": "int"}}},

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
@@ -57,10 +58,31 @@ class LoanAlertsCard extends ConsumerWidget {
                 ListTile(
                   leading: Icon(Icons.event_busy_outlined, color: colors.warning),
                   title: Text(shown[i].loan.name),
-                  subtitle: Text(
-                    '${shown[i].loan.direction == LoanDirection.payable ? l10n.loanAlertPay : l10n.loanAlertCollect}'
-                    ' · ${when(shown[i].days)}',
-                    style: text.bodySmall?.copyWith(color: colors.warning),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${shown[i].loan.direction == LoanDirection.payable ? l10n.loanAlertPay : l10n.loanAlertCollect}'
+                        ' · ${when(shown[i].days)}',
+                        style: text.bodySmall?.copyWith(color: colors.warning),
+                      ),
+                      if (shown[i].days < 0 && (shown[i].accruingLateFeeMinor ?? 0) > 0)
+                        Row(
+                          key: ValueKey('loan-alert-late-fee-${shown[i].installment.id}'),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${l10n.loanAlertLateFee}: ',
+                              style: text.bodySmall?.copyWith(color: colors.warning),
+                            ),
+                            AmountText(
+                              shown[i].accruingLateFeeMinor!,
+                              shown[i].loan.currencyCode,
+                              style: AppTextStyles.amountSmall,
+                            ),
+                          ],
+                        ),
+                    ],
                   ),
                   trailing: AmountText(
                     shown[i].installment.totalMinor - shown[i].installment.paidMinor,

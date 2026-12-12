@@ -8,9 +8,10 @@ import 'payment_split.dart';
 
 /// Turns open loan installments into [ScheduledMovement]s.
 abstract final class InstallmentMovements {
-  /// A loan takes part when it is active, has a payment account and a term.
+  /// A loan takes part when it is active and has a payment account. Its open
+  /// installments are the input, so interest-only loans (no term) count too.
   static bool qualifies(Loan loan) =>
-      loan.status == LoanStatus.active && loan.paymentAccountId != null && loan.termCount != null;
+      loan.status == LoanStatus.active && loan.paymentAccountId != null;
 
   /// Remaining amount of an open installment (0 when not open).
   static int remainingMinor(LoanInstallment i) {
@@ -57,8 +58,10 @@ abstract final class InstallmentMovements {
   ///
   /// Payable: payment account -total, loan account +principal (a transfer
   /// with `toAmountMinor`), interest + fee as an expense with the category
-  /// `interestCategoryIds[payable]`. Receivable mirrors it with an income
-  /// and `interestCategoryIds[receivable]`.
+  /// `interestCategoryIds[payable]` and insurance as its own expense with
+  /// [insuranceCategoryId]; principal is never an expense. Receivable mirrors
+  /// it with an income and `interestCategoryIds[receivable]` (insurance folds
+  /// into that income: it has no income category of its own).
   ///
   /// [rateE8ByPair] holds `'LOAN>ACCOUNT'` rates; when the currencies differ
   /// and the rate is missing the installment goes to `withoutRate`.
@@ -72,6 +75,7 @@ abstract final class InstallmentMovements {
     required Map<String, int?> rateE8ByPair,
     required Map<String, String> accountCurrency,
     required Map<LoanDirection, String?> interestCategoryIds,
+    String? insuranceCategoryId,
     Map<String, SplitParts> recordedParts = const {},
   }) {
     final movements = <ScheduledMovement>[];
@@ -110,7 +114,9 @@ abstract final class InstallmentMovements {
 
       final date = inst.dueOn.compareTo(today) < 0 ? today : inst.dueOn;
       final payable = loan.direction == LoanDirection.payable;
-      final extraAcct = acctParts.interestMinor + acctParts.insuranceMinor + acctParts.feeMinor;
+      final insuranceAcct = payable ? acctParts.insuranceMinor : 0;
+      final extraAcct =
+          acctParts.interestMinor + acctParts.feeMinor + (payable ? 0 : acctParts.insuranceMinor);
       if (loanParts.principalMinor > 0 || acctParts.principalMinor > 0) {
         movements.add(
           payable
@@ -148,6 +154,20 @@ abstract final class InstallmentMovements {
             amountMinor: extraAcct,
             currencyCode: payCurrency,
             categoryId: interestCategoryIds[loan.direction],
+            label: loan.name,
+            loanId: loan.id,
+          ),
+        );
+      }
+      if (insuranceAcct > 0) {
+        movements.add(
+          ScheduledMovement(
+            date: date,
+            kind: TransactionKind.expense,
+            accountId: payId,
+            amountMinor: insuranceAcct,
+            currencyCode: payCurrency,
+            categoryId: insuranceCategoryId,
             label: loan.name,
             loanId: loan.id,
           ),

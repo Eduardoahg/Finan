@@ -60,6 +60,7 @@ LoanInstallment _inst({
     LoanDirection.payable: 'cat-exp',
     LoanDirection.receivable: 'cat-inc',
   },
+  insuranceCategoryId: 'cat-ins',
 );
 
 void main() {
@@ -70,9 +71,10 @@ void main() {
       rateE8ByPair: const {},
       accountCurrency: const {'pay': 'DOP', 'loanacc': 'DOP'},
       interestCategoryIds: const {LoanDirection.payable: 'cat-exp'},
+      insuranceCategoryId: 'cat-ins',
     );
     expect(r.withoutRate, isEmpty);
-    expect(r.movements, hasLength(2));
+    expect(r.movements, hasLength(3));
     final t = r.movements[0];
     expect(t.date, '2027-01-10');
     expect(t.kind, TransactionKind.transfer);
@@ -85,8 +87,43 @@ void main() {
     final e = r.movements[1];
     expect(e.kind, TransactionKind.expense);
     expect(e.accountId, 'pay');
-    expect(e.amountMinor, 2000);
+    expect(e.amountMinor, 1500);
     expect(e.categoryId, 'cat-exp');
+    final s = r.movements[2];
+    expect(s.kind, TransactionKind.expense);
+    expect(s.accountId, 'pay');
+    expect(s.amountMinor, 500);
+    expect(s.categoryId, 'cat-ins');
+  });
+
+  test('payable installment 10000 + 2000 + 1500: 13500 out of pay, 10000 into the loan', () {
+    final r = _run([(_loan(), _inst(principal: 10000, interest: 2000, insurance: 1500))]);
+    final t = r.movements.firstWhere((m) => m.kind == TransactionKind.transfer);
+    expect(t.amountMinor, 10000);
+    expect(t.toAmountMinor, 10000);
+    final expenses = r.movements.where((m) => m.kind == TransactionKind.expense).toList();
+    expect(expenses.map((m) => (m.amountMinor, m.categoryId)), [
+      (2000, 'cat-exp'),
+      (1500, 'cat-ins'),
+    ]);
+    // Principal is never an expense bar; the pay account loses 13500 in all.
+    expect(r.movements.fold<int>(0, (a, m) => a + m.amountMinor), 13500);
+  });
+
+  test('interest-only loan (no term) with installments takes part; no principal movement', () {
+    final r = _run([(_loan(termCount: null), _inst(principal: 0, interest: 2000, insurance: 0))]);
+    expect(r.movements, hasLength(1));
+    expect(r.movements[0].kind, TransactionKind.expense);
+    expect(r.movements[0].amountMinor, 2000);
+    expect(r.movements[0].categoryId, 'cat-exp');
+  });
+
+  test('receivable insurance folds into the interest income (no insurance expense)', () {
+    final r = _run([(_loan(direction: LoanDirection.receivable), _inst())]);
+    expect(r.movements.where((m) => m.kind == TransactionKind.expense), isEmpty);
+    final i = r.movements.firstWhere((m) => m.kind == TransactionKind.income);
+    expect(i.amountMinor, 2000);
+    expect(i.categoryId, 'cat-inc');
   });
 
   test('receivable mirrors: loan account out, payment in, income of interest', () {
@@ -136,10 +173,9 @@ void main() {
     expect(r.withoutRate, isEmpty);
   });
 
-  test('loan without payment account, without term, or not active is ignored', () {
+  test('loan without payment account or not active is ignored', () {
     final r = _run([
       (_loan(paymentAccountId: null), _inst()),
-      (_loan(termCount: null), _inst()),
       (_loan(status: LoanStatus.paid), _inst()),
     ]);
     expect(r.movements, isEmpty);
@@ -155,11 +191,13 @@ void main() {
     );
     // 100.00 USD * 58.75 = 5875.00 DOP = 587500 minor.
     final transfer = r.movements.firstWhere((m) => m.kind == TransactionKind.transfer);
-    final expense = r.movements.firstWhere((m) => m.kind == TransactionKind.expense);
+    final expenses = r.movements.where((m) => m.kind == TransactionKind.expense);
+    final expenseTotal = expenses.fold<int>(0, (a, m) => a + m.amountMinor);
     expect(transfer.currencyCode, 'DOP');
     expect(transfer.toAmountMinor, 8000); // loan currency
-    expect(transfer.amountMinor + expense.amountMinor, 587500);
-    expect(expense.amountMinor, 117500); // 20.00 USD of interest+fee
+    expect(transfer.amountMinor + expenseTotal, 587500);
+    expect(expenseTotal, 117500); // 20.00 USD of interest+insurance, split in two bars
+    expect(expenses, hasLength(2));
   });
 
   test('missing pair rate sends the installment to withoutRate with no movements', () {
@@ -210,7 +248,7 @@ void main() {
     );
     final t = r.movements.singleWhere((m) => m.kind == TransactionKind.transfer);
     expect(t.amountMinor, 3000);
-    final e = r.movements.singleWhere((m) => m.kind == TransactionKind.expense);
-    expect(e.amountMinor, 2000);
+    final e = r.movements.where((m) => m.kind == TransactionKind.expense);
+    expect(e.fold<int>(0, (a, m) => a + m.amountMinor), 2000);
   });
 }

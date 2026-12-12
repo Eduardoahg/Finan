@@ -236,6 +236,12 @@ abstract class AppLocalizations {
   /// **'Pago'**
   String get loanAlertPay;
 
+  /// No description provided for @loanAlertLateFee.
+  ///
+  /// In es, this message translates to:
+  /// **'Mora acumulada'**
+  String get loanAlertLateFee;
+
   /// No description provided for @loanAlertCollect.
   ///
   /// In es, this message translates to:
