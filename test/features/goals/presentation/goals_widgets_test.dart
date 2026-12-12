@@ -105,8 +105,8 @@ class _Harness {
     ),
   );
 
-  Future<void> mount() async {
-    tester.view.physicalSize = const Size(500, 3200);
+  Future<void> mount({Size size = const Size(500, 3200)}) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -615,6 +615,43 @@ void main() {
     for (final a in detailAmounts) {
       expect(a, contains('••••'));
     }
+    await h.dispose();
+  });
+
+  testWidgets('en pantalla ancha la meta se abre en el panel junto a la lista', (tester) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro');
+    await h.goal(savings);
+    await h.mount(size: const Size(1280, 1600));
+    await h.go(Routes.goals);
+    final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
+
+    expect(find.text(l10n.goalsSelectOne), findsOneWidget);
+    await h.tap(find.text('Viaje'));
+    expect(find.text(l10n.goalsSelectOne), findsNothing);
+    expect(find.byType(VerticalDivider), findsOneWidget);
+    // The list stays on screen next to the detail pane.
+    expect(find.text('Viaje'), findsWidgets);
+    expect(find.text('0 % ahorrado'), findsWidgets);
+    expect(find.widgetWithText(FilledButton, 'Aportar'), findsOneWidget);
+    expect(h.container.read(routerProvider).state.uri.path, Routes.goals);
+    await h.dispose();
+  });
+
+  testWidgets('asignar más de lo no asignado muestra el error del campo', (tester) async {
+    final h = _Harness(tester);
+    final savings = await h.account('Ahorro', opening: 100000);
+    final g = await h.goal(savings);
+    await h.mount();
+    await h.go(Routes.goal(g.id));
+    final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
+
+    await h.tap(find.widgetWithText(OutlinedButton, l10n.goalActionAssign));
+    await tester.enterText(find.byKey(const ValueKey('goal-money-amount')), '1500');
+    await h.tap(find.text('Guardar'));
+
+    expect(find.text(l10n.goalErrorAssignTooMuch), findsOneWidget);
+    expect(await h.query(() => h.db.select(h.db.goalContributions).get()), isEmpty);
     await h.dispose();
   });
 }
