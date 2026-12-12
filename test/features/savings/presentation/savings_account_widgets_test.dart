@@ -9,6 +9,7 @@ import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/core/privacy/privacy_mode.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
+import 'package:finan_app/core/widgets/amount_text.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/counterparties/data/drift_counterparty_repository.dart';
@@ -282,6 +283,25 @@ void main() {
         findsOneWidget,
       );
     }
+    await h.dispose();
+  });
+
+  testWidgets('proyección fuera de rango muestra "fuera de rango" en vez del monto', (tester) async {
+    final h = _Harness(tester);
+    final acc = await h.account('Banco');
+    await h.profile(acc.id);
+    await h.mount();
+    await h.go(Routes.account(acc.id));
+
+    final row3 = find.byKey(const ValueKey('savings-projection-3'));
+    expect(find.descendant(of: row3, matching: find.text('fuera de rango')), findsNothing);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Aporte mensual (opcional)'),
+      '9000000000000',
+    );
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: row3, matching: find.text('fuera de rango')), findsNWidgets(2));
+    expect(find.descendant(of: row3, matching: find.byType(AmountText)), findsNothing);
     await h.dispose();
   });
 

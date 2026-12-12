@@ -542,6 +542,7 @@
   "@savingsProjectionMonths": {"placeholders": {"count": {"type": "int"}}},
   "savingsProjectionBalance": "Saldo",
   "savingsProjectionInterest": "Interés neto",
+  "savingsProjectionOutOfRange": "fuera de rango",
   "certificateTitle": "Certificado",
   "certificatePrincipal": "Monto del plazo",
   "certificateMaturity": "Vence",

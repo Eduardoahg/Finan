@@ -1622,6 +1622,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get savingsProjectionInterest => 'Interés neto';
 
   @override
+  String get savingsProjectionOutOfRange => 'fuera de rango';
+
+  @override
   String get certificateTitle => 'Certificado';
 
   @override

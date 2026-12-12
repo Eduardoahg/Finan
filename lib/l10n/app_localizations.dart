@@ -2912,6 +2912,12 @@ abstract class AppLocalizations {
   /// **'Interés neto'**
   String get savingsProjectionInterest;
 
+  /// No description provided for @savingsProjectionOutOfRange.
+  ///
+  /// In es, this message translates to:
+  /// **'fuera de rango'**
+  String get savingsProjectionOutOfRange;
+
   /// No description provided for @certificateTitle.
   ///
   /// In es, this message translates to:

@@ -142,13 +142,17 @@ class _SavingsProjectionCardState extends ConsumerState<SavingsProjectionCard> {
               _Row(
                 key: ValueKey('savings-projection-${r.months}'),
                 months: Text(l10n.savingsProjectionMonths(r.months)),
-                balance: AmountText(r.balanceMinor, code, style: AppTextStyles.amountSmall),
-                interest: AmountText(
-                  r.interestNetMinor,
-                  code,
-                  tone: AmountTone.income,
-                  style: AppTextStyles.amountSmall,
-                ),
+                balance: r.outOfRange
+                    ? _outOfRange(context)
+                    : AmountText(r.balanceMinor, code, style: AppTextStyles.amountSmall),
+                interest: r.outOfRange
+                    ? _outOfRange(context)
+                    : AmountText(
+                        r.interestNetMinor,
+                        code,
+                        tone: AmountTone.income,
+                        style: AppTextStyles.amountSmall,
+                      ),
               ),
           ],
         ),
@@ -156,6 +160,13 @@ class _SavingsProjectionCardState extends ConsumerState<SavingsProjectionCard> {
     );
   }
 }
+
+/// Shown instead of an amount past `kMaxAbsMinor`.
+Widget _outOfRange(BuildContext context) => Text(
+  context.l10n.savingsProjectionOutOfRange,
+  style: Theme.of(context).textTheme.bodySmall,
+  textAlign: TextAlign.end,
+);
 
 class _Row extends StatelessWidget {
   const _Row({super.key, required this.months, required this.balance, required this.interest});

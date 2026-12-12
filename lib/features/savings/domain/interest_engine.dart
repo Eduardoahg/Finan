@@ -1,3 +1,4 @@
+import 'package:finan_app/core/money/money.dart' show kMaxAbsMinor;
 import 'package:finan_app/core/money/rounding.dart';
 import 'package:finan_app/core/utils/dates.dart';
 import 'package:finan_app/features/savings/domain/rate_schedule.dart';
@@ -10,8 +11,9 @@ typedef BalanceChange = ({String date, int deltaMinor});
 /// Interest of one closed period.
 typedef PeriodClose = ({String date, int grossMinor, int withholdingMinor, int netMinor});
 
-/// One row of a balance projection.
-typedef ProjectionRow = ({int months, int balanceMinor, int interestNetMinor});
+/// One row of a balance projection. [outOfRange]: the balance or the
+/// interest passed [kMaxAbsMinor] by then; the amounts are meaningless.
+typedef ProjectionRow = ({int months, int balanceMinor, int interestNetMinor, bool outOfRange});
 
 /// The interest settings the engine needs from a savings profile.
 final class InterestTerms {
@@ -105,7 +107,9 @@ abstract final class InterestEngine {
   /// [horizonsMonths], in one pass up to the largest horizon. Adds
   /// [monthlyContributionMinor] on day 1 of each month, keeps [rateBp]
   /// constant and capitalizes closes. `interestNetMinor` is the sum of the
-  /// closed nets plus the pending net. Rows keep the caller's order.
+  /// closed nets plus the pending net. Rows keep the caller's order. Once
+  /// the balance or the interest passes [kMaxAbsMinor] the simulation stops
+  /// and that row and the later ones are `outOfRange`.
   static List<ProjectionRow> project({
     required int balanceMinor,
     required String today,
@@ -128,7 +132,7 @@ abstract final class InterestEngine {
     }
 
     final rows = List<ProjectionRow?>.filled(horizonsMonths.length, null);
-    final sim = _Simulation(balanceMinor, terms, capitalize: true);
+    final sim = _Simulation(balanceMinor, terms, capitalize: true, guardRange: true);
     _forEachDay(addDays(today, 1), lastEnd, (day) {
       sim.step(day, day.day == 1 ? monthlyContributionMinor : 0, rateBp);
       final indexes = rowsByEnd[day.iso];
@@ -137,7 +141,8 @@ abstract final class InterestEngine {
         rows[i] = (
           months: horizonsMonths[i],
           balanceMinor: sim.balance,
-          interestNetMinor: sim.closedNet + sim.pendingNet,
+          interestNetMinor: sim.outOfRange ? 0 : sim.closedNet + sim.pendingNet,
+          outOfRange: sim.outOfRange,
         );
       }
     });
@@ -147,7 +152,8 @@ abstract final class InterestEngine {
   /// Smallest N in 1..[maxMonths] whose [project] balance at `today + N`
   /// months is at least [targetMinor], or null. Same simulation as
   /// [project] with every horizon 1..[maxMonths], but it stops as soon as
-  /// the target is reached.
+  /// the target is reached. Past [kMaxAbsMinor] (out of range) the target
+  /// counts as reached if the balance got there, else null.
   static int? firstMonthReaching({
     required int balanceMinor,
     required int targetMinor,
@@ -157,7 +163,7 @@ abstract final class InterestEngine {
     required int rateBp,
     required InterestTerms terms,
   }) {
-    final sim = _Simulation(balanceMinor, terms, capitalize: true);
+    final sim = _Simulation(balanceMinor, terms, capitalize: true, guardRange: true);
     var from = addDays(today, 1);
     for (var months = 1; months <= maxMonths; months++) {
       final end = addMonthsClamped(today, months);
@@ -167,6 +173,7 @@ abstract final class InterestEngine {
         (day) => sim.step(day, day.day == 1 ? monthlyContributionMinor : 0, rateBp),
       );
       if (sim.balance >= targetMinor) return months;
+      if (sim.outOfRange) return null;
       from = addDays(end, 1);
     }
     return null;
@@ -323,12 +330,19 @@ PeriodClose _close(String date, BigInt acc, InterestTerms terms) {
 /// Day-by-day state shared by [InterestEngine.run] and
 /// [InterestEngine.project].
 final class _Simulation {
-  _Simulation(this.balance, this.terms, {required this.capitalize})
+  _Simulation(this.balance, this.terms, {required this.capitalize, this.guardRange = false})
     : _maturity = terms.maturityOn,
       _lastAccrualDay = terms.maturityOn == null ? null : addDays(terms.maturityOn!, -1);
 
   final InterestTerms terms;
   final bool capitalize;
+
+  /// Projections: stop once an amount passes [kMaxAbsMinor] instead of
+  /// overflowing `int` (or losing precision past 2^53 on the web).
+  final bool guardRange;
+
+  /// Set by [guardRange]; from then on [step] does nothing.
+  bool outOfRange = false;
   String? _maturity;
   String? _lastAccrualDay;
 
@@ -358,17 +372,32 @@ final class _Simulation {
   }
 
   void step(_Day day, int deltaMinor, int rateBp) {
+    if (outOfRange) return;
     _renew(day);
     balance += deltaMinor;
     // An overdrawn balance earns nothing (it does not owe interest either).
     if (_accrues(day) && balance > 0) _acc += BigInt.from(balance) * BigInt.from(rateBp);
+    if (guardRange && _pastRange()) {
+      outOfRange = true;
+      return;
+    }
     if (!_closes(day)) return;
     final close = _close(day.iso, _acc, terms);
     closes.add(close);
     closedNet += close.netMinor;
     _acc = BigInt.zero;
     if (capitalize && terms.reinvest && terms.compounding != Compounding.none) balance += close.netMinor;
+    if (guardRange && _pastRange()) outOfRange = true;
   }
+
+  /// Accrual whose gross would pass [kMaxAbsMinor].
+  late final BigInt _accLimit = BigInt.from(kMaxAbsMinor) * _bp(10000 * terms.dayCount);
+
+  /// Balance, closed interest or the interest accrued so far past
+  /// [kMaxAbsMinor]. Each is at most about twice the limit when checked, so
+  /// the `int` math before the check stays exact.
+  bool _pastRange() =>
+      balance.abs() > kMaxAbsMinor || closedNet.abs() > kMaxAbsMinor || _acc > _accLimit;
 
   bool _accrues(_Day day) {
     final last = _lastAccrualDay;

@@ -1,3 +1,4 @@
+import 'package:finan_app/core/money/money.dart' show kMaxAbsMinor;
 import 'package:finan_app/features/savings/domain/interest_engine.dart';
 import 'package:finan_app/features/savings/domain/rate_schedule.dart';
 import 'package:finan_app/features/savings/domain/savings_profile.dart';
@@ -445,7 +446,9 @@ void main() {
         rateBp: 600,
         terms: _terms(),
       );
-      expect(rows, [(months: 3, balanceMinor: 101356077, interestNetMinor: 1356077)]);
+      expect(rows, [
+        (months: 3, balanceMinor: 101356077, interestNetMinor: 1356077, outOfRange: false),
+      ]);
     });
 
     test('monthly contribution lands on day 1', () {
@@ -458,7 +461,12 @@ void main() {
         terms: _terms(),
       );
       // 101 000 000 * 600 * 31 / 3 600 000 = 521 833.3; net 521 833 - 52 183
-      expect(rows.single, (months: 1, balanceMinor: 101469650, interestNetMinor: 469650));
+      expect(rows.single, (
+        months: 1,
+        balanceMinor: 101469650,
+        interestNetMinor: 469650,
+        outOfRange: false,
+      ));
     });
 
     test('simple interest includes the pending net but not in the balance', () {
@@ -469,7 +477,12 @@ void main() {
         rateBp: 600,
         terms: _terms(compounding: Compounding.none),
       );
-      expect(rows.single, (months: 1, balanceMinor: _million, interestNetMinor: 465000));
+      expect(rows.single, (
+        months: 1,
+        balanceMinor: _million,
+        interestNetMinor: 465000,
+        outOfRange: false,
+      ));
     });
 
     test('horizon end is clamped to the end of the month', () {
@@ -481,7 +494,12 @@ void main() {
         terms: _terms(),
       );
       // 1..28 Feb, closed on 28 Feb: 100 000 000 * 600 * 28 / 3 600 000.
-      expect(rows.single, (months: 1, balanceMinor: _million + 420000, interestNetMinor: 420000));
+      expect(rows.single, (
+        months: 1,
+        balanceMinor: _million + 420000,
+        interestNetMinor: 420000,
+        outOfRange: false,
+      ));
     });
 
     test('several horizons in one pass match single-horizon calls', () {
@@ -573,6 +591,48 @@ void main() {
       );
       expect(InterestTerms.of(cert(CertificatePayout.account)).reinvest, isFalse);
       expect(InterestTerms.of(cert(CertificatePayout.reinvest)).reinvest, isTrue);
+    });
+  });
+
+  group('InterestEngine.project range', () {
+    test('absurd inputs mark the rows past kMaxAbsMinor out of range', () {
+      final rows = InterestEngine.project(
+        balanceMinor: kMaxAbsMinor,
+        today: '2026-12-31',
+        horizonsMonths: const [600, 1, 24],
+        monthlyContributionMinor: kMaxAbsMinor,
+        rateBp: 100000,
+        terms: _terms(),
+      );
+      expect(rows.map((r) => (r.months, r.outOfRange)), [(600, true), (1, true), (24, true)]);
+    });
+
+    test('in-range rows before the limit keep their amounts', () {
+      final rows = InterestEngine.project(
+        balanceMinor: 500000000000000,
+        today: '2026-12-31',
+        horizonsMonths: const [1, 600],
+        rateBp: 100000,
+        terms: _terms(),
+      );
+      expect(rows.first.outOfRange, isFalse);
+      expect(rows.first.balanceMinor, greaterThan(500000000000000));
+      expect(rows.first.balanceMinor, lessThanOrEqualTo(kMaxAbsMinor));
+      expect(rows.last.outOfRange, isTrue);
+    });
+
+    test('firstMonthReaching: a target the balance passes is still reached', () {
+      expect(
+        InterestEngine.firstMonthReaching(
+          balanceMinor: 900000000000000,
+          targetMinor: kMaxAbsMinor,
+          today: '2026-12-31',
+          maxMonths: 600,
+          rateBp: 100000,
+          terms: _terms(),
+        ),
+        isNotNull,
+      );
     });
   });
 
