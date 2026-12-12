@@ -438,6 +438,7 @@ void main() {
     test('a loan with nothing to create keeps its updatedAt and syncState', () async {
       await openEnded();
       // Second loan created "today": it already reaches the horizon.
+      f.clock.current = DateTime(2026, 12, 10, 9);
       final second = ok(
         await f.repo.create(
           f.draft(
@@ -452,9 +453,11 @@ void main() {
       Future<LoanRow> row() =>
           (f.db.select(f.db.loans)..where((l) => l.id.equals(second.id))).getSingle();
       final before = await row();
+      final rowsBefore = (await f.installments(second.id)).length;
       f.clock.current = DateTime(2026, 12, 12, 9);
       expect(await f.repo.ensureInterestOnlyInstallments(today: '2026-12-10'), greaterThan(0));
       final after = await row();
+      expect(await f.installments(second.id), hasLength(rowsBefore));
       expect(after.updatedAt, before.updatedAt);
       expect(after.syncState, before.syncState);
     });
