@@ -128,11 +128,8 @@ void main() {
 
     test('auto-renew certificate keeps earning after its first maturity', () {
       // Starts 2026-07-16, 2-month term: matures 2026-09-16, renews to 11-16, 2027-01-16.
-      AccountActivity activity() => const AccountActivity(
-        openingBalanceMinor: 1000000,
-        changes: [],
-        realInterestByMonth: {},
-      );
+      AccountActivity activity() =>
+          const AccountActivity(openingBalanceMinor: 1000000, changes: [], realInterestByMonth: {});
       List<ComparisonRow> run({int? renew}) => InterestComparison.lastMonths(
         activity: activity(),
         rates: _rates('2026-01-01', 600),
@@ -157,6 +154,39 @@ void main() {
       // gross, net 2250) and the next one starts 11-16 and closes on 11-30
       // (15 days: 2500 gross, net 2250). Total net 4500.
       expect(renewed[4].estimatedNetMinor, 4500);
+    });
+
+    test('reinvest auto-renew compares on the real balance, without compounding', () {
+      // The comparison runs with capitalize: false by design: the recorded
+      // balance already holds whatever the bank credited, so reinvesting the
+      // first term's interest (07-16..09-15: 10 333 gross, 9 300 net) must not
+      // raise the estimate of the renewed terms.
+      List<ComparisonRow> run({required bool reinvest}) => InterestComparison.lastMonths(
+        activity: const AccountActivity(
+          openingBalanceMinor: 1000000,
+          changes: [],
+          realInterestByMonth: {},
+        ),
+        rates: _rates('2026-01-01', 600),
+        terms: InterestTerms(
+          compounding: Compounding.atMaturity,
+          kind: SavingsKind.certificate,
+          maturityOn: '2026-09-16',
+          renewTermMonths: 2,
+          reinvest: reinvest,
+        ),
+        startOn: '2026-07-16',
+        today: '2026-12-10',
+      );
+      final reinvested = run(reinvest: true);
+      final paidOut = run(reinvest: false);
+      expect(reinvested.map((r) => r.estimatedNetMinor), paidOut.map((r) => r.estimatedNetMinor));
+      // Oct: 31 days on 1 000 000 -> 5167 gross, 517 ISR, 4650 net.
+      expect(reinvested[3].estimatedNetMinor, 4650);
+      // Nov: two 15-day closes of 2250 net each.
+      expect(reinvested[4].estimatedNetMinor, 4500);
+      // Dec 1-10: 1667 gross, 167 ISR, 1500 net.
+      expect(reinvested[5].estimatedNetMinor, 1500);
     });
 
     test('auto-renew project keeps accruing past the first maturity', () {
