@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
+import '../../../core/db/balance_sql.dart';
 import '../../../core/db/repository_guard.dart';
 import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
@@ -21,20 +22,7 @@ class DriftAccountRepository implements AccountRepository {
   /// + adjustments. Static SQL; values are bound as parameters.
   static const String _balanceSelect = '''
 SELECT a.*,
-  a.opening_balance_minor
-  + COALESCE((
-      SELECT SUM(CASE t.kind
-        WHEN 'income' THEN t.amount_minor
-        WHEN 'expense' THEN -t.amount_minor
-        WHEN 'transfer' THEN -t.amount_minor
-        ELSE t.amount_minor END)
-      FROM transactions t
-      WHERE t.account_id = a.id AND t.deleted_at IS NULL), 0)
-  + COALESCE((
-      SELECT SUM(t.to_amount_minor)
-      FROM transactions t
-      WHERE t.to_account_id = a.id AND t.kind = 'transfer'
-        AND t.deleted_at IS NULL), 0)
+  $accountBalanceSql
   AS balance_minor
 FROM accounts a
 ''';

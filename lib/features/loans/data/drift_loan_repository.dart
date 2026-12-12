@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
+import '../../../core/db/balance_sql.dart';
 import '../../../core/db/repository_guard.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/fx_converter.dart';
@@ -52,20 +53,7 @@ class DriftLoanRepository implements LoanRepository {
   /// the account balance query). Values are bound as parameters.
   static const String _loanSelect = '''
 SELECT l.*, c.name AS counterparty_name,
-  a.opening_balance_minor
-  + COALESCE((
-      SELECT SUM(CASE t.kind
-        WHEN 'income' THEN t.amount_minor
-        WHEN 'expense' THEN -t.amount_minor
-        WHEN 'transfer' THEN -t.amount_minor
-        ELSE t.amount_minor END)
-      FROM transactions t
-      WHERE t.account_id = a.id AND t.deleted_at IS NULL), 0)
-  + COALESCE((
-      SELECT SUM(t.to_amount_minor)
-      FROM transactions t
-      WHERE t.to_account_id = a.id AND t.kind = 'transfer'
-        AND t.deleted_at IS NULL), 0)
+  $accountBalanceSql
   AS balance_minor,
   (SELECT CASE l.direction WHEN 'payable' THEN t.to_amount_minor ELSE t.amount_minor END
      FROM transactions t
