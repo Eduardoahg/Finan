@@ -34,8 +34,8 @@ final class InterestTerms {
     kind: profile.kind,
     maturityOn: profile.maturityOn,
     renewTermMonths: profile.autoRenew == true ? profile.termMonths : null,
-    reinvest: !(profile.kind == SavingsKind.certificate &&
-        profile.payout == CertificatePayout.account),
+    reinvest:
+        !(profile.kind == SavingsKind.certificate && profile.payout == CertificatePayout.account),
   );
 
   final Compounding compounding;
@@ -291,6 +291,9 @@ String addDays(String date, int days) {
   return LocalDates.format(DateTime.utc(d.year, d.month, d.day + days));
 }
 
+/// Calendar days from [from] to [to]; negative if [to] is before [from].
+int daysBetween(String from, String to) => _utc(to).difference(_utc(from)).inDays;
+
 /// Calls [visit] for every day of `from..to` inclusive (none if to < from).
 void _forEachDay(String from, String to, void Function(_Day day) visit) {
   var current = _utc(from);
@@ -386,7 +389,9 @@ final class _Simulation {
     closes.add(close);
     closedNet += close.netMinor;
     _acc = BigInt.zero;
-    if (capitalize && terms.reinvest && terms.compounding != Compounding.none) balance += close.netMinor;
+    if (capitalize && terms.reinvest && terms.compounding != Compounding.none) {
+      balance += close.netMinor;
+    }
     if (guardRange && _pastRange()) outOfRange = true;
   }
 

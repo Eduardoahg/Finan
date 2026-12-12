@@ -372,6 +372,14 @@ void main() {
       expect(addMonthsClamped('2027-05-10', 0), '2027-05-10');
     });
 
+    test('daysBetween counts calendar days, across DST and leap years', () {
+      expect(daysBetween('2027-01-01', '2027-01-01'), 0);
+      expect(daysBetween('2027-01-01', '2027-12-31'), 364);
+      expect(daysBetween('2028-02-28', '2028-03-01'), 2);
+      expect(daysBetween('2027-03-10', '2027-03-15'), 5);
+      expect(daysBetween('2027-01-10', '2027-01-01'), -9);
+    });
+
     test('interest at maturity', () {
       final close = CertificateMath.atMaturity(
         principalMinor: 50000000,

@@ -39,9 +39,9 @@ abstract final class GoalPace {
   static int? expectedByToday(Goal g, String today) {
     final deadline = g.deadline;
     if (deadline == null) return null;
-    final total = _days(g.startOn, deadline);
+    final total = daysBetween(g.startOn, deadline);
     if (total <= 0) return null;
-    final elapsed = _days(g.startOn, today).clamp(0, total);
+    final elapsed = daysBetween(g.startOn, today).clamp(0, total);
     return divRoundHalfEven(
       BigInt.from(g.targetMinor) * BigInt.from(elapsed),
       BigInt.from(total),
@@ -113,16 +113,6 @@ abstract final class GoalPace {
       terms: terms,
     );
     return months == null ? null : addMonthsClamped(today, months);
-  }
-
-  static int _days(String from, String to) {
-    final a = LocalDates.parse(from);
-    final b = LocalDates.parse(to);
-    return DateTime.utc(
-      b.year,
-      b.month,
-      b.day,
-    ).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
   }
 }
 
@@ -232,9 +222,6 @@ abstract final class GoalTemplates {
   static String christmasDeadline(String today) {
     final year = LocalDates.parse(today).year;
     final thisYear = '$year-12-15';
-    final days = DateTime.utc(year, 12, 15)
-        .difference(DateTime.utc(year, LocalDates.parse(today).month, LocalDates.parse(today).day))
-        .inDays;
-    return days >= 30 ? thisYear : '${year + 1}-12-15';
+    return daysBetween(today, thisYear) >= 30 ? thisYear : '${year + 1}-12-15';
   }
 }
