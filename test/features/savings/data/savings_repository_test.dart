@@ -225,6 +225,45 @@ void main() {
     expect(await db.select(db.savingsProfiles).get(), isEmpty);
   });
 
+  group('account delete', () {
+    test('soft-deletes the savings profile and its rates', () async {
+      final acc = await newAccount(opening: 0);
+      ok(await repo.saveProfile(draft(acc.id)));
+      ok(await repo.addRate(acc.id, rateBp: 700, effectiveOn: '2026-06-01'));
+      ok(await accounts.delete(acc.id));
+      expect((await db.select(db.savingsProfiles).get()).single.deletedAt, isNotNull);
+      final rates = await db.select(db.savingsRates).get();
+      expect(rates, hasLength(2));
+      expect(rates.every((r) => r.deletedAt != null), isTrue);
+      expect(await repo.watchProfiles().first, isEmpty);
+    });
+
+    test('refuses deleting the payout account of a live certificate', () async {
+      final cert = await newAccount();
+      final pay = await newAccount(opening: 0);
+      ok(
+        await repo.saveProfile(
+          draft(
+            cert.id,
+            kind: SavingsKind.certificate,
+            compounding: Compounding.atMaturity,
+            startOn: '2026-01-01',
+            termMonths: 12,
+            payout: CertificatePayout.account,
+            payoutAccountId: pay.id,
+          ),
+        ),
+      );
+      final r = await accounts.delete(pay.id);
+      expect(((r as Err).failure as ValidationFailure).fieldErrors.keys, ['account']);
+      expect(await accounts.watchAccount(pay.id).first, isNotNull);
+
+      // Once the certificate account (and its profile) is gone, it can go.
+      ok(await accounts.delete(cert.id));
+      ok(await accounts.delete(pay.id));
+    });
+  });
+
   group('watchActivity', () {
     test('opening balance includes earlier movements; changes are the later ones', () async {
       final acc = await newAccount(opening: 100000);

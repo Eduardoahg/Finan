@@ -164,6 +164,14 @@ FROM accounts a
           }),
         );
       }
+      if (await _paysCertificateInterest(id)) {
+        return const Err(
+          ValidationFailure({
+            'account':
+                'La cuenta recibe el interés de un certificado. Cambia la cuenta de pago primero',
+          }),
+        );
+      }
       final now = _clock.nowUtcMs();
       final count =
           await (_db.update(
@@ -175,9 +183,42 @@ FROM accounts a
               syncState: const Value(1),
             ),
           );
-      return count == 0 ? const Err(NotFoundFailure()) : const Ok(null);
+      if (count == 0) return const Err(NotFoundFailure());
+      // The savings profile and its rates go with the account.
+      await (_db.update(
+        _db.savingsProfiles,
+      )..where((p) => p.accountId.equals(id) & p.deletedAt.isNull())).write(
+        SavingsProfilesCompanion(
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+          syncState: const Value(1),
+        ),
+      );
+      await (_db.update(
+        _db.savingsRates,
+      )..where((r) => r.accountId.equals(id) & r.deletedAt.isNull())).write(
+        SavingsRatesCompanion(
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+          syncState: const Value(1),
+        ),
+      );
+      return const Ok(null);
     });
   });
+
+  /// A live certificate profile pays its interest to [accountId].
+  Future<bool> _paysCertificateInterest(String accountId) async =>
+      await (_db.select(_db.savingsProfiles)
+            ..where(
+              (p) =>
+                  p.payoutAccountId.equals(accountId) &
+                  p.payout.equals('account') &
+                  p.deletedAt.isNull(),
+            )
+            ..limit(1))
+          .getSingleOrNull() !=
+      null;
 
   Future<bool> _hasGoals(String accountId) async =>
       await (_db.select(_db.savingsGoals)
