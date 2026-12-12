@@ -500,7 +500,7 @@ final class LoanDueAlertsProvider
   }
 }
 
-String _$loanDueAlertsHash() => r'656137f1fe7a3960dba9f3dd43aeb43ec6530570';
+String _$loanDueAlertsHash() => r'84bc202425e2e33c1c521cb0139fadf389c7bc76';
 
 /// Data of the payment sheets; null while loading or without payment account.
 
@@ -639,6 +639,83 @@ final class CommittedByAccountProvider
 
 String _$committedByAccountHash() =>
     r'372b0a23bec2a8646ac2e62e5e6e04b3278f063d';
+
+@ProviderFor(loanInsurances)
+final loanInsurancesProvider = LoanInsurancesFamily._();
+
+final class LoanInsurancesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<LoanInsurance>>,
+          List<LoanInsurance>,
+          Stream<List<LoanInsurance>>
+        >
+    with
+        $FutureModifier<List<LoanInsurance>>,
+        $StreamProvider<List<LoanInsurance>> {
+  LoanInsurancesProvider._({
+    required LoanInsurancesFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'loanInsurancesProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$loanInsurancesHash();
+
+  @override
+  String toString() {
+    return r'loanInsurancesProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<LoanInsurance>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<LoanInsurance>> create(Ref ref) {
+    final argument = this.argument as String;
+    return loanInsurances(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is LoanInsurancesProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$loanInsurancesHash() => r'd1eda22d5e4779f18e9ba636f6d8ef51899e3c18';
+
+final class LoanInsurancesFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<LoanInsurance>>, String> {
+  LoanInsurancesFamily._()
+    : super(
+        retry: null,
+        name: r'loanInsurancesProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  LoanInsurancesProvider call(String loanId) =>
+      LoanInsurancesProvider._(argument: loanId, from: this);
+
+  @override
+  String toString() => r'loanInsurancesProvider';
+}
 
 @ProviderFor(loanGuarantees)
 final loanGuaranteesProvider = LoanGuaranteesFamily._();

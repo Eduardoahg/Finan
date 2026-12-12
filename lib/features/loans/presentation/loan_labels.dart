@@ -16,4 +16,25 @@ extension LoanLabels on AppLocalizations {
     LoanFrequency.monthly => loanFrequencyMonthly,
     LoanFrequency.custom => loanFrequencyCustom,
   };
+
+  String lateFeeKindLabel(LateFeeKind k) => switch (k) {
+    LateFeeKind.none => loanLateKindNone,
+    LateFeeKind.percent => loanLateKindPercent,
+    LateFeeKind.fixed => loanLateKindFixed,
+  };
+
+  String collateralLabel(CollateralKind k) => switch (k) {
+    CollateralKind.none => loanCollateralNone,
+    CollateralKind.property => loanCollateralProperty,
+    CollateralKind.vehicle => loanCollateralVehicle,
+    CollateralKind.savings => loanCollateralSavings,
+    CollateralKind.other => loanCollateralOther,
+  };
+
+  String insuranceKindLabel(InsuranceKind k) => switch (k) {
+    InsuranceKind.life => loanInsuranceKindLife,
+    InsuranceKind.fire => loanInsuranceKindFire,
+    InsuranceKind.vehicle => loanInsuranceKindVehicle,
+    InsuranceKind.other => loanInsuranceKindOther,
+  };
 }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money/currency.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/loan.dart';
@@ -17,6 +18,8 @@ class LoanTermsFields extends StatelessWidget {
     required this.onCurrency,
     required this.principal,
     required this.rate,
+    required this.rateEntry,
+    required this.onRateEntry,
     required this.term,
     required this.intervalDays,
     required this.openEnded,
@@ -38,6 +41,8 @@ class LoanTermsFields extends StatelessWidget {
   final ValueChanged<String> onCurrency;
   final TextEditingController principal;
   final TextEditingController rate;
+  final RateEntry rateEntry;
+  final ValueChanged<RateEntry> onRateEntry;
   final TextEditingController term;
   final TextEditingController intervalDays;
   final bool openEnded;
@@ -101,6 +106,17 @@ class LoanTermsFields extends StatelessWidget {
           onChanged: (_) => onChanged(),
         ),
         formGap,
+        SegmentedButton<RateEntry>(
+          key: const ValueKey('loan-rate-entry'),
+          segments: [
+            ButtonSegment(value: RateEntry.annual, label: Text(l10n.loanFormRateEntryAnnual)),
+            ButtonSegment(value: RateEntry.perPeriod, label: Text(l10n.loanFormRateEntryPeriod)),
+          ],
+          selected: {rateEntry},
+          showSelectedIcon: false,
+          onSelectionChanged: enabled ? (s) => onRateEntry(s.first) : null,
+        ),
+        formGap,
         TextField(
           key: const ValueKey('loan-rate'),
           controller: rate,
@@ -108,7 +124,7 @@ class LoanTermsFields extends StatelessWidget {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           onChanged: (_) => onChanged(),
           decoration: InputDecoration(
-            labelText: l10n.loanFormRate,
+            labelText: rateEntry == RateEntry.annual ? l10n.loanFormRate : l10n.loanFormRatePeriod,
             suffixText: '%',
             errorText: errors['rate'],
           ),
@@ -131,16 +147,22 @@ class LoanTermsFields extends StatelessWidget {
               errorText: errors['method'],
             ),
             items: [
-              // interestOnly gets its form support with the RD loan UI.
               for (final m in InterestMethod.values)
-                if (m != InterestMethod.interestOnly)
                 DropdownMenuItem(value: m, child: Text(l10n.methodLabel(m))),
             ],
             onChanged: enabled ? (v) => v == null ? null : onMethod(v) : null,
           ),
           formGap,
-          numberField('loan-term', term, l10n.loanFormTerm, errors['term']),
-          formGap,
+          if (method == InterestMethod.interestOnly)
+            Padding(
+              key: const ValueKey('loan-interest-only-notice'),
+              padding: const EdgeInsets.only(bottom: Insets.lg),
+              child: Text(l10n.loanFormInterestOnlyNotice),
+            )
+          else ...[
+            numberField('loan-term', term, l10n.loanFormTerm, errors['term']),
+            formGap,
+          ],
         ],
         DropdownButtonFormField<LoanFrequency>(
           key: const ValueKey('loan-frequency'),

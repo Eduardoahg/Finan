@@ -919,7 +919,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanMethodFrench => 'Cuota fija (francés)';
 
   @override
-  String get loanMethodInterestOnly => 'Solo interés';
+  String get loanMethodInterestOnly => 'Solo rédito';
 
   @override
   String get loanFrequencyWeekly => 'Semanal';
@@ -1282,6 +1282,167 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get loanFormLocked =>
       'Con pagos registrados solo puedes cambiar nombre, contraparte, cuenta de pago y notas.';
+
+  @override
+  String get loanFormRatePeriod => 'Tasa por período (%)';
+
+  @override
+  String get loanFormRateEntryAnnual => 'Anual';
+
+  @override
+  String get loanFormRateEntryPeriod => 'Por período';
+
+  @override
+  String get loanFormRateNotExact => 'Esa tasa por período no equivale a una tasa anual exacta';
+
+  @override
+  String get loanFormInterestOnlyNotice =>
+      'Pagas solo el rédito (el interés) en cada período y el capital al final. No lleva plazo.';
+
+  @override
+  String get loanMoreTitle => 'Más condiciones';
+
+  @override
+  String get loanClosingTitle => 'Gastos de cierre';
+
+  @override
+  String get loanClosingAmount => 'Monto de los gastos de cierre';
+
+  @override
+  String get loanClosingPercent => 'Calcular por porcentaje (%)';
+
+  @override
+  String get loanClosingMin => 'Mínimo';
+
+  @override
+  String get loanClosingMax => 'Máximo';
+
+  @override
+  String get loanClosingHint =>
+      'Se descuentan del capital que recibes y se pagan desde la cuenta de pago';
+
+  @override
+  String get loanLateTitle => 'Mora';
+
+  @override
+  String get loanLateKind => 'Recargo por mora';
+
+  @override
+  String get loanLateKindNone => 'Sin recargo';
+
+  @override
+  String get loanLateKindPercent => 'Porcentaje de la cuota atrasada';
+
+  @override
+  String get loanLateKindFixed => 'Monto fijo';
+
+  @override
+  String get loanLateValuePercent => 'Recargo (%)';
+
+  @override
+  String get loanLateValueFixed => 'Recargo (monto)';
+
+  @override
+  String get loanLateGrace => 'Días de gracia';
+
+  @override
+  String get loanPrepayTitle => 'Pago anticipado';
+
+  @override
+  String get loanPrepayPercent => 'Penalidad sobre el capital abonado (%)';
+
+  @override
+  String get loanPrepayMonths => 'Aplica durante los primeros (meses)';
+
+  @override
+  String get loanPrepayMonthsHint => 'Vacío: aplica siempre';
+
+  @override
+  String get loanCollateralTitle => 'Garantía';
+
+  @override
+  String get loanCollateralKind => 'Tipo de garantía';
+
+  @override
+  String get loanCollateralNone => 'Sin garantía';
+
+  @override
+  String get loanCollateralProperty => 'Propiedad';
+
+  @override
+  String get loanCollateralVehicle => 'Vehículo';
+
+  @override
+  String get loanCollateralSavings => 'Ahorros';
+
+  @override
+  String get loanCollateralOther => 'Otra';
+
+  @override
+  String get loanCollateralNote => 'Detalle de la garantía (opcional)';
+
+  @override
+  String get loanGuaranteeAccount => 'Cuenta de ahorro';
+
+  @override
+  String get loanGuaranteeAmount => 'Monto en garantía';
+
+  @override
+  String get loanGuaranteePickAccount => 'Elige la cuenta de ahorro';
+
+  @override
+  String get loanGuaranteeAdd => 'Agregar otra cuenta';
+
+  @override
+  String get loanGuaranteeRemove => 'Quitar cuenta';
+
+  @override
+  String get loanGuaranteeNoAccounts => 'No tienes cuentas de ahorro para dar en garantía';
+
+  @override
+  String get loanInsuranceTitle => 'Seguros';
+
+  @override
+  String get loanInsuranceAdd => 'Agregar seguro';
+
+  @override
+  String get loanInsuranceRemove => 'Quitar seguro';
+
+  @override
+  String get loanInsuranceKind => 'Tipo de seguro';
+
+  @override
+  String get loanInsuranceKindLife => 'Seguro de vida';
+
+  @override
+  String get loanInsuranceKindFire => 'Seguro de incendio';
+
+  @override
+  String get loanInsuranceKindVehicle => 'Seguro de vehículo';
+
+  @override
+  String get loanInsuranceKindOther => 'Otro seguro';
+
+  @override
+  String get loanInsuranceLabel => 'Nombre (opcional)';
+
+  @override
+  String get loanInsuranceAmount => 'Monto por cuota';
+
+  @override
+  String get loanInsuranceFrom => 'Desde';
+
+  @override
+  String get loanPreviewInstallment => 'Cuota';
+
+  @override
+  String get loanPreviewInsurance => 'Seguro';
+
+  @override
+  String get loanPreviewReceived => 'Recibes';
+
+  @override
+  String get loanPreviewTotalToPay => 'Pagarás en total';
 
   @override
   String get loanPreviewTitle => 'Vista previa del calendario';

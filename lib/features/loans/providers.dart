@@ -109,6 +109,10 @@ Stream<Map<String, int>> committedByAccount(Ref ref) =>
     ref.watch(loanRepositoryProvider).watchCommittedByAccount();
 
 @riverpod
+Stream<List<LoanInsurance>> loanInsurances(Ref ref, String loanId) =>
+    ref.watch(loanRepositoryProvider).watchInsurances(loanId);
+
+@riverpod
 Stream<List<LoanGuarantee>> loanGuarantees(Ref ref, String loanId) =>
     ref.watch(loanRepositoryProvider).watchGuarantees(loanId);
 

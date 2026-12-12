@@ -1643,7 +1643,7 @@ abstract class AppLocalizations {
   /// No description provided for @loanMethodInterestOnly.
   ///
   /// In es, this message translates to:
-  /// **'Solo interés'**
+  /// **'Solo rédito'**
   String get loanMethodInterestOnly;
 
   /// No description provided for @loanFrequencyWeekly.
@@ -2329,6 +2329,324 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Con pagos registrados solo puedes cambiar nombre, contraparte, cuenta de pago y notas.'**
   String get loanFormLocked;
+
+  /// No description provided for @loanFormRatePeriod.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa por período (%)'**
+  String get loanFormRatePeriod;
+
+  /// No description provided for @loanFormRateEntryAnnual.
+  ///
+  /// In es, this message translates to:
+  /// **'Anual'**
+  String get loanFormRateEntryAnnual;
+
+  /// No description provided for @loanFormRateEntryPeriod.
+  ///
+  /// In es, this message translates to:
+  /// **'Por período'**
+  String get loanFormRateEntryPeriod;
+
+  /// No description provided for @loanFormRateNotExact.
+  ///
+  /// In es, this message translates to:
+  /// **'Esa tasa por período no equivale a una tasa anual exacta'**
+  String get loanFormRateNotExact;
+
+  /// No description provided for @loanFormInterestOnlyNotice.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagas solo el rédito (el interés) en cada período y el capital al final. No lleva plazo.'**
+  String get loanFormInterestOnlyNotice;
+
+  /// No description provided for @loanMoreTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Más condiciones'**
+  String get loanMoreTitle;
+
+  /// No description provided for @loanClosingTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Gastos de cierre'**
+  String get loanClosingTitle;
+
+  /// No description provided for @loanClosingAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto de los gastos de cierre'**
+  String get loanClosingAmount;
+
+  /// No description provided for @loanClosingPercent.
+  ///
+  /// In es, this message translates to:
+  /// **'Calcular por porcentaje (%)'**
+  String get loanClosingPercent;
+
+  /// No description provided for @loanClosingMin.
+  ///
+  /// In es, this message translates to:
+  /// **'Mínimo'**
+  String get loanClosingMin;
+
+  /// No description provided for @loanClosingMax.
+  ///
+  /// In es, this message translates to:
+  /// **'Máximo'**
+  String get loanClosingMax;
+
+  /// No description provided for @loanClosingHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Se descuentan del capital que recibes y se pagan desde la cuenta de pago'**
+  String get loanClosingHint;
+
+  /// No description provided for @loanLateTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Mora'**
+  String get loanLateTitle;
+
+  /// No description provided for @loanLateKind.
+  ///
+  /// In es, this message translates to:
+  /// **'Recargo por mora'**
+  String get loanLateKind;
+
+  /// No description provided for @loanLateKindNone.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin recargo'**
+  String get loanLateKindNone;
+
+  /// No description provided for @loanLateKindPercent.
+  ///
+  /// In es, this message translates to:
+  /// **'Porcentaje de la cuota atrasada'**
+  String get loanLateKindPercent;
+
+  /// No description provided for @loanLateKindFixed.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto fijo'**
+  String get loanLateKindFixed;
+
+  /// No description provided for @loanLateValuePercent.
+  ///
+  /// In es, this message translates to:
+  /// **'Recargo (%)'**
+  String get loanLateValuePercent;
+
+  /// No description provided for @loanLateValueFixed.
+  ///
+  /// In es, this message translates to:
+  /// **'Recargo (monto)'**
+  String get loanLateValueFixed;
+
+  /// No description provided for @loanLateGrace.
+  ///
+  /// In es, this message translates to:
+  /// **'Días de gracia'**
+  String get loanLateGrace;
+
+  /// No description provided for @loanPrepayTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago anticipado'**
+  String get loanPrepayTitle;
+
+  /// No description provided for @loanPrepayPercent.
+  ///
+  /// In es, this message translates to:
+  /// **'Penalidad sobre el capital abonado (%)'**
+  String get loanPrepayPercent;
+
+  /// No description provided for @loanPrepayMonths.
+  ///
+  /// In es, this message translates to:
+  /// **'Aplica durante los primeros (meses)'**
+  String get loanPrepayMonths;
+
+  /// No description provided for @loanPrepayMonthsHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Vacío: aplica siempre'**
+  String get loanPrepayMonthsHint;
+
+  /// No description provided for @loanCollateralTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Garantía'**
+  String get loanCollateralTitle;
+
+  /// No description provided for @loanCollateralKind.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipo de garantía'**
+  String get loanCollateralKind;
+
+  /// No description provided for @loanCollateralNone.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin garantía'**
+  String get loanCollateralNone;
+
+  /// No description provided for @loanCollateralProperty.
+  ///
+  /// In es, this message translates to:
+  /// **'Propiedad'**
+  String get loanCollateralProperty;
+
+  /// No description provided for @loanCollateralVehicle.
+  ///
+  /// In es, this message translates to:
+  /// **'Vehículo'**
+  String get loanCollateralVehicle;
+
+  /// No description provided for @loanCollateralSavings.
+  ///
+  /// In es, this message translates to:
+  /// **'Ahorros'**
+  String get loanCollateralSavings;
+
+  /// No description provided for @loanCollateralOther.
+  ///
+  /// In es, this message translates to:
+  /// **'Otra'**
+  String get loanCollateralOther;
+
+  /// No description provided for @loanCollateralNote.
+  ///
+  /// In es, this message translates to:
+  /// **'Detalle de la garantía (opcional)'**
+  String get loanCollateralNote;
+
+  /// No description provided for @loanGuaranteeAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta de ahorro'**
+  String get loanGuaranteeAccount;
+
+  /// No description provided for @loanGuaranteeAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto en garantía'**
+  String get loanGuaranteeAmount;
+
+  /// No description provided for @loanGuaranteePickAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige la cuenta de ahorro'**
+  String get loanGuaranteePickAccount;
+
+  /// No description provided for @loanGuaranteeAdd.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar otra cuenta'**
+  String get loanGuaranteeAdd;
+
+  /// No description provided for @loanGuaranteeRemove.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar cuenta'**
+  String get loanGuaranteeRemove;
+
+  /// No description provided for @loanGuaranteeNoAccounts.
+  ///
+  /// In es, this message translates to:
+  /// **'No tienes cuentas de ahorro para dar en garantía'**
+  String get loanGuaranteeNoAccounts;
+
+  /// No description provided for @loanInsuranceTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguros'**
+  String get loanInsuranceTitle;
+
+  /// No description provided for @loanInsuranceAdd.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar seguro'**
+  String get loanInsuranceAdd;
+
+  /// No description provided for @loanInsuranceRemove.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar seguro'**
+  String get loanInsuranceRemove;
+
+  /// No description provided for @loanInsuranceKind.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipo de seguro'**
+  String get loanInsuranceKind;
+
+  /// No description provided for @loanInsuranceKindLife.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguro de vida'**
+  String get loanInsuranceKindLife;
+
+  /// No description provided for @loanInsuranceKindFire.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguro de incendio'**
+  String get loanInsuranceKindFire;
+
+  /// No description provided for @loanInsuranceKindVehicle.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguro de vehículo'**
+  String get loanInsuranceKindVehicle;
+
+  /// No description provided for @loanInsuranceKindOther.
+  ///
+  /// In es, this message translates to:
+  /// **'Otro seguro'**
+  String get loanInsuranceKindOther;
+
+  /// No description provided for @loanInsuranceLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre (opcional)'**
+  String get loanInsuranceLabel;
+
+  /// No description provided for @loanInsuranceAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto por cuota'**
+  String get loanInsuranceAmount;
+
+  /// No description provided for @loanInsuranceFrom.
+  ///
+  /// In es, this message translates to:
+  /// **'Desde'**
+  String get loanInsuranceFrom;
+
+  /// No description provided for @loanPreviewInstallment.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuota'**
+  String get loanPreviewInstallment;
+
+  /// No description provided for @loanPreviewInsurance.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguro'**
+  String get loanPreviewInsurance;
+
+  /// No description provided for @loanPreviewReceived.
+  ///
+  /// In es, this message translates to:
+  /// **'Recibes'**
+  String get loanPreviewReceived;
+
+  /// No description provided for @loanPreviewTotalToPay.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagarás en total'**
+  String get loanPreviewTotalToPay;
 
   /// No description provided for @loanPreviewTitle.
   ///

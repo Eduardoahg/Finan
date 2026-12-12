@@ -57,6 +57,23 @@ abstract final class LoanCharges {
     ).toInt();
   }
 
+  /// Closing cost proposed from a percentage ([percentBp]) of
+  /// [principalMinor], kept between [minMinor] and [maxMinor] when given.
+  static int closingCost({
+    required int principalMinor,
+    required int percentBp,
+    int? minMinor,
+    int? maxMinor,
+  }) {
+    var amount = divRoundHalfEven(
+      BigInt.from(principalMinor) * BigInt.from(percentBp),
+      _bpScale,
+    ).toInt();
+    if (minMinor != null && amount < minMinor) amount = minMinor;
+    if (maxMinor != null && amount > maxMinor) amount = maxMinor;
+    return amount;
+  }
+
   /// What the borrower receives vs. what is paid in total. Null for
   /// interest-only loans and loans without a term.
   static ({int receivedMinor, int totalToPayMinor})? realCost({

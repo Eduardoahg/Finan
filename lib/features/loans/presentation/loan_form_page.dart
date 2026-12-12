@@ -27,7 +27,15 @@ class LoanFormPage extends ConsumerWidget {
     final loan = ref.watch(loanProvider(id));
     final installments = ref.watch(loanInstallmentsProvider(id)).value;
     final payments = ref.watch(loanPaymentsProvider(id)).value;
-    if (loan.isLoading || installments == null || payments == null) return loading;
+    final insurances = ref.watch(loanInsurancesProvider(id)).value;
+    final guarantees = ref.watch(loanGuaranteesProvider(id)).value;
+    if (loan.isLoading ||
+        installments == null ||
+        payments == null ||
+        insurances == null ||
+        guarantees == null) {
+      return loading;
+    }
     final value = loan.value;
     if (value == null) {
       return Scaffold(
@@ -43,6 +51,8 @@ class LoanFormPage extends ConsumerWidget {
       loan: value,
       installments: installments,
       payments: payments,
+      insurances: insurances,
+      guarantees: guarantees,
     );
   }
 }

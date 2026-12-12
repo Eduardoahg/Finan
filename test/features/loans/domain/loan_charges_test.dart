@@ -103,10 +103,7 @@ void main() {
     });
     test('after window', () {
       final l = _loan(penaltyBp: 300, penaltyMonths: 36);
-      expect(
-        LoanCharges.prepayPenalty(loan: l, principalMinor: 1000000, paidOn: '2029-01-01'),
-        0,
-      );
+      expect(LoanCharges.prepayPenalty(loan: l, principalMinor: 1000000, paidOn: '2029-01-01'), 0);
     });
     test('no window means always', () {
       final l = _loan(penaltyBp: 300);
@@ -136,6 +133,23 @@ void main() {
         isNull,
       );
       expect(LoanCharges.realCost(loan: _loan(term: null), installments: const []), isNull);
+    });
+  });
+  group('closingCost', () {
+    test('percent of the principal, half-even, within min and max', () {
+      int cost(int principal, {int? min, int? max}) => LoanCharges.closingCost(
+        principalMinor: principal,
+        percentBp: 350,
+        minMinor: min,
+        maxMinor: max,
+      );
+      expect(cost(10000000, min: 300000, max: 600000), 350000);
+      expect(cost(100000000, min: 300000, max: 600000), 600000);
+      expect(cost(1000000, min: 300000, max: 600000), 300000);
+      expect(cost(10000000), 350000);
+      // 0.5 minor units rounds to even.
+      expect(LoanCharges.closingCost(principalMinor: 5, percentBp: 1000), 0);
+      expect(LoanCharges.closingCost(principalMinor: 15, percentBp: 1000), 2);
     });
   });
 }

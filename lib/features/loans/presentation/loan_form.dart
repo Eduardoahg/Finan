@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money/currency.dart';
+import '../../../core/money/decimal_parser.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
@@ -18,11 +19,15 @@ import '../domain/amortization.dart';
 import '../domain/loan.dart';
 import '../domain/loan_preview.dart';
 import '../domain/loan_progress.dart';
+import '../domain/loan_rate.dart';
+import '../domain/loan_terms_extra.dart';
 import '../providers.dart';
 import 'loan_account_fields.dart';
 import 'loan_draft_reader.dart';
 import 'loan_identity_fields.dart';
 import 'loan_locked_notice.dart';
+import 'loan_more_terms_section.dart';
+import 'loan_more_terms_state.dart';
 import 'loan_schedule_preview.dart';
 import 'loan_terms_fields.dart';
 
@@ -36,12 +41,18 @@ class LoanForm extends ConsumerStatefulWidget {
     this.loan,
     this.installments = const [],
     this.payments = const [],
+    this.insurances = const [],
+    this.guarantees = const [],
   });
 
   final List<Account> accounts;
   final Loan? loan;
   final List<LoanInstallment> installments;
   final List<LoanPayment> payments;
+
+  /// Stored insurances and pledged savings of [loan], shown for editing.
+  final List<LoanInsurance> insurances;
+  final List<LoanGuarantee> guarantees;
 
   @override
   ConsumerState<LoanForm> createState() => _LoanFormState();
@@ -54,6 +65,8 @@ class _LoanFormState extends ConsumerState<LoanForm> {
   late String _currency;
   late bool _openEnded;
   late InterestMethod _method;
+  RateEntry _rateEntry = RateEntry.annual;
+  late final LoanMoreTermsState _more;
   late LoanFrequency _frequency;
   late DateTime _startOn;
   DateTime? _firstDueOn;
@@ -80,7 +93,11 @@ class _LoanFormState extends ConsumerState<LoanForm> {
   /// Terms are locked once an installment, extra or write-off payment exists.
   bool get _locked => widget.payments.any((p) => p.kind != LoanPaymentKind.disbursement);
 
-  bool get _alreadyPaidVisible => !_openEnded && !_disbursement;
+  bool get _interestOnly => !_openEnded && _method == InterestMethod.interestOnly;
+
+  bool get _alreadyPaidVisible => !_openEnded && !_interestOnly && !_disbursement;
+
+  bool get _payable => _direction == LoanDirection.payable;
 
   Map<String, Account> get _byId => {for (final a in widget.accounts) a.id: a};
 
@@ -119,12 +136,18 @@ class _LoanFormState extends ConsumerState<LoanForm> {
       _name.text = l.name;
       _counterparty.text = l.counterpartyName ?? '';
       _principal.text = _formatter.toEditableText(l.principalMinor, Currency.of(l.currencyCode));
-      _rate.text = LoanProgress.rateText(l.interestRateBp);
-      _openEnded = l.termCount == null;
+      _openEnded = l.termCount == null && l.interestMethod != InterestMethod.interestOnly;
       _method = l.interestMethod;
       _term.text = l.termCount?.toString() ?? '';
       _frequency = l.frequency;
       _intervalDays.text = l.intervalDays?.toString() ?? '';
+      // A per-period rate is shown as typed; when it no longer converts
+      // exactly (the frequency changed) the annual rate is shown instead.
+      final periodBp = l.rateEntry == RateEntry.perPeriod
+          ? LoanRate.toPeriodBp(l.interestRateBp, l.frequency, l.intervalDays)
+          : null;
+      _rateEntry = periodBp == null ? RateEntry.annual : RateEntry.perPeriod;
+      _rate.text = LoanProgress.rateText(periodBp ?? l.interestRateBp);
       _startOn = LocalDates.parse(l.startOn);
       final first = l.firstDueOn;
       if (first != null) _firstDueOn = LocalDates.parse(first);
@@ -149,11 +172,18 @@ class _LoanFormState extends ConsumerState<LoanForm> {
     } else {
       _rate.text = '0';
     }
+    _more = LoanMoreTermsState(
+      loan: l,
+      insurances: widget.insurances,
+      guarantees: widget.guarantees,
+      accounts: _byId,
+    );
     _preview = _computePreview();
   }
 
   @override
   void dispose() {
+    _more.dispose();
     for (final c in [
       _name,
       _counterparty,
@@ -178,6 +208,7 @@ class _LoanFormState extends ConsumerState<LoanForm> {
     currencyCode: _currency,
     principal: _principal.text,
     rate: _rate.text,
+    rateEntry: _rateEntry,
     openEnded: _openEnded,
     method: _method,
     term: _term.text,
@@ -191,6 +222,8 @@ class _LoanFormState extends ConsumerState<LoanForm> {
     // A hidden field must not send a stale value.
     alreadyPaid: _alreadyPaidVisible ? _alreadyPaid.text : '',
     notes: _notes.text,
+    more: _more,
+    accounts: _byId,
   );
 
   List<PlannedInstallment> _computePreview() {
@@ -206,8 +239,24 @@ class _LoanFormState extends ConsumerState<LoanForm> {
   /// Applies [change] and refreshes the schedule preview.
   void _update([VoidCallback? change]) => setState(() {
     change?.call();
+    _syncClosingCost();
     _preview = _computePreview();
   });
+
+  /// Keeps the closing cost in step with its percentage helper.
+  void _syncClosingCost() {
+    final currency = Currency.tryParse(_currency);
+    if (currency == null) return;
+    final principal = MoneyParser.parse(_principal.text, currency);
+    if (principal.isOk) _more.recomputeClosing(principal.value!, currency);
+  }
+
+  /// Preview the draft costs: what is received and paid in total.
+  ({int receivedMinor, int totalToPayMinor})? _cost() {
+    if (!_payable || _preview.isEmpty) return null;
+    final draft = _reader.read({});
+    return draft == null ? null : LoanPreview.realCost(draft, _preview);
+  }
 
   Future<void> _save() async {
     final errors = <String, String>{};
@@ -247,6 +296,7 @@ class _LoanFormState extends ConsumerState<LoanForm> {
   List<String> get _generalErrors {
     final inline = <String>{
       'name', 'principal', 'rate', 'currency', 'paymentAccount', 'fxRate', //
+      ...LoanMoreTermsSection.errorKeys,
       if (!_openEnded) ...['term', 'method', 'firstDueOn'],
       if (_frequency == LoanFrequency.custom) 'intervalDays',
       if (_alreadyPaidVisible) 'alreadyPaid',
@@ -294,6 +344,8 @@ class _LoanFormState extends ConsumerState<LoanForm> {
                   }),
                   principal: _principal,
                   rate: _rate,
+                  rateEntry: _rateEntry,
+                  onRateEntry: (e) => _update(() => _rateEntry = e),
                   term: _term,
                   intervalDays: _intervalDays,
                   openEnded: _openEnded,
@@ -323,8 +375,22 @@ class _LoanFormState extends ConsumerState<LoanForm> {
                   onDisbursement: (v) => _update(() => _disbursement = v),
                   disbursementAmount: _disbursementAmount,
                   alreadyPaid: _alreadyPaid,
-                  showAlreadyPaid: !_openEnded,
+                  showAlreadyPaid: !_openEnded && !_interestOnly,
                   alreadyPaidEnabled: !_isEdit,
+                  errors: _errors,
+                  onChanged: _update,
+                ),
+                formGap,
+                LoanMoreTermsSection(
+                  state: _more,
+                  payable: _payable,
+                  termsLocked: _locked,
+                  currencyCode: _currency,
+                  startOn: _startOn,
+                  savingsAccounts: [
+                    for (final a in widget.accounts)
+                      if (a.type == AccountType.savings && !a.isArchived) a,
+                  ],
                   errors: _errors,
                   onChanged: _update,
                 ),
@@ -337,7 +403,7 @@ class _LoanFormState extends ConsumerState<LoanForm> {
                   decoration: InputDecoration(labelText: l10n.loanFormNotes),
                 ),
                 const SizedBox(height: Insets.xl),
-                LoanSchedulePreview(rows: _preview, currencyCode: _currency),
+                LoanSchedulePreview(rows: _preview, currencyCode: _currency, cost: _cost()),
                 for (final message in _generalErrors)
                   Padding(
                     padding: const EdgeInsets.only(top: Insets.sm),

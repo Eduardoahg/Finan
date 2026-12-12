@@ -4,6 +4,8 @@ import '../../../core/utils/dates.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../accounts/domain/account.dart';
 import '../domain/loan.dart';
+import '../domain/loan_rate.dart';
+import 'loan_more_terms_state.dart';
 
 /// Raw form inputs of the loan form, turned into a [LoanDraft].
 class LoanDraftReader {
@@ -15,6 +17,7 @@ class LoanDraftReader {
     required this.currencyCode,
     required this.principal,
     required this.rate,
+    required this.rateEntry,
     required this.openEnded,
     required this.method,
     required this.term,
@@ -27,6 +30,8 @@ class LoanDraftReader {
     required this.disbursementAmount,
     required this.alreadyPaid,
     required this.notes,
+    required this.more,
+    required this.accounts,
   });
 
   final String? id;
@@ -36,6 +41,7 @@ class LoanDraftReader {
   final String currencyCode;
   final String principal;
   final String rate;
+  final RateEntry rateEntry;
   final bool openEnded;
   final InterestMethod method;
   final String term;
@@ -48,6 +54,12 @@ class LoanDraftReader {
   final String disbursementAmount;
   final String alreadyPaid;
   final String notes;
+  final LoanMoreTermsState more;
+
+  /// Every account by id (to read the pledged savings amounts).
+  final Map<String, Account> accounts;
+
+  bool get _interestOnly => !openEnded && method == InterestMethod.interestOnly;
 
   /// Parses the inputs. With [l10n] (strict) a malformed field is recorded in
   /// [errors] and null is returned; without it (preview) malformed fields
@@ -69,8 +81,24 @@ class LoanDraftReader {
       }
     }
 
+    // Annual rate stored; a per-period rate converts exactly or fails.
+    final frequencyDays = frequency == LoanFrequency.custom
+        ? int.tryParse(intervalDays.trim())
+        : null;
+    var rateKnown = true;
+    if (rateEntry == RateEntry.perPeriod) {
+      final annual = LoanRate.toAnnualBp(rateBp, frequency, frequencyDays);
+      if (annual == null) {
+        rateKnown = false;
+        if (strict) errors['rate'] = l10n.loanFormRateNotExact;
+      } else {
+        rateBp = annual;
+      }
+    }
+    if (!rateKnown && !strict) return null;
+
     int? termCount;
-    if (!openEnded) {
+    if (!openEnded && !_interestOnly) {
       termCount = int.tryParse(term.trim());
       if (termCount == null && strict) errors['term'] = l10n.loanFormInvalidTerm;
     }
@@ -92,12 +120,11 @@ class LoanDraftReader {
         errors['disbursementAmount'] = parsed.message!;
       }
     }
-    if (errors.isNotEmpty && strict) return null;
-
+    final payable = direction == LoanDirection.payable;
     final who = counterparty.trim();
     final note = notes.trim();
     final first = firstDueOn;
-    return LoanDraft(
+    final base = LoanDraft(
       id: id,
       name: name,
       direction: direction,
@@ -116,6 +143,17 @@ class LoanDraftReader {
       recordDisbursement: disbursement && account != null,
       disbursementAccountAmountMinor: disbursementMinor,
       alreadyPaidCount: paid ?? 0,
+      rateEntry: rateEntry,
     );
+    final full = more.applyTo(
+      base,
+      errors,
+      l10n: l10n,
+      currency: currency,
+      payable: payable,
+      accounts: accounts,
+    );
+    if (errors.isNotEmpty && strict) return null;
+    return full;
   }
 }

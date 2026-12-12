@@ -33,6 +33,7 @@ void main() {
 
   Future<void> saveEdit(WidgetTester tester) async {
     await tester.ensureVisible(find.byKey(const ValueKey('loan-save')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('loan-save')));
     await tester.pumpAndSettle();
   }
@@ -190,6 +191,7 @@ void main() {
     await type(tester, 'loan-principal', '1200');
     await type(tester, 'loan-term', '12');
     await tester.ensureVisible(find.byKey(const ValueKey('loan-save')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('loan-save')));
     await tester.pumpAndSettle();
     expect(find.text('El nombre debe tener entre 1 y 80 caracteres'), findsOneWidget);
@@ -206,6 +208,7 @@ void main() {
     await type(tester, 'loan-rate', '0');
     await type(tester, 'loan-term', '12');
     await tester.ensureVisible(find.byKey(const ValueKey('loan-save')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('loan-save')));
     await tester.pumpAndSettle();
     expect(find.text('Nuevo préstamo'), findsWidgets);
@@ -251,6 +254,7 @@ void main() {
     expect(tester.widget<TextField>(find.byKey(const ValueKey('loan-term'))).enabled, isNot(false));
     await type(tester, 'loan-term', '6');
     await tester.ensureVisible(find.byKey(const ValueKey('loan-save')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('loan-save')));
     await tester.pumpAndSettle();
     final saved = await h.query(() => h.f.repo.watchLoans().first);
