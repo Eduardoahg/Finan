@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/logging/app_logger.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/decimal_parser.dart';
 import '../../../core/money/fx_converter.dart';
@@ -173,12 +174,13 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
     // Money leaving a locked savings account: warn, do not block.
     if (action == GoalMoneyAction.withdraw) {
       // Wait for the profile when it is still loading, so the warning is
-      // never skipped. A failed read means no known lock: the repository
-      // still validates the withdrawal itself.
+      // never skipped. A failed read means no known lock; the warning is
+      // advisory only, so the withdrawal goes on without it.
       SavingsProfile? profile;
       try {
         profile = await ref.read(savingsProfileProvider(goal.accountId).future);
-      } on Object {
+      } on Object catch (error, stack) {
+        AppLogger.error('Savings profile read failed before a goal withdrawal', error, stack);
         profile = null;
       }
       if (!mounted) return;
