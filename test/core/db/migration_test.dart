@@ -450,4 +450,154 @@ void main() {
       await db.close();
     });
   });
+
+  group('v5', () {
+    const insertLoan =
+        'INSERT INTO loans (id, created_at, updated_at, name, direction, account_id, '
+        'principal_minor, currency_code, interest_rate_bp, interest_method, start_on, '
+        "term_count, frequency) VALUES ('l1', 1, 1, 'Prestamo', 'payable', 'a1', 1000, "
+        "'DOP', 1200, 'french', '2026-01-01', 2, 'monthly')";
+    const insertSavings =
+        'INSERT INTO accounts (id, created_at, updated_at, name, type, '
+        "currency_code, opening_date) VALUES ('s1', 1, 1, 'Ahorro', 'savings', "
+        "'DOP', '2026-01-01')";
+
+    Future<AppDatabase> openV5() async {
+      final schema = await verifier.schemaAt(4);
+      schema.rawDatabase
+        ..execute(_insertAccount)
+        ..execute(insertSavings)
+        ..execute(insertLoan);
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 5);
+      await db.customStatement('PRAGMA foreign_keys = ON');
+      return db;
+    }
+
+    test('v4 -> v5 keeps loans, installments and payments intact', () async {
+      final schema = await verifier.schemaAt(4);
+      schema.rawDatabase
+        ..execute(_insertAccount)
+        ..execute(insertLoan)
+        // Interest-free loan with a term: valid in v4, must survive the rebuild.
+        ..execute(insertLoan.replaceFirst("'l1'", "'l0'").replaceFirst("1200, 'french'", "0, 'none'"))
+        ..execute(
+          'INSERT INTO loan_installments (id, created_at, updated_at, loan_id, seq, '
+          "due_on, principal_minor, interest_minor, status) VALUES ('i1', 1, 1, 'l1', "
+          "1, '2026-02-01', 500, 10, 'due'), ('i2', 1, 1, 'l1', 2, '2026-03-01', 500, 5, 'due')",
+        )
+        ..execute(
+          'INSERT INTO transactions (id, created_at, updated_at, kind, occurred_at, '
+          'occurred_on, account_id, amount_minor, currency_code, fx_rate_e8, '
+          "base_amount_minor, loan_id) VALUES ('t1', 1, 1, 'expense', 1, '2026-01-02', "
+          "'a1', 500, 'DOP', 100000000, 500, 'l1')",
+        )
+        ..execute(
+          'INSERT INTO loan_payments (id, created_at, updated_at, loan_id, paid_on, '
+          "principal_tx_id, kind, principal_minor) VALUES ('p1', 1, 1, 'l1', "
+          "'2026-02-01', 't1', 'extra', 500)",
+        );
+      const tables = ['transactions', 'loans', 'loan_installments', 'loan_payments'];
+      final before = <String, List<Map<String, Object?>>>{
+        for (final t in tables)
+          t: schema.rawDatabase.select('SELECT * FROM $t ORDER BY id').toList(),
+      };
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 5);
+
+      for (final t in tables) {
+        final rows = await db.customSelect('SELECT * FROM $t ORDER BY id').get();
+        expect(rows, isNotEmpty, reason: t);
+        // Every pre-existing column keeps its value; new columns are checked below.
+        for (var i = 0; i < rows.length; i++) {
+          for (final e in before[t]![i].entries) {
+            expect(rows[i].data[e.key], e.value, reason: '$t.${e.key}');
+          }
+        }
+      }
+      final loan = (await db.customSelect("SELECT * FROM loans WHERE id = 'l1'").getSingle()).data;
+      expect(loan['rate_entry'], 'annual');
+      expect(loan['late_fee_kind'], 'none');
+      expect(loan['collateral_kind'], 'none');
+      expect(loan['closing_cost_minor'], 0);
+      expect(loan['prepay_penalty_months'], isNull);
+      final inst = await db.customSelect('SELECT insurance_minor FROM loan_installments').get();
+      expect(inst.map((r) => r.read<int>('insurance_minor')), [0, 0]);
+      final pay = await db.customSelect('SELECT insurance_minor, insurance_tx_id FROM loan_payments').getSingle();
+      expect(pay.read<int>('insurance_minor'), 0);
+      expect(pay.data['insurance_tx_id'], isNull);
+
+      expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+      final idx = await db.customSelect("SELECT name FROM sqlite_master WHERE type = 'index'").get();
+      expect(
+        idx.map((r) => r.read<String>('name')),
+        containsAll(<String>[
+          'idx_loans_status',
+          'idx_installment_seq',
+          'idx_installment_due',
+          'idx_loan_payments_loan',
+          'idx_tx_loan',
+          'idx_loan_rate_change_day',
+          'idx_loan_insurances_loan',
+          'idx_loan_guarantee_account',
+          'idx_loan_guarantees_account',
+        ]),
+      );
+      await db.close();
+    });
+
+    String loanWith(String id, {String cols = '', String vals = '', String method = 'french',
+        int rate = 1200, String term = '12'}) =>
+        'INSERT INTO loans (id, created_at, updated_at, name, direction, account_id, '
+        'principal_minor, currency_code, interest_rate_bp, interest_method, start_on, '
+        "term_count, frequency$cols) VALUES ('$id', 1, 1, 'P', 'payable', 'a1', 1000, "
+        "'DOP', $rate, '$method', '2026-01-01', $term, 'monthly'$vals)";
+
+    test('v5 loan CHECKs', () async {
+      final db = await openV5();
+      Future<void> rejects(String sql) =>
+          expectLater(db.customStatement(sql), throwsA(isA<SqliteException>()));
+
+      await rejects(loanWith('x1', rate: 1000001));
+      await db.customStatement(loanWith('ok1', rate: 1000000));
+      await rejects(loanWith('x2', method: 'interestOnly'));
+      await rejects(loanWith('x3', method: 'interestOnly', rate: 0, term: 'NULL'));
+      await db.customStatement(loanWith('ok2', method: 'interestOnly', term: 'NULL'));
+      await rejects(loanWith('x4', cols: ', late_fee_kind', vals: ", 'percent'"));
+      await rejects(loanWith('x5', cols: ', late_grace_days', vals: ', 61'));
+      await rejects(loanWith('x6', cols: ', prepay_penalty_months', vals: ', 0'));
+      await db.close();
+    });
+
+    test('v5 new tables CHECKs', () async {
+      final db = await openV5();
+      Future<void> rejects(String sql) =>
+          expectLater(db.customStatement(sql), throwsA(isA<SqliteException>()));
+      String insurance(String id, int amount, String from, String? to) =>
+          'INSERT INTO loan_insurances (id, created_at, updated_at, loan_id, kind, '
+          "amount_minor, effective_on, ends_on) VALUES ('$id', 1, 1, 'l1', 'life', $amount, "
+          "'$from', ${to == null ? 'NULL' : "'$to'"})";
+      String guarantee(String id, int amount, {int? deletedAt}) =>
+          'INSERT INTO loan_guarantees (id, created_at, updated_at, deleted_at, loan_id, '
+          "account_id, amount_minor) VALUES ('$id', 1, 1, ${deletedAt ?? 'NULL'}, 'l1', 's1', $amount)";
+      String change(String id) =>
+          'INSERT INTO loan_rate_changes (id, created_at, updated_at, loan_id, '
+          "effective_on, rate_bp) VALUES ('$id', 1, 1, 'l1', '2026-06-01', 900)";
+
+      await rejects(insurance('i1', 10, '2026-01-01', '2026-01-01'));
+      await rejects(insurance('i2', 0, '2026-01-01', null));
+      await db.customStatement(insurance('i3', 10, '2026-01-01', '2026-02-01'));
+
+      await rejects(guarantee('g0', 0));
+      await db.customStatement(guarantee('g1', 100));
+      await rejects(guarantee('g2', 100));
+      await db.customStatement("UPDATE loan_guarantees SET deleted_at = 9 WHERE id = 'g1'");
+      await db.customStatement(guarantee('g3', 100));
+
+      await db.customStatement(change('c1'));
+      await rejects(change('c2'));
+      await db.close();
+    });
+  });
 }

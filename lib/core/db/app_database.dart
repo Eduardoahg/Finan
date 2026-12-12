@@ -26,6 +26,9 @@ part 'app_database.g.dart';
     Loans,
     LoanInstallments,
     LoanPayments,
+    LoanRateChanges,
+    LoanInsurances,
+    LoanGuarantees,
     SavingsProfiles,
     SavingsRates,
     SavingsGoals,
@@ -60,7 +63,7 @@ class AppDatabase extends _$AppDatabase {
   final Seeder _seeder;
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -110,6 +113,41 @@ class AppDatabase extends _$AppDatabase {
         // Foreign keys are off during migrations (checked once at the end), so
         // the rebuild keeps every row; indexes are recreated by alterTable.
         await m.alterTable(TableMigration(schema.transactions));
+      },
+      from4To5: (m, schema) async {
+        // Foreign keys are off during migrations (checked once at the end), so
+        // the rebuilds keep every row; indexes are recreated by alterTable.
+        await m.alterTable(
+          TableMigration(
+            schema.loans,
+            newColumns: [
+              schema.loans.rateEntry,
+              schema.loans.closingCostMinor,
+              schema.loans.lateFeeKind,
+              schema.loans.lateFeeBp,
+              schema.loans.lateFeeMinor,
+              schema.loans.lateGraceDays,
+              schema.loans.prepayPenaltyBp,
+              schema.loans.prepayPenaltyMonths,
+              schema.loans.collateralKind,
+              schema.loans.collateralNote,
+            ],
+          ),
+        );
+        await m.alterTable(
+          TableMigration(
+            schema.loanPayments,
+            newColumns: [schema.loanPayments.insuranceMinor, schema.loanPayments.insuranceTxId],
+          ),
+        );
+        await m.addColumn(schema.loanInstallments, schema.loanInstallments.insuranceMinor);
+        await m.createTable(schema.loanRateChanges);
+        await m.createTable(schema.loanInsurances);
+        await m.createTable(schema.loanGuarantees);
+        await m.createIndex(schema.idxLoanRateChangeDay);
+        await m.createIndex(schema.idxLoanInsurancesLoan);
+        await m.createIndex(schema.idxLoanGuaranteeAccount);
+        await m.createIndex(schema.idxLoanGuaranteesAccount);
       },
     ),
     beforeOpen: (details) async {

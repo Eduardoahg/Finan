@@ -327,12 +327,43 @@ class Loans extends Table with SyncColumns {
   /// Nominal annual rate in basis points (1 % = 100 bp).
   IntColumn get interestRateBp => integer()();
   TextColumn get interestMethod =>
-      text().check(interestMethod.isIn(const ['none', 'flat', 'french']))();
+      text().check(interestMethod.isIn(const ['none', 'flat', 'french', 'interestOnly']))();
+
+  /// How the rate was typed: `annual` or `perPeriod` (the stored bp is always annual).
+  TextColumn get rateEntry => text()
+      .withDefault(const Constant('annual'))
+      .check(rateEntry.isIn(const ['annual', 'perPeriod']))();
+
+  /// One-off closing cost, in the loan currency.
+  IntColumn get closingCostMinor =>
+      integer().withDefault(const Constant(0)).check(closingCostMinor.isBiggerOrEqualValue(0))();
+  TextColumn get lateFeeKind => text()
+      .withDefault(const Constant('none'))
+      .check(lateFeeKind.isIn(const ['none', 'percent', 'fixed']))();
+  IntColumn get lateFeeBp => integer()
+      .withDefault(const Constant(0))
+      .check(lateFeeBp.isBetweenValues(0, 10000))();
+  IntColumn get lateFeeMinor =>
+      integer().withDefault(const Constant(0)).check(lateFeeMinor.isBiggerOrEqualValue(0))();
+  IntColumn get lateGraceDays => integer()
+      .withDefault(const Constant(0))
+      .check(lateGraceDays.isBetweenValues(0, 60))();
+  IntColumn get prepayPenaltyBp => integer()
+      .withDefault(const Constant(0))
+      .check(prepayPenaltyBp.isBetweenValues(0, 10000))();
+
+  /// Months after the start during which the penalty applies; null = always.
+  IntColumn get prepayPenaltyMonths =>
+      integer().nullable().check(prepayPenaltyMonths.isBetweenValues(1, 600))();
+  TextColumn get collateralKind => text()
+      .withDefault(const Constant('none'))
+      .check(collateralKind.isIn(const ['none', 'property', 'vehicle', 'savings', 'other']))();
+  TextColumn get collateralNote => text().withLength(max: 200).nullable()();
 
   /// Local date `YYYY-MM-DD`.
   TextColumn get startOn => text()();
 
-  /// Null = open-ended loan (only with `interest_method = none`).
+  /// Null = open-ended loan (only with `interest_method` `none` or `interestOnly`).
   IntColumn get termCount => integer().nullable()();
   TextColumn get frequency =>
       text().check(frequency.isIn(const ['weekly', 'biweekly', 'monthly', 'custom']))();
@@ -350,9 +381,15 @@ class Loans extends Table with SyncColumns {
   @override
   List<String> get customConstraints => [
     'CHECK (principal_minor > 0)',
-    'CHECK (interest_rate_bp BETWEEN 0 AND 100000)',
+    'CHECK (interest_rate_bp BETWEEN 0 AND 1000000)',
     'CHECK (term_count IS NULL OR term_count BETWEEN 1 AND 600)',
-    "CHECK (term_count IS NOT NULL OR interest_method = 'none')",
+    // `none` may be open-ended or have a term (interest-free installments);
+    // `flat`/`french` need a term; `interestOnly` has none.
+    "CHECK (term_count IS NOT NULL OR interest_method IN ('none', 'interestOnly'))",
+    "CHECK (term_count IS NULL OR interest_method <> 'interestOnly')",
+    "CHECK (interest_method <> 'interestOnly' OR interest_rate_bp > 0)",
+    "CHECK (late_fee_kind <> 'percent' OR late_fee_bp > 0)",
+    "CHECK (late_fee_kind <> 'fixed' OR late_fee_minor > 0)",
     "CHECK ((frequency = 'custom') = (interval_days IS NOT NULL))",
     'CHECK (interval_days IS NULL OR interval_days BETWEEN 1 AND 366)',
   ];
@@ -371,6 +408,8 @@ class LoanInstallments extends Table with SyncColumns {
   IntColumn get interestMinor => integer().check(interestMinor.isBiggerOrEqualValue(0))();
   IntColumn get feeMinor =>
       integer().withDefault(const Constant(0)).check(feeMinor.isBiggerOrEqualValue(0))();
+  IntColumn get insuranceMinor =>
+      integer().withDefault(const Constant(0)).check(insuranceMinor.isBiggerOrEqualValue(0))();
 
   /// Amount already paid toward this installment, in the loan currency.
   IntColumn get paidMinor =>
@@ -394,8 +433,11 @@ class LoanPayments extends Table with SyncColumns {
   TextColumn get interestTxId => text().nullable().references(Transactions, #id)();
   @ReferenceName('feePayments')
   TextColumn get feeTxId => text().nullable().references(Transactions, #id)();
-  TextColumn get kind =>
-      text().check(kind.isIn(const ['installment', 'extra', 'disbursement', 'writeOff']))();
+  @ReferenceName('insurancePayments')
+  TextColumn get insuranceTxId => text().nullable().references(Transactions, #id)();
+  TextColumn get kind => text().check(
+    kind.isIn(const ['installment', 'extra', 'disbursement', 'writeOff', 'closingCost']),
+  )();
 
   /// Amounts applied by this payment, in the loan currency (the transactions
   /// may be in the payment account's currency). Used to revert it exactly.
@@ -405,6 +447,44 @@ class LoanPayments extends Table with SyncColumns {
       integer().withDefault(const Constant(0)).check(interestMinor.isBiggerOrEqualValue(0))();
   IntColumn get feeMinor =>
       integer().withDefault(const Constant(0)).check(feeMinor.isBiggerOrEqualValue(0))();
+  IntColumn get insuranceMinor =>
+      integer().withDefault(const Constant(0)).check(insuranceMinor.isBiggerOrEqualValue(0))();
+}
+
+/// Annual rate changes of a loan (live-row unique index in `indexes.drift`).
+@DataClassName('LoanRateChangeRow')
+class LoanRateChanges extends Table with SyncColumns {
+  TextColumn get loanId => text().references(Loans, #id)();
+
+  /// Local date `YYYY-MM-DD`.
+  TextColumn get effectiveOn => text()();
+  IntColumn get rateBp => integer().check(rateBp.isBetweenValues(0, 1000000))();
+}
+
+/// Insurance charged with each installment of a loan.
+@DataClassName('LoanInsuranceRow')
+@TableIndex(name: 'idx_loan_insurances_loan', columns: {#loanId})
+class LoanInsurances extends Table with SyncColumns {
+  TextColumn get loanId => text().references(Loans, #id)();
+  TextColumn get kind => text().check(kind.isIn(const ['life', 'fire', 'vehicle', 'other']))();
+  TextColumn get label => text().withLength(max: 60).nullable()();
+  IntColumn get amountMinor => integer().check(amountMinor.isBiggerThanValue(0))();
+
+  /// Local dates `YYYY-MM-DD`.
+  TextColumn get effectiveOn => text()();
+  TextColumn get endsOn => text().nullable()();
+
+  @override
+  List<String> get customConstraints => ['CHECK (ends_on IS NULL OR ends_on > effective_on)'];
+}
+
+/// Savings pledged as collateral (live-row unique index in `indexes.drift`).
+@DataClassName('LoanGuaranteeRow')
+@TableIndex(name: 'idx_loan_guarantees_account', columns: {#accountId})
+class LoanGuarantees extends Table with SyncColumns {
+  TextColumn get loanId => text().references(Loans, #id)();
+  TextColumn get accountId => text().references(Accounts, #id)();
+  IntColumn get amountMinor => integer().check(amountMinor.isBiggerThanValue(0))();
 }
 
 /// Yield settings of a `savings` account (0 or 1 live row per account).

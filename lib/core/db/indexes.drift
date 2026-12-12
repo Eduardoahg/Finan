@@ -5,3 +5,5 @@ CREATE UNIQUE INDEX idx_savings_profile_account ON savings_profiles (account_id)
 CREATE UNIQUE INDEX idx_savings_rate_day ON savings_rates (account_id, effective_on) WHERE deleted_at IS NULL;
 CREATE UNIQUE INDEX idx_goal_contribution_tx ON goal_contributions (goal_id, transaction_id) WHERE deleted_at IS NULL AND transaction_id IS NOT NULL;
 CREATE INDEX idx_goal_contributions_tx ON goal_contributions (transaction_id) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX idx_loan_rate_change_day ON loan_rate_changes (loan_id, effective_on) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX idx_loan_guarantee_account ON loan_guarantees (loan_id, account_id) WHERE deleted_at IS NULL;
