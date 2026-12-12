@@ -1976,6 +1976,12 @@ abstract class AppLocalizations {
   /// **'El monto debe ser mayor que cero y no superar lo pendiente'**
   String get loanPayAmountRejected;
 
+  /// No description provided for @loanPayOverdueFirst.
+  ///
+  /// In es, this message translates to:
+  /// **'Registra primero las cuotas vencidas'**
+  String get loanPayOverdueFirst;
+
   /// No description provided for @loanPayNoAccount.
   ///
   /// In es, this message translates to:

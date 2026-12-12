@@ -114,6 +114,57 @@ abstract final class LoanScheduleChanges {
     }
   }
 
+  /// The rate changes a replan priced at `rateFor(firstDueOn, …)` leaves
+  /// out: those with `effectiveOn >= firstDueOn` (rateFor counts only
+  /// `effectiveOn < dueOn`), oldest first. Each must be re-applied with
+  /// [afterRateChange] to the rows due after it.
+  static List<LoanRateChange> laterThan(String firstDueOn, List<LoanRateChange> changes) => [
+    for (final c in changes)
+      if (c.effectiveOn.compareTo(firstDueOn) >= 0) c,
+  ]..sort((a, b) => a.effectiveOn.compareTo(b.effectiveOn));
+
+  /// French [rows] (open, nothing paid, oldest first) replanned at the rate in
+  /// force on the first, with every change of [laterThan] re-applied in date
+  /// order exactly as [afterRateChange] does for a rate change. Other methods
+  /// come back unchanged: their replan keeps the interest stored on the rows.
+  static List<PlannedInstallment> withLaterChanges({
+    required List<PlannedInstallment> rows,
+    required List<LoanRateChange> changes,
+    required Loan loan,
+  }) {
+    if (rows.isEmpty || loan.interestMethod != InterestMethod.french) return rows;
+    var out = rows;
+    for (final c in laterThan(rows.first.dueOn, changes)) {
+      final remaining = out
+          .where((p) => p.dueOn.compareTo(c.effectiveOn) > 0)
+          .fold<int>(0, (a, p) => a + p.principalMinor);
+      final replaced = {
+        for (final p in afterRateChange(
+          installments: [
+            for (final p in out)
+              LoanInstallment(
+                id: '${p.seq}',
+                loanId: loan.id,
+                seq: p.seq,
+                dueOn: p.dueOn,
+                principalMinor: p.principalMinor,
+                interestMinor: p.interestMinor,
+                insuranceMinor: p.insuranceMinor,
+                status: InstallmentStatus.due,
+              ),
+          ],
+          effectiveOn: c.effectiveOn,
+          newRateBp: c.rateBp,
+          loan: loan,
+          remainingPrincipalMinor: remaining,
+        ))
+          p.seq: p,
+      };
+      out = [for (final p in out) replaced[p.seq] ?? p];
+    }
+    return out;
+  }
+
   /// Annual rate that applies to the installment of [dueOn]: the last of
   /// [changes] with `effectiveOn < dueOn`, else [baseRateBp] (the loan's own).
   static int rateFor(String dueOn, int baseRateBp, List<LoanRateChange> changes) {

@@ -48,6 +48,8 @@ const _amountPositive = ValidationFailure({'amount': 'El monto debe ser mayor qu
 
 const _noInstallment = ValidationFailure({'installment': 'No hay cuotas pendientes'});
 
+const _overdueBeforePayoff = ValidationFailure({'amount': loanOverdueBeforePayoffMessage});
+
 const _unreasonableAccountAmount = ValidationFailure({
   'accountAmount': 'El monto en la cuenta no es razonable',
 });
@@ -546,6 +548,13 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     if (extraPrincipalMinor > remaining - parts.principalMinor) {
       throw const _Rollback(ValidationFailure({'amount': 'El abono supera el capital pendiente'}));
     }
+    if (hasExtra && extraPrincipalMinor == remaining - parts.principalMinor) {
+      await _checkNoOverdueBeforePayoff(
+        loanId,
+        paidOn,
+        paying: (id: inst.id, paidMinor: inst.paidMinor + total),
+      );
+    }
 
     // One account amount covers both payments: split by loan-currency totals,
     // the extra takes the residue so the movements add up exactly.
@@ -618,6 +627,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     // Capped at what is still owed; a cross-currency account amount is
     // scaled by the same fraction (half-even).
     final applied = principalMinor < remaining ? principalMinor : remaining;
+    if (applied == remaining) await _checkNoOverdueBeforePayoff(loanId, paidOn);
     var accountAmount = accountAmountMinor;
     if (accountAmount != null && applied < principalMinor) {
       accountAmount = divRoundHalfEven(
@@ -648,6 +658,23 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
 
   static bool _isInterestOnly(LoanRow row) =>
       row.interestMethod == InterestMethod.interestOnly.name;
+
+  /// A principal movement on [paidOn] that clears the loan skips every unpaid
+  /// row, so it is refused while a row due on or before [paidOn] is still
+  /// owed (`due` / `partial`): overdue installments stay owed. [paying] is the
+  /// installment paid in the same call, with its `paidMinor` after it.
+  /// Runs before any write.
+  Future<void> _checkNoOverdueBeforePayoff(
+    String loanId,
+    String paidOn, {
+    ({String id, int paidMinor})? paying,
+  }) async {
+    for (final r in await _openRows(loanId)) {
+      if (r.dueOn.compareTo(paidOn) > 0) continue;
+      final paid = r.id == paying?.id ? paying!.paidMinor : r.paidMinor;
+      if (paid < _total(r)) throw const _Rollback(_overdueBeforePayoff);
+    }
+  }
 
   /// Writes the movements and the `extra` payment of [principalMinor] (already
   /// capped) with the optional penalty [feeMinor], then recomputes the open
@@ -715,6 +742,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     }
     if (principalMinor > c.loan.remainingPrincipalMinor) {
       throw const _Rollback(ValidationFailure({'amount': 'El abono supera el capital pendiente'}));
+    }
+    if (principalMinor > 0 && principalMinor == c.loan.remainingPrincipalMinor) {
+      await _checkNoOverdueBeforePayoff(loanId, paidOn);
     }
 
     final now = _clock.nowUtcMs();
@@ -1014,7 +1044,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     Map<int, int>? interestBySeq,
   }) async {
     if (_isInterestOnly(row)) {
-      await _recalcInterestOnly(row.id, now);
+      // Same boundary as rateFor: only rows due after the change; rédito
+      // already due before it stays as it was owed.
+      await _recalcInterestOnly(row.id, now, after: effectiveOn);
       return;
     }
     final loan = await _loadLoan(row.id);
@@ -1743,15 +1775,12 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     }
     if (dues.isEmpty) return;
 
+    final changes = await _terms.rateChanges(loan.id);
     final planned = Amortization.replan(
       open: [for (final d in dues) _planned(d)],
       remainingPrincipalMinor: target,
       // The rate in force (after any rate change), as ExtraPaymentSavings.
-      rateBp: LoanScheduleChanges.rateFor(
-        dues.first.dueOn,
-        loan.interestRateBp,
-        await _terms.rateChanges(loan.id),
-      ),
+      rateBp: LoanScheduleChanges.rateFor(dues.first.dueOn, loan.interestRateBp, changes),
       method: InterestMethod.values.byName(loan.interestMethod),
       frequency: LoanFrequency.values.byName(loan.frequency),
       intervalDays: loan.intervalDays,
@@ -1771,6 +1800,23 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
           status: InstallmentStatus.due,
         );
       }
+    }
+    await _reapplyLaterRates(loan, dues.first.dueOn, changes, now);
+  }
+
+  /// A replan or rebuild prices every open row at the rate in force on the
+  /// first one ([firstDueOn]); the live rate changes dated inside the open
+  /// rows are then re-applied in date order, exactly as [changeRate] applied
+  /// them. French only: flat keeps the interest stored on its rows.
+  Future<void> _reapplyLaterRates(
+    LoanRow loan,
+    String firstDueOn,
+    List<LoanRateChange> changes,
+    int now,
+  ) async {
+    if (loan.interestMethod != InterestMethod.french.name) return;
+    for (final c in LoanScheduleChanges.laterThan(firstDueOn, changes)) {
+      await _repriceAfterRate(loan, c.effectiveOn, c.rateBp, now);
     }
   }
 
@@ -1838,15 +1884,12 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       final before = interestNotSkipped + (paidOff ? interestTouchedSkipped : 0);
       interest = before - interestOutside;
     }
+    final changes = await _terms.rateChanges(loan.id);
     final planned = Amortization.rebuild(
       open: [for (final r in rebuildSet) _planned(r)],
       principalMinor: principal,
       interestMinor: interest,
-      rateBp: LoanScheduleChanges.rateFor(
-        rebuildSet.first.dueOn,
-        loan.interestRateBp,
-        await _terms.rateChanges(loan.id),
-      ),
+      rateBp: LoanScheduleChanges.rateFor(rebuildSet.first.dueOn, loan.interestRateBp, changes),
       method: method,
       frequency: frequency,
       intervalDays: loan.intervalDays,
@@ -1878,6 +1921,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         ),
       );
     }
+    await _reapplyLaterRates(loan, rebuildSet.first.dueOn, changes, now);
   }
 
   /// Interest-only rows with nothing paid owe the interest of the principal

@@ -602,7 +602,8 @@ void main() {
           loan.id,
           principalMinor: 2000,
           mode: ExtraPaymentMode.reduceTerm,
-          paidOn: '2027-01-15',
+          // Before the first due date: a payoff with an overdue row is refused.
+          paidOn: '2026-12-20',
           accountAmountMinor: 120000,
         ),
       );
@@ -988,17 +989,18 @@ void main() {
         await f.repo.payInstallment(
           loan.id,
           parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 1200, principalMinor: 3800),
-          paidOn: '2027-01-02',
+          paidOn: '2026-12-20',
         ),
       );
       tick();
       final before = await f.installments(loan.id);
+      // Before the partial row's due date: a payoff with an overdue row is refused.
       ok(
         await f.repo.payExtra(
           loan.id,
           principalMinor: 999999,
           mode: ExtraPaymentMode.reduceTerm,
-          paidOn: '2027-01-15',
+          paidOn: '2026-12-20',
         ),
       );
       expect((await reload(loan.id)).status, LoanStatus.paid);

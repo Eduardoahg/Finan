@@ -11,7 +11,8 @@ abstract final class ExtraPaymentSavings {
   /// is left. Flat and none never save interest (fixed on the original
   /// principal); neither does French at rate 0. [payments] give the paid
   /// parts of partial rows (R25). The replan uses the rate in force on the
-  /// first open row ([rateChanges], else the loan's own), as the repository.
+  /// first open row ([rateChanges], else the loan's own), then re-applies the
+  /// changes dated inside the open rows, as the repository.
   static ({int reduceTerm, int lowerInstallment}) compute({
     required Loan loan,
     required List<LoanInstallment> installments,
@@ -55,14 +56,18 @@ abstract final class ExtraPaymentSavings {
     }
     int saving(ExtraPaymentMode mode) => Amortization.interestSaving(
       before,
-      Amortization.replan(
-        open: before,
-        remainingPrincipalMinor: target,
-        rateBp: rateBp,
-        method: loan.interestMethod,
-        frequency: loan.frequency,
-        intervalDays: loan.intervalDays,
-        mode: mode,
+      LoanScheduleChanges.withLaterChanges(
+        rows: Amortization.replan(
+          open: before,
+          remainingPrincipalMinor: target,
+          rateBp: rateBp,
+          method: loan.interestMethod,
+          frequency: loan.frequency,
+          intervalDays: loan.intervalDays,
+          mode: mode,
+        ),
+        changes: rateChanges,
+        loan: loan,
       ),
     );
     return (

@@ -371,6 +371,7 @@
   "loanPayDate": "Fecha del pago",
   "loanPayDateBeforeStart": "La fecha no puede ser anterior al inicio del préstamo",
   "loanPayAmountRejected": "El monto debe ser mayor que cero y no superar lo pendiente",
+  "loanPayOverdueFirst": "Registra primero las cuotas vencidas",
   "loanPayNoAccount": "Elige la cuenta de pago del préstamo para registrar pagos",
   "loanPayNothingDue": "No hay cuotas pendientes",
   "loanPayFailed": "No se pudo registrar el pago",

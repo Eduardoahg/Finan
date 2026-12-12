@@ -3,6 +3,12 @@ import 'loan.dart';
 import 'loan_terms_extra.dart';
 import 'payment_split.dart';
 
+/// Message of the `amount` ValidationFailure for a principal movement that
+/// would clear the loan while an installment due on or before its date is
+/// still unpaid (a payoff never forgives overdue rows). The payment sheets
+/// tell it apart from other `amount` errors by this text.
+const loanOverdueBeforePayoffMessage = 'Registra primero las cuotas vencidas';
+
 abstract interface class LoanRepository {
   Stream<List<Loan>> watchLoans();
 
@@ -62,7 +68,10 @@ abstract interface class LoanRepository {
   /// also records an `extra` payment (with [extraFeeMinor] as its penalty and
   /// [extraMode]) in the same DB transaction; [accountAmountMinor] then covers
   /// both and is split between them in proportion to their loan-currency
-  /// totals.
+  /// totals. An extra that clears the loan is refused while another
+  /// installment due on or before [paidOn] stays unpaid
+  /// ([loanOverdueBeforePayoffMessage]); this installment counts with what
+  /// this call pays on it.
   Future<Result<String>> payInstallment(
     String loanId, {
     required SplitParts parts,
@@ -77,6 +86,8 @@ abstract interface class LoanRepository {
   /// Extra principal payment (capped at the remaining principal) with an
   /// optional prepayment penalty [feeMinor]. The open installments are
   /// recomputed with [mode]; interest-only loans recompute their open interest.
+  /// Clearing the loan is refused while an installment due on or before
+  /// [paidOn] is unpaid ([loanOverdueBeforePayoffMessage]).
   Future<Result<String>> payExtra(
     String loanId, {
     required int principalMinor,

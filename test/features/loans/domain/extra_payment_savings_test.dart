@@ -213,4 +213,77 @@ void main() {
     );
     expect(s.lowerInstallment, greaterThan(0));
   });
+
+  test('a rate change dated inside the open rows applies to the rows after it', () {
+    // 12 % until 2027-06-15, then 24 %: rows from 2027-07-01 at 24 %.
+    const changeOn = '2027-06-15';
+    List<PlannedInstallment> laterAt24(List<PlannedInstallment> rows) {
+      final early = [
+        for (final r in rows)
+          if (r.dueOn.compareTo(changeOn) <= 0) r,
+      ];
+      final late = [
+        for (final r in rows)
+          if (r.dueOn.compareTo(changeOn) > 0) r,
+      ];
+      return [
+        ...early,
+        ...Amortization.rebuild(
+          open: late,
+          principalMinor: late.fold<int>(0, (a, r) => a + r.principalMinor),
+          interestMinor: 0,
+          rateBp: 2400,
+          method: InterestMethod.french,
+          frequency: LoanFrequency.monthly,
+        ),
+      ];
+    }
+
+    final loan = _loan();
+    final before = laterAt24([
+      for (final r in _rows(loan))
+        PlannedInstallment(
+          seq: r.seq,
+          dueOn: r.dueOn,
+          principalMinor: r.principalMinor,
+          interestMinor: r.interestMinor,
+        ),
+    ]);
+    final rows = [
+      for (final p in before)
+        LoanInstallment(
+          id: 'i${p.seq}',
+          loanId: loan.id,
+          seq: p.seq,
+          dueOn: p.dueOn,
+          principalMinor: p.principalMinor,
+          interestMinor: p.interestMinor,
+          status: InstallmentStatus.due,
+        ),
+    ];
+    int expected(ExtraPaymentMode mode) => Amortization.interestSaving(
+      before,
+      laterAt24(
+        Amortization.replan(
+          open: before,
+          remainingPrincipalMinor: 120000 - 30000,
+          rateBp: 1200,
+          method: InterestMethod.french,
+          frequency: LoanFrequency.monthly,
+          mode: mode,
+        ),
+      ),
+    );
+    final s = ExtraPaymentSavings.compute(
+      loan: loan,
+      installments: rows,
+      principalMinor: 30000,
+      payments: const [],
+      rateChanges: const [
+        LoanRateChange(id: 'r1', loanId: 'l1', effectiveOn: changeOn, rateBp: 2400),
+      ],
+    );
+    expect(s.reduceTerm, expected(ExtraPaymentMode.reduceTerm));
+    expect(s.lowerInstallment, expected(ExtraPaymentMode.lowerInstallment));
+  });
 }

@@ -7,6 +7,7 @@ import '../../../core/result/result.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../transactions/domain/transaction_repository.dart';
+import '../domain/loan_repository.dart';
 import 'loan_payment_context.dart';
 
 /// Payment-account amount, rate and date shared by the payment sheets.
@@ -75,6 +76,8 @@ class LoanPaymentInputs {
       return const {};
     }
     String text(String key) => switch (key) {
+      'amount' when failure.fieldErrors[key] == loanOverdueBeforePayoffMessage =>
+        l10n.loanPayOverdueFirst,
       'amount' => l10n.loanPayAmountRejected,
       'paidOn' => l10n.loanPayDateBeforeStart,
       'fxRate' => l10n.loanPayMissingRate,

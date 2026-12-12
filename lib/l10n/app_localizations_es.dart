@@ -1104,6 +1104,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanPayAmountRejected => 'El monto debe ser mayor que cero y no superar lo pendiente';
 
   @override
+  String get loanPayOverdueFirst => 'Registra primero las cuotas vencidas';
+
+  @override
   String get loanPayNoAccount => 'Elige la cuenta de pago del préstamo para registrar pagos';
 
   @override

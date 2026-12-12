@@ -390,6 +390,24 @@ void main() {
     await h.dispose();
   });
 
+  testWidgets('saldar el préstamo con cuotas vencidas muestra el error en el monto', (
+    tester,
+  ) async {
+    final (h, loan, _) = await open(
+      tester,
+      // 2027-02-15: the 2027-01-01 and 2027-02-01 installments are overdue.
+      before: (h, _) async => h.f.clock.current = DateTime(2027, 2, 15, 8),
+    );
+    await _tap(tester, find.text('Abono extra'));
+    await _enter(tester, 'loan-extra-amount', '1200');
+    await _tap(tester, find.text('Guardar abono'));
+
+    final amount = tester.widget<TextField>(_field('loan-extra-amount'));
+    expect(amount.decoration!.errorText, 'Registra primero las cuotas vencidas');
+    expect(await payments(h, loan), isEmpty);
+    await h.dispose();
+  });
+
   testWidgets('en flat el abono extra no ahorra interés', (tester) async {
     final (h, _, _) = await open(tester, method: InterestMethod.flat);
     await _tap(tester, find.text('Abono extra'));
