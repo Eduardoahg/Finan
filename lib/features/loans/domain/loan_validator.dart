@@ -7,6 +7,9 @@ abstract final class LoanValidator {
   static const int maxRateBp = 100000;
   static const int maxTerm = 600;
   static const int maxIntervalDays = 366;
+  static const int maxPercentBp = 10000;
+  static const int maxGraceDays = 60;
+  static const int maxCollateralNote = 200;
 
   static Map<String, String> validate(
     LoanDraft d, {
@@ -34,8 +37,17 @@ abstract final class LoanValidator {
     }
 
     final term = d.termCount;
+    if (d.interestMethod == InterestMethod.interestOnly) {
+      if (term != null) {
+        errors['term'] = 'Un préstamo de solo interés no lleva plazo';
+      }
+      if (d.interestRateBp <= 0) {
+        errors['rate'] = 'Un préstamo de solo interés necesita una tasa mayor que cero';
+      }
+    }
     if (term == null) {
-      if (d.interestMethod != InterestMethod.none) {
+      if (d.interestMethod != InterestMethod.none &&
+          d.interestMethod != InterestMethod.interestOnly) {
         errors['method'] = 'Un préstamo con interés necesita un plazo';
       }
     } else if (term < 1 || term > maxTerm) {
@@ -84,6 +96,72 @@ abstract final class LoanValidator {
         }
       }
     }
+
+    _validateTerms(d, errors, hasPaymentAccount: accountId != null);
     return errors;
+  }
+
+  static void _validateTerms(
+    LoanDraft d,
+    Map<String, String> errors, {
+    required bool hasPaymentAccount,
+  }) {
+    final receivable = d.direction == LoanDirection.receivable;
+
+    if (d.closingCostMinor < 0 || d.closingCostMinor >= d.principalMinor) {
+      errors['closingCost'] = 'Los gastos de cierre deben ser menores que el capital';
+    } else if (d.closingCostMinor > 0) {
+      if (receivable) {
+        errors['closingCost'] = 'Los gastos de cierre solo aplican a lo que debes';
+      } else if (!hasPaymentAccount) {
+        errors['closingCost'] = 'Selecciona la cuenta con la que pagas los gastos de cierre';
+      }
+    }
+
+    switch (d.lateFeeKind) {
+      case LateFeeKind.none:
+        break;
+      case LateFeeKind.percent:
+        if (d.lateFeeBp < 1 || d.lateFeeBp > maxPercentBp) {
+          errors['lateFee'] = 'El recargo debe estar entre 0,01 % y 100 %';
+        }
+      case LateFeeKind.fixed:
+        if (d.lateFeeMinor < 1 || d.lateFeeMinor > kMaxAbsMinor) {
+          errors['lateFee'] = 'El recargo debe ser mayor que cero';
+        }
+    }
+
+    if (d.lateGraceDays < 0 || d.lateGraceDays > maxGraceDays) {
+      errors['lateGrace'] = 'Los días de gracia deben estar entre 0 y $maxGraceDays';
+    }
+
+    if (d.prepayPenaltyBp < 0 || d.prepayPenaltyBp > maxPercentBp) {
+      errors['prepayPenalty'] = 'La penalidad debe estar entre 0 y 100 %';
+    }
+    final months = d.prepayPenaltyMonths;
+    if (months != null && (months < 1 || months > maxTerm)) {
+      errors['prepayMonths'] = 'Los meses de penalidad deben estar entre 1 y $maxTerm';
+    }
+
+    final note = d.collateralNote;
+    if (note != null && note.length > maxCollateralNote) {
+      errors['collateralNote'] = 'La nota de garantía admite hasta $maxCollateralNote caracteres';
+    }
+
+    if (d.insurances.isNotEmpty &&
+        (receivable ||
+            d.insurances.any((i) => i.amountMinor <= 0 || i.amountMinor > kMaxAbsMinor))) {
+      errors['insurances'] = receivable
+          ? 'Los seguros solo aplican a lo que debes'
+          : 'El monto del seguro debe ser mayor que cero';
+    }
+
+    if (d.guarantees.isNotEmpty &&
+        (receivable ||
+            d.guarantees.any((g) => g.amountMinor <= 0 || g.amountMinor > kMaxAbsMinor))) {
+      errors['guarantees'] = receivable
+          ? 'Las garantías solo aplican a lo que debes'
+          : 'El monto de la garantía debe ser mayor que cero';
+    }
   }
 }

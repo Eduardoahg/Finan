@@ -7,6 +7,7 @@ extension LoanLabels on AppLocalizations {
     InterestMethod.none => loanMethodNone,
     InterestMethod.flat => loanMethodFlat,
     InterestMethod.french => loanMethodFrench,
+    InterestMethod.interestOnly => loanMethodInterestOnly,
   };
 
   String frequencyLabel(LoanFrequency f) => switch (f) {

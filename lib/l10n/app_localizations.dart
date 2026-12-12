@@ -1634,6 +1634,12 @@ abstract class AppLocalizations {
   /// **'Cuota fija (francés)'**
   String get loanMethodFrench;
 
+  /// No description provided for @loanMethodInterestOnly.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo interés'**
+  String get loanMethodInterestOnly;
+
   /// No description provided for @loanFrequencyWeekly.
   ///
   /// In es, this message translates to:
@@ -1735,6 +1741,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Dado por perdido'**
   String get loanPaymentWriteOff;
+
+  /// No description provided for @loanPaymentClosingCost.
+  ///
+  /// In es, this message translates to:
+  /// **'Gastos de cierre'**
+  String get loanPaymentClosingCost;
 
   /// No description provided for @loanActionPay.
   ///

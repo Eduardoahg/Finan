@@ -49,7 +49,11 @@ void main() {
       expect(Amortization.remainingAfter(plan, 12), 0);
     });
 
-    for (final m in InterestMethod.values) {
+    test('interestOnly has no schedule yet', () {
+      expect(() => _plan(1000, 1200, InterestMethod.interestOnly, n: 3), throwsArgumentError);
+    });
+
+    for (final m in InterestMethod.values.where((m) => m != InterestMethod.interestOnly)) {
       test('exact principal sum for JPY and KWD ($m)', () {
         for (final p in [1234567, 9999999, 1000]) {
           final plan = _plan(p, 1350, m, n: 7);

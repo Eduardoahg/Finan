@@ -1,4 +1,5 @@
 import 'package:finan_app/features/loans/domain/loan.dart';
+import 'package:finan_app/features/loans/domain/loan_terms_extra.dart';
 import 'package:finan_app/features/loans/domain/loan_validator.dart';
 import 'package:finan_app/features/transactions/domain/transaction_validator.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,9 +25,30 @@ LoanDraft _draft({
   bool recordDisbursement = false,
   int? disbursementAmount,
   int alreadyPaidCount = 0,
+  LoanDirection direction = LoanDirection.payable,
+  int closingCostMinor = 0,
+  LateFeeKind lateFeeKind = LateFeeKind.none,
+  int lateFeeBp = 0,
+  int lateFeeMinor = 0,
+  int lateGraceDays = 0,
+  int prepayPenaltyBp = 0,
+  int? prepayPenaltyMonths,
+  String? collateralNote,
+  List<LoanInsuranceDraft> insurances = const [],
+  List<LoanGuaranteeDraft> guarantees = const [],
 }) => LoanDraft(
   name: name,
-  direction: LoanDirection.payable,
+  direction: direction,
+  closingCostMinor: closingCostMinor,
+  lateFeeKind: lateFeeKind,
+  lateFeeBp: lateFeeBp,
+  lateFeeMinor: lateFeeMinor,
+  lateGraceDays: lateGraceDays,
+  prepayPenaltyBp: prepayPenaltyBp,
+  prepayPenaltyMonths: prepayPenaltyMonths,
+  collateralNote: collateralNote,
+  insurances: insurances,
+  guarantees: guarantees,
   currencyCode: currencyCode,
   principalMinor: principalMinor,
   interestRateBp: interestRateBp,
@@ -136,5 +158,120 @@ void main() {
       isEmpty,
     );
     expect(_v(_draft(paymentAccountId: 'dop', recordDisbursement: true)), isEmpty);
+  });
+
+  group('RD terms', () {
+    const ins = LoanInsuranceDraft(
+      kind: InsuranceKind.life,
+      amountMinor: 500,
+      effectiveOn: '2026-01-01',
+    );
+    const guar = LoanGuaranteeDraft(accountId: 'dop', amountMinor: 1000);
+
+    test('interestOnly: no term, rate > 0', () {
+      expect(
+        _v(_draft(method: InterestMethod.interestOnly, termCount: null, interestRateBp: 2400)),
+        isEmpty,
+      );
+      expect(
+        _v(_draft(method: InterestMethod.interestOnly, termCount: 12, interestRateBp: 2400)).keys,
+        contains('term'),
+      );
+      expect(
+        _v(_draft(method: InterestMethod.interestOnly, termCount: null, interestRateBp: 0)).keys,
+        contains('rate'),
+      );
+    });
+
+    test('rate above max', () {
+      expect(_v(_draft(interestRateBp: 1000001)).keys, contains('rate'));
+    });
+
+    test('late fee', () {
+      expect(
+        _v(_draft(lateFeeKind: LateFeeKind.percent, lateFeeBp: 0)).keys,
+        contains('lateFee'),
+      );
+      expect(
+        _v(_draft(lateFeeKind: LateFeeKind.percent, lateFeeBp: 500)).keys,
+        isNot(contains('lateFee')),
+      );
+      expect(
+        _v(_draft(lateFeeKind: LateFeeKind.fixed, lateFeeMinor: 0)).keys,
+        contains('lateFee'),
+      );
+    });
+
+    test('late grace', () {
+      expect(_v(_draft(lateGraceDays: 61)).keys, contains('lateGrace'));
+      expect(_v(_draft(lateGraceDays: 60)).keys, isNot(contains('lateGrace')));
+    });
+
+    test('prepay penalty', () {
+      expect(_v(_draft(prepayPenaltyMonths: 0)).keys, contains('prepayMonths'));
+      expect(_v(_draft(prepayPenaltyMonths: 601)).keys, contains('prepayMonths'));
+      expect(_v(_draft(prepayPenaltyBp: 10001)).keys, contains('prepayPenalty'));
+      expect(_v(_draft(prepayPenaltyBp: 200, prepayPenaltyMonths: 24)), isEmpty);
+    });
+
+    test('collateral note length', () {
+      expect(_v(_draft(collateralNote: 'x' * 201)).keys, contains('collateralNote'));
+      expect(_v(_draft(collateralNote: 'x' * 200)).keys, isNot(contains('collateralNote')));
+    });
+
+    test('insurances', () {
+      expect(_v(_draft(insurances: const [ins])), isEmpty);
+      expect(
+        _v(
+          _draft(
+            insurances: const [
+              LoanInsuranceDraft(
+                kind: InsuranceKind.life,
+                amountMinor: 0,
+                effectiveOn: '2026-01-01',
+              ),
+            ],
+          ),
+        ).keys,
+        contains('insurances'),
+      );
+      expect(
+        _v(_draft(direction: LoanDirection.receivable, insurances: const [ins])).keys,
+        contains('insurances'),
+      );
+    });
+
+    test('guarantees', () {
+      expect(_v(_draft(guarantees: const [guar])), isEmpty);
+      expect(
+        _v(_draft(direction: LoanDirection.receivable, guarantees: const [guar])).keys,
+        contains('guarantees'),
+      );
+      expect(
+        _v(
+          _draft(guarantees: const [LoanGuaranteeDraft(accountId: 'dop', amountMinor: 0)]),
+        ).keys,
+        contains('guarantees'),
+      );
+    });
+
+    test('closing cost', () {
+      expect(
+        _v(_draft(closingCostMinor: 100000, paymentAccountId: 'dop')).keys,
+        contains('closingCost'),
+      );
+      expect(
+        _v(
+          _draft(
+            direction: LoanDirection.receivable,
+            closingCostMinor: 100,
+            paymentAccountId: 'dop',
+          ),
+        ).keys,
+        contains('closingCost'),
+      );
+      expect(_v(_draft(closingCostMinor: 100)).keys, contains('closingCost'));
+      expect(_v(_draft(closingCostMinor: 100, paymentAccountId: 'dop')), isEmpty);
+    });
   });
 }

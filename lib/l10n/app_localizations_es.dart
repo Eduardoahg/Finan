@@ -916,6 +916,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanMethodFrench => 'Cuota fija (francés)';
 
   @override
+  String get loanMethodInterestOnly => 'Solo interés';
+
+  @override
   String get loanFrequencyWeekly => 'Semanal';
 
   @override
@@ -967,6 +970,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get loanPaymentWriteOff => 'Dado por perdido';
+
+  @override
+  String get loanPaymentClosingCost => 'Gastos de cierre';
 
   @override
   String get loanActionPay => 'Registrar pago';

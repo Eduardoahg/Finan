@@ -133,6 +133,16 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       remainingPrincipalMinor: direction == LoanDirection.payable ? -balance : balance,
       hasDisbursement: q.readNullable<int>('disbursement_account_amount_minor') != null,
       disbursementAccountAmountMinor: q.readNullable<int>('disbursement_account_amount_minor'),
+      rateEntry: RateEntry.values.byName(r.rateEntry),
+      closingCostMinor: r.closingCostMinor,
+      lateFeeKind: LateFeeKind.values.byName(r.lateFeeKind),
+      lateFeeBp: r.lateFeeBp,
+      lateFeeMinor: r.lateFeeMinor,
+      lateGraceDays: r.lateGraceDays,
+      prepayPenaltyBp: r.prepayPenaltyBp,
+      prepayPenaltyMonths: r.prepayPenaltyMonths,
+      collateralKind: CollateralKind.values.byName(r.collateralKind),
+      collateralNote: r.collateralNote,
     );
   }
 
@@ -154,6 +164,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     principalMinor: r.principalMinor,
     interestMinor: r.interestMinor,
     feeMinor: r.feeMinor,
+    insuranceMinor: r.insuranceMinor,
     paidMinor: r.paidMinor,
     status: InstallmentStatus.values.byName(r.status),
   );
@@ -176,10 +187,12 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
                 principalTxId: r.principalTxId,
                 interestTxId: r.interestTxId,
                 feeTxId: r.feeTxId,
+                insuranceTxId: r.insuranceTxId,
                 kind: LoanPaymentKind.values.byName(r.kind),
                 principalMinor: r.principalMinor,
                 interestMinor: r.interestMinor,
                 feeMinor: r.feeMinor,
+                insuranceMinor: r.insuranceMinor,
               ),
           ],
         );
@@ -642,6 +655,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       case LoanPaymentKind.writeOff:
         await _setLoanStatus(loanId, LoanStatus.active, now);
       case LoanPaymentKind.disbursement:
+      case LoanPaymentKind.closingCost:
         // Never selected by _lastPayment.
         break;
     }

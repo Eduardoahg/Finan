@@ -131,7 +131,9 @@ class LoanTermsFields extends StatelessWidget {
               errorText: errors['method'],
             ),
             items: [
+              // interestOnly gets its form support with the RD loan UI.
               for (final m in InterestMethod.values)
+                if (m != InterestMethod.interestOnly)
                 DropdownMenuItem(value: m, child: Text(l10n.methodLabel(m))),
             ],
             onChanged: enabled ? (v) => v == null ? null : onMethod(v) : null,

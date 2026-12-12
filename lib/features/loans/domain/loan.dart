@@ -1,11 +1,23 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'loan_terms_extra.dart';
+
 part 'loan.freezed.dart';
 
 /// [payable] = the user owes; [receivable] = the user lent.
 enum LoanDirection { payable, receivable }
 
-enum InterestMethod { none, flat, french }
+/// [interestOnly] = interest-only loan, capital due at the end (no term).
+enum InterestMethod { none, flat, french, interestOnly }
+
+/// How the rate was typed; the stored rate is always annual.
+enum RateEntry { annual, perPeriod }
+
+enum LateFeeKind { none, percent, fixed }
+
+enum CollateralKind { none, property, vehicle, savings, other }
+
+enum InsuranceKind { life, fire, vehicle, other }
 
 enum LoanFrequency { weekly, biweekly, monthly, custom }
 
@@ -13,7 +25,7 @@ enum LoanStatus { active, paid, writtenOff }
 
 enum InstallmentStatus { due, partial, paid, skipped }
 
-enum LoanPaymentKind { installment, extra, disbursement, writeOff }
+enum LoanPaymentKind { installment, extra, disbursement, writeOff, closingCost }
 
 enum ExtraPaymentMode { reduceTerm, lowerInstallment }
 
@@ -47,6 +59,17 @@ abstract class Loan with _$Loan {
 
     /// Disbursement amount on the payment-account side (its currency).
     int? disbursementAccountAmountMinor,
+
+    @Default(RateEntry.annual) RateEntry rateEntry,
+    @Default(0) int closingCostMinor,
+    @Default(LateFeeKind.none) LateFeeKind lateFeeKind,
+    @Default(0) int lateFeeBp,
+    @Default(0) int lateFeeMinor,
+    @Default(0) int lateGraceDays,
+    @Default(0) int prepayPenaltyBp,
+    int? prepayPenaltyMonths,
+    @Default(CollateralKind.none) CollateralKind collateralKind,
+    String? collateralNote,
   }) = _Loan;
 }
 
@@ -63,11 +86,12 @@ abstract class LoanInstallment with _$LoanInstallment {
     required int principalMinor,
     required int interestMinor,
     @Default(0) int feeMinor,
+    @Default(0) int insuranceMinor,
     @Default(0) int paidMinor,
     required InstallmentStatus status,
   }) = _LoanInstallment;
 
-  int get totalMinor => principalMinor + interestMinor + feeMinor;
+  int get totalMinor => principalMinor + interestMinor + insuranceMinor + feeMinor;
 }
 
 @freezed
@@ -80,12 +104,14 @@ abstract class LoanPayment with _$LoanPayment {
     String? principalTxId,
     String? interestTxId,
     String? feeTxId,
+    String? insuranceTxId,
     required LoanPaymentKind kind,
 
     /// Amounts applied by this payment, in the loan currency.
     @Default(0) int principalMinor,
     @Default(0) int interestMinor,
     @Default(0) int feeMinor,
+    @Default(0) int insuranceMinor,
   }) = _LoanPayment;
 }
 
@@ -111,5 +137,18 @@ abstract class LoanDraft with _$LoanDraft {
     @Default(false) bool recordDisbursement,
     int? disbursementAccountAmountMinor,
     @Default(0) int alreadyPaidCount,
+
+    @Default(RateEntry.annual) RateEntry rateEntry,
+    @Default(0) int closingCostMinor,
+    @Default(LateFeeKind.none) LateFeeKind lateFeeKind,
+    @Default(0) int lateFeeBp,
+    @Default(0) int lateFeeMinor,
+    @Default(0) int lateGraceDays,
+    @Default(0) int prepayPenaltyBp,
+    int? prepayPenaltyMonths,
+    @Default(CollateralKind.none) CollateralKind collateralKind,
+    String? collateralNote,
+    @Default(<LoanInsuranceDraft>[]) List<LoanInsuranceDraft> insurances,
+    @Default(<LoanGuaranteeDraft>[]) List<LoanGuaranteeDraft> guarantees,
   }) = _LoanDraft;
 }

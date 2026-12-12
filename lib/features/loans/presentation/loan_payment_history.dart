@@ -26,6 +26,7 @@ class LoanPaymentHistory extends StatelessWidget {
       LoanPaymentKind.extra => (Icons.add_card_outlined, l10n.loanPaymentExtra),
       LoanPaymentKind.disbursement => (Icons.output_outlined, l10n.loanPaymentDisbursement),
       LoanPaymentKind.writeOff => (Icons.cancel_outlined, l10n.loanPaymentWriteOff),
+      LoanPaymentKind.closingCost => (Icons.receipt_long_outlined, l10n.loanPaymentClosingCost),
     };
 
     return Column(

@@ -98,6 +98,9 @@ abstract final class Amortization {
     required String firstDueOn,
   }) {
     if (termCount < 1) throw ArgumentError.value(termCount, 'termCount', 'Must be >= 1');
+    if (method == InterestMethod.interestOnly) {
+      throw ArgumentError.value(method, 'method', 'Interest-only has no schedule yet');
+    }
     final dates = dueDates(
       frequency: frequency,
       intervalDays: intervalDays,
