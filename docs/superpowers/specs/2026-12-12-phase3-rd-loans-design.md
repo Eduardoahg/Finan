@@ -61,7 +61,7 @@ Bloque estándar de sincronización en las tablas nuevas (`SyncColumns`). Fechas
 
 **`loans` (columnas nuevas)**
 - `interest_rate_bp` pasa a 0–1 000 000 (10 000 % anual), también en `loan_rate_changes`: un rédito de 20 % semanal (1 040 %) o 3 % diario (1 095 %) debe caber *(decisión del diseño)*.
-- `interest_method` admite `interestOnly`. `CHECK`: `term_count IS NULL` ⇔ `interest_method IN ('none','interestOnly')`; `interestOnly` exige `interest_rate_bp > 0`.
+- `interest_method` admite `interestOnly`. `CHECK`: sin plazo solo con `none` o `interestOnly`; `interestOnly` no admite plazo y exige `interest_rate_bp > 0`. *(Corrección 2026-12-12: la equivalencia no se cumple; `none` admite plazo (cuotas sin interés, válido desde v4) y la migración falla si se exige. CHECK real: `term_count IS NOT NULL OR interest_method IN ('none','interestOnly')` y `term_count IS NULL OR interest_method <> 'interestOnly'`.)*
 - `rate_entry` `annual|perPeriod`, por defecto `annual`: solo para volver a mostrar la tasa como la escribió el usuario.
 - `closing_cost_minor` int ≥ 0, por defecto 0 (en moneda del préstamo).
 - `late_fee_kind` `none|percent|fixed` (defecto `none`) · `late_fee_bp` 0–10 000 · `late_fee_minor` ≥ 0 · `late_grace_days` 0–60. `CHECK` de coherencia: `percent` ⇒ `late_fee_bp > 0`; `fixed` ⇒ `late_fee_minor > 0`.
