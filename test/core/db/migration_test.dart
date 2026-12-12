@@ -368,5 +368,86 @@ void main() {
       );
       await db.close();
     });
+
+    test('rate_bp fuera de 0..100000 falla', () async {
+      final db = await openV4();
+      String rate(String id, int bp, String on) =>
+          'INSERT INTO savings_rates (id, created_at, updated_at, account_id, rate_bp, '
+          "effective_on) VALUES ('$id', 1, 1, 's1', $bp, '$on')";
+      await expectLater(
+        db.customStatement(rate('r1', -1, '2026-01-01')),
+        throwsA(isA<SqliteException>()),
+      );
+      await expectLater(
+        db.customStatement(rate('r2', 100001, '2026-01-02')),
+        throwsA(isA<SqliteException>()),
+      );
+      await db.customStatement(rate('r3', 0, '2026-01-03'));
+      await db.customStatement(rate('r4', 100000, '2026-01-04'));
+      await db.close();
+    });
+
+    String demandProfile(String id, {int? withholdingBp, int? deletedAt = 9}) =>
+        'INSERT INTO savings_profiles (id, created_at, updated_at, deleted_at, account_id, '
+        "institution, kind, compounding${withholdingBp == null ? '' : ', withholding_bp'}) "
+        "VALUES ('$id', 1, 1, ${deletedAt ?? 'NULL'}, 's1', 'bank', 'demand', 'monthly'"
+        "${withholdingBp == null ? '' : ', $withholdingBp'})";
+
+    test('withholding_bp fuera de 0..10000 falla', () async {
+      final db = await openV4();
+      await expectLater(
+        db.customStatement(demandProfile('p1', withholdingBp: -1)),
+        throwsA(isA<SqliteException>()),
+      );
+      await expectLater(
+        db.customStatement(demandProfile('p2', withholdingBp: 10001)),
+        throwsA(isA<SqliteException>()),
+      );
+      await db.customStatement(demandProfile('p3', withholdingBp: 0));
+      await db.customStatement(demandProfile('p4', withholdingBp: 10000));
+      await db.close();
+    });
+
+    String certificate(String id, int termMonths) =>
+        'INSERT INTO savings_profiles (id, created_at, updated_at, deleted_at, account_id, '
+        'institution, kind, compounding, start_on, term_months, maturity_on, auto_renew, '
+        "payout, early_penalty_bp) VALUES ('$id', 1, 1, 9, 's1', 'bank', 'certificate', "
+        "'atMaturity', '2026-01-01', $termMonths, '2027-01-01', 0, 'reinvest', 2500)";
+
+    test('term_months fuera de 1..600 falla', () async {
+      final db = await openV4();
+      await expectLater(db.customStatement(certificate('p1', 0)), throwsA(isA<SqliteException>()));
+      await expectLater(
+        db.customStatement(certificate('p2', 601)),
+        throwsA(isA<SqliteException>()),
+      );
+      await db.customStatement(certificate('p3', 1));
+      await db.customStatement(certificate('p4', 600));
+      await db.close();
+    });
+
+    String goalWith(String id, {int target = 1000, String? deadline}) =>
+        'INSERT INTO savings_goals (id, created_at, updated_at, name, target_minor, '
+        "currency_code, account_id, start_on, deadline) VALUES ('$id', 1, 1, 'Viaje', "
+        "$target, 'DOP', 's1', '2026-01-01', ${deadline == null ? 'NULL' : "'$deadline'"})";
+
+    test('meta exige target_minor > 0 y deadline posterior a start_on', () async {
+      final db = await openV4();
+      await expectLater(
+        db.customStatement(goalWith('g1', target: 0)),
+        throwsA(isA<SqliteException>()),
+      );
+      await expectLater(
+        db.customStatement(goalWith('g2', deadline: '2026-01-01')),
+        throwsA(isA<SqliteException>()),
+      );
+      await expectLater(
+        db.customStatement(goalWith('g3', deadline: '2025-12-31')),
+        throwsA(isA<SqliteException>()),
+      );
+      await db.customStatement(goalWith('g4', target: 1, deadline: '2026-01-02'));
+      await db.customStatement(goalWith('g5'));
+      await db.close();
+    });
   });
 }
