@@ -202,6 +202,13 @@ class DriftSavingsRepository implements SavingsRepository {
                 ValidationFailure({'payoutAccount': 'La cuenta de pago no existe'}),
               );
             }
+            if (payout.currencyCode != account.currencyCode) {
+              return const Err(
+                ValidationFailure({
+                  'payoutAccount': 'La cuenta de pago debe estar en la moneda del certificado',
+                }),
+              );
+            }
           }
 
           final maturityOn = isCertificate ? addMonthsClamped(d.startOn!, d.termMonths!) : null;

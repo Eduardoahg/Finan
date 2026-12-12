@@ -307,6 +307,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                   SavingsProfileSection(
                     controller: _savings,
                     openingDate: LocalDates.format(_openingDate),
+                    currencyCode: _currencyCode,
                     accountId: (_saved ?? widget.initial)?.id,
                   ),
                 if (isCard) ...[

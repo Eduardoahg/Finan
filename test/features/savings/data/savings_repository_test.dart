@@ -34,13 +34,14 @@ void main() {
     AccountType type = AccountType.savings,
     int opening = 1000000,
     DateTime? openingDate,
+    String currency = 'DOP',
   }) async => ok(
     await accounts.save(
       Account(
         id: '',
         name: 'Ahorro',
         type: type,
-        currencyCode: 'DOP',
+        currencyCode: currency,
         openingBalanceMinor: opening,
         openingDate: openingDate ?? DateTime(2026, 1, 1),
       ),
@@ -204,6 +205,24 @@ void main() {
       ),
     );
     expect(((r as Err).failure as ValidationFailure).fieldErrors.keys, ['payoutAccount']);
+  });
+
+  test('payout account must be in the certificate currency', () async {
+    final acc = await newAccount();
+    final usd = await newAccount(currency: 'USD', opening: 0);
+    final r = await repo.saveProfile(
+      draft(
+        acc.id,
+        kind: SavingsKind.certificate,
+        compounding: Compounding.atMaturity,
+        startOn: '2026-01-01',
+        termMonths: 12,
+        payout: CertificatePayout.account,
+        payoutAccountId: usd.id,
+      ),
+    );
+    expect(((r as Err).failure as ValidationFailure).fieldErrors.keys, ['payoutAccount']);
+    expect(await db.select(db.savingsProfiles).get(), isEmpty);
   });
 
   group('watchActivity', () {

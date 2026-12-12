@@ -166,10 +166,15 @@ class SavingsProfileSection extends ConsumerWidget {
     super.key,
     required this.controller,
     required this.openingDate,
+    required this.currencyCode,
     this.accountId,
   });
 
   final SavingsProfileController controller;
+
+  /// The account's currency as chosen in the form: a certificate pays its
+  /// interest only to an account in this currency.
+  final String currencyCode;
 
   /// The account's opening date as typed in the form (`YYYY-MM-DD`).
   final String openingDate;
@@ -309,7 +314,7 @@ class SavingsProfileSection extends ConsumerWidget {
     final e = c.errors;
     final payoutOptions = [
       for (final a in accounts)
-        if (a.account.id != accountId) a.account,
+        if (a.account.id != accountId && a.account.currencyCode == currencyCode) a.account,
     ];
     return [
       formGap,

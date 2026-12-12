@@ -57,14 +57,18 @@ class _Harness {
     return value as T;
   }
 
-  Future<Account> account(String name, {AccountType type = AccountType.savings}) async => ok(
+  Future<Account> account(
+    String name, {
+    AccountType type = AccountType.savings,
+    String currency = 'DOP',
+  }) async => ok(
     await query(
       () => accounts.save(
         Account(
           id: '',
           name: name,
           type: type,
-          currencyCode: 'DOP',
+          currencyCode: currency,
           openingBalanceMinor: 10000000,
           openingDate: DateTime(2026, 1, 1),
         ),
@@ -385,6 +389,27 @@ void main() {
     expect(find.descendant(of: card, matching: find.text('Faltan 182 días')), findsOneWidget);
     expect(find.descendant(of: card, matching: find.text('Si cancelas hoy')), findsOneWidget);
     expect(find.descendant(of: card, matching: find.text('a pagar en Nómina')), findsOneWidget);
+    await h.dispose();
+  });
+
+  testWidgets('el certificado solo paga a cuentas de su misma moneda', (tester) async {
+    final h = _Harness(tester);
+    await h.account('Nómina', type: AccountType.checking);
+    await h.account('Dólares', type: AccountType.checking, currency: 'USD');
+    await h.mount();
+    await h.go(Routes.newAccount);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Nombre'), 'CD');
+    await h.pick('Tipo', 'Cuenta de ahorro');
+    await h.tap(find.text('Esta cuenta genera intereses'));
+    await h.pick('Tipo de ahorro', 'Certificado financiero');
+    await h.tap(find.text('Pagar a una cuenta'));
+    await h.tap(find.widgetWithText(InputDecorator, 'Cuenta de pago del interés').first);
+
+    expect(find.text('Nómina · DOP'), findsWidgets);
+    expect(find.text('Dólares · USD'), findsNothing);
+    await tester.tap(find.text('Nómina · DOP').last);
+    await tester.pumpAndSettle();
     await h.dispose();
   });
 
