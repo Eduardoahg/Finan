@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/decimal_parser.dart';
 import '../../../core/money/money_formatter.dart';
+import '../../../core/money/rounding.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -243,6 +244,19 @@ class _PayFormState extends ConsumerState<_PayForm> {
     final chosen = parts!;
     final room = widget.ctx.loan.remainingPrincipalMinor - chosen.principalMinor;
     final offered = excess < room ? excess : (room < 0 ? 0 : room);
+    // A capped excess is not recorded, so the account is not debited for it
+    // either (as with one currency): scale the account amount to what the
+    // loan takes, half-even. Fees count on both sides.
+    var accountAmount = fx.accountAmountMinor;
+    if (accountAmount != null && offered < excess) {
+      final fees = chosen.feeMinor + (offered > 0 ? penalty.value! : 0);
+      final recorded = _leftTotal + offered + fees;
+      final typed = total + fees;
+      accountAmount = divRoundHalfEven(
+        BigInt.from(accountAmount) * BigInt.from(recorded),
+        BigInt.from(typed),
+      ).toInt();
+    }
     setState(() {
       _saving = true;
       _errors = const {};
@@ -256,7 +270,7 @@ class _PayFormState extends ConsumerState<_PayForm> {
           extraPrincipalMinor: offered,
           extraMode: _mode,
           extraFeeMinor: offered > 0 ? penalty.value! : 0,
-          accountAmountMinor: fx.accountAmountMinor,
+          accountAmountMinor: accountAmount,
           fxRateE8: fx.fxRateE8,
         );
     if (!mounted) return;

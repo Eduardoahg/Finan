@@ -197,6 +197,61 @@ void main() {
     await h.dispose();
   });
 
+  group('pago combinado entre monedas', () {
+    /// USD loan without interest (installments of 100.00) paid from an EUR
+    /// account. Returns the account-side sum and the loan-side payment sum.
+    Future<(int, List<LoanPaymentRow>)> payCombined(
+      WidgetTester tester, {
+      required String amount,
+      required String accountAmount,
+    }) async {
+      final (h, loan, account) = await open(
+        tester,
+        accountCurrency: 'EUR',
+        loanCurrency: 'USD',
+        method: InterestMethod.none,
+        before: (h, _) => h.query(() => h.f.addRate('2026-12-01', 6500000000, from: 'EUR')),
+      );
+      await _tap(tester, find.text('Registrar pago'));
+      await _enter(tester, 'loan-pay-amount', amount);
+      await _enter(tester, 'loan-pay-account-amount', accountAmount);
+      await _tap(tester, find.text('Guardar pago'));
+      expect(find.text('Pago registrado'), findsOneWidget);
+      final txs = await h.query(
+        () => (h.f.db.select(
+          h.f.db.transactions,
+        )..where((t) => t.loanId.equals(loan.id) & t.deletedAt.isNull())).get(),
+      );
+      // Movements on the payment account only (its own currency).
+      final debited = txs
+          .where((t) => t.accountId == account.id)
+          .fold(0, (a, t) => a + t.amountMinor);
+      final rows = await payments(h, loan);
+      await h.dispose();
+      return (debited, rows);
+    }
+
+    testWidgets('con excedente que cabe: el monto de la cuenta se debita completo', (tester) async {
+      // 100.00 installment + 500.00 extra = 600.00 USD for 540.00 EUR.
+      final (debited, rows) = await payCombined(tester, amount: '600', accountAmount: '540');
+
+      expect([for (final p in rows) p.kind]..sort(), ['extra', 'installment']);
+      expect(rows.firstWhere((p) => p.kind == 'extra').principalMinor, 50000);
+      expect(debited, 54000);
+    });
+
+    testWidgets('con excedente limitado: se debita solo lo que el préstamo recibe', (tester) async {
+      // 3 100.00 typed, but only 100.00 + 1 100.00 of principal can be
+      // recorded: the 2 790.00 EUR scale to 1 080.00 EUR.
+      final (debited, rows) = await payCombined(tester, amount: '3100', accountAmount: '2790');
+
+      final extra = rows.firstWhere((p) => p.kind == 'extra');
+      expect(extra.principalMinor, 110000);
+      expect(rows.fold(0, (a, p) => a + p.principalMinor + p.interestMinor), 120000);
+      expect(debited, 108000);
+    });
+  });
+
   testWidgets('préstamo en la moneda base: la tasa sale del monto en la cuenta (R24)', (
     tester,
   ) async {
