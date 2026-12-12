@@ -26,13 +26,17 @@ class CertificateCard extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final summary = ref.watch(certificateSummaryProvider(account.id));
     final startOn = profile.startOn;
-    // The summary is null both while its inputs load and when the profile
-    // cannot be computed (missing start or term): only the first spins.
+    // The summary is null while its inputs load, when one of them failed
+    // and when the profile cannot be computed (missing start or term): only
+    // the first spins; the others show the unavailable state.
+    final inputs = startOn == null
+        ? const <AsyncValue<Object?>>[]
+        : [
+            ref.watch(savingsRatesProvider(account.id)),
+            ref.watch(savingsActivityProvider(account.id, startOn)),
+          ];
     final loading =
-        summary == null &&
-        startOn != null &&
-        (!ref.watch(savingsRatesProvider(account.id)).hasValue ||
-            !ref.watch(savingsActivityProvider(account.id, startOn)).hasValue);
+        summary == null && !inputs.any((v) => v.hasError) && inputs.any((v) => v.isLoading);
     final code = account.currencyCode;
     final payoutId = profile.payout == CertificatePayout.account ? profile.payoutAccountId : null;
     final payoutName = payoutId == null ? null : ref.watch(accountsByIdProvider)[payoutId]?.name;
