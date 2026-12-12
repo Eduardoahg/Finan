@@ -236,7 +236,11 @@ void main() {
         rateBp: 1200,
         terms: _terms,
       );
-      expect(date, isNotNull);
+      // 12 % monthly, 360 base, 10 % ISR, net closes capitalized:
+      // Jan 11-31 +630 (100 630), Feb +845, Mar +944, Apr +922, May +961,
+      // Jun +939, Jul +978, Aug +988, Sep +965, Oct +1006 (109 178),
+      // Nov +983 -> 110 161 on 11-30 >= 110 000: month 11 = 2027-12-10.
+      expect(date, '2027-12-10');
     });
 
     test('null past 600 months, today when already there', () {
