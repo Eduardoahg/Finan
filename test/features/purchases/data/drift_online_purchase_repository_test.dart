@@ -283,6 +283,25 @@ void main() {
     );
   });
 
+  test('a card plan linked to a live purchase cannot be linked to another', () async {
+    final plan = await installmentPlan(principal: 1800000);
+    final first = await create();
+    tick();
+    ok(await repo.receive(first, d: ReceiveDraft(product: LinkCardPlan(plan.id))));
+
+    final second = await create(name: 'Otro');
+    tick();
+    final r = await repo.receive(second, d: ReceiveDraft(product: LinkCardPlan(plan.id)));
+    expect(r, isA<Err<void>>());
+    expect((await load(second)).status, PurchaseStatus.ordered);
+
+    // Once the first purchase is deleted the plan is free again.
+    ok(await repo.delete(first));
+    tick();
+    ok(await repo.receive(second, d: ReceiveDraft(product: LinkCardPlan(plan.id))));
+    expect((await load(second)).productLoanId, plan.id);
+  });
+
   test('estimate vs real totals in base currency', () async {
     final dop = await f.newAccount('DOP');
     final usd = await f.newAccount('USD');

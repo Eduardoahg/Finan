@@ -236,7 +236,7 @@ class DriftOnlinePurchaseRepository implements OnlinePurchaseRepository {
           case LinkExpense(:final transactionId):
             await _linkExpense(purchase.id, transactionId, now);
           case LinkCardPlan(:final loanId):
-            await _checkCardPlan(loanId);
+            await _checkCardPlan(loanId, purchase.id);
             productLoanId = loanId;
         }
         if (d.courier case final e?) await _writeExpense(purchase, PurchaseRole.courier, e, now);
@@ -372,7 +372,9 @@ class DriftOnlinePurchaseRepository implements OnlinePurchaseRepository {
     await _setLink(transactionId, purchaseId, PurchaseRole.product, now);
   }
 
-  Future<void> _checkCardPlan(String loanId) async {
+  /// [loanId] must be a live installment purchase not already linked to
+  /// another live purchase.
+  Future<void> _checkCardPlan(String loanId, String purchaseId) async {
     final loan = await (_db.select(
       _db.loans,
     )..where((l) => l.id.equals(loanId) & l.deletedAt.isNull())).getSingleOrNull();
@@ -380,6 +382,21 @@ class DriftOnlinePurchaseRepository implements OnlinePurchaseRepository {
     if (loan.cardPlanKind != CardPlanKind.installmentPurchase.name) {
       throw const _Rollback(
         ValidationFailure({'product': 'Solo se puede enlazar una compra en cuotas'}),
+      );
+    }
+    final taken =
+        await (_db.select(_db.onlinePurchases)
+              ..where(
+                (p) =>
+                    p.deletedAt.isNull() &
+                    p.productLoanId.equals(loanId) &
+                    p.id.equals(purchaseId).not(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (taken != null) {
+      throw const _Rollback(
+        ValidationFailure({'product': 'Ese plan ya está enlazado a otra compra'}),
       );
     }
   }
