@@ -18,6 +18,15 @@ const syncTables = [
   'recurring_rules',
 ];
 
+/// Sync tables with foreign keys to other rows: they need an owner trigger.
+const ownerTables = [
+  'categories',
+  'income_sources',
+  'recurring_rules',
+  'transactions',
+  'transaction_tags',
+];
+
 /// Lines inside `create table` that declare constraints, not columns.
 const _constraintKeywords = {'constraint', 'check', 'unique', 'primary', 'foreign', 'exclude'};
 
@@ -74,6 +83,7 @@ void main() {
         'create policy ${t}_insert on public.$t',
         'create policy ${t}_update on public.$t',
         'revoke all on public.$t from anon;',
+        'revoke delete, truncate, references, trigger on public.$t from authenticated;',
         'create trigger trg_${t}_sync before insert or update on public.$t',
       ];
       for (final r in required) {
@@ -82,6 +92,55 @@ void main() {
     }
     expect(missing, isEmpty);
     expect(sql, isNot(contains('for delete')));
+  });
+
+  test('every policy checks the owner', () {
+    final weak = <String>[];
+    for (final t in syncTables) {
+      for (final op in ['select', 'insert', 'update']) {
+        final start = sql.indexOf('create policy ${t}_$op on public.$t');
+        if (start < 0) {
+          weak.add('${t}_$op missing');
+          continue;
+        }
+        final body = sql.substring(start, sql.indexOf(';', start));
+        final checks = '(select auth.uid()) = user_id'.allMatches(body).length;
+        if (checks < (op == 'update' ? 2 : 1)) weak.add('${t}_$op');
+      }
+    }
+    expect(weak, isEmpty);
+  });
+
+  test('tables with foreign keys have an owner trigger', () {
+    final missing = [
+      for (final t in ownerTables)
+        if (!sql.contains('create trigger trg_${t}_owner before insert or update on public.$t')) t,
+    ];
+    expect(missing, isEmpty);
+    final last = sql.lastIndexOf('create trigger trg_transactions_owner');
+    final body = sql.substring(last, sql.indexOf(';', last));
+    expect(body, contains("'recurring_rule_id', 'recurring_rules'"));
+  });
+
+  test('unique indexes on transactions start with user_id', () {
+    // Later migrations override earlier ones: keep the last definition per name.
+    final firstColumn = <String, String>{};
+    final statement = RegExp(
+      r'(drop index (?:if exists )?public\.(\w+))|'
+      r'(create unique index (\w+)\s+on public\.transactions \(\s*(\w+))',
+    );
+    for (final m in statement.allMatches(sql)) {
+      if (m.group(1) != null) {
+        firstColumn.remove(m.group(2));
+      } else {
+        firstColumn[m.group(4)!] = m.group(5)!;
+      }
+    }
+    expect(firstColumn, isNotEmpty);
+    expect({
+      for (final e in firstColumn.entries)
+        if (e.value != 'user_id') e.key: e.value,
+    }, isEmpty);
   });
 
   test('core tables match drift columns', () {
