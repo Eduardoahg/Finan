@@ -1,0 +1,41 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'auth_gateway.dart';
+
+class SupabaseAuthGateway implements AuthGateway {
+  SupabaseAuthGateway(this._client);
+
+  final SupabaseClient _client;
+
+  GoTrueClient get _auth => _client.auth;
+
+  ({String email, String userId})? _userOf(Session? s) {
+    final u = s?.user;
+    if (u == null) return null;
+    return (email: u.email ?? '', userId: u.id);
+  }
+
+  @override
+  Stream<({String email, String userId})?> watchUser() async* {
+    yield _userOf(_auth.currentSession);
+    await for (final change in _auth.onAuthStateChange) {
+      yield _userOf(change.session);
+    }
+  }
+
+  @override
+  Future<void> sendOtp(String email) => _auth.signInWithOtp(email: email, shouldCreateUser: true);
+
+  @override
+  Future<void> verifyOtp(String email, String token) =>
+      _auth.verifyOTP(email: email, token: token, type: OtpType.email);
+
+  @override
+  Future<void> signOut() => _auth.signOut();
+
+  @override
+  Future<void> callDeleteMyAccount() async {
+    await _client.rpc<void>('delete_my_account');
+    await _auth.signOut();
+  }
+}

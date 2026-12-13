@@ -42,3 +42,18 @@ final class NotFoundFailure extends Failure {
 final class StorageFailure extends Failure {
   const StorageFailure([super.message = 'No se pudo guardar. Inténtalo de nuevo']);
 }
+
+/// No connection (or the request timed out).
+final class NetworkFailure extends Failure {
+  const NetworkFailure([super.message = 'Sin conexión. Revisa tu internet e inténtalo de nuevo']);
+}
+
+/// Too many requests; the caller should wait before retrying.
+final class RateLimitFailure extends Failure {
+  const RateLimitFailure([super.message = 'Demasiados intentos. Espera un momento antes de reintentar']);
+}
+
+/// Authentication or account operation rejected by the server.
+final class AuthFailure extends Failure {
+  const AuthFailure([super.message = 'No se pudo completar la operación. Inténtalo de nuevo']);
+}

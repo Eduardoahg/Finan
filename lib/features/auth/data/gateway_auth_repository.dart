@@ -1,0 +1,129 @@
+import 'dart:async';
+
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException, AuthRetryableFetchException;
+
+import '../../../core/result/result.dart';
+import '../domain/auth_input.dart';
+import '../domain/auth_repository.dart';
+import '../domain/auth_state.dart';
+import 'auth_gateway.dart';
+
+class GatewayAuthRepository implements AuthRepository {
+  GatewayAuthRepository(this._gateway);
+
+  final AuthGateway _gateway;
+
+  // Pending-code state lives here; the gateway only knows the session.
+  String? _pendingEmail;
+  AuthState _last = const AuthState.local();
+  final StreamController<AuthState> _ctrl = StreamController<AuthState>.broadcast();
+  StreamSubscription<({String email, String userId})?>? _sub;
+
+  void _emit(AuthState s) {
+    _last = s;
+    _ctrl.add(s);
+  }
+
+  void _ensureListening() {
+    _sub ??= _gateway.watchUser().listen((u) {
+      if (u == null) {
+        final p = _pendingEmail;
+        _emit(p == null ? const AuthState.local() : AuthState.codeSent(p));
+      } else {
+        _pendingEmail = null;
+        _emit(AuthState.signedIn(email: u.email, userId: u.userId));
+      }
+    });
+  }
+
+  @override
+  Stream<AuthState> watchState() async* {
+    _ensureListening();
+    yield _last;
+    yield* _ctrl.stream;
+  }
+
+  @override
+  Future<Result<void>> requestCode(String email) async {
+    final e = normalizeEmail(email);
+    if (e == null) {
+      return const Err(ValidationFailure({'email': 'Escribe un correo válido'}));
+    }
+    try {
+      await _gateway.sendOtp(e);
+    } on Object catch (err) {
+      return Err(_map(err));
+    }
+    _pendingEmail = e;
+    _emit(AuthState.codeSent(e));
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> verifyCode(String email, String code) async {
+    final e = normalizeEmail(email);
+    final c = normalizeOtp(code);
+    if (e == null || c == null) {
+      return Err(
+        ValidationFailure({
+          if (e == null) 'email': 'Escribe un correo válido',
+          if (c == null) 'code': 'El código tiene 6 dígitos',
+        }),
+      );
+    }
+    try {
+      await _gateway.verifyOtp(e, c);
+    } on Object catch (err) {
+      return Err(_map(err, invalidCode: true));
+    }
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> signOut() async {
+    try {
+      await _gateway.signOut();
+    } on Object catch (err) {
+      return Err(_map(err));
+    }
+    _pendingEmail = null;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> deleteAccount() async {
+    try {
+      await _gateway.callDeleteMyAccount();
+    } on Object catch (err) {
+      return Err(_map(err));
+    }
+    _pendingEmail = null;
+    return const Ok(null);
+  }
+
+  Failure _map(Object err, {bool invalidCode = false}) {
+    if (_isNetwork(err)) return const NetworkFailure();
+    if (err is AuthException && _isRateLimit(err)) return const RateLimitFailure();
+    if (invalidCode && err is AuthException) {
+      return const AuthFailure('El código no es válido o venció');
+    }
+    return const AuthFailure();
+  }
+
+  bool _isRateLimit(AuthException e) =>
+      e.statusCode == '429' || (e.code?.contains('rate_limit') ?? false);
+
+  bool _isNetwork(Object e) {
+    if (e is TimeoutException || e is AuthRetryableFetchException) return true;
+    // SocketException (dart:io) and ClientException (package:http) are matched
+    // by name so this file compiles on Web without importing either.
+    final t = e.runtimeType.toString();
+    return t == 'SocketException' || t == 'ClientException' || t == '_ClientSocketException';
+  }
+
+  /// Releases the gateway subscription.
+  Future<void> dispose() async {
+    await _sub?.cancel();
+    await _ctrl.close();
+  }
+}
