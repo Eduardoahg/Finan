@@ -2,7 +2,7 @@
 const String kBackupFormat = 'finan-backup';
 
 /// Version of the backup layout. Bump when tables or columns change.
-const int kBackupSchemaVersion = 5;
+const int kBackupSchemaVersion = 6;
 
 /// Largest backup or CSV file the app will read (bytes).
 const int kMaxImportBytes = 20 * 1024 * 1024;
@@ -61,4 +61,7 @@ const Map<String, String> kBackupTableLabels = {
   'savingsRates': 'Tasas de ahorro',
   'savingsGoals': 'Metas',
   'goalContributions': 'Aportes a metas',
+  'couriers': 'Casilleros',
+  'onlinePurchases': 'Compras en línea',
+  'cardStatementNotes': 'Notas de estados de cuenta',
 };

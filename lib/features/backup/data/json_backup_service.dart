@@ -31,7 +31,10 @@ typedef _Handler = ({
 /// a loan present on both sides (R30): the side whose loan row wins supplies
 /// that loan's installments, payments, rate changes, insurances, guarantees
 /// and loan-linked transactions whole,
-/// since a terms edit regenerates installments under new ids. Savings
+/// since a terms edit regenerates installments under new ids. Card plans are
+/// columns of the loan row, so they travel with it. An online purchase is an
+/// aggregate with the transactions linked to it: when the backup's purchase
+/// wins, the links it brings replace the local ones. Savings
 /// profiles and rates are matched by their natural key (account; account and
 /// day), not by id, so two devices that created the same one under different
 /// ids keep a single live row: the newer one.
@@ -59,7 +62,16 @@ class JsonBackupService {
     (name: 'loanRateChanges', table: _db.loanRateChanges, fromJson: LoanRateChangeRow.fromJson),
     (name: 'loanInsurances', table: _db.loanInsurances, fromJson: LoanInsuranceRow.fromJson),
     (name: 'loanGuarantees', table: _db.loanGuarantees, fromJson: LoanGuaranteeRow.fromJson),
+    // Purchases reference couriers and loans, and transactions reference them.
+    (name: 'couriers', table: _db.couriers, fromJson: CourierRow.fromJson),
+    (name: 'onlinePurchases', table: _db.onlinePurchases, fromJson: OnlinePurchaseRow.fromJson),
     (name: 'transactions', table: _db.transactions, fromJson: TransactionRow.fromJson),
+    // Statement notes reference accounts only.
+    (
+      name: 'cardStatementNotes',
+      table: _db.cardStatementNotes,
+      fromJson: CardStatementNoteRow.fromJson,
+    ),
     // Payments reference installments and the transactions they created.
     (name: 'loanPayments', table: _db.loanPayments, fromJson: LoanPaymentRow.fromJson),
     (name: 'transactionTags', table: _db.transactionTags, fromJson: TransactionTagRow.fromJson),
@@ -160,6 +172,7 @@ class JsonBackupService {
       }
       totalRows += maps.length;
       if (version < 5) _fillV5Defaults(name, maps);
+      if (version < 6) _fillV6Defaults(name, maps);
       tables[name] = maps;
     }
     if (totalRows > 500000) return bad('El respaldo tiene demasiadas filas');
@@ -186,6 +199,23 @@ class JsonBackupService {
 
   static void _fillV5Defaults(String table, List<Map<String, dynamic>> rows) {
     final defaults = _v5Defaults[table];
+    if (defaults == null) return;
+    for (final row in rows) {
+      for (final entry in defaults.entries) {
+        row.putIfAbsent(entry.key, () => entry.value);
+      }
+    }
+  }
+
+  /// `NOT NULL` columns that schema v6 added, with the value a row from an
+  /// older backup has (the customs defaults of the app).
+  static const _v6Defaults = <String, Map<String, Object>>{
+    'userSettings': {'customsThresholdMinor': 20000, 'customsItbisBp': 1800, 'customsDutyBp': 2000},
+    'loanInstallments': {'autoPostSkipped': false},
+  };
+
+  static void _fillV6Defaults(String table, List<Map<String, dynamic>> rows) {
+    final defaults = _v6Defaults[table];
     if (defaults == null) return;
     for (final row in rows) {
       for (final entry in defaults.entries) {
@@ -229,6 +259,14 @@ class JsonBackupService {
     // Incoming loan-linked transactions dropped because the local loan won:
     // their tags go with them.
     final droppedTxIds = <String>{};
+    // Purchases whose incoming row won, and the incoming transactions linked
+    // to each (id -> purchase id), to apply the links as a unit.
+    final wonPurchases = <String>{};
+    final incomingLinks = <String, String>{
+      for (final t in tables['transactions']!)
+        if (t['onlinePurchaseId'] is String && t['purchaseRole'] is String)
+          t['id'] as String: t['onlinePurchaseId'] as String,
+    };
     // Ids each table wrote in this import, so the cascade counts a row once.
     final written = <String, Set<String>>{};
 
@@ -257,7 +295,11 @@ class JsonBackupService {
         }
         _assertSafe(h.name, json);
         if (h.name == 'loans') await _assertLoanAccount(json);
-        if (h.name == 'transactions') await _assertLoanReference(json);
+        if (h.name == 'transactions') {
+          await _assertLoanReference(json);
+          await _dropMissingPurchase(json);
+        }
+        if (h.name == 'onlinePurchases') await _dropMissingPurchaseLinks(json);
         final loanId = _loanOf(h.name, json);
         if (loanId != null && loans.local.contains(loanId)) {
           if (h.name == 'transactions') droppedTxIds.add(id);
@@ -287,14 +329,27 @@ class JsonBackupService {
           continue;
         }
         json['syncState'] = 1;
+        if (h.name == 'onlinePurchases') await _unlinkLocalTransactions(id, incomingLinks);
         await _db
             .into(h.table)
             .insertOnConflictUpdate(
               forced || _exactTables.contains(h.name) ? _exact(h.name, json) : h.fromJson(json),
             );
+        if (h.name == 'onlinePurchases') wonPurchases.add(id);
+        if (h.name == 'transactions' && json['onlinePurchaseId'] == null) {
+          // A data class upsert leaves null columns alone: clear the link.
+          await _db.customUpdate(
+            'UPDATE transactions SET online_purchase_id = NULL, purchase_role = NULL '
+            'WHERE id = ?1',
+            variables: [Variable.withString(id)],
+            updates: {_db.transactions},
+            updateKind: UpdateKind.update,
+          );
+        }
         existing == null ? counts.inserted++ : counts.updated++;
         writtenIds.add(id);
       }
+      if (h.name == 'transactions') await _applyPurchaseLinks(wonPurchases, tables);
     }
     await _cascadeOrphans(now, summary, written);
     await _assertSavingsAndGoals();
@@ -316,6 +371,7 @@ class JsonBackupService {
     'loanRateChanges' => LoanRateChangeRow.fromJson(json).toCompanion(false),
     'loanInsurances' => LoanInsuranceRow.fromJson(json).toCompanion(false),
     'loanGuarantees' => LoanGuaranteeRow.fromJson(json).toCompanion(false),
+    'onlinePurchases' => OnlinePurchaseRow.fromJson(json).toCompanion(false),
     _ => LoanInstallmentRow.fromJson(json).toCompanion(false),
   };
 
@@ -330,6 +386,7 @@ class JsonBackupService {
     'loanRateChanges',
     'loanInsurances',
     'loanGuarantees',
+    'onlinePurchases',
   };
 
   /// Natural keys of the tables with a partial unique index on live rows:
@@ -337,6 +394,7 @@ class JsonBackupService {
   static const _naturalKeys = {
     'savingsProfiles': [('accountId', 'account_id')],
     'savingsRates': [('accountId', 'account_id'), ('effectiveOn', 'effective_on')],
+    'cardStatementNotes': [('accountId', 'account_id'), ('statementOn', 'statement_on')],
   };
 
   /// For a live incoming row of a table with a natural key, resolves a live
@@ -589,6 +647,97 @@ class JsonBackupService {
     return (payments: payments, transactions: transactions);
   }
 
+  /// A purchase's courier and product loan are plain links: one that points
+  /// to no row (in the file or on the device) is dropped, not an error.
+  /// Couriers and loans are already written (parents first).
+  Future<void> _dropMissingPurchaseLinks(Map<String, dynamic> purchase) async {
+    Future<bool> exists(String table, Object? id) async =>
+        id is String &&
+        (await _db
+                .customSelect(
+                  // Table name comes from code, never from the file.
+                  'SELECT 1 FROM $table WHERE id = ?1',
+                  variables: [Variable.withString(id)],
+                )
+                .getSingleOrNull()) !=
+            null;
+    if (purchase['courierId'] != null && !await exists('couriers', purchase['courierId'])) {
+      purchase['courierId'] = null;
+    }
+    if (purchase['productLoanId'] != null && !await exists('loans', purchase['productLoanId'])) {
+      purchase['productLoanId'] = null;
+    }
+  }
+
+  /// A transaction linked to a purchase that is in neither the file nor the
+  /// device loses the link (and its role), and is imported as a plain one.
+  Future<void> _dropMissingPurchase(Map<String, dynamic> tx) async {
+    final purchaseId = tx['onlinePurchaseId'];
+    if (purchaseId == null && tx['purchaseRole'] == null) return;
+    final found =
+        purchaseId is String &&
+        await (_db.select(
+              _db.onlinePurchases,
+            )..where((p) => p.id.equals(purchaseId))).getSingleOrNull() !=
+            null;
+    if (!found) {
+      tx['onlinePurchaseId'] = null;
+      tx['purchaseRole'] = null;
+    }
+  }
+
+  /// The incoming purchase [purchaseId] won: the local live transactions
+  /// linked to it that the file does not link are set free (so the unique
+  /// purchase and role index holds), as a tombstone-free edit that sync sees.
+  Future<void> _unlinkLocalTransactions(
+    String purchaseId,
+    Map<String, String> incomingLinks,
+  ) async {
+    final keep = [
+      for (final e in incomingLinks.entries)
+        if (e.value == purchaseId) e.key,
+    ];
+    await (_db.update(_db.transactions)..where(
+          (t) => t.onlinePurchaseId.equals(purchaseId) & t.id.isNotIn(keep) & t.deletedAt.isNull(),
+        ))
+        .write(
+          TransactionsCompanion(
+            onlinePurchaseId: const Value(null),
+            purchaseRole: const Value(null),
+            updatedAt: Value(_clock.nowUtcMs()),
+            syncState: const Value(1),
+          ),
+        );
+  }
+
+  /// Links the file brings for the purchases that won, on transactions the
+  /// merge kept as they were because the local row is newer.
+  Future<void> _applyPurchaseLinks(
+    Set<String> wonPurchases,
+    Map<String, List<Map<String, dynamic>>> tables,
+  ) async {
+    for (final tx in tables['transactions']!) {
+      final purchaseId = tx['onlinePurchaseId'];
+      final role = tx['purchaseRole'];
+      if (purchaseId is! String || role is! String || !wonPurchases.contains(purchaseId)) continue;
+      if (tx['deletedAt'] != null) continue;
+      await _db.customUpdate(
+        'UPDATE transactions SET online_purchase_id = ?1, purchase_role = ?2, '
+        'updated_at = MAX(updated_at, ?3), sync_state = 1 '
+        'WHERE id = ?4 AND deleted_at IS NULL '
+        'AND (online_purchase_id IS NOT ?1 OR purchase_role IS NOT ?2)',
+        variables: [
+          Variable.withString(purchaseId),
+          Variable.withString(role),
+          Variable.withInt(_clock.nowUtcMs()),
+          Variable.withString(tx['id'] as String),
+        ],
+        updates: {_db.transactions},
+        updateKind: UpdateKind.update,
+      );
+    }
+  }
+
   /// R31: `transactions.loan_id` has no FK, so the import checks it. Loans
   /// are already written (parents first): this sees backup and local rows.
   Future<void> _assertLoanReference(Map<String, dynamic> tx) async {
@@ -631,6 +780,9 @@ class JsonBackupService {
           themeMode: Value(incoming.themeMode),
           locale: Value(incoming.locale),
           firstDayOfWeek: Value(incoming.firstDayOfWeek),
+          customsThresholdMinor: Value(incoming.customsThresholdMinor),
+          customsItbisBp: Value(incoming.customsItbisBp),
+          customsDutyBp: Value(incoming.customsDutyBp),
           updatedAt: Value(incoming.updatedAt),
           syncState: const Value(1),
         ),
@@ -682,7 +834,13 @@ class JsonBackupService {
 
   /// Extra checks the DB constraints cannot express.
   static void _assertSafe(String table, Map<String, dynamic> json) {
-    for (final key in const ['currencyCode', 'toCurrencyCode', 'fromCurrency', 'toCurrency']) {
+    for (final key in const [
+      'currencyCode',
+      'toCurrencyCode',
+      'fromCurrency',
+      'toCurrency',
+      'baseCurrency',
+    ]) {
       final code = json[key];
       if (code != null && (code is! String || !Currency.isSupported(code))) {
         throw _ImportRejected('Moneda no soportada en $table');
@@ -792,6 +950,8 @@ class JsonBackupService {
     'savingsRates': ['effectiveOn'],
     'savingsGoals': ['startOn', 'deadline', 'achievedOn'],
     'goalContributions': ['occurredOn'],
+    'onlinePurchases': ['orderedOn'],
+    'cardStatementNotes': ['statementOn'],
   };
 
   static final RegExp _datePattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');

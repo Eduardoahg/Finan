@@ -119,11 +119,11 @@ void main() {
     return loan;
   }
 
-  test('backup schema version is 5 and the file carries the three tables', () async {
-    expect(kBackupSchemaVersion, 5);
+  test('backup schema version is 6 and the file carries the three tables', () async {
+    expect(kBackupSchemaVersion, 6);
     await seedBase(source);
     final json = jsonDecode(await sourceBackup.exportJson()) as Map<String, dynamic>;
-    expect(json['schemaVersion'], 5);
+    expect(json['schemaVersion'], 6);
     final tables = json['tables'] as Map<String, dynamic>;
     expect(tables['loanInsurances'], hasLength(1));
     expect(tables['loanGuarantees'], hasLength(1));

@@ -1,0 +1,241 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:finan_app/core/db/app_database.dart';
+import 'package:finan_app/core/result/result.dart';
+import 'package:finan_app/core/utils/clock.dart';
+import 'package:finan_app/features/backup/data/json_backup_service.dart';
+import 'package:finan_app/features/backup/domain/backup_models.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../loans/data/loan_fixture.dart';
+
+/// Every row of the tables of this part (tombstones included), as text.
+Future<List<String>> _dump(AppDatabase db) async {
+  final rows = [
+    ...await db.select(db.couriers).get(),
+    ...await db.select(db.onlinePurchases).get(),
+    ...await db.select(db.cardStatementNotes).get(),
+    ...await db.select(db.transactions).get(),
+    ...await db.select(db.loans).get(),
+    ...await db.select(db.loanInstallments).get(),
+    ...await db.select(db.userSettings).get(),
+  ];
+  return [for (final r in rows) r.toString()]..sort();
+}
+
+String _failure(Result<ImportSummary> r) =>
+    r is Err<ImportSummary> ? (r.failure as ValidationFailure).fieldErrors.toString() : '';
+
+void main() {
+  late LoanFixture source;
+  late LoanFixture target;
+  late JsonBackupService sourceBackup;
+  late JsonBackupService targetBackup;
+
+  setUp(() {
+    source = LoanFixture(DateTime(2026, 12, 10, 9));
+    target = LoanFixture(DateTime(2026, 12, 9, 9));
+    sourceBackup = JsonBackupService(source.db, const Clock());
+    targetBackup = JsonBackupService(target.db, const Clock());
+  });
+  tearDown(() async {
+    await source.close();
+    await target.close();
+  });
+
+  /// Courier, a purchase paid with a card plan (installment loan), three
+  /// linked transactions and a statement note.
+  Future<({String loanId, String cardId})> seed(LoanFixture f) async {
+    final pay = await f.newAccount('DOP');
+    final card = await f.newAccount('DOP');
+    final loan = ok(await f.repo.create(f.draft(paymentAccountId: pay.id)));
+    await (f.db.update(f.db.loans)..where((l) => l.id.equals(loan.id))).write(
+      LoansCompanion(
+        cardAccountId: Value(card.id),
+        cardPlanKind: const Value('installmentPurchase'),
+        disbursementAccountId: Value(pay.id),
+      ),
+    );
+    await f.db
+        .into(f.db.couriers)
+        .insert(
+          CouriersCompanion.insert(
+            id: 'courier-1',
+            createdAt: 1,
+            updatedAt: 1,
+            name: 'Casillero',
+            currencyCode: 'USD',
+            perLbMinor: 350,
+            fixedFeeMinor: 500,
+          ),
+        );
+    await f.db
+        .into(f.db.onlinePurchases)
+        .insert(
+          OnlinePurchasesCompanion.insert(
+            id: 'purchase-1',
+            createdAt: 1,
+            updatedAt: 1,
+            name: 'Audífonos',
+            orderedOn: '2026-12-01',
+            courierId: const Value('courier-1'),
+            baseCurrency: 'DOP',
+            priceUsdMinor: 10000,
+            shippingUsdMinor: 0,
+            weightTenthsLb: 20,
+            dutyBp: 2000,
+            itbisBp: 1800,
+            thresholdUsdMinor: 20000,
+            fxRateE8: 6000000000,
+            estProductMinor: 600000,
+            estCourierMinor: 50000,
+            estTaxesMinor: 0,
+            estTotalMinor: 650000,
+            productLoanId: Value(loan.id),
+            note: const Value('regalo'),
+          ),
+        );
+    for (final role in ['product', 'courier', 'taxes']) {
+      await f.db
+          .into(f.db.transactions)
+          .insert(
+            TransactionsCompanion.insert(
+              id: 'tx-$role',
+              createdAt: 1,
+              updatedAt: 1,
+              kind: 'expense',
+              occurredAt: 1,
+              occurredOn: '2026-12-02',
+              accountId: card.id,
+              amountMinor: 1000,
+              currencyCode: 'DOP',
+              fxRateE8: 100000000,
+              baseAmountMinor: 1000,
+              onlinePurchaseId: const Value('purchase-1'),
+              purchaseRole: Value(role),
+            ),
+          );
+    }
+    await f.db
+        .into(f.db.cardStatementNotes)
+        .insert(
+          CardStatementNotesCompanion.insert(
+            id: 'note-1',
+            createdAt: 1,
+            updatedAt: 1,
+            accountId: card.id,
+            statementOn: '2026-12-15',
+            minPaymentMinor: 250000,
+          ),
+        );
+    return (loanId: loan.id, cardId: card.id);
+  }
+
+  test('v6 round trip keeps couriers, purchases, statement notes and links', () async {
+    expect(kBackupSchemaVersion, 6);
+    final ids = await seed(source);
+    await (source.db.update(source.db.userSettings))
+        .write(const UserSettingsCompanion(customsThresholdMinor: Value(15000)));
+
+    final text = await sourceBackup.exportJson();
+    final tables = (jsonDecode(text) as Map<String, dynamic>)['tables'] as Map<String, dynamic>;
+    expect(tables['couriers'], hasLength(1));
+    expect(tables['onlinePurchases'], hasLength(1));
+    expect(tables['cardStatementNotes'], hasLength(1));
+
+    final imported = await targetBackup.import(text);
+    expect(imported.isOk, isTrue, reason: _failure(imported));
+    expect(await _dump(target.db), await _dump(source.db));
+
+    final txs = await target.allTransactions();
+    expect(
+      {for (final t in txs) t.purchaseRole: t.onlinePurchaseId},
+      {'product': 'purchase-1', 'courier': 'purchase-1', 'taxes': 'purchase-1'},
+    );
+    final purchase = await target.db.select(target.db.onlinePurchases).getSingle();
+    expect(purchase.productLoanId, ids.loanId);
+    final loan = await target.db.select(target.db.loans).getSingle();
+    expect(loan.cardAccountId, ids.cardId);
+    expect(loan.cardPlanKind, 'installmentPurchase');
+    final settings = await target.db.select(target.db.userSettings).getSingle();
+    expect(settings.customsThresholdMinor, 15000);
+  });
+
+  test('v5 file imports into v6 with defaults', () async {
+    await seed(source);
+    final json = jsonDecode(await sourceBackup.exportJson()) as Map<String, dynamic>;
+    json['schemaVersion'] = 5;
+    final tables = json['tables'] as Map<String, dynamic>;
+    for (final name in ['couriers', 'onlinePurchases', 'cardStatementNotes']) {
+      tables.remove(name);
+    }
+    for (final row in (tables['userSettings'] as List).cast<Map<String, dynamic>>()) {
+      row
+        ..remove('customsThresholdMinor')
+        ..remove('customsItbisBp')
+        ..remove('customsDutyBp');
+    }
+    for (final row in (tables['loans'] as List).cast<Map<String, dynamic>>()) {
+      row
+        ..remove('cardAccountId')
+        ..remove('cardPlanKind')
+        ..remove('disbursementAccountId');
+    }
+    for (final row in (tables['loanInstallments'] as List).cast<Map<String, dynamic>>()) {
+      row.remove('autoPostSkipped');
+    }
+    for (final row in (tables['transactions'] as List).cast<Map<String, dynamic>>()) {
+      row
+        ..remove('onlinePurchaseId')
+        ..remove('purchaseRole');
+    }
+
+    final imported = await targetBackup.import(jsonEncode(json));
+    expect(imported.isOk, isTrue, reason: _failure(imported));
+
+    final settings = await target.db.select(target.db.userSettings).getSingle();
+    expect(settings.customsThresholdMinor, 20000);
+    expect(settings.customsItbisBp, 1800);
+    expect(settings.customsDutyBp, 2000);
+    expect(await target.db.select(target.db.onlinePurchases).get(), isEmpty);
+    expect(await target.db.select(target.db.couriers).get(), isEmpty);
+    expect(await target.db.select(target.db.cardStatementNotes).get(), isEmpty);
+    final loan = await target.db.select(target.db.loans).getSingle();
+    expect(loan.cardAccountId, isNull);
+    expect(loan.cardPlanKind, isNull);
+    final installments = await target.db.select(target.db.loanInstallments).get();
+    expect(installments, isNotEmpty);
+    expect(installments.every((i) => !i.autoPostSkipped), isTrue);
+    expect((await target.allTransactions()).every((t) => t.onlinePurchaseId == null), isTrue);
+  });
+
+  test('purchase link to a missing transaction is dropped, import succeeds', () async {
+    final ids = await seed(source);
+    final json = jsonDecode(await sourceBackup.exportJson()) as Map<String, dynamic>;
+    final tables = json['tables'] as Map<String, dynamic>;
+    // The purchase is gone from the file, and so are the loan and courier
+    // it pointed to.
+    final purchases = (tables['onlinePurchases'] as List).cast<Map<String, dynamic>>();
+    purchases.single
+      ..['productLoanId'] = 'no-such-loan'
+      ..['courierId'] = 'no-such-courier';
+    final withPurchase = jsonEncode(json);
+    final imported = await targetBackup.import(withPurchase);
+    expect(imported.isOk, isTrue, reason: _failure(imported));
+    final purchase = await target.db.select(target.db.onlinePurchases).getSingle();
+    expect(purchase.productLoanId, isNull);
+    expect(purchase.courierId, isNull);
+    expect(ids.loanId, isNotEmpty);
+
+    // Transactions whose purchase is not in the file lose the link only.
+    final other = LoanFixture(DateTime(2026, 12, 8, 9));
+    addTearDown(other.close);
+    purchases.clear();
+    final again = await JsonBackupService(other.db, const Clock()).import(jsonEncode(json));
+    expect(again.isOk, isTrue, reason: _failure(again));
+    final txs = await other.allTransactions();
+    expect(txs, hasLength(3));
+    expect(txs.every((t) => t.onlinePurchaseId == null && t.purchaseRole == null), isTrue);
+  });
+}
