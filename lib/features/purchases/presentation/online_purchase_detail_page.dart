@@ -139,12 +139,7 @@ class _Body extends ConsumerWidget {
                 _Row(
                   label: l10n.detailProduct,
                   estimated: AmountText(p.estProductMinor, cur),
-                  real: _real(
-                    received,
-                    p.partOf(PurchaseRole.product) != null || p.productLoanId != null,
-                    p.realProductMinor,
-                    cur,
-                  ),
+                  real: _real(received, p.hasRealProduct, p.realProductMinor, cur),
                 ),
                 _Row(
                   label: l10n.detailCourier,

@@ -57,6 +57,10 @@ abstract class OnlinePurchase with _$OnlinePurchase {
     return null;
   }
 
+  /// The real product amount is known: a linked expense or a live card plan
+  /// (a deleted plan, or one without a rate, leaves it unknown).
+  bool get hasRealProduct => partOf(PurchaseRole.product) != null || productLoanBaseMinor != null;
+
   /// Linked product expense, else the linked card plan's principal, else 0.
   int get realProductMinor =>
       partOf(PurchaseRole.product)?.baseAmountMinor ?? productLoanBaseMinor ?? 0;
