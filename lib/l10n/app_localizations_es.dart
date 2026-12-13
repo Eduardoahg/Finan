@@ -2886,9 +2886,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get calcNameCancel => 'Cancelar';
 
   @override
-  String get calcSaveFailed => 'No se pudo guardar la compra';
-
-  @override
   String get detailEstimated => 'Estimado';
 
   @override
@@ -2953,9 +2950,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String detailCurrencyMismatch(String purchase, String base) {
     return 'Esta compra se estimó en $purchase y tu moneda base ahora es $base. No se puede recibir sin mezclar monedas.';
   }
-
-  @override
-  String get detailFailed => 'No se pudo completar la acción';
 
   @override
   String get receiveTitle => 'Recibí el paquete';

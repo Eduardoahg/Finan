@@ -5198,12 +5198,6 @@ abstract class AppLocalizations {
   /// **'Cancelar'**
   String get calcNameCancel;
 
-  /// No description provided for @calcSaveFailed.
-  ///
-  /// In es, this message translates to:
-  /// **'No se pudo guardar la compra'**
-  String get calcSaveFailed;
-
   /// No description provided for @detailEstimated.
   ///
   /// In es, this message translates to:
@@ -5329,12 +5323,6 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Esta compra se estimó en {purchase} y tu moneda base ahora es {base}. No se puede recibir sin mezclar monedas.'**
   String detailCurrencyMismatch(String purchase, String base);
-
-  /// No description provided for @detailFailed.
-  ///
-  /// In es, this message translates to:
-  /// **'No se pudo completar la acción'**
-  String get detailFailed;
 
   /// No description provided for @receiveTitle.
   ///

@@ -20,6 +20,7 @@ class CouriersPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.couriersTitle)),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'couriers-add',
         onPressed: () => showCourierForm(context),
         icon: const Icon(Icons.add),
         label: Text(l10n.couriersAdd),
