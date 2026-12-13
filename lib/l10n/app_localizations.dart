@@ -5054,6 +5054,18 @@ abstract class AppLocalizations {
   /// **'Sin courier'**
   String get calcNoCourier;
 
+  /// No description provided for @calcCourierOverride.
+  ///
+  /// In es, this message translates to:
+  /// **'Courier (monto manual, {currency})'**
+  String calcCourierOverride(String currency);
+
+  /// No description provided for @calcCourierOverrideHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Déjalo vacío para calcularlo por libra.'**
+  String get calcCourierOverrideHint;
+
   /// No description provided for @calcDuty.
   ///
   /// In es, this message translates to:

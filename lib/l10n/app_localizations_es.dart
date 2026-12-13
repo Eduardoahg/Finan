@@ -2808,6 +2808,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get calcNoCourier => 'Sin courier';
 
   @override
+  String calcCourierOverride(String currency) {
+    return 'Courier (monto manual, $currency)';
+  }
+
+  @override
+  String get calcCourierOverrideHint => 'Déjalo vacío para calcularlo por libra.';
+
+  @override
   String get calcDuty => 'Arancel (%)';
 
   @override

@@ -98,6 +98,34 @@ void main() {
     await h.dispose();
   });
 
+  testWidgets('a manual courier amount replaces the per-pound courier', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    await h.mount();
+    _go(tester, Routes.newPurchase);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextField, 'Tasa USD → DOP'), '60');
+    await tester.enterText(find.widgetWithText(TextField, 'Precio (USD)'), '100');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('6,000.00'), findsWidgets);
+    // No courier chosen: the manual amount is in the base currency.
+    await tester.enterText(find.byKey(const ValueKey('calc-courier-override')), '500');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('6,500.00'), findsWidgets);
+
+    await tester.tap(find.text('Guardar como compra'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Nombre de la compra'), 'Zapatos');
+    await tester.tap(find.text('Guardar').last);
+    await tester.pumpAndSettle();
+
+    final rows = await h.query(() => h.f.db.select(h.f.db.onlinePurchases).get());
+    expect(rows.single.estCourierMinor, 50000);
+    expect(rows.single.estTotalMinor, 650000);
+    await h.dispose();
+  });
+
   testWidgets('receive with a linked expense shows estimate vs real', (tester) async {
     final h = LoanUiHarness(tester);
     await h.start();

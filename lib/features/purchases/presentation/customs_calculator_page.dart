@@ -64,6 +64,7 @@ class _CalculatorFormState extends ConsumerState<_CalculatorForm> {
   final _price = TextEditingController();
   final _shipping = TextEditingController();
   final _weight = TextEditingController();
+  final _courierOverride = TextEditingController();
   late final TextEditingController _duty = TextEditingController(
     text: formatBpPercent(widget.customs.dutyBp).replaceAll(',', '.'),
   );
@@ -75,11 +76,17 @@ class _CalculatorFormState extends ConsumerState<_CalculatorForm> {
 
   bool get _baseIsUsd => widget.baseCurrency == 'USD';
 
+  /// Currency of the manual courier amount: the courier's tariff currency,
+  /// or the base currency without a courier.
+  String _courierCurrency(List<Courier> couriers) =>
+      couriers.where((c) => c.id == _courierId).firstOrNull?.currencyCode ?? widget.baseCurrency;
+
   @override
   void dispose() {
     _price.dispose();
     _shipping.dispose();
     _weight.dispose();
+    _courierOverride.dispose();
     _duty.dispose();
     _rate.dispose();
     super.dispose();
@@ -100,14 +107,24 @@ class _CalculatorFormState extends ConsumerState<_CalculatorForm> {
     final rate = _baseIsUsd
         ? const DecimalParseResult.ok(kFxOne)
         : FxConverter.parseRate(_rate.text);
+    final courierCurrency = _courierCurrency(couriers);
+    final override = _courierOverride.text.trim().isEmpty
+        ? null
+        : MoneyParser.parse(_courierOverride.text, Currency.of(courierCurrency));
 
     if (_price.text.trim().isNotEmpty && !price.isOk) errors['price'] = l10n.calcInvalidValue;
     if (!shipping.isOk) errors['shipping'] = l10n.calcInvalidValue;
     if (weight == null) errors['weight'] = l10n.calcInvalidWeight;
     if (!duty.isOk) errors['duty'] = l10n.customsInvalidPercent;
     if (_rate.text.trim().isNotEmpty && !rate.isOk) errors['rate'] = l10n.calcRateInvalid;
+    if (override != null && !override.isOk) errors['courierOverride'] = l10n.calcInvalidValue;
 
-    if (!price.isOk || !shipping.isOk || weight == null || !duty.isOk || !rate.isOk) {
+    if (!price.isOk ||
+        !shipping.isOk ||
+        weight == null ||
+        !duty.isOk ||
+        !rate.isOk ||
+        (override != null && !override.isOk)) {
       return (errors: errors, input: null);
     }
     final courier = couriers.where((c) => c.id == _courierId).firstOrNull;
@@ -119,12 +136,13 @@ class _CalculatorFormState extends ConsumerState<_CalculatorForm> {
         weightTenthsLb: weight,
         courierPerLbMinor: courier?.perLbMinor ?? 0,
         courierFixedMinor: courier?.fixedFeeMinor ?? 0,
-        courierCurrency: courier?.currencyCode ?? 'USD',
+        courierCurrency: courierCurrency,
         dutyBp: duty.value!,
         itbisBp: widget.customs.itbisBp,
         thresholdUsdMinor: widget.customs.thresholdUsdMinor,
         baseCurrency: widget.baseCurrency,
         fxRateE8: rate.value!,
+        courierOverrideMinor: override?.value,
       ),
     );
   }
@@ -219,6 +237,16 @@ class _CalculatorFormState extends ConsumerState<_CalculatorForm> {
                         onChanged: (id) => setState(() => _courierId = id),
                       ),
                       formGap,
+                      AmountField(
+                        key: const ValueKey('calc-courier-override'),
+                        controller: _courierOverride,
+                        currency: Currency.of(_courierCurrency(couriers)),
+                        label: l10n.calcCourierOverride(_courierCurrency(couriers)),
+                        helperText: l10n.calcCourierOverrideHint,
+                        errorText: errors['courierOverride'],
+                        onChanged: refresh,
+                      ),
+                      formGap,
                       TextField(
                         controller: _duty,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -302,7 +330,7 @@ class _NameDialogState extends State<_NameDialog> {
       content: TextField(
         controller: _name,
         autofocus: true,
-        maxLength: 60,
+        maxLength: 80,
         decoration: InputDecoration(labelText: l10n.calcNameLabel, counterText: ''),
         onSubmitted: (v) => Navigator.pop(context, v),
       ),
