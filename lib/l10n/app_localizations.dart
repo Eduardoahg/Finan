@@ -4682,6 +4682,18 @@ abstract class AppLocalizations {
   /// **'Primera cuota'**
   String get cardPlanFormFirstDueOn;
 
+  /// No description provided for @cardPlanFormReceived.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya recibí el dinero'**
+  String get cardPlanFormReceived;
+
+  /// No description provided for @cardPlanFormReceivedHint.
+  ///
+  /// In es, this message translates to:
+  /// **'No se registra el desembolso: el saldo de tus cuentas ya lo incluye. Indica las cuotas ya pagadas.'**
+  String get cardPlanFormReceivedHint;
+
   /// No description provided for @cardPlanFormDestination.
   ///
   /// In es, this message translates to:

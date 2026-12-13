@@ -994,7 +994,8 @@ mixin _$LoanDraft {
  String? get id; String get name; LoanDirection get direction; String? get counterpartyName; String get currencyCode; int get principalMinor; int get interestRateBp; InterestMethod get interestMethod; int? get termCount; LoanFrequency get frequency; int? get intervalDays; String get startOn; String? get firstDueOn; String? get paymentAccountId; String? get notes; bool get recordDisbursement; int? get disbursementAccountAmountMinor; int get alreadyPaidCount; RateEntry get rateEntry; int get closingCostMinor; LateFeeKind get lateFeeKind; int get lateFeeBp; int get lateFeeMinor; int get lateGraceDays; int get prepayPenaltyBp; int? get prepayPenaltyMonths; CollateralKind get collateralKind; String? get collateralNote; List<LoanInsuranceDraft> get insurances; List<LoanGuaranteeDraft> get guarantees;/// Card plan: the `creditCard` account that collects the installments
 /// (must equal [paymentAccountId]) and the plan kind; both or neither.
  String? get cardAccountId; CardPlanKind? get cardPlanKind;/// Account that receives the disbursement; null = [paymentAccountId].
-/// Required (and not the card) for [CardPlanKind.extraFinancing].
+/// Required (and not the card) for a [CardPlanKind.extraFinancing] that
+/// records its disbursement.
  String? get disbursementAccountId;/// Expense category of the purchase; only (and required) for
 /// [CardPlanKind.installmentPurchase].
  String? get purchaseCategoryId;
@@ -1277,7 +1278,8 @@ class _LoanDraft implements LoanDraft {
 @override final  String? cardAccountId;
 @override final  CardPlanKind? cardPlanKind;
 /// Account that receives the disbursement; null = [paymentAccountId].
-/// Required (and not the card) for [CardPlanKind.extraFinancing].
+/// Required (and not the card) for a [CardPlanKind.extraFinancing] that
+/// records its disbursement.
 @override final  String? disbursementAccountId;
 /// Expense category of the purchase; only (and required) for
 /// [CardPlanKind.installmentPurchase].

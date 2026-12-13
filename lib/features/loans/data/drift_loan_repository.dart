@@ -2132,10 +2132,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       name: input.name.trim(),
       counterpartyName: _blankToNull(input.counterpartyName),
       notes: _blankToNull(input.notes),
-      // A card plan's kind decides whether it has a disbursement.
-      recordDisbursement: kind == null
-          ? input.recordDisbursement
-          : kind == CardPlanKind.extraFinancing,
+      // An installment purchase never has a disbursement; an extra
+      // financing has one unless the money was received before the app.
+      recordDisbursement: kind != CardPlanKind.installmentPurchase && input.recordDisbursement,
     );
     // Loan accounts are managed internally: never a payment account.
     final rows =

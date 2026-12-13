@@ -869,6 +869,8 @@
   "cardPlanFormRateHint": "0 si no tiene interés",
   "cardPlanFormStartOn": "Fecha de la compra o del desembolso",
   "cardPlanFormFirstDueOn": "Primera cuota",
+  "cardPlanFormReceived": "Ya recibí el dinero",
+  "cardPlanFormReceivedHint": "No se registra el desembolso: el saldo de tus cuentas ya lo incluye. Indica las cuotas ya pagadas.",
   "cardPlanFormDestination": "Cuenta que recibe el dinero",
   "cardPlanFormDestinationRequired": "Elige la cuenta que recibe el dinero",
   "cardPlanFormDestinationAmount": "Monto recibido en {currency}",

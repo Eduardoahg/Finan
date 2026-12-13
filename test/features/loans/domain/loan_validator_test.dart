@@ -388,6 +388,17 @@ void main() {
       expect(vc(extra().copyWith(purchaseCategoryId: 'cat')).keys, contains('purchaseCategory'));
     });
 
+    test('extra financing already received: no destination, may have paid installments', () {
+      final received = extra().copyWith(recordDisbursement: false, disbursementAccountId: null);
+      expect(vc(received), isEmpty);
+      expect(vc(received.copyWith(alreadyPaidCount: 3)), isEmpty);
+      expect(vc(extra().copyWith(alreadyPaidCount: 3)).keys, contains('alreadyPaid'));
+      expect(
+        vc(received.copyWith(disbursementAccountId: 'card')).keys,
+        contains('disbursementAccount'),
+      );
+    });
+
     test('installment purchase needs a category and no disbursement', () {
       expect(vc(purchase().copyWith(purchaseCategoryId: null)).keys, contains('purchaseCategory'));
       expect(

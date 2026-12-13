@@ -2611,6 +2611,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cardPlanFormFirstDueOn => 'Primera cuota';
 
   @override
+  String get cardPlanFormReceived => 'Ya recibí el dinero';
+
+  @override
+  String get cardPlanFormReceivedHint =>
+      'No se registra el desembolso: el saldo de tus cuentas ya lo incluye. Indica las cuotas ya pagadas.';
+
+  @override
   String get cardPlanFormDestination => 'Cuenta que recibe el dinero';
 
   @override

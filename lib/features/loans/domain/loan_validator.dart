@@ -183,8 +183,10 @@ abstract final class LoanValidator {
 
     switch (kind) {
       case CardPlanKind.extraFinancing:
+        // Money already received before the app (a running plan) records no
+        // disbursement and needs no destination.
         final target = d.disbursementAccountId;
-        if (target == null || target == cardId || !d.recordDisbursement) {
+        if (target == cardId || (d.recordDisbursement && target == null)) {
           errors['disbursementAccount'] = 'Selecciona la cuenta que recibe el dinero';
         }
         if (d.purchaseCategoryId != null) {

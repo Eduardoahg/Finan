@@ -170,7 +170,7 @@ void main() {
 
     await tester.tap(find.text('Extrafinanciamiento'));
     await tester.pumpAndSettle();
-    // Extra financing never takes installments already paid.
+    // Starting today it records the disbursement: no installments already paid.
     expect(find.byKey(const ValueKey('card-plan-already-paid')), findsNothing);
     await tester.enterText(find.byKey(const ValueKey('card-plan-name')), 'Efectivo');
     await tester.enterText(find.byKey(const ValueKey('card-plan-principal')), '10000');
@@ -180,6 +180,36 @@ void main() {
 
     expect(find.byType(CardPlanFormPage), findsOneWidget);
     expect(find.text('Elige la cuenta que recibe el dinero'), findsOneWidget);
+    await h.dispose();
+  });
+
+  testWidgets('extra financing already received records no disbursement', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final card = await _card(h);
+    await h.mount();
+    _go(tester, Routes.newCardPlan(card.id));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Extrafinanciamiento'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('card-plan-destination')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('card-plan-received')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('card-plan-destination')), findsNothing);
+    expect(find.byKey(const ValueKey('card-plan-already-paid')), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('card-plan-name')), 'Efectivo');
+    await tester.enterText(find.byKey(const ValueKey('card-plan-principal')), '10000');
+    await tester.enterText(find.byKey(const ValueKey('card-plan-term')), '12');
+    await tester.tap(find.byKey(const ValueKey('card-plan-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CardPlanFormPage), findsNothing);
+    final loans = await h.query(() => h.f.db.select(h.f.db.loans).get());
+    expect(loans.single.cardPlanKind, CardPlanKind.extraFinancing.name);
+    expect(loans.single.disbursementAccountId, isNull);
+    final txs = await h.query(() => h.f.db.select(h.f.db.transactions).get());
+    expect(txs, isEmpty);
     await h.dispose();
   });
 

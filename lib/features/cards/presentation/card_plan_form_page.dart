@@ -102,7 +102,12 @@ class _CardPlanFormState extends ConsumerState<_CardPlanForm> {
 
   CardPlanKind _kind = CardPlanKind.installmentPurchase;
   RateEntry _rateEntry = RateEntry.perPeriod;
+  late DateTime _today;
   late DateTime _startOn;
+
+  /// Extra financing: the user's choice of "money already received" (no
+  /// disbursement recorded); null follows the start date.
+  bool? _receivedChoice;
   DateTime? _firstDueOn;
   String? _destinationId;
   String? _categoryId;
@@ -121,9 +126,14 @@ class _CardPlanFormState extends ConsumerState<_CardPlanForm> {
   bool get _locked => widget.locked;
   bool get _extra => _kind == CardPlanKind.extraFinancing;
 
-  /// Only new installment purchases may start with installments already
-  /// paid; an extra financing never does (it records a disbursement).
-  bool get _alreadyPaidVisible => !_isEdit && !_extra;
+  /// Extra financing received before the app: no disbursement is recorded
+  /// (the accounts' balances already include it). Defaults to received for
+  /// a plan that started before today.
+  bool get _received => _receivedChoice ?? _startOn.isBefore(_today);
+
+  /// New plans without a recorded disbursement may start with installments
+  /// already paid: installment purchases and received extra financing.
+  bool get _alreadyPaidVisible => !_isEdit && (!_extra || _received);
 
   Currency get _currency => widget.card.currency;
 
@@ -138,10 +148,12 @@ class _CardPlanFormState extends ConsumerState<_CardPlanForm> {
   void initState() {
     super.initState();
     final today = ref.read(clockProvider).now();
-    _startOn = DateTime(today.year, today.month, today.day);
+    _today = DateTime(today.year, today.month, today.day);
+    _startOn = _today;
     final l = widget.loan;
     if (l != null) {
       _kind = l.cardPlanKind ?? CardPlanKind.installmentPurchase;
+      _receivedChoice = !l.hasDisbursement;
       _name.text = l.name;
       _principal.text = _formatter.toEditableText(l.principalMinor, _currency);
       _term.text = l.termCount?.toString() ?? '';
@@ -223,7 +235,8 @@ class _CardPlanFormState extends ConsumerState<_CardPlanForm> {
     if (strict && alreadyPaid == null) errors['alreadyPaid'] = context.l10n.loanFormInvalidTerm;
 
     int? destinationAmount;
-    if (_extra) {
+    final disburse = _extra && !_received;
+    if (disburse) {
       if (strict && _destinationId == null && !_locked) {
         errors['disbursementAccount'] = context.l10n.cardPlanFormDestinationRequired;
       }
@@ -236,7 +249,7 @@ class _CardPlanFormState extends ConsumerState<_CardPlanForm> {
           errors['disbursementAmount'] = parsed.message!;
         }
       }
-    } else if (strict && _categoryId == null) {
+    } else if (!_extra && strict && _categoryId == null) {
       errors['purchaseCategory'] = context.l10n.cardPlanFormCategoryRequired;
     }
     if (strict && errors.isNotEmpty) return null;
@@ -257,13 +270,13 @@ class _CardPlanFormState extends ConsumerState<_CardPlanForm> {
       firstDueOn: first == null ? null : LocalDates.format(first),
       paymentAccountId: widget.card.id,
       notes: loan?.notes,
-      recordDisbursement: _extra,
+      recordDisbursement: disburse,
       disbursementAccountAmountMinor: destinationAmount,
       alreadyPaidCount: alreadyPaid ?? 0,
       rateEntry: _rateEntry,
       cardAccountId: widget.card.id,
       cardPlanKind: _kind,
-      disbursementAccountId: _extra ? _destinationId : null,
+      disbursementAccountId: disburse ? _destinationId : null,
       purchaseCategoryId: _extra ? null : _categoryId,
     );
     if (loan == null || !_locked) return draft;
@@ -498,7 +511,19 @@ class _CardPlanFormState extends ConsumerState<_CardPlanForm> {
                   ),
                 ),
                 formGap,
-                if (_extra) ..._destinationFields(l10n, enabled) else _categoryField(l10n),
+                if (_extra) ...[
+                  SwitchListTile(
+                    key: const ValueKey('card-plan-received'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.cardPlanFormReceived),
+                    subtitle: Text(l10n.cardPlanFormReceivedHint),
+                    value: _received,
+                    // Fixed once created: it decides the stored disbursement.
+                    onChanged: _isEdit ? null : (v) => _update(() => _receivedChoice = v),
+                  ),
+                  if (!_received) ...[formGap, ..._destinationFields(l10n, enabled)],
+                ] else
+                  _categoryField(l10n),
                 if (_alreadyPaidVisible) ...[
                   formGap,
                   TextField(

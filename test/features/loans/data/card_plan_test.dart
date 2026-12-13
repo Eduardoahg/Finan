@@ -88,6 +88,7 @@ void main() {
     String startOn = '2026-12-01',
     int alreadyPaid = 0,
     String name = 'Plan',
+    bool? recordDisbursement,
   }) => LoanDraft(
     name: name,
     direction: LoanDirection.payable,
@@ -104,6 +105,7 @@ void main() {
     disbursementAccountId: disbursementAccountId,
     purchaseCategoryId: categoryId,
     alreadyPaidCount: alreadyPaid,
+    recordDisbursement: recordDisbursement ?? kind == CardPlanKind.extraFinancing,
   );
 
   Future<List<TransactionRow>> liveTxs(String loanId) => (f.db.select(
@@ -381,6 +383,41 @@ void main() {
     expect(alerts, isNotEmpty);
     expect(alerts.every((a) => a.loan.id == normal.id), isTrue);
   });
+
+  test(
+    'back-dated extra financing already received: no disbursement, paid rows never posted',
+    () async {
+      final card = await newCard();
+      final bank = await f.newAccount('DOP');
+      final loan = ok(
+        await f.repo.create(
+          plan(
+            cardId: card.id,
+            kind: CardPlanKind.extraFinancing,
+            startOn: '2026-06-01',
+            termCount: 12,
+            alreadyPaid: 6,
+            recordDisbursement: false,
+          ),
+        ),
+      );
+
+      expect(loan.hasDisbursement, isFalse);
+      expect(loan.remainingPrincipalMinor, 60000);
+      expect(await liveTxs(loan.id), isEmpty);
+      // Rows 1..6 (Jul..Dec 1) are already paid: nothing is due up to today.
+      expect(await f.repo.postDueCardPlanInstallments(today: '2026-12-10'), 0);
+      expect(await liveTxs(loan.id), isEmpty);
+      expect(await f.allTransactions(), isEmpty);
+      expect((await f.accountRow(bank.id)).openingBalanceMinor, 0);
+
+      // A row due after creation is still charged to the card.
+      expect(await f.repo.postDueCardPlanInstallments(today: '2027-01-01'), 1);
+      final txs = await liveTxs(loan.id);
+      expect(txs, hasLength(1));
+      expect(txs.single.accountId, card.id);
+    },
+  );
 
   test('normal loan with disbursementAccountId disburses there', () async {
     final pay = await f.newAccount('DOP');

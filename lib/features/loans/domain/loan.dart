@@ -177,7 +177,8 @@ abstract class LoanDraft with _$LoanDraft {
     CardPlanKind? cardPlanKind,
 
     /// Account that receives the disbursement; null = [paymentAccountId].
-    /// Required (and not the card) for [CardPlanKind.extraFinancing].
+    /// Required (and not the card) for a [CardPlanKind.extraFinancing] that
+    /// records its disbursement.
     String? disbursementAccountId,
 
     /// Expense category of the purchase; only (and required) for
