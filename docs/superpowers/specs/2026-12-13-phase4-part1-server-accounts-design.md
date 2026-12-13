@@ -1,6 +1,6 @@
 # Fase 4 · Parte 1 — Servidor Supabase y cuentas de usuario (diseño)
 
-Fecha: 2026-12-13. Estado: borrador para aprobación.
+Fecha: 2026-12-13. Estado: aprobado por el usuario (2026-12-13, "Sí, apruébalo").
 Fuentes: `docs/ROADMAP.md` (Fase 4), `docs/ARCHITECTURE.md` §4.1, §5, §6.1, §6.3, `CLAUDE.md`.
 
 ## 1. Intención
