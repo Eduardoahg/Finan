@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthException, AuthRetryableFetchException;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthException, AuthRetryableFetchException;
 
 import '../../../core/result/result.dart';
 import '../domain/auth_input.dart';
@@ -27,24 +28,37 @@ class GatewayAuthRepository implements AuthRepository {
   }
 
   void _ensureListening() {
-    _sub ??= _gateway.watchUser().listen((u) {
-      if (u == null || u.email.isEmpty) {
-        final p = _pendingEmail;
-        _emit(p == null ? const AuthState.local() : AuthState.codeSent(p));
-      } else {
-        _pendingEmail = null;
-        _emit(AuthState.signedIn(email: u.email, userId: u.userId));
-      }
-    }, onError: (Object _) {
-      // Keep the last known state; a broken stream must not crash the app.
-    });
+    _sub ??= _gateway.watchUser().listen(
+      (u) {
+        if (u == null || u.email.isEmpty) {
+          final p = _pendingEmail;
+          _emit(p == null ? const AuthState.local() : AuthState.codeSent(p));
+        } else {
+          _pendingEmail = null;
+          _emit(AuthState.signedIn(email: u.email, userId: u.userId));
+        }
+      },
+      onError: (Object _) {
+        // Keep the last known state; a broken stream must not crash the app.
+      },
+    );
   }
 
   @override
-  Stream<AuthState> watchState() async* {
-    _ensureListening();
-    yield _last;
-    yield* _ctrl.stream;
+  Stream<AuthState> watchState() {
+    // Subscribe to the live stream in the same turn as the first value, so a
+    // restored session emitted right after start is never dropped.
+    late final StreamController<AuthState> out;
+    StreamSubscription<AuthState>? live;
+    out = StreamController<AuthState>(
+      onListen: () {
+        _ensureListening();
+        out.add(_last);
+        live = _ctrl.stream.listen(out.add, onDone: out.close);
+      },
+      onCancel: () => live?.cancel(),
+    );
+    return out.stream;
   }
 
   @override
@@ -114,7 +128,12 @@ class GatewayAuthRepository implements AuthRepository {
     return const Ok(null);
   }
 
-  static const _invalidCodes = {'otp_expired', 'otp_disabled', 'validation_failed', 'invalid_credentials'};
+  static const _invalidCodes = {
+    'otp_expired',
+    'otp_disabled',
+    'validation_failed',
+    'invalid_credentials',
+  };
   static const _invalidStatuses = {'400', '401', '403', '422'};
 
   Failure _map(Object err, {bool invalidCode = false}) {

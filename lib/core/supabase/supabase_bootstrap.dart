@@ -1,0 +1,30 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../logging/app_logger.dart';
+import 'secure_session_storage.dart';
+import 'supabase_config.dart';
+
+/// Initializes Supabase only when [config] is complete. Returns `true` when
+/// cloud features are available.
+///
+/// Any failure (including a stored session the server rejects) is logged
+/// without data and leaves the app in local-only mode.
+Future<bool> initSupabase(SupabaseConfig config) async {
+  if (!config.isConfigured) return false;
+  try {
+    await Supabase.initialize(
+      url: config.url,
+      publishableKey: config.anonKey,
+      authOptions: FlutterAuthClientOptions(
+        authFlowType: AuthFlowType.implicit,
+        // Web keeps the package default (browser storage); see ARCHITECTURE §6.
+        localStorage: kIsWeb ? null : SecureSessionStorage(FlutterSecureKeyValueStore()),
+      ),
+    );
+    return true;
+  } on Object {
+    AppLogger.warning('Supabase init failed; continuing in local mode');
+    return false;
+  }
+}

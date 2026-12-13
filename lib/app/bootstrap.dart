@@ -4,14 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/logging/app_logger.dart';
+import '../core/supabase/supabase_bootstrap.dart';
+import '../core/supabase/supabase_config.dart';
+import '../features/auth/providers.dart';
 import '../features/recurring/providers.dart';
 import 'app.dart';
 
 /// Installs global error handlers and starts the app.
 ///
 /// Errors are logged without sensitive details and the user never sees a
-/// stack trace.
-void bootstrap() {
+/// stack trace. Supabase is initialized (and any stored session restored)
+/// before the first frame, only when configured.
+Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   FlutterError.onError = (details) {
@@ -23,9 +27,12 @@ void bootstrap() {
   };
   ErrorWidget.builder = (details) => const _FriendlyErrorWidget();
 
+  final cloudEnabled = await initSupabase(SupabaseConfig.fromEnvironment);
+
   runApp(
     ProviderScope(
       overrides: [
+        cloudEnabledProvider.overrideWithValue(cloudEnabled),
         systemNotificationPluginProvider.overrideWithValue(createSystemNotificationPlugin()),
       ],
       child: const FinanApp(),
