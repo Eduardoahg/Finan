@@ -235,3 +235,44 @@ final class OnlinePurchaseFamily extends $Family
   @override
   String toString() => r'onlinePurchaseProvider';
 }
+
+/// Installment-purchase plans of every credit card: the ones a purchase can
+/// link as its product.
+
+@ProviderFor(installmentPlans)
+final installmentPlansProvider = InstallmentPlansProvider._();
+
+/// Installment-purchase plans of every credit card: the ones a purchase can
+/// link as its product.
+
+final class InstallmentPlansProvider
+    extends $FunctionalProvider<AsyncValue<List<Loan>>, List<Loan>, FutureOr<List<Loan>>>
+    with $FutureModifier<List<Loan>>, $FutureProvider<List<Loan>> {
+  /// Installment-purchase plans of every credit card: the ones a purchase can
+  /// link as its product.
+  InstallmentPlansProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'installmentPlansProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$installmentPlansHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<Loan>> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<Loan>> create(Ref ref) {
+    return installmentPlans(ref);
+  }
+}
+
+String _$installmentPlansHash() => r'ff5768a5ffe94dc2b0d9343965e56bb8dde10305';

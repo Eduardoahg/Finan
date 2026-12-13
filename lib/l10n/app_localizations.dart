@@ -4757,7 +4757,7 @@ abstract class AppLocalizations {
   /// No description provided for @purchasesMoreSubtitle.
   ///
   /// In es, this message translates to:
-  /// **'Couriers y ajustes de aduana'**
+  /// **'Calculadora de aduana, pedidos y couriers'**
   String get purchasesMoreSubtitle;
 
   /// No description provided for @couriersTitle.
@@ -4939,6 +4939,522 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Escribe un porcentaje entre 0 y 100'**
   String get customsInvalidPercent;
+
+  /// No description provided for @purchasesSettingsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ajustes de compras'**
+  String get purchasesSettingsTitle;
+
+  /// No description provided for @purchasesSettingsTooltip.
+  ///
+  /// In es, this message translates to:
+  /// **'Couriers y ajustes de aduana'**
+  String get purchasesSettingsTooltip;
+
+  /// No description provided for @purchasesNew.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva compra'**
+  String get purchasesNew;
+
+  /// No description provided for @purchasesEmptyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no tienes compras en línea'**
+  String get purchasesEmptyTitle;
+
+  /// No description provided for @purchasesEmptyMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Calcula cuánto te costará un pedido con aduana y courier, y guárdalo para compararlo con lo que pagues de verdad.'**
+  String get purchasesEmptyMessage;
+
+  /// No description provided for @purchasesLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar las compras'**
+  String get purchasesLoadError;
+
+  /// No description provided for @purchaseStatusOrdered.
+  ///
+  /// In es, this message translates to:
+  /// **'Pedida'**
+  String get purchaseStatusOrdered;
+
+  /// No description provided for @purchaseStatusReceived.
+  ///
+  /// In es, this message translates to:
+  /// **'Recibida'**
+  String get purchaseStatusReceived;
+
+  /// No description provided for @purchaseStatusCancelled.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelada'**
+  String get purchaseStatusCancelled;
+
+  /// No description provided for @purchaseOrderedOn.
+  ///
+  /// In es, this message translates to:
+  /// **'Pedida el {date}'**
+  String purchaseOrderedOn(String date);
+
+  /// No description provided for @calcTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Calculadora de aduana'**
+  String get calcTitle;
+
+  /// No description provided for @calcPrice.
+  ///
+  /// In es, this message translates to:
+  /// **'Precio (USD)'**
+  String get calcPrice;
+
+  /// No description provided for @calcShipping.
+  ///
+  /// In es, this message translates to:
+  /// **'Envío a Miami (USD)'**
+  String get calcShipping;
+
+  /// No description provided for @calcWeight.
+  ///
+  /// In es, this message translates to:
+  /// **'Peso (lb)'**
+  String get calcWeight;
+
+  /// No description provided for @calcWeightHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Se cobra por libra completa.'**
+  String get calcWeightHelp;
+
+  /// No description provided for @calcCourier.
+  ///
+  /// In es, this message translates to:
+  /// **'Courier'**
+  String get calcCourier;
+
+  /// No description provided for @calcNoCourier.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin courier'**
+  String get calcNoCourier;
+
+  /// No description provided for @calcDuty.
+  ///
+  /// In es, this message translates to:
+  /// **'Arancel (%)'**
+  String get calcDuty;
+
+  /// No description provided for @calcRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa {from} → {to}'**
+  String calcRate(String from, String to);
+
+  /// No description provided for @calcRateRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay una tasa guardada: escríbela para calcular.'**
+  String get calcRateRequired;
+
+  /// No description provided for @calcRateInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe una tasa válida'**
+  String get calcRateInvalid;
+
+  /// No description provided for @calcInvalidValue.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa este valor'**
+  String get calcInvalidValue;
+
+  /// No description provided for @calcInvalidWeight.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa un número con un decimal como máximo'**
+  String get calcInvalidWeight;
+
+  /// No description provided for @calcBreakdown.
+  ///
+  /// In es, this message translates to:
+  /// **'Desglose estimado'**
+  String get calcBreakdown;
+
+  /// No description provided for @calcCif.
+  ///
+  /// In es, this message translates to:
+  /// **'Valor CIF (precio + envío)'**
+  String get calcCif;
+
+  /// No description provided for @calcTaxesNone.
+  ///
+  /// In es, this message translates to:
+  /// **'No paga impuestos'**
+  String get calcTaxesNone;
+
+  /// No description provided for @calcTaxesApply.
+  ///
+  /// In es, this message translates to:
+  /// **'Paga impuestos'**
+  String get calcTaxesApply;
+
+  /// No description provided for @calcThreshold.
+  ///
+  /// In es, this message translates to:
+  /// **'Límite libre de impuestos'**
+  String get calcThreshold;
+
+  /// No description provided for @calcDutyLine.
+  ///
+  /// In es, this message translates to:
+  /// **'Arancel'**
+  String get calcDutyLine;
+
+  /// No description provided for @calcItbisLine.
+  ///
+  /// In es, this message translates to:
+  /// **'ITBIS'**
+  String get calcItbisLine;
+
+  /// No description provided for @calcLineProduct.
+  ///
+  /// In es, this message translates to:
+  /// **'Producto'**
+  String get calcLineProduct;
+
+  /// No description provided for @calcLineCourier.
+  ///
+  /// In es, this message translates to:
+  /// **'Courier ({lb} lb)'**
+  String calcLineCourier(int lb);
+
+  /// No description provided for @calcLineTaxes.
+  ///
+  /// In es, this message translates to:
+  /// **'Impuestos y aduana'**
+  String get calcLineTaxes;
+
+  /// No description provided for @calcLineTotal.
+  ///
+  /// In es, this message translates to:
+  /// **'Total estimado'**
+  String get calcLineTotal;
+
+  /// No description provided for @calcDisclaimer.
+  ///
+  /// In es, this message translates to:
+  /// **'Es una estimación; aduanas y el courier deciden el monto final.'**
+  String get calcDisclaimer;
+
+  /// No description provided for @calcSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar como compra'**
+  String get calcSave;
+
+  /// No description provided for @calcNameLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de la compra'**
+  String get calcNameLabel;
+
+  /// No description provided for @calcNameSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get calcNameSave;
+
+  /// No description provided for @calcNameCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get calcNameCancel;
+
+  /// No description provided for @calcSaveFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar la compra'**
+  String get calcSaveFailed;
+
+  /// No description provided for @detailEstimated.
+  ///
+  /// In es, this message translates to:
+  /// **'Estimado'**
+  String get detailEstimated;
+
+  /// No description provided for @detailReal.
+  ///
+  /// In es, this message translates to:
+  /// **'Real'**
+  String get detailReal;
+
+  /// No description provided for @detailProduct.
+  ///
+  /// In es, this message translates to:
+  /// **'Producto'**
+  String get detailProduct;
+
+  /// No description provided for @detailCourier.
+  ///
+  /// In es, this message translates to:
+  /// **'Courier'**
+  String get detailCourier;
+
+  /// No description provided for @detailTaxes.
+  ///
+  /// In es, this message translates to:
+  /// **'Impuestos y aduana'**
+  String get detailTaxes;
+
+  /// No description provided for @detailTotal.
+  ///
+  /// In es, this message translates to:
+  /// **'Total'**
+  String get detailTotal;
+
+  /// No description provided for @detailDifference.
+  ///
+  /// In es, this message translates to:
+  /// **'Diferencia con el estimado'**
+  String get detailDifference;
+
+  /// No description provided for @detailPlanNote.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagado en cuotas con una tarjeta'**
+  String get detailPlanNote;
+
+  /// No description provided for @detailReceive.
+  ///
+  /// In es, this message translates to:
+  /// **'Recibí el paquete'**
+  String get detailReceive;
+
+  /// No description provided for @detailCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar compra'**
+  String get detailCancel;
+
+  /// No description provided for @detailCancelTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar compra'**
+  String get detailCancelTitle;
+
+  /// No description provided for @detailCancelMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'La compra queda como cancelada. No se crea ni se cambia ningún gasto.'**
+  String get detailCancelMessage;
+
+  /// No description provided for @detailCancelKeep.
+  ///
+  /// In es, this message translates to:
+  /// **'Conservar'**
+  String get detailCancelKeep;
+
+  /// No description provided for @detailCancelConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar compra'**
+  String get detailCancelConfirm;
+
+  /// No description provided for @detailDelete.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar'**
+  String get detailDelete;
+
+  /// No description provided for @detailDeleteTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar compra'**
+  String get detailDeleteTitle;
+
+  /// No description provided for @detailDeleteMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Los gastos enlazados se conservan; solo se quita la compra.'**
+  String get detailDeleteMessage;
+
+  /// No description provided for @detailDeleteConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar'**
+  String get detailDeleteConfirm;
+
+  /// No description provided for @detailNotFound.
+  ///
+  /// In es, this message translates to:
+  /// **'No se encontró la compra'**
+  String get detailNotFound;
+
+  /// No description provided for @detailLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar la compra'**
+  String get detailLoadError;
+
+  /// No description provided for @detailCurrencyMismatch.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta compra se estimó en {purchase} y tu moneda base ahora es {base}. No se puede recibir sin mezclar monedas.'**
+  String detailCurrencyMismatch(String purchase, String base);
+
+  /// No description provided for @detailFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo completar la acción'**
+  String get detailFailed;
+
+  /// No description provided for @receiveTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Recibí el paquete'**
+  String get receiveTitle;
+
+  /// No description provided for @receiveSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Anota lo que pagaste de verdad. Cada parte es opcional.'**
+  String get receiveSubtitle;
+
+  /// No description provided for @receiveProduct.
+  ///
+  /// In es, this message translates to:
+  /// **'Producto'**
+  String get receiveProduct;
+
+  /// No description provided for @receiveProductNew.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo gasto'**
+  String get receiveProductNew;
+
+  /// No description provided for @receiveProductLink.
+  ///
+  /// In es, this message translates to:
+  /// **'Enlazar gasto existente'**
+  String get receiveProductLink;
+
+  /// No description provided for @receiveProductPlan.
+  ///
+  /// In es, this message translates to:
+  /// **'Enlazar plan de cuotas'**
+  String get receiveProductPlan;
+
+  /// No description provided for @receiveProductNone.
+  ///
+  /// In es, this message translates to:
+  /// **'No registrar todavía'**
+  String get receiveProductNone;
+
+  /// No description provided for @receiveExpense.
+  ///
+  /// In es, this message translates to:
+  /// **'Gasto'**
+  String get receiveExpense;
+
+  /// No description provided for @receiveNoExpenses.
+  ///
+  /// In es, this message translates to:
+  /// **'No tienes gastos libres para enlazar.'**
+  String get receiveNoExpenses;
+
+  /// No description provided for @receivePlan.
+  ///
+  /// In es, this message translates to:
+  /// **'Plan de cuotas'**
+  String get receivePlan;
+
+  /// No description provided for @receiveNoPlans.
+  ///
+  /// In es, this message translates to:
+  /// **'No tienes planes de cuotas libres para enlazar.'**
+  String get receiveNoPlans;
+
+  /// No description provided for @receiveAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta'**
+  String get receiveAccount;
+
+  /// No description provided for @receiveAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto'**
+  String get receiveAmount;
+
+  /// No description provided for @receiveDate.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha'**
+  String get receiveDate;
+
+  /// No description provided for @receiveRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa {from} → {to}'**
+  String receiveRate(String from, String to);
+
+  /// No description provided for @receiveRateHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Déjala vacía para usar la última tasa guardada.'**
+  String get receiveRateHelp;
+
+  /// No description provided for @receiveCourierSwitch.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar el gasto del courier'**
+  String get receiveCourierSwitch;
+
+  /// No description provided for @receiveTaxesSwitch.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar impuestos y aduana'**
+  String get receiveTaxesSwitch;
+
+  /// No description provided for @receiveSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar recepción'**
+  String get receiveSave;
+
+  /// No description provided for @receiveDone.
+  ///
+  /// In es, this message translates to:
+  /// **'Compra recibida'**
+  String get receiveDone;
+
+  /// No description provided for @receiveAmountInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un monto mayor que cero'**
+  String get receiveAmountInvalid;
+
+  /// No description provided for @receiveRateInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe una tasa válida'**
+  String get receiveRateInvalid;
+
+  /// No description provided for @receivePickRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una opción'**
+  String get receivePickRequired;
+
+  /// No description provided for @receiveNoAccounts.
+  ///
+  /// In es, this message translates to:
+  /// **'Primero crea una cuenta para registrar el gasto.'**
+  String get receiveNoAccounts;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

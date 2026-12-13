@@ -44,6 +44,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Compras en línea'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('purchases-settings')));
+    await tester.pumpAndSettle();
   }
 
   testWidgets('add courier and see it listed', (tester) async {

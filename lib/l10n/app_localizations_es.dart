@@ -2652,7 +2652,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get purchasesTitle => 'Compras en línea';
 
   @override
-  String get purchasesMoreSubtitle => 'Couriers y ajustes de aduana';
+  String get purchasesMoreSubtitle => 'Calculadora de aduana, pedidos y couriers';
 
   @override
   String get couriersTitle => 'Couriers';
@@ -2745,4 +2745,274 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get customsInvalidPercent => 'Escribe un porcentaje entre 0 y 100';
+
+  @override
+  String get purchasesSettingsTitle => 'Ajustes de compras';
+
+  @override
+  String get purchasesSettingsTooltip => 'Couriers y ajustes de aduana';
+
+  @override
+  String get purchasesNew => 'Nueva compra';
+
+  @override
+  String get purchasesEmptyTitle => 'Aún no tienes compras en línea';
+
+  @override
+  String get purchasesEmptyMessage =>
+      'Calcula cuánto te costará un pedido con aduana y courier, y guárdalo para compararlo con lo que pagues de verdad.';
+
+  @override
+  String get purchasesLoadError => 'No se pudieron cargar las compras';
+
+  @override
+  String get purchaseStatusOrdered => 'Pedida';
+
+  @override
+  String get purchaseStatusReceived => 'Recibida';
+
+  @override
+  String get purchaseStatusCancelled => 'Cancelada';
+
+  @override
+  String purchaseOrderedOn(String date) {
+    return 'Pedida el $date';
+  }
+
+  @override
+  String get calcTitle => 'Calculadora de aduana';
+
+  @override
+  String get calcPrice => 'Precio (USD)';
+
+  @override
+  String get calcShipping => 'Envío a Miami (USD)';
+
+  @override
+  String get calcWeight => 'Peso (lb)';
+
+  @override
+  String get calcWeightHelp => 'Se cobra por libra completa.';
+
+  @override
+  String get calcCourier => 'Courier';
+
+  @override
+  String get calcNoCourier => 'Sin courier';
+
+  @override
+  String get calcDuty => 'Arancel (%)';
+
+  @override
+  String calcRate(String from, String to) {
+    return 'Tasa $from → $to';
+  }
+
+  @override
+  String get calcRateRequired => 'No hay una tasa guardada: escríbela para calcular.';
+
+  @override
+  String get calcRateInvalid => 'Escribe una tasa válida';
+
+  @override
+  String get calcInvalidValue => 'Revisa este valor';
+
+  @override
+  String get calcInvalidWeight => 'Usa un número con un decimal como máximo';
+
+  @override
+  String get calcBreakdown => 'Desglose estimado';
+
+  @override
+  String get calcCif => 'Valor CIF (precio + envío)';
+
+  @override
+  String get calcTaxesNone => 'No paga impuestos';
+
+  @override
+  String get calcTaxesApply => 'Paga impuestos';
+
+  @override
+  String get calcThreshold => 'Límite libre de impuestos';
+
+  @override
+  String get calcDutyLine => 'Arancel';
+
+  @override
+  String get calcItbisLine => 'ITBIS';
+
+  @override
+  String get calcLineProduct => 'Producto';
+
+  @override
+  String calcLineCourier(int lb) {
+    return 'Courier ($lb lb)';
+  }
+
+  @override
+  String get calcLineTaxes => 'Impuestos y aduana';
+
+  @override
+  String get calcLineTotal => 'Total estimado';
+
+  @override
+  String get calcDisclaimer => 'Es una estimación; aduanas y el courier deciden el monto final.';
+
+  @override
+  String get calcSave => 'Guardar como compra';
+
+  @override
+  String get calcNameLabel => 'Nombre de la compra';
+
+  @override
+  String get calcNameSave => 'Guardar';
+
+  @override
+  String get calcNameCancel => 'Cancelar';
+
+  @override
+  String get calcSaveFailed => 'No se pudo guardar la compra';
+
+  @override
+  String get detailEstimated => 'Estimado';
+
+  @override
+  String get detailReal => 'Real';
+
+  @override
+  String get detailProduct => 'Producto';
+
+  @override
+  String get detailCourier => 'Courier';
+
+  @override
+  String get detailTaxes => 'Impuestos y aduana';
+
+  @override
+  String get detailTotal => 'Total';
+
+  @override
+  String get detailDifference => 'Diferencia con el estimado';
+
+  @override
+  String get detailPlanNote => 'Pagado en cuotas con una tarjeta';
+
+  @override
+  String get detailReceive => 'Recibí el paquete';
+
+  @override
+  String get detailCancel => 'Cancelar compra';
+
+  @override
+  String get detailCancelTitle => 'Cancelar compra';
+
+  @override
+  String get detailCancelMessage =>
+      'La compra queda como cancelada. No se crea ni se cambia ningún gasto.';
+
+  @override
+  String get detailCancelKeep => 'Conservar';
+
+  @override
+  String get detailCancelConfirm => 'Cancelar compra';
+
+  @override
+  String get detailDelete => 'Eliminar';
+
+  @override
+  String get detailDeleteTitle => 'Eliminar compra';
+
+  @override
+  String get detailDeleteMessage => 'Los gastos enlazados se conservan; solo se quita la compra.';
+
+  @override
+  String get detailDeleteConfirm => 'Eliminar';
+
+  @override
+  String get detailNotFound => 'No se encontró la compra';
+
+  @override
+  String get detailLoadError => 'No se pudo cargar la compra';
+
+  @override
+  String detailCurrencyMismatch(String purchase, String base) {
+    return 'Esta compra se estimó en $purchase y tu moneda base ahora es $base. No se puede recibir sin mezclar monedas.';
+  }
+
+  @override
+  String get detailFailed => 'No se pudo completar la acción';
+
+  @override
+  String get receiveTitle => 'Recibí el paquete';
+
+  @override
+  String get receiveSubtitle => 'Anota lo que pagaste de verdad. Cada parte es opcional.';
+
+  @override
+  String get receiveProduct => 'Producto';
+
+  @override
+  String get receiveProductNew => 'Nuevo gasto';
+
+  @override
+  String get receiveProductLink => 'Enlazar gasto existente';
+
+  @override
+  String get receiveProductPlan => 'Enlazar plan de cuotas';
+
+  @override
+  String get receiveProductNone => 'No registrar todavía';
+
+  @override
+  String get receiveExpense => 'Gasto';
+
+  @override
+  String get receiveNoExpenses => 'No tienes gastos libres para enlazar.';
+
+  @override
+  String get receivePlan => 'Plan de cuotas';
+
+  @override
+  String get receiveNoPlans => 'No tienes planes de cuotas libres para enlazar.';
+
+  @override
+  String get receiveAccount => 'Cuenta';
+
+  @override
+  String get receiveAmount => 'Monto';
+
+  @override
+  String get receiveDate => 'Fecha';
+
+  @override
+  String receiveRate(String from, String to) {
+    return 'Tasa $from → $to';
+  }
+
+  @override
+  String get receiveRateHelp => 'Déjala vacía para usar la última tasa guardada.';
+
+  @override
+  String get receiveCourierSwitch => 'Registrar el gasto del courier';
+
+  @override
+  String get receiveTaxesSwitch => 'Registrar impuestos y aduana';
+
+  @override
+  String get receiveSave => 'Registrar recepción';
+
+  @override
+  String get receiveDone => 'Compra recibida';
+
+  @override
+  String get receiveAmountInvalid => 'Escribe un monto mayor que cero';
+
+  @override
+  String get receiveRateInvalid => 'Escribe una tasa válida';
+
+  @override
+  String get receivePickRequired => 'Elige una opción';
+
+  @override
+  String get receiveNoAccounts => 'Primero crea una cuenta para registrar el gasto.';
 }

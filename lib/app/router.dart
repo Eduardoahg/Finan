@@ -20,7 +20,10 @@ import '../features/loans/presentation/loan_detail_page.dart';
 import '../features/loans/presentation/loan_form_page.dart';
 import '../features/loans/presentation/loans_page.dart';
 import '../features/purchases/presentation/couriers_page.dart';
-import '../features/purchases/presentation/purchases_page.dart';
+import '../features/purchases/presentation/customs_calculator_page.dart';
+import '../features/purchases/presentation/online_purchase_detail_page.dart';
+import '../features/purchases/presentation/online_purchases_page.dart';
+import '../features/purchases/presentation/purchase_settings_page.dart';
 import '../features/recurring/presentation/auto_skipped_page.dart';
 import '../features/recurring/presentation/occurrence_edit_page.dart';
 import '../features/recurring/presentation/recurring_rule_form_page.dart';
@@ -80,6 +83,9 @@ abstract final class Routes {
   static String loan(String id) => '/more/loans/$id';
   static String editLoan(String id) => '/more/loans/$id/edit';
   static const purchases = '/more/purchases';
+  static const newPurchase = '/more/purchases/new';
+  static const purchaseSettings = '/more/purchases/settings';
+  static String purchase(String id) => '/more/purchases/$id';
   static const couriers = '/more/purchases/couriers';
   static const goals = '/more/goals';
   static const newGoal = '/more/goals/new';
@@ -287,9 +293,24 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'purchases',
-                    builder: (context, state) => const PurchasesPage(),
+                    builder: (context, state) => const OnlinePurchasesPage(),
                     routes: [
+                      GoRoute(
+                        path: 'new',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) => const CustomsCalculatorPage(),
+                      ),
+                      GoRoute(
+                        path: 'settings',
+                        builder: (context, state) => const PurchaseSettingsPage(),
+                      ),
                       GoRoute(path: 'couriers', builder: (context, state) => const CouriersPage()),
+                      GoRoute(
+                        path: ':id',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) =>
+                            OnlinePurchaseDetailPage(purchaseId: state.pathParameters['id']!),
+                      ),
                     ],
                   ),
                   GoRoute(

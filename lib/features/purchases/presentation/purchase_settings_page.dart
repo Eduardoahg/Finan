@@ -8,15 +8,15 @@ import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import 'customs_settings_section.dart';
 
-/// "Compras en línea" entry under "Más": couriers and customs settings.
-class PurchasesPage extends ConsumerWidget {
-  const PurchasesPage({super.key});
+/// Couriers and customs settings of online purchases.
+class PurchaseSettingsPage extends ConsumerWidget {
+  const PurchaseSettingsPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.purchasesTitle)),
+      appBar: AppBar(title: Text(l10n.purchasesSettingsTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, Insets.xxl),
         children: [
