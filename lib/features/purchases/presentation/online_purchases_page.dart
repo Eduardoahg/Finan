@@ -85,7 +85,7 @@ class _PurchaseTile extends StatelessWidget {
     final colors = context.finanColors;
     final received = purchase.status == PurchaseStatus.received;
     final (IconData icon, Color tint) = switch (purchase.status) {
-      PurchaseStatus.ordered => (Icons.local_shipping_outlined, colors.warning),
+      PurchaseStatus.ordered => (Icons.local_shipping_outlined, colors.transfer),
       PurchaseStatus.received => (Icons.inventory_2_outlined, colors.income),
       PurchaseStatus.cancelled => (Icons.block_outlined, colors.textSecondary),
     };
