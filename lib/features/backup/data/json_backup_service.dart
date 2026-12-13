@@ -291,9 +291,9 @@ class JsonBackupService {
         // Parents first so child rows satisfy the foreign key.
         rows = [...rows]
           ..sort((a, b) => (a['parentId'] == null ? 0 : 1) - (b['parentId'] == null ? 0 : 1));
-      } else if (_naturalKeys.containsKey(h.name)) {
-        // Tombstones first: a live incoming row must not lose its key to a
-        // local row that this same file deletes.
+      } else if (_naturalKeys.containsKey(h.name) || h.name == 'transactions') {
+        // Tombstones first: a live incoming row must not lose its key (or its
+        // purchase role) to a local row that this same file deletes.
         rows = [
           ...rows.where((r) => r['deletedAt'] != null),
           ...rows.where((r) => r['deletedAt'] == null),
@@ -718,21 +718,19 @@ class JsonBackupService {
     if (!found) return unlink();
     // The index only covers live rows.
     if (tx['deletedAt'] != null) return;
-    {
-      final holder =
-          await (_db.select(_db.transactions)..where(
-                (t) =>
-                    t.onlinePurchaseId.equals(purchaseId) &
-                    t.purchaseRole.equals(role) &
-                    t.deletedAt.isNull(),
-              ))
-              .getSingleOrNull();
-      // On a local-won purchase only the current holder keeps its role; on a
-      // won one, a local row the merge kept (newer than its tombstone) may
-      // still hold it.
-      if (holder != null && holder.id != tx['id']) return unlink();
-      if (holder == null && !wonPurchases.contains(purchaseId)) return unlink();
-    }
+    final holder =
+        await (_db.select(_db.transactions)..where(
+              (t) =>
+                  t.onlinePurchaseId.equals(purchaseId) &
+                  t.purchaseRole.equals(role) &
+                  t.deletedAt.isNull(),
+            ))
+            .getSingleOrNull();
+    // On a local-won purchase only the current holder keeps its role; on a
+    // won one, a local row the merge kept (newer than its tombstone) may
+    // still hold it.
+    if (holder != null && holder.id != tx['id']) return unlink();
+    if (holder == null && !wonPurchases.contains(purchaseId)) return unlink();
     if (!claimedRoles.add('$purchaseId|$role')) unlink();
   }
 

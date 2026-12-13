@@ -354,4 +354,44 @@ void main() {
     expect(l['tx-product'], 'product');
     expect(l['tx-courier'], 'courier');
   });
+
+  test('a newer tombstone frees its role for a live claim that comes first in the file', () async {
+    await seed(source);
+    ok(await targetBackup.import(await sourceBackup.exportJson()));
+    await (source.db.update(source.db.onlinePurchases))
+        .write(const OnlinePurchasesCompanion(updatedAt: Value(50)));
+    // tx-taxes is deleted in the file (newer); tx-new claims its role.
+    await (source.db.update(source.db.transactions)..where((t) => t.id.equals('tx-taxes'))).write(
+      const TransactionsCompanion(updatedAt: Value(200), deletedAt: Value(200)),
+    );
+    await source.db
+        .into(source.db.transactions)
+        .insert(
+          TransactionsCompanion.insert(
+            id: 'tx-b',
+            createdAt: 2,
+            updatedAt: 2,
+            kind: 'expense',
+            occurredAt: 1,
+            occurredOn: '2026-12-02',
+            accountId: (await source.allTransactions()).first.accountId,
+            amountMinor: 500,
+            currencyCode: 'DOP',
+            fxRateE8: 100000000,
+            baseAmountMinor: 500,
+            onlinePurchaseId: const Value('purchase-1'),
+            purchaseRole: const Value('taxes'),
+          ),
+        );
+    final json = jsonDecode(await sourceBackup.exportJson()) as Map<String, dynamic>;
+    final txs = ((json['tables'] as Map<String, dynamic>)['transactions'] as List)
+        .cast<Map<String, dynamic>>();
+    txs.sort((a, b) => (a['id'] == 'tx-b' ? 0 : 1) - (b['id'] == 'tx-b' ? 0 : 1));
+    expect(txs.first['id'], 'tx-b');
+    final imported = await targetBackup.import(jsonEncode(json));
+    expect(imported.isOk, isTrue, reason: _failure(imported));
+    final l = await links(target);
+    expect(l.containsKey('tx-taxes'), isFalse, reason: 'deleted');
+    expect(l['tx-b'], 'taxes');
+  });
 }
