@@ -14,6 +14,8 @@ import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
+import '../../cards/presentation/card_cycle_card.dart';
+import '../../cards/presentation/card_plans_card.dart';
 import '../../goals/presentation/goal_backing_notice.dart';
 import '../../loans/presentation/guarantee_summary.dart';
 import '../../savings/domain/savings_profile.dart';
@@ -250,6 +252,11 @@ class _AccountDetail extends ConsumerWidget {
                   currencyCode: a.currencyCode,
                   padding: const EdgeInsets.only(top: Insets.md),
                 ),
+                if (a.isCreditCard) ...[
+                  const SizedBox(height: Insets.lg),
+                  CardCycleCard(account: a),
+                  CardPlansCard(account: a),
+                ],
                 if (a.type == AccountType.savings)
                   GuaranteeSummary(
                     accountId: a.id,

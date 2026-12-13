@@ -4423,6 +4423,330 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'El nombre del seguro es demasiado largo'**
   String get loanInsuranceNameTooLong;
+
+  /// No description provided for @cardCycleTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Este ciclo'**
+  String get cardCycleTitle;
+
+  /// No description provided for @cardCycleSpent.
+  ///
+  /// In es, this message translates to:
+  /// **'Gastado desde el corte'**
+  String get cardCycleSpent;
+
+  /// No description provided for @cardCycleNextStatement.
+  ///
+  /// In es, this message translates to:
+  /// **'Próximo corte: {date}'**
+  String cardCycleNextStatement(String date);
+
+  /// No description provided for @cardCycleNoStatementDay.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica el día de corte de la tarjeta para ver el ciclo y lo que toca pagar.'**
+  String get cardCycleNoStatementDay;
+
+  /// No description provided for @cardDueTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'A pagar'**
+  String get cardDueTitle;
+
+  /// No description provided for @cardDueAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Del corte del {date}'**
+  String cardDueAmount(String date);
+
+  /// No description provided for @cardDueDate.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha límite: {date}'**
+  String cardDueDate(String date);
+
+  /// No description provided for @cardDueNoPaymentDay.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin día de pago'**
+  String get cardDueNoPaymentDay;
+
+  /// No description provided for @cardDueIn.
+  ///
+  /// In es, this message translates to:
+  /// **'{days, plural, =0{Vence hoy} =1{Vence mañana} other{Vence en {days} días}}'**
+  String cardDueIn(int days);
+
+  /// No description provided for @cardMinPayment.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago mínimo'**
+  String get cardMinPayment;
+
+  /// No description provided for @cardMinPaymentNone.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin anotar'**
+  String get cardMinPaymentNone;
+
+  /// No description provided for @cardMinPaymentEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Anotar pago mínimo'**
+  String get cardMinPaymentEdit;
+
+  /// No description provided for @cardMinPaymentTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago mínimo del corte del {date}'**
+  String cardMinPaymentTitle(String date);
+
+  /// No description provided for @cardMinPaymentField.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago mínimo'**
+  String get cardMinPaymentField;
+
+  /// No description provided for @cardMinPaymentSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get cardMinPaymentSave;
+
+  /// No description provided for @cardMinPaymentClear.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar'**
+  String get cardMinPaymentClear;
+
+  /// No description provided for @cardMinPaymentCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get cardMinPaymentCancel;
+
+  /// No description provided for @cardMinPaymentSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago mínimo guardado'**
+  String get cardMinPaymentSaved;
+
+  /// No description provided for @cardPay.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagar tarjeta'**
+  String get cardPay;
+
+  /// No description provided for @cardPlansTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuotas'**
+  String get cardPlansTitle;
+
+  /// No description provided for @cardPlansEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin compras en cuotas ni extrafinanciamientos.'**
+  String get cardPlansEmpty;
+
+  /// No description provided for @cardPlansAdd.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo plan'**
+  String get cardPlansAdd;
+
+  /// No description provided for @cardPlanKindExtraFinancing.
+  ///
+  /// In es, this message translates to:
+  /// **'Extrafinanciamiento'**
+  String get cardPlanKindExtraFinancing;
+
+  /// No description provided for @cardPlanKindInstallmentPurchase.
+  ///
+  /// In es, this message translates to:
+  /// **'Compra en cuotas'**
+  String get cardPlanKindInstallmentPurchase;
+
+  /// No description provided for @cardPlanProgress.
+  ///
+  /// In es, this message translates to:
+  /// **'{paid} de {total} cuotas pagadas'**
+  String cardPlanProgress(int paid, int total);
+
+  /// No description provided for @cardPlanNext.
+  ///
+  /// In es, this message translates to:
+  /// **'Próxima cuota {date}'**
+  String cardPlanNext(String date);
+
+  /// No description provided for @cardPlanLeft.
+  ///
+  /// In es, this message translates to:
+  /// **'Falta por pagar'**
+  String get cardPlanLeft;
+
+  /// No description provided for @cardPlanDone.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagado'**
+  String get cardPlanDone;
+
+  /// No description provided for @cardPlanManualNotice.
+  ///
+  /// In es, this message translates to:
+  /// **'Deshiciste una cuota: ya no se cobra sola, págala a mano.'**
+  String get cardPlanManualNotice;
+
+  /// No description provided for @cardPlanInstallmentManual.
+  ///
+  /// In es, this message translates to:
+  /// **'Págala a mano'**
+  String get cardPlanInstallmentManual;
+
+  /// No description provided for @cardPlanFormNew.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo plan de tarjeta'**
+  String get cardPlanFormNew;
+
+  /// No description provided for @cardPlanFormEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar plan'**
+  String get cardPlanFormEdit;
+
+  /// No description provided for @cardPlanFormName.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get cardPlanFormName;
+
+  /// No description provided for @cardPlanFormNameHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej.: Nevera'**
+  String get cardPlanFormNameHint;
+
+  /// No description provided for @cardPlanFormPrincipal.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto'**
+  String get cardPlanFormPrincipal;
+
+  /// No description provided for @cardPlanFormTerm.
+  ///
+  /// In es, this message translates to:
+  /// **'Número de cuotas'**
+  String get cardPlanFormTerm;
+
+  /// No description provided for @cardPlanFormRateMonthly.
+  ///
+  /// In es, this message translates to:
+  /// **'Mensual'**
+  String get cardPlanFormRateMonthly;
+
+  /// No description provided for @cardPlanFormRateAnnual.
+  ///
+  /// In es, this message translates to:
+  /// **'Anual'**
+  String get cardPlanFormRateAnnual;
+
+  /// No description provided for @cardPlanFormRateMonthlyField.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa mensual (%)'**
+  String get cardPlanFormRateMonthlyField;
+
+  /// No description provided for @cardPlanFormRateAnnualField.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa anual (%)'**
+  String get cardPlanFormRateAnnualField;
+
+  /// No description provided for @cardPlanFormRateHint.
+  ///
+  /// In es, this message translates to:
+  /// **'0 si no tiene interés'**
+  String get cardPlanFormRateHint;
+
+  /// No description provided for @cardPlanFormStartOn.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha de la compra o del desembolso'**
+  String get cardPlanFormStartOn;
+
+  /// No description provided for @cardPlanFormFirstDueOn.
+  ///
+  /// In es, this message translates to:
+  /// **'Primera cuota'**
+  String get cardPlanFormFirstDueOn;
+
+  /// No description provided for @cardPlanFormDestination.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta que recibe el dinero'**
+  String get cardPlanFormDestination;
+
+  /// No description provided for @cardPlanFormDestinationRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige la cuenta que recibe el dinero'**
+  String get cardPlanFormDestinationRequired;
+
+  /// No description provided for @cardPlanFormDestinationAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto recibido en {currency}'**
+  String cardPlanFormDestinationAmount(String currency);
+
+  /// No description provided for @cardPlanFormCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Categoría de la compra'**
+  String get cardPlanFormCategory;
+
+  /// No description provided for @cardPlanFormCategoryRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige la categoría de la compra'**
+  String get cardPlanFormCategoryRequired;
+
+  /// No description provided for @cardPlanFormNameRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un nombre'**
+  String get cardPlanFormNameRequired;
+
+  /// No description provided for @cardPlanFormLocked.
+  ///
+  /// In es, this message translates to:
+  /// **'Este plan ya tiene cuotas cobradas: el monto, las fechas y las condiciones no se pueden cambiar. Puedes cambiar el nombre y la categoría.'**
+  String get cardPlanFormLocked;
+
+  /// No description provided for @cardPlanFormMissingRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Falta la tasa de cambio {from} → {to} del {date} o de antes. Agrégala en Tasas de cambio y vuelve a guardar.'**
+  String cardPlanFormMissingRate(String from, String to, String date);
+
+  /// No description provided for @cardPlanFormAddRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar tasa'**
+  String get cardPlanFormAddRate;
+
+  /// No description provided for @cardPlanFormSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar plan'**
+  String get cardPlanFormSave;
+
+  /// No description provided for @cardPlanSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Plan guardado'**
+  String get cardPlanSaved;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

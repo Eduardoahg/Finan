@@ -35,6 +35,10 @@ class LoanScheduleList extends StatelessWidget {
       if (open && !loan.isCardPlan && i.dueOn.compareTo(today) < 0) {
         return (Icons.error_outline, l10n.loanInstallmentOverdue, colors.warning);
       }
+      // An undone card plan row is not posted by itself any more.
+      if (open && loan.isCardPlan && i.autoPostSkipped) {
+        return (Icons.pan_tool_outlined, l10n.cardPlanInstallmentManual, colors.warning);
+      }
       return switch (i.status) {
         InstallmentStatus.paid => (
           Icons.check_circle_outline,

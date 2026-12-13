@@ -105,6 +105,10 @@ abstract class LoanInstallment with _$LoanInstallment {
     @Default(0) int insuranceMinor,
     @Default(0) int paidMinor,
     required InstallmentStatus status,
+
+    /// Card plan row the user undid: it is not posted by itself again (and
+    /// holds back the later ones) until it is paid by hand.
+    @Default(false) bool autoPostSkipped,
   }) = _LoanInstallment;
 
   int get totalMinor => principalMinor + interestMinor + insuranceMinor + feeMinor;

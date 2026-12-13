@@ -37,6 +37,7 @@ class TransactionFormPage extends ConsumerWidget {
     this.transactionId,
     this.initialKind,
     this.initialAccountId,
+    this.initialToAccountId,
     this.prefill,
     this.onSubmitDraft,
   });
@@ -44,6 +45,9 @@ class TransactionFormPage extends ConsumerWidget {
   final String? transactionId;
   final TransactionKind? initialKind;
   final String? initialAccountId;
+
+  /// Destination of a new transfer (e.g. "Pagar tarjeta").
+  final String? initialToAccountId;
 
   /// Prefills a new movement from a draft (e.g. a pending occurrence).
   final TransactionDraft? prefill;
@@ -65,6 +69,7 @@ class TransactionFormPage extends ConsumerWidget {
         initial: null,
         initialKind: prefill?.kind ?? initialKind ?? TransactionKind.expense,
         initialAccountId: prefill?.accountId ?? initialAccountId,
+        initialToAccountId: initialToAccountId,
         prefill: prefill,
         onSubmitDraft: onSubmitDraft,
         baseCurrency: settings.baseCurrency,
@@ -114,9 +119,12 @@ class _TransactionForm extends ConsumerStatefulWidget {
     required this.initialAccountId,
     required this.baseCurrency,
     required this.accounts,
+    this.initialToAccountId,
     this.prefill,
     this.onSubmitDraft,
   });
+
+  final String? initialToAccountId;
 
   final TransactionDraft? prefill;
   final Future<Result<Object?>> Function(TransactionDraft draft)? onSubmitDraft;
@@ -181,6 +189,12 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     _date = e?.occurredAt ?? DateTime.now();
     final active = widget.accounts.where((a) => !a.isArchived).toList();
     _accountId = widget.initialAccountId ?? (active.isEmpty ? null : active.first.id);
+    final to = widget.initialToAccountId;
+    if (e == null && to != null && _byId.containsKey(to)) {
+      _toAccountId = to;
+      // A transfer never goes from an account to itself.
+      if (_accountId == to) _accountId = active.where((a) => a.id != to).firstOrNull?.id;
+    }
     if (e != null) {
       final currency = Currency.of(e.currencyCode);
       _amount.text = _formatter.toEditableText(e.amountMinor, currency);

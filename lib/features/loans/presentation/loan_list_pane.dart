@@ -9,7 +9,8 @@ import '../domain/loan_progress.dart';
 import '../providers.dart';
 import 'loan_tile.dart';
 
-/// Loans of one [direction], active ones first.
+/// Loans of one [direction], active ones first. Card plans are left out:
+/// they only show inside their card.
 class LoanListPane extends ConsumerWidget {
   const LoanListPane({
     super.key,
@@ -36,7 +37,7 @@ class LoanListPane extends ConsumerWidget {
         final list =
             [
               for (final l in all)
-                if (l.direction == direction) l,
+                if (l.direction == direction && !l.isCardPlan) l,
             ]..sort(
               (a, b) =>
                   (a.status == LoanStatus.active ? 0 : 1) - (b.status == LoanStatus.active ? 0 : 1),

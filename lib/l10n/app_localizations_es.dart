@@ -2458,4 +2458,193 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get loanInsuranceNameTooLong => 'El nombre del seguro es demasiado largo';
+
+  @override
+  String get cardCycleTitle => 'Este ciclo';
+
+  @override
+  String get cardCycleSpent => 'Gastado desde el corte';
+
+  @override
+  String cardCycleNextStatement(String date) {
+    return 'Próximo corte: $date';
+  }
+
+  @override
+  String get cardCycleNoStatementDay =>
+      'Indica el día de corte de la tarjeta para ver el ciclo y lo que toca pagar.';
+
+  @override
+  String get cardDueTitle => 'A pagar';
+
+  @override
+  String cardDueAmount(String date) {
+    return 'Del corte del $date';
+  }
+
+  @override
+  String cardDueDate(String date) {
+    return 'Fecha límite: $date';
+  }
+
+  @override
+  String get cardDueNoPaymentDay => 'Sin día de pago';
+
+  @override
+  String cardDueIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Vence en $days días',
+      one: 'Vence mañana',
+      zero: 'Vence hoy',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cardMinPayment => 'Pago mínimo';
+
+  @override
+  String get cardMinPaymentNone => 'Sin anotar';
+
+  @override
+  String get cardMinPaymentEdit => 'Anotar pago mínimo';
+
+  @override
+  String cardMinPaymentTitle(String date) {
+    return 'Pago mínimo del corte del $date';
+  }
+
+  @override
+  String get cardMinPaymentField => 'Pago mínimo';
+
+  @override
+  String get cardMinPaymentSave => 'Guardar';
+
+  @override
+  String get cardMinPaymentClear => 'Quitar';
+
+  @override
+  String get cardMinPaymentCancel => 'Cancelar';
+
+  @override
+  String get cardMinPaymentSaved => 'Pago mínimo guardado';
+
+  @override
+  String get cardPay => 'Pagar tarjeta';
+
+  @override
+  String get cardPlansTitle => 'Cuotas';
+
+  @override
+  String get cardPlansEmpty => 'Sin compras en cuotas ni extrafinanciamientos.';
+
+  @override
+  String get cardPlansAdd => 'Nuevo plan';
+
+  @override
+  String get cardPlanKindExtraFinancing => 'Extrafinanciamiento';
+
+  @override
+  String get cardPlanKindInstallmentPurchase => 'Compra en cuotas';
+
+  @override
+  String cardPlanProgress(int paid, int total) {
+    return '$paid de $total cuotas pagadas';
+  }
+
+  @override
+  String cardPlanNext(String date) {
+    return 'Próxima cuota $date';
+  }
+
+  @override
+  String get cardPlanLeft => 'Falta por pagar';
+
+  @override
+  String get cardPlanDone => 'Pagado';
+
+  @override
+  String get cardPlanManualNotice => 'Deshiciste una cuota: ya no se cobra sola, págala a mano.';
+
+  @override
+  String get cardPlanInstallmentManual => 'Págala a mano';
+
+  @override
+  String get cardPlanFormNew => 'Nuevo plan de tarjeta';
+
+  @override
+  String get cardPlanFormEdit => 'Editar plan';
+
+  @override
+  String get cardPlanFormName => 'Nombre';
+
+  @override
+  String get cardPlanFormNameHint => 'Ej.: Nevera';
+
+  @override
+  String get cardPlanFormPrincipal => 'Monto';
+
+  @override
+  String get cardPlanFormTerm => 'Número de cuotas';
+
+  @override
+  String get cardPlanFormRateMonthly => 'Mensual';
+
+  @override
+  String get cardPlanFormRateAnnual => 'Anual';
+
+  @override
+  String get cardPlanFormRateMonthlyField => 'Tasa mensual (%)';
+
+  @override
+  String get cardPlanFormRateAnnualField => 'Tasa anual (%)';
+
+  @override
+  String get cardPlanFormRateHint => '0 si no tiene interés';
+
+  @override
+  String get cardPlanFormStartOn => 'Fecha de la compra o del desembolso';
+
+  @override
+  String get cardPlanFormFirstDueOn => 'Primera cuota';
+
+  @override
+  String get cardPlanFormDestination => 'Cuenta que recibe el dinero';
+
+  @override
+  String get cardPlanFormDestinationRequired => 'Elige la cuenta que recibe el dinero';
+
+  @override
+  String cardPlanFormDestinationAmount(String currency) {
+    return 'Monto recibido en $currency';
+  }
+
+  @override
+  String get cardPlanFormCategory => 'Categoría de la compra';
+
+  @override
+  String get cardPlanFormCategoryRequired => 'Elige la categoría de la compra';
+
+  @override
+  String get cardPlanFormNameRequired => 'Escribe un nombre';
+
+  @override
+  String get cardPlanFormLocked =>
+      'Este plan ya tiene cuotas cobradas: el monto, las fechas y las condiciones no se pueden cambiar. Puedes cambiar el nombre y la categoría.';
+
+  @override
+  String cardPlanFormMissingRate(String from, String to, String date) {
+    return 'Falta la tasa de cambio $from → $to del $date o de antes. Agrégala en Tasas de cambio y vuelve a guardar.';
+  }
+
+  @override
+  String get cardPlanFormAddRate => 'Agregar tasa';
+
+  @override
+  String get cardPlanFormSave => 'Guardar plan';
+
+  @override
+  String get cardPlanSaved => 'Plan guardado';
 }

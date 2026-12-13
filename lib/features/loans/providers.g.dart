@@ -199,6 +199,87 @@ final class LoanFamily extends $Family with $FunctionalFamilyOverride<Stream<Loa
   String toString() => r'loanProvider';
 }
 
+/// Card plans (any status) collected by the card [cardAccountId]; they only
+/// show inside that card, never in the Loans list.
+
+@ProviderFor(cardPlans)
+final cardPlansProvider = CardPlansFamily._();
+
+/// Card plans (any status) collected by the card [cardAccountId]; they only
+/// show inside that card, never in the Loans list.
+
+final class CardPlansProvider
+    extends $FunctionalProvider<AsyncValue<List<Loan>>, List<Loan>, Stream<List<Loan>>>
+    with $FutureModifier<List<Loan>>, $StreamProvider<List<Loan>> {
+  /// Card plans (any status) collected by the card [cardAccountId]; they only
+  /// show inside that card, never in the Loans list.
+  CardPlansProvider._({required CardPlansFamily super.from, required String super.argument})
+    : super(
+        retry: null,
+        name: r'cardPlansProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$cardPlansHash();
+
+  @override
+  String toString() {
+    return r'cardPlansProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<Loan>> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<Loan>> create(Ref ref) {
+    final argument = this.argument as String;
+    return cardPlans(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is CardPlansProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$cardPlansHash() => r'12fc5ce284f4ca5fe7d69c3d8d3e72491fdf9088';
+
+/// Card plans (any status) collected by the card [cardAccountId]; they only
+/// show inside that card, never in the Loans list.
+
+final class CardPlansFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<Loan>>, String> {
+  CardPlansFamily._()
+    : super(
+        retry: null,
+        name: r'cardPlansProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Card plans (any status) collected by the card [cardAccountId]; they only
+  /// show inside that card, never in the Loans list.
+
+  CardPlansProvider call(String cardAccountId) =>
+      CardPlansProvider._(argument: cardAccountId, from: this);
+
+  @override
+  String toString() => r'cardPlansProvider';
+}
+
 @ProviderFor(loanInstallments)
 final loanInstallmentsProvider = LoanInstallmentsFamily._();
 

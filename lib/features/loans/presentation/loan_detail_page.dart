@@ -114,7 +114,12 @@ class LoanDetailPage extends ConsumerWidget {
               IconButton(
                 tooltip: l10n.loanEdit,
                 icon: const Icon(Icons.edit_outlined),
-                onPressed: () => context.push(Routes.editLoan(l.id)),
+                // A card plan is edited with its own form (the generic one
+                // does not send the plan fields).
+                onPressed: () => context.push(switch (l.cardAccountId) {
+                  final cardId? when l.isCardPlan => Routes.editCardPlan(cardId, l.id),
+                  _ => Routes.editLoan(l.id),
+                }),
               ),
               IconButton(
                 tooltip: l10n.loanDelete,

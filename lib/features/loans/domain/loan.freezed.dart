@@ -391,7 +391,9 @@ as String?,
 /// @nodoc
 mixin _$LoanInstallment {
 
- String get id; String get loanId; int get seq; String get dueOn; int get principalMinor; int get interestMinor; int get feeMinor; int get insuranceMinor; int get paidMinor; InstallmentStatus get status;
+ String get id; String get loanId; int get seq; String get dueOn; int get principalMinor; int get interestMinor; int get feeMinor; int get insuranceMinor; int get paidMinor; InstallmentStatus get status;/// Card plan row the user undid: it is not posted by itself again (and
+/// holds back the later ones) until it is paid by hand.
+ bool get autoPostSkipped;
 /// Create a copy of LoanInstallment
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -403,20 +405,20 @@ $LoanInstallmentCopyWith<LoanInstallment> get copyWith => _$LoanInstallmentCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as LoanInstallment;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoanInstallment&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.loanId, _this.loanId) || other.loanId == _this.loanId)&&(identical(other.seq, _this.seq) || other.seq == _this.seq)&&(identical(other.dueOn, _this.dueOn) || other.dueOn == _this.dueOn)&&(identical(other.principalMinor, _this.principalMinor) || other.principalMinor == _this.principalMinor)&&(identical(other.interestMinor, _this.interestMinor) || other.interestMinor == _this.interestMinor)&&(identical(other.feeMinor, _this.feeMinor) || other.feeMinor == _this.feeMinor)&&(identical(other.insuranceMinor, _this.insuranceMinor) || other.insuranceMinor == _this.insuranceMinor)&&(identical(other.paidMinor, _this.paidMinor) || other.paidMinor == _this.paidMinor)&&(identical(other.status, _this.status) || other.status == _this.status));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoanInstallment&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.loanId, _this.loanId) || other.loanId == _this.loanId)&&(identical(other.seq, _this.seq) || other.seq == _this.seq)&&(identical(other.dueOn, _this.dueOn) || other.dueOn == _this.dueOn)&&(identical(other.principalMinor, _this.principalMinor) || other.principalMinor == _this.principalMinor)&&(identical(other.interestMinor, _this.interestMinor) || other.interestMinor == _this.interestMinor)&&(identical(other.feeMinor, _this.feeMinor) || other.feeMinor == _this.feeMinor)&&(identical(other.insuranceMinor, _this.insuranceMinor) || other.insuranceMinor == _this.insuranceMinor)&&(identical(other.paidMinor, _this.paidMinor) || other.paidMinor == _this.paidMinor)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.autoPostSkipped, _this.autoPostSkipped) || other.autoPostSkipped == _this.autoPostSkipped));
 }
 
 
 @override
 int get hashCode {
   final _this = this as LoanInstallment;
-  return Object.hash(runtimeType,_this.id,_this.loanId,_this.seq,_this.dueOn,_this.principalMinor,_this.interestMinor,_this.feeMinor,_this.insuranceMinor,_this.paidMinor,_this.status);
+  return Object.hash(runtimeType,_this.id,_this.loanId,_this.seq,_this.dueOn,_this.principalMinor,_this.interestMinor,_this.feeMinor,_this.insuranceMinor,_this.paidMinor,_this.status,_this.autoPostSkipped);
 }
 
 @override
 String toString() {
   final _this = this as LoanInstallment;
-  return 'LoanInstallment(id: ${_this.id}, loanId: ${_this.loanId}, seq: ${_this.seq}, dueOn: ${_this.dueOn}, principalMinor: ${_this.principalMinor}, interestMinor: ${_this.interestMinor}, feeMinor: ${_this.feeMinor}, insuranceMinor: ${_this.insuranceMinor}, paidMinor: ${_this.paidMinor}, status: ${_this.status})';
+  return 'LoanInstallment(id: ${_this.id}, loanId: ${_this.loanId}, seq: ${_this.seq}, dueOn: ${_this.dueOn}, principalMinor: ${_this.principalMinor}, interestMinor: ${_this.interestMinor}, feeMinor: ${_this.feeMinor}, insuranceMinor: ${_this.insuranceMinor}, paidMinor: ${_this.paidMinor}, status: ${_this.status}, autoPostSkipped: ${_this.autoPostSkipped})';
 }
 
 
@@ -427,7 +429,7 @@ abstract mixin class $LoanInstallmentCopyWith<$Res>  {
   factory $LoanInstallmentCopyWith(LoanInstallment value, $Res Function(LoanInstallment) _then) = _$LoanInstallmentCopyWithImpl;
 @useResult
 $Res call({
- String id, String loanId, int seq, String dueOn, int principalMinor, int interestMinor, int feeMinor, int insuranceMinor, int paidMinor, InstallmentStatus status
+ String id, String loanId, int seq, String dueOn, int principalMinor, int interestMinor, int feeMinor, int insuranceMinor, int paidMinor, InstallmentStatus status, bool autoPostSkipped
 });
 
 
@@ -444,7 +446,7 @@ class _$LoanInstallmentCopyWithImpl<$Res>
 
 /// Create a copy of LoanInstallment
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? loanId = null,Object? seq = null,Object? dueOn = null,Object? principalMinor = null,Object? interestMinor = null,Object? feeMinor = null,Object? insuranceMinor = null,Object? paidMinor = null,Object? status = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? loanId = null,Object? seq = null,Object? dueOn = null,Object? principalMinor = null,Object? interestMinor = null,Object? feeMinor = null,Object? insuranceMinor = null,Object? paidMinor = null,Object? status = null,Object? autoPostSkipped = null,}) {
   return _then(LoanInstallment(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,loanId: null == loanId ? _self.loanId : loanId // ignore: cast_nullable_to_non_nullable
@@ -456,7 +458,8 @@ as int,feeMinor: null == feeMinor ? _self.feeMinor : feeMinor // ignore: cast_nu
 as int,insuranceMinor: null == insuranceMinor ? _self.insuranceMinor : insuranceMinor // ignore: cast_nullable_to_non_nullable
 as int,paidMinor: null == paidMinor ? _self.paidMinor : paidMinor // ignore: cast_nullable_to_non_nullable
 as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as InstallmentStatus,
+as InstallmentStatus,autoPostSkipped: null == autoPostSkipped ? _self.autoPostSkipped : autoPostSkipped // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -541,10 +544,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String loanId,  int seq,  String dueOn,  int principalMinor,  int interestMinor,  int feeMinor,  int insuranceMinor,  int paidMinor,  InstallmentStatus status)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String loanId,  int seq,  String dueOn,  int principalMinor,  int interestMinor,  int feeMinor,  int insuranceMinor,  int paidMinor,  InstallmentStatus status,  bool autoPostSkipped)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LoanInstallment() when $default != null:
-return $default(_that.id,_that.loanId,_that.seq,_that.dueOn,_that.principalMinor,_that.interestMinor,_that.feeMinor,_that.insuranceMinor,_that.paidMinor,_that.status);case _:
+return $default(_that.id,_that.loanId,_that.seq,_that.dueOn,_that.principalMinor,_that.interestMinor,_that.feeMinor,_that.insuranceMinor,_that.paidMinor,_that.status,_that.autoPostSkipped);case _:
   return orElse();
 
 }
@@ -562,10 +565,10 @@ return $default(_that.id,_that.loanId,_that.seq,_that.dueOn,_that.principalMinor
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String loanId,  int seq,  String dueOn,  int principalMinor,  int interestMinor,  int feeMinor,  int insuranceMinor,  int paidMinor,  InstallmentStatus status)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String loanId,  int seq,  String dueOn,  int principalMinor,  int interestMinor,  int feeMinor,  int insuranceMinor,  int paidMinor,  InstallmentStatus status,  bool autoPostSkipped)  $default,) {final _that = this;
 switch (_that) {
 case _LoanInstallment():
-return $default(_that.id,_that.loanId,_that.seq,_that.dueOn,_that.principalMinor,_that.interestMinor,_that.feeMinor,_that.insuranceMinor,_that.paidMinor,_that.status);case _:
+return $default(_that.id,_that.loanId,_that.seq,_that.dueOn,_that.principalMinor,_that.interestMinor,_that.feeMinor,_that.insuranceMinor,_that.paidMinor,_that.status,_that.autoPostSkipped);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -582,10 +585,10 @@ return $default(_that.id,_that.loanId,_that.seq,_that.dueOn,_that.principalMinor
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String loanId,  int seq,  String dueOn,  int principalMinor,  int interestMinor,  int feeMinor,  int insuranceMinor,  int paidMinor,  InstallmentStatus status)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String loanId,  int seq,  String dueOn,  int principalMinor,  int interestMinor,  int feeMinor,  int insuranceMinor,  int paidMinor,  InstallmentStatus status,  bool autoPostSkipped)?  $default,) {final _that = this;
 switch (_that) {
 case _LoanInstallment() when $default != null:
-return $default(_that.id,_that.loanId,_that.seq,_that.dueOn,_that.principalMinor,_that.interestMinor,_that.feeMinor,_that.insuranceMinor,_that.paidMinor,_that.status);case _:
+return $default(_that.id,_that.loanId,_that.seq,_that.dueOn,_that.principalMinor,_that.interestMinor,_that.feeMinor,_that.insuranceMinor,_that.paidMinor,_that.status,_that.autoPostSkipped);case _:
   return null;
 
 }
@@ -597,7 +600,7 @@ return $default(_that.id,_that.loanId,_that.seq,_that.dueOn,_that.principalMinor
 
 
 class _LoanInstallment extends LoanInstallment {
-  const _LoanInstallment({required this.id, required this.loanId, required this.seq, required this.dueOn, required this.principalMinor, required this.interestMinor, this.feeMinor = 0, this.insuranceMinor = 0, this.paidMinor = 0, required this.status}): super._();
+  const _LoanInstallment({required this.id, required this.loanId, required this.seq, required this.dueOn, required this.principalMinor, required this.interestMinor, this.feeMinor = 0, this.insuranceMinor = 0, this.paidMinor = 0, required this.status, this.autoPostSkipped = false}): super._();
   
 
 @override final  String id;
@@ -610,6 +613,9 @@ class _LoanInstallment extends LoanInstallment {
 @override@JsonKey() final  int insuranceMinor;
 @override@JsonKey() final  int paidMinor;
 @override final  InstallmentStatus status;
+/// Card plan row the user undid: it is not posted by itself again (and
+/// holds back the later ones) until it is paid by hand.
+@override@JsonKey() final  bool autoPostSkipped;
 
 /// Create a copy of LoanInstallment
 /// with the given fields replaced by the non-null parameter values.
@@ -621,18 +627,18 @@ _$LoanInstallmentCopyWith<_LoanInstallment> get copyWith => __$LoanInstallmentCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoanInstallment&&(identical(other.id, id) || other.id == id)&&(identical(other.loanId, loanId) || other.loanId == loanId)&&(identical(other.seq, seq) || other.seq == seq)&&(identical(other.dueOn, dueOn) || other.dueOn == dueOn)&&(identical(other.principalMinor, principalMinor) || other.principalMinor == principalMinor)&&(identical(other.interestMinor, interestMinor) || other.interestMinor == interestMinor)&&(identical(other.feeMinor, feeMinor) || other.feeMinor == feeMinor)&&(identical(other.insuranceMinor, insuranceMinor) || other.insuranceMinor == insuranceMinor)&&(identical(other.paidMinor, paidMinor) || other.paidMinor == paidMinor)&&(identical(other.status, status) || other.status == status));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoanInstallment&&(identical(other.id, id) || other.id == id)&&(identical(other.loanId, loanId) || other.loanId == loanId)&&(identical(other.seq, seq) || other.seq == seq)&&(identical(other.dueOn, dueOn) || other.dueOn == dueOn)&&(identical(other.principalMinor, principalMinor) || other.principalMinor == principalMinor)&&(identical(other.interestMinor, interestMinor) || other.interestMinor == interestMinor)&&(identical(other.feeMinor, feeMinor) || other.feeMinor == feeMinor)&&(identical(other.insuranceMinor, insuranceMinor) || other.insuranceMinor == insuranceMinor)&&(identical(other.paidMinor, paidMinor) || other.paidMinor == paidMinor)&&(identical(other.status, status) || other.status == status)&&(identical(other.autoPostSkipped, autoPostSkipped) || other.autoPostSkipped == autoPostSkipped));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,loanId,seq,dueOn,principalMinor,interestMinor,feeMinor,insuranceMinor,paidMinor,status);
+    return Object.hash(runtimeType,id,loanId,seq,dueOn,principalMinor,interestMinor,feeMinor,insuranceMinor,paidMinor,status,autoPostSkipped);
 }
 
 @override
 String toString() {
-    return 'LoanInstallment(id: $id, loanId: $loanId, seq: $seq, dueOn: $dueOn, principalMinor: $principalMinor, interestMinor: $interestMinor, feeMinor: $feeMinor, insuranceMinor: $insuranceMinor, paidMinor: $paidMinor, status: $status)';
+    return 'LoanInstallment(id: $id, loanId: $loanId, seq: $seq, dueOn: $dueOn, principalMinor: $principalMinor, interestMinor: $interestMinor, feeMinor: $feeMinor, insuranceMinor: $insuranceMinor, paidMinor: $paidMinor, status: $status, autoPostSkipped: $autoPostSkipped)';
 }
 
 
@@ -643,7 +649,7 @@ abstract mixin class _$LoanInstallmentCopyWith<$Res> implements $LoanInstallment
   factory _$LoanInstallmentCopyWith(_LoanInstallment value, $Res Function(_LoanInstallment) _then) = __$LoanInstallmentCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String loanId, int seq, String dueOn, int principalMinor, int interestMinor, int feeMinor, int insuranceMinor, int paidMinor, InstallmentStatus status
+ String id, String loanId, int seq, String dueOn, int principalMinor, int interestMinor, int feeMinor, int insuranceMinor, int paidMinor, InstallmentStatus status, bool autoPostSkipped
 });
 
 
@@ -660,7 +666,7 @@ class __$LoanInstallmentCopyWithImpl<$Res>
 
 /// Create a copy of LoanInstallment
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? loanId = null,Object? seq = null,Object? dueOn = null,Object? principalMinor = null,Object? interestMinor = null,Object? feeMinor = null,Object? insuranceMinor = null,Object? paidMinor = null,Object? status = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? loanId = null,Object? seq = null,Object? dueOn = null,Object? principalMinor = null,Object? interestMinor = null,Object? feeMinor = null,Object? insuranceMinor = null,Object? paidMinor = null,Object? status = null,Object? autoPostSkipped = null,}) {
   return _then(_LoanInstallment(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,loanId: null == loanId ? _self.loanId : loanId // ignore: cast_nullable_to_non_nullable
@@ -672,7 +678,8 @@ as int,feeMinor: null == feeMinor ? _self.feeMinor : feeMinor // ignore: cast_nu
 as int,insuranceMinor: null == insuranceMinor ? _self.insuranceMinor : insuranceMinor // ignore: cast_nullable_to_non_nullable
 as int,paidMinor: null == paidMinor ? _self.paidMinor : paidMinor // ignore: cast_nullable_to_non_nullable
 as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as InstallmentStatus,
+as InstallmentStatus,autoPostSkipped: null == autoPostSkipped ? _self.autoPostSkipped : autoPostSkipped // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

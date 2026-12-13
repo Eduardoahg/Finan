@@ -238,6 +238,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     insuranceMinor: r.insuranceMinor,
     paidMinor: r.paidMinor,
     status: InstallmentStatus.values.byName(r.status),
+    autoPostSkipped: r.autoPostSkipped,
   );
 
   @override

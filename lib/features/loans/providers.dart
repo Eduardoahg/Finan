@@ -59,6 +59,12 @@ Stream<List<Loan>> loans(Ref ref) => ref.watch(loanRepositoryProvider).watchLoan
 @riverpod
 Stream<Loan?> loan(Ref ref, String id) => ref.watch(loanRepositoryProvider).watchLoan(id);
 
+/// Card plans (any status) collected by the card [cardAccountId]; they only
+/// show inside that card, never in the Loans list.
+@riverpod
+Stream<List<Loan>> cardPlans(Ref ref, String cardAccountId) =>
+    ref.watch(loanRepositoryProvider).watchCardPlans(cardAccountId);
+
 @riverpod
 Stream<List<LoanInstallment>> loanInstallments(Ref ref, String loanId) =>
     ref.watch(loanRepositoryProvider).watchInstallments(loanId);

@@ -7,6 +7,7 @@ import '../features/accounts/presentation/account_form_page.dart';
 import '../features/accounts/presentation/accounts_page.dart';
 import '../features/backup/presentation/backup_page.dart';
 import '../features/backup/presentation/csv_import_page.dart';
+import '../features/cards/presentation/card_plan_form_page.dart';
 import '../features/categories/presentation/categories_page.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/exchange_rates/presentation/exchange_rates_page.dart';
@@ -42,16 +43,23 @@ abstract final class Routes {
       Uri(path: '/home/upcoming/edit', queryParameters: {'rule': ruleId, 'due': dueOn}).toString();
   static const reports = '/reports';
   static const transactions = '/transactions';
-  static String newTransaction({TransactionKind? kind, String? accountId}) => Uri(
-    path: '/transactions/new',
-    queryParameters: {'kind': ?kind?.name, 'account': ?accountId},
-  ).toString();
+  static String newTransaction({TransactionKind? kind, String? accountId, String? toAccountId}) =>
+      Uri(
+        path: '/transactions/new',
+        queryParameters: {'kind': ?kind?.name, 'account': ?accountId, 'to': ?toAccountId},
+      ).toString();
   static String editTransaction(String id) => '/transactions/$id';
 
   static const accounts = '/accounts';
   static const newAccount = '/accounts/new';
   static String account(String id) => '/accounts/$id';
   static String editAccount(String id) => '/accounts/$id/edit';
+
+  /// Card plans live inside their card (never in the Loans list).
+  static String newCardPlan(String cardId) => '/accounts/$cardId/plans/new';
+  static String cardPlan(String cardId, String loanId) => '/accounts/$cardId/plans/$loanId';
+  static String editCardPlan(String cardId, String loanId) =>
+      '/accounts/$cardId/plans/$loanId/edit';
 
   static const more = '/more';
   static const categories = '/more/categories';
@@ -130,6 +138,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                       initialKind: TransactionKind.values
                           .asNameMap()[state.uri.queryParameters['kind']],
                       initialAccountId: state.uri.queryParameters['account'],
+                      initialToAccountId: state.uri.queryParameters['to'],
                       // In-app prefill (e.g. "Registrar interés real"); lost
                       // on a web reload, where the plain form opens.
                       prefill: state.extra is TransactionDraft
@@ -168,6 +177,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                         parentNavigatorKey: _rootKey,
                         builder: (context, state) =>
                             AccountFormPage(accountId: state.pathParameters['id']),
+                      ),
+                      GoRoute(
+                        path: 'plans/new',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) =>
+                            CardPlanFormPage(cardAccountId: state.pathParameters['id']!),
+                      ),
+                      GoRoute(
+                        path: 'plans/:loanId',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) =>
+                            LoanDetailPage(loanId: state.pathParameters['loanId']!),
+                        routes: [
+                          GoRoute(
+                            path: 'edit',
+                            parentNavigatorKey: _rootKey,
+                            builder: (context, state) => CardPlanFormPage(
+                              cardAccountId: state.pathParameters['id']!,
+                              loanId: state.pathParameters['loanId'],
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

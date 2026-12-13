@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../accounts/providers.dart';
+import '../../cards/presentation/card_plan_form_page.dart';
 import '../providers.dart';
 import 'loan_form.dart';
 
@@ -42,6 +43,12 @@ class LoanFormPage extends ConsumerWidget {
         appBar: AppBar(),
         body: Center(child: Text(loan.hasError ? l10n.loanFormLoadError : l10n.loanNotFound)),
       );
+    }
+    // The generic form does not send the card plan fields: never edit a
+    // card plan with it.
+    final cardId = value.cardAccountId;
+    if (value.isCardPlan && cardId != null) {
+      return CardPlanFormPage(key: ValueKey(id), cardAccountId: cardId, loanId: id);
     }
     // Keyed so the form is built once per loan, not on every stream emission
     // (a rebuild would drop what the user typed).
