@@ -149,4 +149,11 @@ abstract interface class LoanRepository {
   /// horizon (and at least one upcoming row). Idempotent; returns how many
   /// installments it created.
   Future<int> ensureInterestOnlyInstallments({required String today});
+
+  /// Posts, for every open card plan, each `due` installment whose due date
+  /// is on or before [today] (local `YYYY-MM-DD`), in order, paid in full
+  /// from the card on its due date. Installments the user undid
+  /// (`auto_post_skipped`) are not posted again and hold back the later ones.
+  /// Idempotent and safe to call concurrently; returns how many it posted.
+  Future<int> postDueCardPlanInstallments({required String today});
 }

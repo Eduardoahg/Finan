@@ -73,6 +73,13 @@ class _RecurringRunnerState extends ConsumerState<RecurringRunner> with WidgetsB
     } on Object catch (e, st) {
       AppLogger.error('interest-only top-up failed', e, st);
     }
+    // Card plan installments that fell due post themselves from the card.
+    try {
+      final today = LocalDates.format(ref.read(clockProvider).now());
+      await ref.read(loanRepositoryProvider).postDueCardPlanInstallments(today: today);
+    } on Object catch (e, st) {
+      AppLogger.error('card plan auto-post failed', e, st);
+    }
   }
 
   @override

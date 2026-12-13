@@ -92,6 +92,15 @@ class _BackupPageState extends ConsumerState<BackupPage> {
             } on Object catch (e, st) {
               AppLogger.error('interest-only top-up after import failed', e, st);
             }
+            try {
+              await ref
+                  .read(loanRepositoryProvider)
+                  .postDueCardPlanInstallments(
+                    today: LocalDates.format(ref.read(clockProvider).now()),
+                  );
+            } on Object catch (e, st) {
+              AppLogger.error('card plan auto-post after import failed', e, st);
+            }
             if (!mounted) return;
             showMessage(context, importResultMessage(context.l10n, s));
           case Err(:final failure):

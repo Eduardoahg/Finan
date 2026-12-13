@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/db/balance_sql.dart';
 import '../../../core/db/repository_guard.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/fx_converter.dart';
 import '../../../core/money/money.dart';
@@ -11,6 +12,7 @@ import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/id_generator.dart';
+import '../../cards/data/card_charges_category.dart';
 import '../../counterparties/domain/counterparty.dart';
 import '../../transactions/data/drift_transaction_repository.dart';
 import '../../transactions/domain/transaction_entry.dart';
@@ -623,7 +625,15 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       installmentId: inst.id,
     );
     final paid = inst.paidMinor + total;
-    await _updateInstallment(inst.id, now, paidMinor: paid, status: _statusFor(paid, _total(inst)));
+    await _updateInstallment(
+      inst.id,
+      now,
+      paidMinor: paid,
+      // Paying it by hand (again) puts a row the user had undone back in the
+      // automatic posting.
+      autoPostSkipped: inst.autoPostSkipped ? false : null,
+      status: _statusFor(paid, _total(inst)),
+    );
     if (hasExtra) {
       await _recordExtra(
         c,
@@ -899,6 +909,8 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
             inst.id,
             now,
             paidMinor: paid,
+            // A card plan row the user undoes is not posted again by itself.
+            autoPostSkipped: row.cardAccountId != null ? true : null,
             status: _statusFor(paid, _total(inst)),
           );
         }
@@ -1314,6 +1326,67 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     return created;
   });
 
+  @override
+  Future<int> postDueCardPlanInstallments({required String today}) async {
+    final loanIds =
+        await (_db.selectOnly(_db.loans)
+              ..addColumns([_db.loans.id])
+              ..where(
+                _db.loans.deletedAt.isNull() &
+                    _db.loans.status.equals(LoanStatus.active.name) &
+                    _db.loans.cardAccountId.isNotNull(),
+              ))
+            .map((r) => r.read(_db.loans.id)!)
+            .get();
+    var posted = 0;
+    for (final loanId in loanIds) {
+      // In seq order: a row that cannot be posted holds back the later ones.
+      while (await _postNextCardInstallment(loanId, today)) {
+        posted++;
+      }
+    }
+    return posted;
+  }
+
+  /// Posts the oldest open installment of [loanId] when it is `due`, owed in
+  /// full, not skipped by the user and due on or before [today]. The row is
+  /// re-read inside the transaction, so two concurrent callers post it once.
+  Future<bool> _postNextCardInstallment(String loanId, String today) async {
+    try {
+      return await _db.transaction<bool>(() async {
+        final loan = await (_db.select(
+          _db.loans,
+        )..where((l) => l.id.equals(loanId) & l.deletedAt.isNull())).getSingleOrNull();
+        if (loan == null || loan.status != LoanStatus.active.name || loan.cardAccountId == null) {
+          return false;
+        }
+        final inst = await _oldestOpen(loanId);
+        if (inst == null ||
+            inst.status != InstallmentStatus.due.name ||
+            inst.paidMinor != 0 ||
+            inst.autoPostSkipped ||
+            inst.dueOn.compareTo(today) > 0) {
+          return false;
+        }
+        final result = await payInstallment(
+          loanId,
+          parts: (
+            feeMinor: 0,
+            insuranceMinor: inst.insuranceMinor,
+            interestMinor: inst.interestMinor,
+            principalMinor: inst.principalMinor,
+          ),
+          paidOn: inst.dueOn,
+        );
+        return result is Ok<String>;
+      });
+    } on Object catch (e, st) {
+      // One failing plan (e.g. a missing rate) must not stop the others.
+      AppLogger.error('card plan auto-post failed', e, st);
+      return false;
+    }
+  }
+
   // ------------------------------------------------------ payment helpers
 
   /// Runs [body] in one DB transaction; a [_Rollback] thrown anywhere in it
@@ -1519,7 +1592,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     Future<String?> charge(int amountMinor) async {
       if (amountMinor <= 0) return null;
       final kind = payable ? TransactionKind.expense : TransactionKind.income;
-      categoryId ??= await InterestCategory.findOrCreate(_db, _ids, kind.name, now);
+      categoryId ??= row.cardAccountId != null
+          ? await CardChargesCategory.findOrCreate(_db, _ids, now)
+          : await InterestCategory.findOrCreate(_db, _ids, kind.name, now);
       return _writeTx(
         TransactionDraft(
           kind: kind,
@@ -1717,9 +1792,11 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     int? interestMinor,
     int? insuranceMinor,
     int? paidMinor,
+    bool? autoPostSkipped,
     required InstallmentStatus status,
   }) => (_db.update(_db.loanInstallments)..where((i) => i.id.equals(id))).write(
     LoanInstallmentsCompanion(
+      autoPostSkipped: autoPostSkipped == null ? const Value.absent() : Value(autoPostSkipped),
       principalMinor: principalMinor == null ? const Value.absent() : Value(principalMinor),
       interestMinor: interestMinor == null ? const Value.absent() : Value(interestMinor),
       insuranceMinor: insuranceMinor == null ? const Value.absent() : Value(insuranceMinor),
@@ -2488,7 +2565,16 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       return;
     }
     final base = await _baseCurrency();
-    final rate = await _rateFor(d.currencyCode, base, d.startOn, null, null);
+    // An edit that leaves amount, date and currency alone keeps the stored
+    // rate: a rate added later must not rewrite the purchase's history.
+    final sameMoney =
+        stored != null &&
+        stored.amountMinor == d.principalMinor &&
+        stored.occurredOn == d.startOn &&
+        stored.currencyCode == d.currencyCode;
+    final rate = sameMoney
+        ? (d.currencyCode == base ? null : stored.fxRateE8)
+        : await _rateFor(d.currencyCode, base, d.startOn, null, null);
     final day = LocalDates.parse(d.startOn);
     await _writeTx(
       TransactionDraft(
