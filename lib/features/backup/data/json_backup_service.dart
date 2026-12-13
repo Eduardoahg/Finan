@@ -262,6 +262,10 @@ class JsonBackupService {
     // Purchases whose incoming row won, and the incoming transactions linked
     // to each (id -> purchase id), to apply the links as a unit.
     final wonPurchases = <String>{};
+    // Purchase and role claims of the transactions imported in this run, and
+    // the links that survived normalising (id -> purchase and role).
+    final claimedRoles = <String>{};
+    final keptLinks = <String, (String, String)>{};
     final incomingLinks = <String, String>{
       for (final t in tables['transactions']!)
         if (t['onlinePurchaseId'] is String && t['purchaseRole'] is String)
@@ -297,7 +301,10 @@ class JsonBackupService {
         if (h.name == 'loans') await _assertLoanAccount(json);
         if (h.name == 'transactions') {
           await _assertLoanReference(json);
-          await _dropMissingPurchase(json);
+          await _normalisePurchaseLink(json, wonPurchases, claimedRoles);
+          if (json['onlinePurchaseId'] != null && json['deletedAt'] == null) {
+            keptLinks[id] = (json['onlinePurchaseId'] as String, json['purchaseRole'] as String);
+          }
         }
         if (h.name == 'onlinePurchases') await _dropMissingPurchaseLinks(json);
         final loanId = _loanOf(h.name, json);
@@ -349,7 +356,7 @@ class JsonBackupService {
         existing == null ? counts.inserted++ : counts.updated++;
         writtenIds.add(id);
       }
-      if (h.name == 'transactions') await _applyPurchaseLinks(wonPurchases, tables);
+      if (h.name == 'transactions') await _applyPurchaseLinks(wonPurchases, keptLinks);
     }
     await _cascadeOrphans(now, summary, written);
     await _assertSavingsAndGoals();
@@ -669,21 +676,49 @@ class JsonBackupService {
     }
   }
 
-  /// A transaction linked to a purchase that is in neither the file nor the
-  /// device loses the link (and its role), and is imported as a plain one.
-  Future<void> _dropMissingPurchase(Map<String, dynamic> tx) async {
+  /// Normalises the purchase link of an incoming transaction so that the
+  /// unique (purchase, role) index of live rows can never be broken:
+  /// - a purchase id without role, or the reverse, becomes no link;
+  /// - a purchase in neither the file nor the device drops the link;
+  /// - on a purchase that stayed local (it did not win), the file only keeps
+  ///   a role this same transaction already holds locally;
+  /// - a role already claimed in this import by another transaction is dropped.
+  /// The transaction itself is always imported.
+  Future<void> _normalisePurchaseLink(
+    Map<String, dynamic> tx,
+    Set<String> wonPurchases,
+    Set<String> claimedRoles,
+  ) async {
+    void unlink() {
+      tx['onlinePurchaseId'] = null;
+      tx['purchaseRole'] = null;
+    }
+
     final purchaseId = tx['onlinePurchaseId'];
-    if (purchaseId == null && tx['purchaseRole'] == null) return;
+    final role = tx['purchaseRole'];
+    if (purchaseId == null && role == null) return;
+    if (purchaseId is! String || role is! String) return unlink();
     final found =
-        purchaseId is String &&
+        wonPurchases.contains(purchaseId) ||
         await (_db.select(
               _db.onlinePurchases,
             )..where((p) => p.id.equals(purchaseId))).getSingleOrNull() !=
             null;
-    if (!found) {
-      tx['onlinePurchaseId'] = null;
-      tx['purchaseRole'] = null;
+    if (!found) return unlink();
+    // The index only covers live rows.
+    if (tx['deletedAt'] != null) return;
+    if (!wonPurchases.contains(purchaseId)) {
+      final holder =
+          await (_db.select(_db.transactions)..where(
+                (t) =>
+                    t.onlinePurchaseId.equals(purchaseId) &
+                    t.purchaseRole.equals(role) &
+                    t.deletedAt.isNull(),
+              ))
+              .getSingleOrNull();
+      if (holder?.id != tx['id']) return unlink();
     }
+    if (!claimedRoles.add('$purchaseId|$role')) unlink();
   }
 
   /// The incoming purchase [purchaseId] won: the local live transactions
@@ -697,30 +732,39 @@ class JsonBackupService {
       for (final e in incomingLinks.entries)
         if (e.value == purchaseId) e.key,
     ];
+    final live = _db.update(_db.transactions)
+      ..where((t) => t.onlinePurchaseId.equals(purchaseId) & t.deletedAt.isNull());
+    // Rows the file also carries are rewritten (or re-linked) right after:
+    // they are freed first, without touching their edit time, so the merge
+    // still compares them as they were and no unique index is hit in between.
     await (_db.update(_db.transactions)..where(
-          (t) => t.onlinePurchaseId.equals(purchaseId) & t.id.isNotIn(keep) & t.deletedAt.isNull(),
+          (t) => t.onlinePurchaseId.equals(purchaseId) & t.id.isIn(keep) & t.deletedAt.isNull(),
         ))
         .write(
-          TransactionsCompanion(
-            onlinePurchaseId: const Value(null),
-            purchaseRole: const Value(null),
-            updatedAt: Value(_clock.nowUtcMs()),
-            syncState: const Value(1),
+          const TransactionsCompanion(
+            onlinePurchaseId: Value(null),
+            purchaseRole: Value(null),
+            syncState: Value(1),
           ),
         );
+    await (live..where((t) => t.id.isNotIn(keep))).write(
+      TransactionsCompanion(
+        onlinePurchaseId: const Value(null),
+        purchaseRole: const Value(null),
+        updatedAt: Value(_clock.nowUtcMs()),
+        syncState: const Value(1),
+      ),
+    );
   }
 
   /// Links the file brings for the purchases that won, on transactions the
   /// merge kept as they were because the local row is newer.
   Future<void> _applyPurchaseLinks(
     Set<String> wonPurchases,
-    Map<String, List<Map<String, dynamic>>> tables,
+    Map<String, (String, String)> keptLinks,
   ) async {
-    for (final tx in tables['transactions']!) {
-      final purchaseId = tx['onlinePurchaseId'];
-      final role = tx['purchaseRole'];
-      if (purchaseId is! String || role is! String || !wonPurchases.contains(purchaseId)) continue;
-      if (tx['deletedAt'] != null) continue;
+    for (final MapEntry(key: txId, value: (purchaseId, role)) in keptLinks.entries) {
+      if (!wonPurchases.contains(purchaseId)) continue;
       await _db.customUpdate(
         'UPDATE transactions SET online_purchase_id = ?1, purchase_role = ?2, '
         'updated_at = MAX(updated_at, ?3), sync_state = 1 '
@@ -730,7 +774,7 @@ class JsonBackupService {
           Variable.withString(purchaseId),
           Variable.withString(role),
           Variable.withInt(_clock.nowUtcMs()),
-          Variable.withString(tx['id'] as String),
+          Variable.withString(txId),
         ],
         updates: {_db.transactions},
         updateKind: UpdateKind.update,

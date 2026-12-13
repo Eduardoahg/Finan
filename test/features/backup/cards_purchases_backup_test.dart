@@ -210,7 +210,7 @@ void main() {
     expect((await target.allTransactions()).every((t) => t.onlinePurchaseId == null), isTrue);
   });
 
-  test('purchase link to a missing transaction is dropped, import succeeds', () async {
+  test('links to a missing purchase, courier or loan are dropped, import succeeds', () async {
     final ids = await seed(source);
     final json = jsonDecode(await sourceBackup.exportJson()) as Map<String, dynamic>;
     final tables = json['tables'] as Map<String, dynamic>;
@@ -237,5 +237,104 @@ void main() {
     final txs = await other.allTransactions();
     expect(txs, hasLength(3));
     expect(txs.every((t) => t.onlinePurchaseId == null && t.purchaseRole == null), isTrue);
+  });
+
+  Future<void> setLink(LoanFixture f, String id, String? purchase, String? role, int updatedAt) =>
+      (f.db.update(f.db.transactions)..where((t) => t.id.equals(id))).write(
+        TransactionsCompanion(
+          onlinePurchaseId: Value(purchase),
+          purchaseRole: Value(role),
+          updatedAt: Value(updatedAt),
+        ),
+      );
+
+  Future<Map<String, String?>> links(LoanFixture f) async => {
+    for (final t in await f.allTransactions())
+      if (t.deletedAt == null) t.id: t.onlinePurchaseId == null ? null : t.purchaseRole,
+  };
+
+  test('local purchase wins: a new file transaction claiming its role imports unlinked', () async {
+    await seed(source);
+    ok(await targetBackup.import(await sourceBackup.exportJson()));
+    // Source adds a new transaction claiming the product role (purchase not newer).
+    await setLink(source, 'tx-product', null, null, 1);
+    await source.db
+        .into(source.db.transactions)
+        .insert(
+          TransactionsCompanion.insert(
+            id: 'tx-new',
+            createdAt: 2,
+            updatedAt: 2,
+            kind: 'expense',
+            occurredAt: 1,
+            occurredOn: '2026-12-02',
+            accountId: (await source.allTransactions()).first.accountId,
+            amountMinor: 500,
+            currencyCode: 'DOP',
+            fxRateE8: 100000000,
+            baseAmountMinor: 500,
+            onlinePurchaseId: const Value('purchase-1'),
+            purchaseRole: const Value('product'),
+          ),
+        );
+    final imported = await targetBackup.import(await sourceBackup.exportJson());
+    expect(imported.isOk, isTrue, reason: _failure(imported));
+    final l = await links(target);
+    expect(l['tx-new'], isNull);
+    expect(l.containsKey('tx-new'), isTrue);
+    expect(l['tx-product'], 'product');
+    expect(l['tx-courier'], 'courier');
+  });
+
+  test('local newer transaction keeps its link; a stale local link is adopted', () async {
+    await seed(source);
+    ok(await targetBackup.import(await sourceBackup.exportJson()));
+    // The purchase is newer in the file; the local transactions are newer
+    // than the file ones, one of them unlinked locally.
+    await (source.db.update(source.db.onlinePurchases))
+        .write(const OnlinePurchasesCompanion(updatedAt: Value(50)));
+    await setLink(target, 'tx-taxes', null, null, 100);
+    await setLink(target, 'tx-courier', null, null, 100);
+    await setLink(source, 'tx-courier', null, null, 10);
+    final imported = await targetBackup.import(await sourceBackup.exportJson());
+    expect(imported.isOk, isTrue, reason: _failure(imported));
+    final l = await links(target);
+    expect(l['tx-taxes'], 'taxes', reason: 'adopts the purchase link from the file');
+    expect(l['tx-product'], 'product');
+    expect(l['tx-courier'], isNull, reason: 'the file unlinked it');
+  });
+
+  test('swapped roles with both local transactions newer: import succeeds', () async {
+    await seed(source);
+    ok(await targetBackup.import(await sourceBackup.exportJson()));
+    await (source.db.update(source.db.onlinePurchases))
+        .write(const OnlinePurchasesCompanion(updatedAt: Value(50)));
+    await setLink(source, 'tx-product', null, null, 10);
+    await setLink(source, 'tx-courier', null, null, 10);
+    await setLink(source, 'tx-product', 'purchase-1', 'courier', 10);
+    await setLink(source, 'tx-courier', 'purchase-1', 'product', 10);
+    await setLink(target, 'tx-product', 'purchase-1', 'product', 100);
+    await setLink(target, 'tx-courier', 'purchase-1', 'courier', 100);
+    final imported = await targetBackup.import(await sourceBackup.exportJson());
+    expect(imported.isOk, isTrue, reason: _failure(imported));
+    final l = await links(target);
+    expect(l['tx-product'], 'courier');
+    expect(l['tx-courier'], 'product');
+    expect(l['tx-taxes'], 'taxes');
+  });
+
+  test('a purchase id without role (or the reverse) imports unlinked', () async {
+    await seed(source);
+    final json = jsonDecode(await sourceBackup.exportJson()) as Map<String, dynamic>;
+    final txs = ((json['tables'] as Map<String, dynamic>)['transactions'] as List)
+        .cast<Map<String, dynamic>>();
+    txs.firstWhere((t) => t['id'] == 'tx-product')['purchaseRole'] = null;
+    txs.firstWhere((t) => t['id'] == 'tx-courier')['onlinePurchaseId'] = null;
+    final imported = await targetBackup.import(jsonEncode(json));
+    expect(imported.isOk, isTrue, reason: _failure(imported));
+    final l = await links(target);
+    expect(l['tx-product'], isNull);
+    expect(l['tx-courier'], isNull);
+    expect(l['tx-taxes'], 'taxes');
   });
 }
