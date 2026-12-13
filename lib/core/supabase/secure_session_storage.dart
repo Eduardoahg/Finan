@@ -1,5 +1,8 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart' show LocalStorage;
+
+import '../logging/app_logger.dart';
 
 /// Minimal key/value boundary so the session storage can be tested without
 /// the platform plugin.
@@ -40,11 +43,28 @@ class SecureSessionStorage extends LocalStorage {
   @override
   Future<void> initialize() async {}
 
-  @override
-  Future<bool> hasAccessToken() async => (await _store.read(sessionKey)) != null;
+  /// Reads the stored session. An unreadable value (e.g. Keystore decrypt
+  /// failure after a restore or device change) counts as absent and is
+  /// deleted, so Supabase never fails to start because of it.
+  Future<String?> _readSafely() async {
+    try {
+      return await _store.read(sessionKey);
+    } on Object {
+      AppLogger.warning('Stored session unreadable; discarding it');
+      try {
+        await _store.delete(sessionKey);
+      } on Object {
+        // Best effort only.
+      }
+      return null;
+    }
+  }
 
   @override
-  Future<String?> accessToken() => _store.read(sessionKey);
+  Future<bool> hasAccessToken() async => (await _readSafely()) != null;
+
+  @override
+  Future<String?> accessToken() => _readSafely();
 
   @override
   Future<void> removePersistedSession() => _store.delete(sessionKey);

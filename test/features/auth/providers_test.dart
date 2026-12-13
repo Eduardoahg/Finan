@@ -8,6 +8,7 @@ import 'package:finan_app/features/auth/domain/auth_state.dart';
 import 'package:finan_app/features/auth/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthFlowType;
 
 typedef _User = ({String email, String userId})?;
 
@@ -18,6 +19,7 @@ class _Gateway implements AuthGateway {
 
   @override
   Stream<_User> watchUser() {
+    // ignore: close_sinks, closed by the test's addTearDown
     final ctrl = StreamController<_User>();
     for (final e in events) {
       if (e is Error || e is Exception) {
@@ -67,7 +69,10 @@ void main() {
     final c = ProviderContainer();
     addTearDown(c.dispose);
     expect(c.read(cloudEnabledProvider), isFalse);
-    expect(() => c.read(authRepositoryProvider), throwsA(anything));
+    expect(
+      () => c.read(authRepositoryProvider),
+      throwsA(predicate((Object e) => e.toString().contains('Cloud is disabled'))),
+    );
   });
 
   test('authStateProvider maps gateway user to signedIn and null to local', () async {
@@ -83,11 +88,42 @@ void main() {
   });
 
   test('a rejected stored session ends in local state', () async {
-    final c = _container([StateError('refresh rejected'), null]);
+    final c = _container([(email: 'a@b.co', userId: 'u1'), StateError('refresh rejected'), null]);
     final seen = <AsyncValue<AuthState>>[];
     c.listen(authStateProvider, (_, next) => seen.add(next), fireImmediately: true);
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(seen.any((v) => v.hasError), isFalse);
     expect(seen.last.value, const AuthState.local());
   });
+
+  test('auth options never use implicit flow nor read sessions from links', () {
+    for (final web in [true, false]) {
+      final o = buildAuthOptions(isWeb: web, storage: null);
+      expect(o.detectSessionInUri, isFalse);
+      expect(o.authFlowType, isNot(AuthFlowType.implicit));
+    }
+  });
+
+  test('watchState receives an event emitted right after subscribe', () async {
+    final gw = _LateGateway();
+    addTearDown(gw.ctrl.close);
+    final repo = GatewayAuthRepository(gw);
+    addTearDown(repo.dispose);
+    final seen = <AuthState>[];
+    final sub = repo.watchState().listen(seen.add);
+    addTearDown(sub.cancel);
+    gw.ctrl.add((email: 'a@b.co', userId: 'u1'));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(seen.last, const AuthState.signedIn(email: 'a@b.co', userId: 'u1'));
+  });
+}
+
+class _LateGateway extends _Gateway {
+  _LateGateway() : super(const []);
+
+  // ignore: close_sinks, closed by the test's addTearDown
+  final ctrl = StreamController<_User>();
+
+  @override
+  Stream<_User> watchUser() => ctrl.stream;
 }
