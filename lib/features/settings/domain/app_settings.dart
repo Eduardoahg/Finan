@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../../core/result/result.dart';
+import 'customs_settings.dart';
 
 part 'app_settings.freezed.dart';
 
@@ -41,4 +42,11 @@ abstract interface class SettingsRepository {
   /// Only allowed while there are no transactions (recalculation of history
   /// in another base currency is a later-phase feature).
   Future<Result<void>> setBaseCurrency(String code);
+
+  Stream<CustomsSettings> watchCustoms();
+
+  Future<CustomsSettings> getCustoms();
+
+  /// Validates (threshold >= 0, rates 0..10000 bp) and stores the values.
+  Future<Result<void>> saveCustoms(CustomsSettings settings);
 }

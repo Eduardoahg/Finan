@@ -2647,4 +2647,102 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cardPlanSaved => 'Plan guardado';
+
+  @override
+  String get purchasesTitle => 'Compras en línea';
+
+  @override
+  String get purchasesMoreSubtitle => 'Couriers y ajustes de aduana';
+
+  @override
+  String get couriersTitle => 'Couriers';
+
+  @override
+  String get couriersSubtitle => 'Tarifas de tus casilleros';
+
+  @override
+  String get couriersAdd => 'Nuevo courier';
+
+  @override
+  String get couriersEditTitle => 'Editar courier';
+
+  @override
+  String get couriersNewTitle => 'Nuevo courier';
+
+  @override
+  String get couriersEmptyTitle => 'Aún no tienes couriers';
+
+  @override
+  String get couriersEmptyMessage =>
+      'Agrega tu casillero con su precio por libra y su cargo fijo para estimar el costo de tus compras.';
+
+  @override
+  String get couriersLoadError => 'No se pudieron cargar los couriers';
+
+  @override
+  String get courierName => 'Nombre';
+
+  @override
+  String get courierNameHint => 'Ej. Casillero Miami';
+
+  @override
+  String get courierCurrency => 'Moneda de las tarifas';
+
+  @override
+  String get courierPerLb => 'Precio por libra';
+
+  @override
+  String get courierFixedFee => 'Cargo fijo por paquete';
+
+  @override
+  String get courierPerLbShort => 'por libra';
+
+  @override
+  String get courierFixedShort => 'fijo';
+
+  @override
+  String get courierSave => 'Guardar';
+
+  @override
+  String get courierDelete => 'Eliminar';
+
+  @override
+  String get courierSaved => 'Courier guardado';
+
+  @override
+  String get courierDeleted => 'Courier eliminado';
+
+  @override
+  String get courierDeleteTitle => 'Eliminar courier';
+
+  @override
+  String get courierDeleteMessage => 'Las compras que ya lo usan conservan sus datos.';
+
+  @override
+  String get courierCancel => 'Cancelar';
+
+  @override
+  String get customsTitle => 'Ajustes de aduana';
+
+  @override
+  String get customsHelp =>
+      'Valores por defecto para estimar impuestos. Puedes ajustarlos en cada compra.';
+
+  @override
+  String get customsThreshold => 'Límite libre de impuestos (USD)';
+
+  @override
+  String get customsItbis => 'ITBIS';
+
+  @override
+  String get customsDuty => 'Arancel por defecto';
+
+  @override
+  String get customsSave => 'Guardar ajustes';
+
+  @override
+  String get customsSaved => 'Ajustes guardados';
+
+  @override
+  String get customsInvalidPercent => 'Escribe un porcentaje entre 0 y 100';
 }

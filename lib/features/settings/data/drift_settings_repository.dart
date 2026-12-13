@@ -8,6 +8,7 @@ import '../../../core/money/currency.dart';
 import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
 import '../domain/app_settings.dart';
+import '../domain/customs_settings.dart';
 
 class DriftSettingsRepository implements SettingsRepository {
   DriftSettingsRepository(this._db, this._clock);
@@ -98,4 +99,32 @@ class DriftSettingsRepository implements SettingsRepository {
     );
     return result;
   });
+
+  static CustomsSettings _mapCustoms(UserSettingsRow r) => CustomsSettings(
+    thresholdUsdMinor: r.customsThresholdMinor,
+    itbisBp: r.customsItbisBp,
+    dutyBp: r.customsDutyBp,
+  );
+
+  @override
+  Stream<CustomsSettings> watchCustoms() =>
+      (_db.select(_db.userSettings)..limit(1)).watchSingle().map(_mapCustoms);
+
+  @override
+  Future<CustomsSettings> getCustoms() async =>
+      _mapCustoms(await (_db.select(_db.userSettings)..limit(1)).getSingle());
+
+  @override
+  Future<Result<void>> saveCustoms(CustomsSettings settings) async {
+    final errors = CustomsSettingsValidator.validate(settings);
+    if (errors.isNotEmpty) return Err(ValidationFailure(errors));
+    return _update(
+      'settings.customs',
+      UserSettingsCompanion(
+        customsThresholdMinor: Value(settings.thresholdUsdMinor),
+        customsItbisBp: Value(settings.itbisBp),
+        customsDutyBp: Value(settings.dutyBp),
+      ),
+    );
+  }
 }

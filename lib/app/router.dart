@@ -19,6 +19,8 @@ import '../features/income_sources/presentation/income_sources_page.dart';
 import '../features/loans/presentation/loan_detail_page.dart';
 import '../features/loans/presentation/loan_form_page.dart';
 import '../features/loans/presentation/loans_page.dart';
+import '../features/purchases/presentation/couriers_page.dart';
+import '../features/purchases/presentation/purchases_page.dart';
 import '../features/recurring/presentation/auto_skipped_page.dart';
 import '../features/recurring/presentation/occurrence_edit_page.dart';
 import '../features/recurring/presentation/recurring_rule_form_page.dart';
@@ -77,6 +79,8 @@ abstract final class Routes {
   static const newLoan = '/more/loans/new';
   static String loan(String id) => '/more/loans/$id';
   static String editLoan(String id) => '/more/loans/$id/edit';
+  static const purchases = '/more/purchases';
+  static const couriers = '/more/purchases/couriers';
   static const goals = '/more/goals';
   static const newGoal = '/more/goals/new';
   static String goal(String id) => '/more/goals/$id';
@@ -279,6 +283,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                           ),
                         ],
                       ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'purchases',
+                    builder: (context, state) => const PurchasesPage(),
+                    routes: [
+                      GoRoute(path: 'couriers', builder: (context, state) => const CouriersPage()),
                     ],
                   ),
                   GoRoute(

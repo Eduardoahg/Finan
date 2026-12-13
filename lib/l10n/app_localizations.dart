@@ -4747,6 +4747,198 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Plan guardado'**
   String get cardPlanSaved;
+
+  /// No description provided for @purchasesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Compras en línea'**
+  String get purchasesTitle;
+
+  /// No description provided for @purchasesMoreSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Couriers y ajustes de aduana'**
+  String get purchasesMoreSubtitle;
+
+  /// No description provided for @couriersTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Couriers'**
+  String get couriersTitle;
+
+  /// No description provided for @couriersSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tarifas de tus casilleros'**
+  String get couriersSubtitle;
+
+  /// No description provided for @couriersAdd.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo courier'**
+  String get couriersAdd;
+
+  /// No description provided for @couriersEditTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar courier'**
+  String get couriersEditTitle;
+
+  /// No description provided for @couriersNewTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo courier'**
+  String get couriersNewTitle;
+
+  /// No description provided for @couriersEmptyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no tienes couriers'**
+  String get couriersEmptyTitle;
+
+  /// No description provided for @couriersEmptyMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Agrega tu casillero con su precio por libra y su cargo fijo para estimar el costo de tus compras.'**
+  String get couriersEmptyMessage;
+
+  /// No description provided for @couriersLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los couriers'**
+  String get couriersLoadError;
+
+  /// No description provided for @courierName.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get courierName;
+
+  /// No description provided for @courierNameHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. Casillero Miami'**
+  String get courierNameHint;
+
+  /// No description provided for @courierCurrency.
+  ///
+  /// In es, this message translates to:
+  /// **'Moneda de las tarifas'**
+  String get courierCurrency;
+
+  /// No description provided for @courierPerLb.
+  ///
+  /// In es, this message translates to:
+  /// **'Precio por libra'**
+  String get courierPerLb;
+
+  /// No description provided for @courierFixedFee.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargo fijo por paquete'**
+  String get courierFixedFee;
+
+  /// No description provided for @courierPerLbShort.
+  ///
+  /// In es, this message translates to:
+  /// **'por libra'**
+  String get courierPerLbShort;
+
+  /// No description provided for @courierFixedShort.
+  ///
+  /// In es, this message translates to:
+  /// **'fijo'**
+  String get courierFixedShort;
+
+  /// No description provided for @courierSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get courierSave;
+
+  /// No description provided for @courierDelete.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar'**
+  String get courierDelete;
+
+  /// No description provided for @courierSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Courier guardado'**
+  String get courierSaved;
+
+  /// No description provided for @courierDeleted.
+  ///
+  /// In es, this message translates to:
+  /// **'Courier eliminado'**
+  String get courierDeleted;
+
+  /// No description provided for @courierDeleteTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar courier'**
+  String get courierDeleteTitle;
+
+  /// No description provided for @courierDeleteMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Las compras que ya lo usan conservan sus datos.'**
+  String get courierDeleteMessage;
+
+  /// No description provided for @courierCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get courierCancel;
+
+  /// No description provided for @customsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ajustes de aduana'**
+  String get customsTitle;
+
+  /// No description provided for @customsHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Valores por defecto para estimar impuestos. Puedes ajustarlos en cada compra.'**
+  String get customsHelp;
+
+  /// No description provided for @customsThreshold.
+  ///
+  /// In es, this message translates to:
+  /// **'Límite libre de impuestos (USD)'**
+  String get customsThreshold;
+
+  /// No description provided for @customsItbis.
+  ///
+  /// In es, this message translates to:
+  /// **'ITBIS'**
+  String get customsItbis;
+
+  /// No description provided for @customsDuty.
+  ///
+  /// In es, this message translates to:
+  /// **'Arancel por defecto'**
+  String get customsDuty;
+
+  /// No description provided for @customsSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar ajustes'**
+  String get customsSave;
+
+  /// No description provided for @customsSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Ajustes guardados'**
+  String get customsSaved;
+
+  /// No description provided for @customsInvalidPercent.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un porcentaje entre 0 y 100'**
+  String get customsInvalidPercent;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
