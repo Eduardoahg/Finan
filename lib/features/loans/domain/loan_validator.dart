@@ -84,7 +84,7 @@ abstract final class LoanValidator {
     if (accountId != null) {
       if (account == null) {
         errors['paymentAccount'] = 'La cuenta de pago no existe';
-      } else if (account.isArchived) {
+      } else if (account.isArchived && !_editsCardPlan(d)) {
         errors['paymentAccount'] = 'La cuenta de pago está archivada';
       }
     }
@@ -118,6 +118,10 @@ abstract final class LoanValidator {
     return errors;
   }
 
+  /// An edit of a card plan paid with its own (possibly archived) card.
+  static bool _editsCardPlan(LoanDraft d) =>
+      d.id != null && d.cardPlanKind != null && d.paymentAccountId == d.cardAccountId;
+
   /// Card plans: a payable loan collected by a credit card, without late
   /// fees, penalties, insurances, collateral or guarantees.
   static void _validateCardPlan(
@@ -139,7 +143,8 @@ abstract final class LoanValidator {
     final card = cardId == null ? null : accounts[cardId];
     if (cardId == null || card == null || !creditCardIds.contains(cardId)) {
       errors['card'] = 'Selecciona una tarjeta de crédito';
-    } else if (card.isArchived) {
+    } else if (card.isArchived && d.id == null) {
+      // Only new plans: an archived card's plans can still be edited.
       errors['card'] = 'La tarjeta está archivada';
     } else if (card.currencyCode != d.currencyCode) {
       errors['currency'] = 'El plan debe usar la moneda de la tarjeta';

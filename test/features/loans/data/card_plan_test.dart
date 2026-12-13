@@ -462,6 +462,24 @@ void main() {
     expect(back.single.toAccountId, pay.id);
   });
 
+  test('a plan of an archived card can still be renamed', () async {
+    final card = await newCard();
+    final category = await newCategory('Electrónica');
+    final draft = plan(
+      cardId: card.id,
+      kind: CardPlanKind.installmentPurchase,
+      categoryId: category,
+    );
+    final loan = ok(await f.repo.create(draft));
+    ok(await f.accounts.setArchived(card.id, archived: true));
+    tick();
+
+    final renamed = ok(await f.repo.update(draft.copyWith(id: loan.id, name: 'Nevera')));
+    expect(renamed.name, 'Nevera');
+    final again = await f.repo.create(draft.copyWith(name: 'Otra'));
+    expect(((again as Err<Loan>).failure as ValidationFailure).fieldErrors, contains('card'));
+  });
+
   test('card charges category is created once', () async {
     expect(await CardChargesCategory.find(f.db), isNull);
     final ids = IdGenerator();

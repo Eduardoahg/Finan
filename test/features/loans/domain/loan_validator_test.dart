@@ -399,6 +399,18 @@ void main() {
       );
     });
 
+    test('an archived card blocks new plans but not editing existing ones', () {
+      final archived = <String, AccountFacts>{
+        ..._accounts,
+        'card': (currencyCode: 'DOP', isArchived: true),
+      };
+      Map<String, String> va(LoanDraft d) =>
+          LoanValidator.validate(d, accounts: archived, creditCardIds: _cards);
+      expect(va(purchase()).keys, contains('card'));
+      expect(va(purchase().copyWith(id: 'plan')), isEmpty);
+      expect(va(extra().copyWith(id: 'plan')), isEmpty);
+    });
+
     test('installment purchase needs a category and no disbursement', () {
       expect(vc(purchase().copyWith(purchaseCategoryId: null)).keys, contains('purchaseCategory'));
       expect(
