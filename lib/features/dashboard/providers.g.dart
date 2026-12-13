@@ -100,4 +100,4 @@ final class UpcomingPaymentsProvider
   }
 }
 
-String _$upcomingPaymentsHash() => r'831c7964e02a404f8b92c801761b369af9877b99';
+String _$upcomingPaymentsHash() => r'637b076703ea9158f43d6f0fc40c7ae827af55a7';

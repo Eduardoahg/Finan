@@ -14,6 +14,8 @@ class _Texts implements LoanNoticeTexts {
   @override
   String cardSoonTitle() => 'CARD';
   @override
+  String cardTodayTitle() => 'CARDTODAY';
+  @override
   String cardBody(String cardName, String date) => '$cardName|$date';
 }
 
@@ -62,6 +64,7 @@ UpcomingPayment _card(String id, DateTime due, DateTime today) => (
   ),
   dueOn: due,
   daysLeft: due.difference(today).inDays,
+  dueMinor: 555000,
 );
 
 void main() {
@@ -104,16 +107,8 @@ void main() {
     expect(run([(loan, _inst('i1', 'l1', '2026-12-20'))]), hasLength(2));
     // After payment the open list no longer holds it.
     expect(run(const []), isEmpty);
-    expect(
-      run([(loan, _inst('i1', 'l1', '2026-12-20', status: InstallmentStatus.paid))]),
-      isEmpty,
-    );
-    expect(
-      run([
-        (_loan('l2', status: LoanStatus.paid), _inst('i2', 'l2', '2026-12-20')),
-      ]),
-      isEmpty,
-    );
+    expect(run([(loan, _inst('i1', 'l1', '2026-12-20', status: InstallmentStatus.paid))]), isEmpty);
+    expect(run([(_loan('l2', status: LoanStatus.paid), _inst('i2', 'l2', '2026-12-20'))]), isEmpty);
     expect(
       run([(loan, _inst('i1', 'l1', '2026-12-20', status: InstallmentStatus.partial))]),
       hasLength(2),
@@ -135,21 +130,21 @@ void main() {
     }
 
     final a = ids();
-    expect(a, hasLength(5));
-    expect(a.toSet(), hasLength(5));
+    expect(a, hasLength(6));
+    expect(a.toSet(), hasLength(6));
     expect(ids(), a);
   });
 
-  test('card notice 5 days before due date, no amounts anywhere', () {
+  test('card notice 5 days before and on due day, no amount in body', () {
     final r = LoanNoticeBuilder.build(
       open: [(_loan('l1'), _inst('i1', 'l1', '2026-12-20'))],
       cards: [_card('c1', DateTime(2026, 12, 28), DateTime(2026, 12, 10))],
       now: now,
       texts: texts,
     );
-    expect(r.cards.single.at, DateTime(2026, 12, 23, 9));
-    expect(r.cards.single.title, 'CARD');
-    expect(r.cards.single.body, 'Visa|28 dic 2026');
+    expect(r.cards.map((n) => n.at), [DateTime(2026, 12, 23, 9), DateTime(2026, 12, 28, 9)]);
+    expect(r.cards.map((n) => n.title), ['CARD', 'CARDTODAY']);
+    expect(r.cards.first.body, 'Visa|28 dic 2026');
     for (final n in [...r.loans, ...r.cards]) {
       for (final amount in ['987654321', '123456789', '555000', '5,550', '9,876,543']) {
         expect(n.title.contains(amount) || n.body.contains(amount), isFalse);
@@ -157,13 +152,20 @@ void main() {
     }
   });
 
-  test('card due within 5 days: current cycle skipped, next cycle scheduled', () {
+  test('card due within 5 days: only the due-day notice is left; past due: none', () {
     final r = LoanNoticeBuilder.build(
       open: const [],
       cards: [_card('c1', DateTime(2026, 12, 13), DateTime(2026, 12, 10))],
       now: now,
       texts: texts,
     );
-    expect(r.cards.map((n) => n.at), [DateTime(2027, 1, 8, 9)]);
+    expect(r.cards.map((n) => n.at), [DateTime(2026, 12, 13, 9)]);
+    final past = LoanNoticeBuilder.build(
+      open: const [],
+      cards: [_card('c1', DateTime(2026, 12, 5), DateTime(2026, 12, 10))],
+      now: now,
+      texts: texts,
+    );
+    expect(past.cards, isEmpty);
   });
 }

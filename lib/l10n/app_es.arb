@@ -108,6 +108,7 @@
   "loanNoticeInstallmentBody": "{loanName}, {date}",
   "@loanNoticeInstallmentBody": {"placeholders": {"loanName": {"type": "String"}, "date": {"type": "String"}}},
   "loanNoticeCardSoonTitle": "Pago de tarjeta próximo",
+  "loanNoticeCardTodayTitle": "Hoy vence el pago de tarjeta",
   "loanNoticeCardBody": "{cardName}, vence el {date}",
   "@loanNoticeCardBody": {"placeholders": {"cardName": {"type": "String"}, "date": {"type": "String"}}},
   "recurringTitle": "Recurrencias",

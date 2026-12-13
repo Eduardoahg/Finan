@@ -21,5 +21,8 @@ class L10nLoanNoticeTexts implements LoanNoticeTexts {
   String cardSoonTitle() => _l10n.loanNoticeCardSoonTitle;
 
   @override
+  String cardTodayTitle() => _l10n.loanNoticeCardTodayTitle;
+
+  @override
   String cardBody(String cardName, String date) => _l10n.loanNoticeCardBody(cardName, date);
 }

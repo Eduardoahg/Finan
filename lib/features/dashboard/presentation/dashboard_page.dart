@@ -215,6 +215,7 @@ class _UpcomingPaymentsCard extends ConsumerWidget {
     if (payments.isEmpty) return const SizedBox.shrink();
 
     String when(UpcomingPayment p) => switch (p.daysLeft) {
+      < 0 => context.l10n.loanAlertOverdue,
       0 => context.l10n.dueToday,
       1 => context.l10n.dueTomorrow,
       _ => context.l10n.dueInDays(p.daysLeft, LocalDates.short(p.dueOn)),
@@ -246,10 +247,7 @@ class _UpcomingPaymentsCard extends ConsumerWidget {
                         ? text.bodySmall?.copyWith(color: colors.warning)
                         : null,
                   ),
-                  trailing: AmountText(
-                    payments[i].card.balanceMinor.abs(),
-                    payments[i].card.account.currencyCode,
-                  ),
+                  trailing: AmountText(payments[i].dueMinor, payments[i].card.account.currencyCode),
                   onTap: () => context.push(Routes.account(payments[i].card.account.id)),
                 ),
               ],

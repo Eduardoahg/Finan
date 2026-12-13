@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/utils/clock.dart';
 import '../accounts/providers.dart';
+import '../cards/providers.dart';
 import '../exchange_rates/providers.dart';
 import '../settings/providers.dart';
 import 'domain/net_worth.dart';
@@ -26,5 +27,6 @@ NetWorthSummary? netWorth(Ref ref) {
 @riverpod
 List<UpcomingPayment> upcomingPayments(Ref ref) {
   final accounts = ref.watch(accountsProvider()).value ?? const [];
-  return upcomingCardPayments(accounts, ref.watch(clockProvider).now());
+  final cycles = ref.watch(cardCyclesProvider).value ?? const {};
+  return upcomingCardPayments(accounts, cycles, ref.watch(clockProvider).now());
 }

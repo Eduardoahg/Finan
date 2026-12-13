@@ -322,6 +322,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loanNoticeCardSoonTitle => 'Pago de tarjeta próximo';
 
   @override
+  String get loanNoticeCardTodayTitle => 'Hoy vence el pago de tarjeta';
+
+  @override
   String loanNoticeCardBody(String cardName, String date) {
     return '$cardName, vence el $date';
   }

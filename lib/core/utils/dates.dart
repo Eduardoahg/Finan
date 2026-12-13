@@ -7,6 +7,13 @@ abstract final class LocalDates {
     return '$y-$m-$d';
   }
 
+  /// [day] of [month] in [year] (month may overflow: 0 or 13), clamped to the
+  /// month length (day 31 in February -> 28/29).
+  static DateTime clampedDay(int year, int month, int day) {
+    final lastDay = DateTime(year, month + 1, 0).day;
+    return DateTime(year, month, day > lastDay ? lastDay : day);
+  }
+
   /// Parses `YYYY-MM-DD` into a local midnight [DateTime].
   static DateTime parse(String value) {
     final parts = value.split('-');

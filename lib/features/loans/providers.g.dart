@@ -100,7 +100,7 @@ final class LoanNoticeSyncProvider
   }
 }
 
-String _$loanNoticeSyncHash() => r'e8106596553850f0d3ddcf6f87e1719b6ac86663';
+String _$loanNoticeSyncHash() => r'6a31ed41e3d00aedfb43b8a20de7a183a36f9da5';
 
 @ProviderFor(loans)
 final loansProvider = LoansProvider._();

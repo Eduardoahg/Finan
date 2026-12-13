@@ -620,6 +620,12 @@ abstract class AppLocalizations {
   /// **'Pago de tarjeta próximo'**
   String get loanNoticeCardSoonTitle;
 
+  /// No description provided for @loanNoticeCardTodayTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Hoy vence el pago de tarjeta'**
+  String get loanNoticeCardTodayTitle;
+
   /// No description provided for @loanNoticeCardBody.
   ///
   /// In es, this message translates to:

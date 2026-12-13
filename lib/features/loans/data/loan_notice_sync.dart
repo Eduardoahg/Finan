@@ -2,6 +2,7 @@ import '../../../core/logging/app_logger.dart';
 import '../../../core/notifications/notice_hub.dart';
 import '../../../core/utils/clock.dart';
 import '../../accounts/domain/account_repository.dart';
+import '../../cards/domain/card_repository.dart';
 import '../../dashboard/domain/net_worth.dart';
 import '../domain/loan_notice_builder.dart';
 import '../domain/loan_repository.dart';
@@ -13,10 +14,11 @@ const cardsNoticeSource = 'cards';
 /// Rebuilds the loan and card notices from the current data and hands them
 /// to the hub, replacing only those two sources.
 class LoanNoticeSync {
-  LoanNoticeSync(this._loans, this._accounts, this._clock, this._hub, this._texts);
+  LoanNoticeSync(this._loans, this._accounts, this._cards, this._clock, this._hub, this._texts);
 
   final LoanRepository _loans;
   final AccountRepository _accounts;
+  final CardRepository _cards;
   final Clock _clock;
   final NoticeHub _hub;
   final LoanNoticeTexts Function() _texts;
@@ -53,9 +55,10 @@ class LoanNoticeSync {
       final now = _clock.now();
       final open = await _loans.watchOpenInstallments().first;
       final accounts = await _accounts.watchAccounts().first;
+      final cycles = await _cards.watchCycles().first;
       final built = LoanNoticeBuilder.build(
         open: open,
-        cards: upcomingCardPayments(accounts, now),
+        cards: upcomingCardPayments(accounts, cycles, now),
         now: now,
         texts: _texts(),
       );

@@ -16,6 +16,8 @@ abstract interface class LoanNoticeTexts {
 
   String cardSoonTitle();
 
+  String cardTodayTitle();
+
   String cardBody(String cardName, String date);
 }
 
@@ -28,9 +30,9 @@ abstract final class LoanNoticeBuilder {
 
   /// [open] are unpaid installments; only those of active loans with status
   /// due/partial get notices (5 days before and on the due day, 09:00 local).
-  /// [cards] are cards with debt (see `upcomingCardPayments`): one notice
-  /// 5 days before the next due date or, when that moment is already past,
-  /// before the following cycle's due date. Only instants after [now]. No amounts.
+  /// [cards] are cards with an amount due from the last statement (see
+  /// `upcomingCardPayments`): notices 5 days before and on `dueOn`, 09:00
+  /// local. Only instants after [now]. No amounts.
   static ({List<ScheduledNotice> loans, List<ScheduledNotice> cards}) build({
     required List<(Loan, LoanInstallment)> open,
     required List<UpcomingPayment> cards,
@@ -55,12 +57,7 @@ abstract final class LoanNoticeBuilder {
         final at = _at(due, -daysBefore);
         if (!at.isAfter(now)) return;
         loans.add(
-          ScheduledNotice(
-            id: noticeIdOf('loan|${inst.id}|$tag'),
-            at: at,
-            title: title,
-            body: body,
-          ),
+          ScheduledNotice(id: noticeIdOf('loan|${inst.id}|$tag'), at: at, title: title, body: body),
         );
       }
 
@@ -70,24 +67,24 @@ abstract final class LoanNoticeBuilder {
 
     final cardNotices = <ScheduledNotice>[];
     for (final payment in cards) {
-      final day = payment.card.account.paymentDueDay;
-      final dues = [
-        payment.dueOn,
-        if (day != null) nextDueDate(DateTime(payment.dueOn.year, payment.dueOn.month + 1), day),
-      ];
-      for (final due in dues) {
-        final at = _at(due, -leadDays);
-        if (!at.isAfter(now)) continue;
+      final due = payment.dueOn;
+      final date = LocalDates.short(due);
+      final body = texts.cardBody(payment.card.account.name, date);
+      void add(String tag, int daysBefore, String title) {
+        final at = _at(due, -daysBefore);
+        if (!at.isAfter(now)) return;
         cardNotices.add(
           ScheduledNotice(
-            id: noticeIdOf('card|${payment.card.account.id}|${LocalDates.format(due)}'),
+            id: noticeIdOf('card|${payment.card.account.id}|${LocalDates.format(due)}|$tag'),
             at: at,
-            title: texts.cardSoonTitle(),
-            body: texts.cardBody(payment.card.account.name, LocalDates.short(due)),
+            title: title,
+            body: body,
           ),
         );
-        break;
       }
+
+      add('soon', leadDays, texts.cardSoonTitle());
+      add('today', 0, texts.cardTodayTitle());
     }
     loans.sort((a, b) => a.at.compareTo(b.at));
     cardNotices.sort((a, b) => a.at.compareTo(b.at));

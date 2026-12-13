@@ -8,6 +8,7 @@ import '../../core/utils/dates.dart';
 import '../../core/utils/id_generator.dart';
 import '../../l10n/app_localizations.dart';
 import '../accounts/providers.dart';
+import '../cards/providers.dart';
 import '../counterparties/providers.dart';
 import '../recurring/providers.dart';
 import '../settings/providers.dart';
@@ -46,6 +47,7 @@ LoanRepository loanRepository(Ref ref) {
 LoanNoticeSync loanNoticeSync(Ref ref) => LoanNoticeSync(
   ref.watch(loanRepositoryProvider),
   ref.watch(accountRepositoryProvider),
+  ref.watch(cardRepositoryProvider),
   ref.watch(clockProvider),
   ref.watch(noticeHubProvider),
   () => L10nLoanNoticeTexts(lookupAppLocalizations(const Locale('es'))),

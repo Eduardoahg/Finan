@@ -209,7 +209,7 @@ void main() {
     final f = await mount(
       tester,
       const [],
-      cards: [(card: card, dueOn: DateTime(2026, 12, 14), daysLeft: 4)],
+      cards: [(card: card, dueOn: DateTime(2026, 12, 14), daysLeft: 4, dueMinor: 10000)],
     );
     expect(find.byIcon(Icons.event_busy_outlined), findsOneWidget);
     final sub = tester.widget<Text>(find.textContaining('Vence en 4 días'));

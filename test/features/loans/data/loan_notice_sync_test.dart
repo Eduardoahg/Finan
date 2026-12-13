@@ -1,5 +1,6 @@
 import 'package:finan_app/core/notifications/notice_hub.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
+import 'package:finan_app/features/cards/data/drift_card_repository.dart';
 import 'package:finan_app/features/counterparties/data/drift_counterparty_repository.dart';
 import 'package:finan_app/features/loans/data/drift_loan_repository.dart';
 import 'package:finan_app/features/loans/data/loan_notice_sync.dart';
@@ -49,6 +50,9 @@ class _Texts implements LoanNoticeTexts {
   String cardSoonTitle() => 'card';
 
   @override
+  String cardTodayTitle() => 'card today';
+
+  @override
   String cardBody(String cardName, String date) => '$cardName $date';
 }
 
@@ -70,7 +74,14 @@ void main() {
       f.txs,
       DriftCounterpartyRepository(f.db, f.clock, ids),
     );
-    final sync = LoanNoticeSync(repo, f.accounts, f.clock, hub, _Texts.new);
+    final sync = LoanNoticeSync(
+      repo,
+      f.accounts,
+      DriftCardRepository(f.db, f.clock, ids),
+      f.clock,
+      hub,
+      _Texts.new,
+    );
 
     await Future.wait([sync.sync(), sync.sync()]);
 

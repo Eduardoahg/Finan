@@ -1,6 +1,8 @@
 import '../../../core/money/currency.dart';
 import '../../../core/money/fx_converter.dart';
+import '../../../core/utils/dates.dart';
 import '../../accounts/domain/account.dart';
+import '../../cards/domain/card_cycle.dart';
 
 /// Net worth in base currency using the latest known rates.
 ///
@@ -75,31 +77,42 @@ class NetWorthSummary {
   }
 }
 
-/// A credit card payment that is coming up.
-typedef UpcomingPayment = ({AccountWithBalance card, DateTime dueOn, int daysLeft});
+/// A credit card payment that is coming up. [daysLeft] is negative when the
+/// due date has passed and the statement is still unpaid. [dueMinor] is the
+/// closed statement's unpaid debt (positive).
+typedef UpcomingPayment = ({AccountWithBalance card, DateTime dueOn, int daysLeft, int dueMinor});
 
 /// Next occurrence of [day] on or after [today]; clamps to the month length
-/// (day 31 in February → 28/29).
+/// (day 31 in February -> 28/29).
 DateTime nextDueDate(DateTime today, int day) {
-  DateTime inMonth(int year, int month) {
-    final lastDay = DateTime(year, month + 1, 0).day;
-    return DateTime(year, month, day > lastDay ? lastDay : day);
-  }
-
   final start = DateTime(today.year, today.month, today.day);
-  final candidate = inMonth(today.year, today.month);
-  return candidate.isBefore(start) ? inMonth(today.year, today.month + 1) : candidate;
+  final candidate = LocalDates.clampedDay(today.year, today.month, day);
+  return candidate.isBefore(start)
+      ? LocalDates.clampedDay(today.year, today.month + 1, day)
+      : candidate;
 }
 
-/// Credit cards with debt and a payment day, soonest first.
-List<UpcomingPayment> upcomingCardPayments(List<AccountWithBalance> accounts, DateTime today) {
+/// Credit cards whose closed statement still has an amount due and a payment
+/// day, soonest first. A card with debt but nothing left of its statement
+/// (only new charges) is not listed. [cycles] by account id.
+List<UpcomingPayment> upcomingCardPayments(
+  List<AccountWithBalance> accounts,
+  Map<String, CardCycleView> cycles,
+  DateTime today,
+) {
   final start = DateTime(today.year, today.month, today.day);
   final result = <UpcomingPayment>[];
   for (final item in accounts) {
-    final day = item.account.paymentDueDay;
-    if (!item.account.isCreditCard || day == null || item.balanceMinor >= 0) continue;
-    final due = nextDueDate(today, day);
-    result.add((card: item, dueOn: due, daysLeft: due.difference(start).inDays));
+    final cycle = cycles[item.account.id];
+    final due = cycle?.dueOn;
+    if (!item.account.isCreditCard || cycle == null || due == null) continue;
+    if (cycle.dueFromStatementMinor <= 0) continue;
+    result.add((
+      card: item,
+      dueOn: due,
+      daysLeft: due.difference(start).inDays,
+      dueMinor: cycle.dueFromStatementMinor,
+    ));
   }
   result.sort((a, b) => a.dueOn.compareTo(b.dueOn));
   return result;
