@@ -16,7 +16,23 @@ const syncTables = [
   'transaction_tags',
   'exchange_rates',
   'recurring_rules',
+  'loans',
+  'loan_installments',
+  'loan_payments',
+  'loan_rate_changes',
+  'loan_insurances',
+  'loan_guarantees',
+  'savings_profiles',
+  'savings_rates',
+  'savings_goals',
+  'goal_contributions',
+  'couriers',
+  'online_purchases',
+  'card_statement_notes',
 ];
+
+/// Drift tables that never leave the device.
+const localOnlyTables = {'recurring_pending_notices', 'app_meta'};
 
 /// Sync tables with foreign keys to other rows: they need an owner trigger.
 const ownerTables = [
@@ -25,6 +41,18 @@ const ownerTables = [
   'recurring_rules',
   'transactions',
   'transaction_tags',
+  'loans',
+  'loan_installments',
+  'loan_payments',
+  'loan_rate_changes',
+  'loan_insurances',
+  'loan_guarantees',
+  'savings_profiles',
+  'savings_rates',
+  'savings_goals',
+  'goal_contributions',
+  'online_purchases',
+  'card_statement_notes',
 ];
 
 /// Lines inside `create table` that declare constraints, not columns.
@@ -69,10 +97,35 @@ Set<String>? _serverColumns(String sql, String table) {
   return columns;
 }
 
+/// (column, referenced table) pairs of every row foreign key of [table]:
+/// inline `references public.<t>` columns plus later
+/// `alter table ... add constraint ... foreign key (<c>) references public.<t>`.
+Set<String> _foreignKeys(String sql, String table) {
+  final pairs = <String>{};
+  final start = RegExp('create table public\\.$table \\(\n').firstMatch(sql);
+  if (start != null) {
+    final body = sql.substring(start.end, sql.indexOf('\n);', start.end));
+    for (final m in RegExp(
+      r'^  (\w+) uuid [^\n]*references public\.(\w+)',
+      multiLine: true,
+    ).allMatches(body)) {
+      pairs.add("'${m.group(1)}', '${m.group(2)}'");
+    }
+  }
+  final altered = RegExp(
+    'alter table public\\.$table\\s+add constraint \\w+\\s+'
+    r'foreign key \((\w+)\) references public\.(\w+)',
+  );
+  for (final m in altered.allMatches(sql)) {
+    pairs.add("'${m.group(1)}', '${m.group(2)}'");
+  }
+  return pairs;
+}
+
 void main() {
   final sql = _readMigrations();
 
-  test('core tables have rls, policies and sync trigger', () {
+  test('sync tables have rls, policies and sync trigger', () {
     final missing = <String>[];
     for (final t in syncTables) {
       final required = [
@@ -112,22 +165,50 @@ void main() {
   });
 
   test('tables with foreign keys have an owner trigger', () {
-    final missing = [
-      for (final t in ownerTables)
-        if (!sql.contains('create trigger trg_${t}_owner before insert or update on public.$t')) t,
+    final withForeignKeys = [
+      for (final t in syncTables)
+        if (_foreignKeys(sql, t).isNotEmpty) t,
     ];
-    expect(missing, isEmpty);
+    expect(ownerTables.toSet(), withForeignKeys.toSet());
+    final uncovered = <String, List<String>>{};
+    for (final t in ownerTables) {
+      final last = sql.lastIndexOf(
+        'create trigger trg_${t}_owner before insert or update on public.$t',
+      );
+      if (last < 0) {
+        uncovered[t] = ['no trigger'];
+        continue;
+      }
+      final body = sql.substring(last, sql.indexOf(';', last));
+      final missing = [
+        for (final pair in _foreignKeys(sql, t))
+          if (!body.contains(pair)) pair,
+      ];
+      if (missing.isNotEmpty) uncovered[t] = missing;
+    }
+    expect(uncovered, isEmpty);
     final last = sql.lastIndexOf('create trigger trg_transactions_owner');
     final body = sql.substring(last, sql.indexOf(';', last));
-    expect(body, contains("'recurring_rule_id', 'recurring_rules'"));
+    for (final pair in [
+      "'account_id', 'accounts'",
+      "'to_account_id', 'accounts'",
+      "'category_id', 'categories'",
+      "'income_source_id', 'income_sources'",
+      "'counterparty_id', 'counterparties'",
+      "'recurring_rule_id', 'recurring_rules'",
+      "'loan_id', 'loans'",
+      "'online_purchase_id', 'online_purchases'",
+    ]) {
+      expect(body, contains(pair));
+    }
   });
 
-  test('unique indexes on transactions start with user_id', () {
+  test('unique indexes start with user_id', () {
     // Later migrations override earlier ones: keep the last definition per name.
     final firstColumn = <String, String>{};
     final statement = RegExp(
       r'(drop index (?:if exists )?public\.(\w+))|'
-      r'(create unique index (\w+)\s+on public\.transactions \(\s*(\w+))',
+      r'(create unique index (\w+)\s+on public\.\w+ \(\s*(\w+))',
     );
     for (final m in statement.allMatches(sql)) {
       if (m.group(1) != null) {
@@ -136,14 +217,39 @@ void main() {
         firstColumn[m.group(4)!] = m.group(5)!;
       }
     }
-    expect(firstColumn, isNotEmpty);
+    for (final name in [
+      'idx_tx_recurring_occurrence',
+      'idx_tx_purchase_role',
+      'idx_installment_seq',
+      'idx_loan_rate_change_day',
+      'idx_loan_guarantee_account',
+      'idx_savings_profile_account',
+      'idx_savings_rate_day',
+      'idx_goal_contribution_tx',
+      'idx_card_statement_note',
+    ]) {
+      expect(firstColumn, contains(name));
+    }
     expect({
       for (final e in firstColumn.entries)
         if (e.value != 'user_id') e.key: e.value,
     }, isEmpty);
   });
 
-  test('core tables match drift columns', () {
+  test('exactly 23 sync tables', () {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final driftSynced = {
+      for (final t in db.allTables)
+        if (!localOnlyTables.contains(t.actualTableName)) t.actualTableName,
+    };
+    expect(syncTables, hasLength(23));
+    expect(syncTables.toSet(), driftSynced);
+    final created = RegExp(r'create table public\.(\w+) \(').allMatches(sql).map((m) => m.group(1));
+    expect(created.toSet(), driftSynced);
+  });
+
+  test('sync tables match drift columns', () {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final drift = {
