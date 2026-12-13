@@ -7,6 +7,7 @@ import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/id_generator.dart';
+import '../../cards/data/card_charges_category.dart';
 import '../domain/account.dart';
 import '../domain/account_repository.dart';
 import '../domain/account_validator.dart';
@@ -20,7 +21,8 @@ class DriftAccountRepository implements AccountRepository {
 
   /// Balance = opening + income − expense − transfers out + transfers in
   /// + adjustments. Static SQL; values are bound as parameters.
-  static const String _balanceSelect = '''
+  static const String _balanceSelect =
+      '''
 SELECT a.*,
   $accountBalanceSql
   AS balance_minor
@@ -93,6 +95,10 @@ FROM accounts a
 
     final now = _clock.nowUtcMs();
     return _db.transaction(() async {
+      // A credit card needs the category for its statement's interest and fees.
+      if (account.type == AccountType.creditCard) {
+        await CardChargesCategory.findOrCreate(_db, _ids, now);
+      }
       if (account.id.isEmpty) {
         final created = account.copyWith(id: _ids.next());
         await _db

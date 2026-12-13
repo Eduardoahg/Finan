@@ -8,6 +8,7 @@ import '../../../core/utils/dates.dart';
 import '../../../core/utils/id_generator.dart';
 import '../domain/card_cycle.dart';
 import '../domain/card_repository.dart';
+import 'card_charges_category.dart';
 
 class DriftCardRepository implements CardRepository {
   DriftCardRepository(this._db, this._clock, this._ids);
@@ -102,6 +103,14 @@ class DriftCardRepository implements CardRepository {
     }
     return result;
   }
+
+  @override
+  Future<Result<String>> ensureChargesCategory() => guardStorage(
+    'card.ensureChargesCategory',
+    () => _db.transaction(
+      () async => Ok(await CardChargesCategory.findOrCreate(_db, _ids, _clock.nowUtcMs())),
+    ),
+  );
 
   @override
   Future<Result<void>> setMinPayment(

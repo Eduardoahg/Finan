@@ -1,7 +1,8 @@
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show BooleanExpressionOperators, driftRuntimeOptions;
 import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
+import 'package:finan_app/features/cards/data/card_charges_category.dart';
 import 'package:finan_app/features/cards/data/drift_card_repository.dart';
 import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,5 +103,30 @@ void main() {
     final noDue = await newCard(paymentDueDay: null);
     final view = (await cards.watchCycle(noDue.id).first)!;
     expect(view.dueOn, isNull);
+  });
+
+  Future<List<String>> chargesCategoryIds() async {
+    final rows = await (f.db.select(
+      f.db.categories,
+    )..where((c) => c.deletedAt.isNull() & c.name.equals(CardChargesCategory.name))).get();
+    return [for (final r in rows) r.id];
+  }
+
+  test('creating a credit card creates the card charges category once', () async {
+    await f.newAccount('DOP');
+    expect(await chargesCategoryIds(), isEmpty);
+    await newCard();
+    final ids = await chargesCategoryIds();
+    expect(ids, hasLength(1));
+    await newCard();
+    expect(await chargesCategoryIds(), ids);
+  });
+
+  test('ensureChargesCategory creates it for an existing card, idempotently', () async {
+    await newCard();
+    await f.db.delete(f.db.categories).go();
+    final id = ok(await cards.ensureChargesCategory());
+    expect(ok(await cards.ensureChargesCategory()), id);
+    expect(await chargesCategoryIds(), [id]);
   });
 }

@@ -12,4 +12,8 @@ abstract interface class CardRepository {
   /// Notes the minimum payment of the statement cut on [statementOn]
   /// (`YYYY-MM-DD`); null removes it (soft delete).
   Future<Result<void>> setMinPayment(String accountId, String statementOn, int? minPaymentMinor);
+
+  /// Finds or creates the "Intereses y cargos de tarjeta" expense category
+  /// (idempotent) and returns its id.
+  Future<Result<String>> ensureChargesCategory();
 }

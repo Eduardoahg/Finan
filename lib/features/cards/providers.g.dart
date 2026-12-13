@@ -125,6 +125,47 @@ final class CardCycleFamily extends $Family
   String toString() => r'cardCycleProvider';
 }
 
+/// Id of the card charges category, created when missing (cards created
+/// before it existed get it when their detail opens).
+
+@ProviderFor(cardChargesCategory)
+final cardChargesCategoryProvider = CardChargesCategoryProvider._();
+
+/// Id of the card charges category, created when missing (cards created
+/// before it existed get it when their detail opens).
+
+final class CardChargesCategoryProvider
+    extends $FunctionalProvider<AsyncValue<String?>, String?, FutureOr<String?>>
+    with $FutureModifier<String?>, $FutureProvider<String?> {
+  /// Id of the card charges category, created when missing (cards created
+  /// before it existed get it when their detail opens).
+  CardChargesCategoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'cardChargesCategoryProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$cardChargesCategoryHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<String?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<String?> create(Ref ref) {
+    return cardChargesCategory(ref);
+  }
+}
+
+String _$cardChargesCategoryHash() => r'f075be37b7ff9d8994c01c9832bdff3b78aa44a4';
+
 /// Cycles of every credit card with a statement day, by account id.
 
 @ProviderFor(cardCycles)

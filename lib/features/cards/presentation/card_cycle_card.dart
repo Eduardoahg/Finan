@@ -30,6 +30,8 @@ class CardCycleCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cycle = ref.watch(cardCycleProvider(account.id));
+    // Makes sure the category for statement interest and fees exists.
+    ref.watch(cardChargesCategoryProvider);
     final now = ref.watch(clockProvider).now();
     return switch (cycle) {
       AsyncData(value: final view?) => _CycleContent(
