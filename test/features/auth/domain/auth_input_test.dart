@@ -26,4 +26,16 @@ void main() {
     expect(normalizeEmail('a b@example.com'), isNull);
     expect(normalizeEmail(''), isNull);
   });
+
+  test('normalizeOtp strips unicode dashes', () {
+    expect(normalizeOtp('123\u2013456'), '123456');
+    expect(normalizeOtp('123\u2212456'), '123456');
+    expect(normalizeOtp('123\u2011456'), '123456');
+  });
+
+  test('normalizeEmail rejects addresses over 254 chars', () {
+    final long = '${'a' * 250}@b.co';
+    expect(normalizeEmail(long), isNull);
+    expect(normalizeEmail('${'a' * 64}@b.co'), isNotNull);
+  });
 }

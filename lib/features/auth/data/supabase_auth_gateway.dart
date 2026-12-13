@@ -24,18 +24,21 @@ class SupabaseAuthGateway implements AuthGateway {
   }
 
   @override
-  Future<void> sendOtp(String email) => _auth.signInWithOtp(email: email, shouldCreateUser: true);
+  Future<void> sendOtp(String email) =>
+      guardNetwork(() => _auth.signInWithOtp(email: email, shouldCreateUser: true));
 
   @override
   Future<void> verifyOtp(String email, String token) =>
-      _auth.verifyOTP(email: email, token: token, type: OtpType.email);
+      guardNetwork(() => _auth.verifyOTP(email: email, token: token, type: OtpType.email));
 
   @override
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() => guardNetwork(() => _auth.signOut());
 
   @override
-  Future<void> callDeleteMyAccount() async {
+  Future<void> signOutLocal() => guardNetwork(() => _auth.signOut(scope: SignOutScope.local));
+
+  @override
+  Future<void> callDeleteMyAccount() => guardNetwork(() async {
     await _client.rpc<void>('delete_my_account');
-    await _auth.signOut();
-  }
+  });
 }
