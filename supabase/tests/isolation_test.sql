@@ -142,6 +142,29 @@ declare
   n_b bigint;
   row_a jsonb;
 begin
+  -- The table list below must cover every public table that has user_id.
+  select count(*) into n_a
+    from information_schema.columns c
+    join information_schema.tables tb
+      on tb.table_schema = c.table_schema and tb.table_name = c.table_name
+   where c.table_schema = 'public' and c.column_name = 'user_id'
+     and tb.table_type = 'BASE TABLE';
+  if n_a <> 23 then
+    raise exception 'setup: % public tables have user_id, the test covers 23', n_a;
+  end if;
+
+  -- Only authenticated may execute delete_my_account (the call attempt as
+  -- anon would raise 42501 from the null-uid guard too, so check the ACL).
+  if has_function_privilege('anon', 'public.delete_my_account()', 'execute') then
+    raise exception 'delete_my_account: anon can execute';
+  end if;
+  if has_function_privilege('public', 'public.delete_my_account()', 'execute') then
+    raise exception 'delete_my_account: public can execute';
+  end if;
+  if not has_function_privilege('authenticated', 'public.delete_my_account()', 'execute') then
+    raise exception 'delete_my_account: authenticated cannot execute';
+  end if;
+
   foreach t in array array[
     'user_settings', 'accounts', 'categories', 'counterparties', 'income_sources', 'tags',
     'recurring_rules', 'transactions', 'transaction_tags', 'exchange_rates', 'loans',
@@ -224,6 +247,16 @@ begin
       raise exception '%: B updated % rows of A', t, n;
     end if;
 
+    -- Positive control: the same update on B's own row affects exactly 1 row.
+    execute format(
+      'update public.%I set updated_at = updated_at + 1 where id = '
+      '(select id from public.%I where user_id = $1 order by id limit 1)', t, t)
+      using auth.uid();
+    get diagnostics n = row_count;
+    if n <> 1 then
+      raise exception '%: B updated % of its own rows, expected 1', t, n;
+    end if;
+
     -- DELETE is denied for authenticated (privilege revoked).
     state := null;
     begin
@@ -249,6 +282,20 @@ begin
   end;
   if state is distinct from '23503' then
     raise exception 'transactions: B used the account_id of A (state %)', coalesce(state, 'none');
+  end if;
+
+  -- RLS INSERT WITH CHECK itself: a table without FKs (no owner trigger), so
+  -- nothing but the policy can stop a row with A's user_id. In FK tables
+  -- assert_same_owner judges links against new.user_id and fires first (23503).
+  state := null;
+  begin
+    insert into public.tags (id, user_id, created_at, updated_at, name)
+    values (gen_random_uuid(), 'a0000000-0000-4000-8000-0000000000aa', 1000, 1000, 'probe');
+  exception when others then
+    state := sqlstate;
+  end;
+  if state is distinct from '42501' then
+    raise exception 'tags: insert with user_id of A was not stopped by RLS (state %)', coalesce(state, 'none');
   end if;
 end
 $$;
@@ -336,11 +383,8 @@ do $$
 begin
   begin
     perform public.delete_my_account();
-  exception when others then
-    if sqlstate = '42883' then
-      raise;  -- the function does not exist: surface it as is
-    end if;
-    return;
+  exception when insufficient_privilege then
+    return;  -- 42501 from the null-uid guard; anything else propagates
   end;
   raise exception 'delete_my_account: ran without auth.uid()';
 end

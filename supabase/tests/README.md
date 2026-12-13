@@ -46,11 +46,18 @@ profile and rate, goal and contribution, card statement note).
 Users are simulated with `set local role authenticated` (or `anon`) and
 `set_config('request.jwt.claims', '{"sub":"<uuid>","role":"authenticated"}', true)`.
 
+Setup checks (connector role):
+- Exactly 23 public base tables have a `user_id` column (the test's table list).
+- `anon` and `public` lack EXECUTE on `delete_my_account()`; `authenticated`
+  has it (`has_function_privilege`). Calling it as anon would raise 42501 from
+  the null-uid guard anyway, so the ACL is the real check.
+
 For each of the 23 tables, as B:
 - B sees 0 rows of A (and sees its own rows, so the check is not vacuous).
 - B cannot insert a copy of A's row with A's `user_id` (RLS 42501, or 23503
   from `assert_same_owner` when it fires first).
-- B's `update` of A's row affects 0 rows.
+- B's `update` of A's row affects 0 rows; the same update on B's own row
+  affects exactly 1 row (positive control).
 - `delete` raises 42501: `authenticated` has no DELETE privilege.
 
 For each of the 23 tables, as `anon`: reading returns 0 rows (today it raises
@@ -59,10 +66,13 @@ For each of the 23 tables, as `anon`: reading returns 0 rows (today it raises
 Single cases:
 - B cannot insert its own transaction with A's `account_id` (23503,
   `assert_same_owner`).
-- `anon` cannot execute `delete_my_account()` (42501).
+- B inserting a `tags` row (no FKs, no owner trigger) with A's `user_id` fails
+  with exactly 42501: the RLS INSERT WITH CHECK itself. In FK tables
+  `assert_same_owner` judges links against `new.user_id` and fires first (23503).
+- The anon call attempt on `delete_my_account()` raises 42501.
 - An `update` that changes `user_id`, `id` and `created_at` keeps them as they
   were (`sync_guard`).
 - An `update` with an older `updated_at` does not change the row (`sync_guard`).
-- `delete_my_account()` without a `sub` in the JWT raises.
+- `delete_my_account()` without a `sub` in the JWT raises exactly 42501.
 - `delete_my_account()` as A removes every row of A in the 23 tables and A in
   `auth.users`, and leaves every row of B and B itself.
