@@ -56,7 +56,7 @@ class DriftCardRepository implements CardRepository {
                         (t.toAccountId.equals(card.id) & t.kind.equals('transfer'))),
               ))
               .get();
-      var balanceAtStatement = card.openingBalanceMinor;
+      var balanceAtStatement = 0;
       final since = <CardMovement>[];
       void apply(String on, int signed) {
         if (on.compareTo(cut) <= 0) {
@@ -65,6 +65,9 @@ class DriftCardRepository implements CardRepository {
           since.add((occurredOn: on, amountMinor: signed.abs(), isCharge: signed < 0));
         }
       }
+
+      // The opening balance belongs to the cycle of its own date.
+      apply(card.openingDate, card.openingBalanceMinor);
 
       for (final t in txs) {
         // Same sign rules as the account balance (`accountBalanceSql`).

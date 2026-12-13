@@ -22,7 +22,11 @@ void main() {
   });
   tearDown(() => f.close());
 
-  Future<Account> newCard({int? statementDay = 10, int? paymentDueDay = 25}) async => ok(
+  Future<Account> newCard({
+    int? statementDay = 10,
+    int? paymentDueDay = 25,
+    DateTime? openingDate,
+  }) async => ok(
     await f.accounts.save(
       Account(
         id: '',
@@ -30,7 +34,7 @@ void main() {
         type: AccountType.creditCard,
         currencyCode: 'DOP',
         openingBalanceMinor: -2000,
-        openingDate: DateTime(2026),
+        openingDate: openingDate ?? DateTime(2026),
         creditLimitMinor: 100000,
         statementDay: statementDay,
         paymentDueDay: paymentDueDay,
@@ -128,5 +132,17 @@ void main() {
     final id = ok(await cards.ensureChargesCategory());
     expect(ok(await cards.ensureChargesCategory()), id);
     expect(await chargesCategoryIds(), [id]);
+  });
+
+  test('an opening balance dated after the last cut counts since the statement', () async {
+    final before = (await cards.watchCycle((await newCard()).id).first)!;
+    expect(before.balanceAtStatementMinor, -2000);
+    expect(before.spentSinceStatementMinor, 0);
+
+    final card = await newCard(openingDate: DateTime(2026, 12, 12));
+    final view = (await cards.watchCycle(card.id).first)!;
+    expect(view.balanceAtStatementMinor, 0);
+    expect(view.spentSinceStatementMinor, 2000);
+    expect(view.dueFromStatementMinor, 0);
   });
 }
