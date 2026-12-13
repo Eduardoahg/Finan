@@ -480,7 +480,9 @@ void main() {
         ..execute(_insertAccount)
         ..execute(insertLoan)
         // Interest-free loan with a term: valid in v4, must survive the rebuild.
-        ..execute(insertLoan.replaceFirst("'l1'", "'l0'").replaceFirst("1200, 'french'", "0, 'none'"))
+        ..execute(
+          insertLoan.replaceFirst("'l1'", "'l0'").replaceFirst("1200, 'french'", "0, 'none'"),
+        )
         ..execute(
           'INSERT INTO loan_installments (id, created_at, updated_at, loan_id, seq, '
           "due_on, principal_minor, interest_minor, status) VALUES ('i1', 1, 1, 'l1', "
@@ -524,12 +526,16 @@ void main() {
       expect(loan['prepay_penalty_months'], isNull);
       final inst = await db.customSelect('SELECT insurance_minor FROM loan_installments').get();
       expect(inst.map((r) => r.read<int>('insurance_minor')), [0, 0]);
-      final pay = await db.customSelect('SELECT insurance_minor, insurance_tx_id FROM loan_payments').getSingle();
+      final pay = await db
+          .customSelect('SELECT insurance_minor, insurance_tx_id FROM loan_payments')
+          .getSingle();
       expect(pay.read<int>('insurance_minor'), 0);
       expect(pay.data['insurance_tx_id'], isNull);
 
       expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
-      final idx = await db.customSelect("SELECT name FROM sqlite_master WHERE type = 'index'").get();
+      final idx = await db
+          .customSelect("SELECT name FROM sqlite_master WHERE type = 'index'")
+          .get();
       expect(
         idx.map((r) => r.read<String>('name')),
         containsAll(<String>[
@@ -547,8 +553,14 @@ void main() {
       await db.close();
     });
 
-    String loanWith(String id, {String cols = '', String vals = '', String method = 'french',
-        int rate = 1200, String term = '12'}) =>
+    String loanWith(
+      String id, {
+      String cols = '',
+      String vals = '',
+      String method = 'french',
+      int rate = 1200,
+      String term = '12',
+    }) =>
         'INSERT INTO loans (id, created_at, updated_at, name, direction, account_id, '
         'principal_minor, currency_code, interest_rate_bp, interest_method, start_on, '
         "term_count, frequency$cols) VALUES ('$id', 1, 1, 'P', 'payable', 'a1', 1000, "
@@ -597,6 +609,208 @@ void main() {
 
       await db.customStatement(change('c1'));
       await rejects(change('c2'));
+      await db.close();
+    });
+  });
+  group('v6', () {
+    const insertLoan =
+        'INSERT INTO loans (id, created_at, updated_at, name, direction, account_id, '
+        'principal_minor, currency_code, interest_rate_bp, interest_method, start_on, '
+        "term_count, frequency) VALUES ('l1', 1, 1, 'Prestamo', 'payable', 'a1', 1000, "
+        "'DOP', 1200, 'french', '2026-01-01', 2, 'monthly')";
+    const insertSettings =
+        'INSERT INTO user_settings (id, created_at, updated_at, base_currency) '
+        "VALUES ('u1', 1, 1, 'DOP')";
+
+    Future<AppDatabase> openV6() async {
+      final schema = await verifier.schemaAt(5);
+      schema.rawDatabase
+        ..execute(_insertAccount)
+        ..execute(insertSettings);
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 6);
+      await db.customStatement('PRAGMA foreign_keys = ON');
+      return db;
+    }
+
+    test('v5 -> v6 keeps loans, installments, transactions and settings', () async {
+      final schema = await verifier.schemaAt(5);
+      schema.rawDatabase
+        ..execute(_insertAccount)
+        ..execute(insertSettings)
+        ..execute(insertLoan)
+        ..execute(
+          'INSERT INTO loan_installments (id, created_at, updated_at, loan_id, seq, '
+          "due_on, principal_minor, interest_minor, status) VALUES ('i1', 1, 1, 'l1', "
+          "1, '2026-02-01', 500, 10, 'due'), ('i2', 1, 1, 'l1', 2, '2026-03-01', 500, 5, 'due')",
+        )
+        ..execute(
+          'INSERT INTO transactions (id, created_at, updated_at, kind, occurred_at, '
+          'occurred_on, account_id, amount_minor, currency_code, fx_rate_e8, '
+          "base_amount_minor, loan_id) VALUES ('t1', 1, 1, 'expense', 1, '2026-01-02', "
+          "'a1', 500, 'DOP', 100000000, 500, 'l1')",
+        )
+        ..execute(
+          'INSERT INTO loan_payments (id, created_at, updated_at, loan_id, paid_on, '
+          "principal_tx_id, kind, principal_minor) VALUES ('p1', 1, 1, 'l1', "
+          "'2026-02-01', 't1', 'extra', 500)",
+        );
+      const tables = [
+        'transactions',
+        'loans',
+        'loan_installments',
+        'loan_payments',
+        'user_settings',
+      ];
+      final before = <String, List<Map<String, Object?>>>{
+        for (final t in tables)
+          t: schema.rawDatabase.select('SELECT * FROM $t ORDER BY id').toList(),
+      };
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 6);
+
+      for (final t in tables) {
+        final rows = await db.customSelect('SELECT * FROM $t ORDER BY id').get();
+        expect(rows.length, before[t]!.length, reason: t);
+        for (var i = 0; i < rows.length; i++) {
+          for (final e in before[t]![i].entries) {
+            expect(rows[i].data[e.key], e.value, reason: '$t.${e.key}');
+          }
+        }
+      }
+      final loan = (await db.customSelect("SELECT * FROM loans WHERE id = 'l1'").getSingle()).data;
+      expect(loan['card_account_id'], isNull);
+      expect(loan['card_plan_kind'], isNull);
+      expect(loan['disbursement_account_id'], isNull);
+      final inst = await db.customSelect('SELECT auto_post_skipped FROM loan_installments').get();
+      expect(inst.map((r) => r.read<int>('auto_post_skipped')), [0, 0]);
+      final tx = (await db.customSelect('SELECT * FROM transactions').getSingle()).data;
+      expect(tx['online_purchase_id'], isNull);
+      expect(tx['purchase_role'], isNull);
+      final settings = (await db.customSelect('SELECT * FROM user_settings').getSingle()).data;
+      expect(settings['customs_threshold_minor'], 20000);
+      expect(settings['customs_itbis_bp'], 1800);
+      expect(settings['customs_duty_bp'], 2000);
+
+      expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+      final idx = await db
+          .customSelect("SELECT name FROM sqlite_master WHERE type = 'index'")
+          .get();
+      expect(
+        idx.map((r) => r.read<String>('name')),
+        containsAll(<String>[
+          'idx_loans_status',
+          'idx_installment_seq',
+          'idx_installment_due',
+          'idx_loan_payments_loan',
+          'idx_tx_loan',
+          'idx_tx_account_date',
+          'idx_tx_to_account',
+          'idx_tx_kind_date',
+          'idx_tx_category',
+          'idx_tx_sync',
+          'idx_tx_recurring_occurrence',
+          'idx_tx_purchase_role',
+          'idx_card_statement_note',
+        ]),
+      );
+      await db.close();
+    });
+
+    String loanWith(String id, {String cols = '', String vals = '', String dir = 'payable'}) =>
+        'INSERT INTO loans (id, created_at, updated_at, name, direction, account_id, '
+        'principal_minor, currency_code, interest_rate_bp, interest_method, start_on, '
+        "term_count, frequency$cols) VALUES ('$id', 1, 1, 'P', '$dir', 'a1', 1000, "
+        "'DOP', 1200, 'french', '2026-01-01', 12, 'monthly'$vals)";
+
+    String purchase(
+      String id, {
+      int product = 100,
+      int courier = 20,
+      int taxes = 5,
+      int total = 125,
+    }) =>
+        'INSERT INTO online_purchases (id, created_at, updated_at, name, ordered_on, '
+        'base_currency, price_usd_minor, shipping_usd_minor, weight_tenths_lb, duty_bp, '
+        'itbis_bp, threshold_usd_minor, fx_rate_e8, est_product_minor, est_courier_minor, '
+        "est_taxes_minor, est_total_minor) VALUES ('$id', 1, 1, 'Zapatos', '2026-01-01', "
+        "'DOP', 100, 0, 10, 2000, 1800, 20000, 6000000000, $product, $courier, $taxes, $total)";
+
+    String purchaseTx(String id, {String? purchaseId, String? role, int? deletedAt}) =>
+        'INSERT INTO transactions (id, created_at, updated_at, deleted_at, kind, '
+        'occurred_at, occurred_on, account_id, amount_minor, currency_code, fx_rate_e8, '
+        'base_amount_minor, online_purchase_id, purchase_role) VALUES '
+        "('$id', 1, 1, ${deletedAt ?? 'NULL'}, 'expense', 1, '2026-01-02', 'a1', 500, "
+        "'DOP', 100000000, 500, ${purchaseId == null ? 'NULL' : "'$purchaseId'"}, "
+        "${role == null ? 'NULL' : "'$role'"})";
+
+    test('v6 CHECKs', () async {
+      final db = await openV6();
+      Future<void> rejects(String sql) =>
+          expectLater(db.customStatement(sql), throwsA(isA<SqliteException>()));
+
+      // Card plan columns come together and only on payable loans.
+      await rejects(loanWith('x1', cols: ', card_plan_kind', vals: ", 'extraFinancing'"));
+      await rejects(loanWith('x2', cols: ', card_account_id', vals: ", 'a1'"));
+      await rejects(
+        loanWith(
+          'x3',
+          dir: 'receivable',
+          cols: ', card_account_id, card_plan_kind',
+          vals: ", 'a1', 'installmentPurchase'",
+        ),
+      );
+      await rejects(
+        loanWith('x4', cols: ', card_account_id, card_plan_kind', vals: ", 'a1', 'bogus'"),
+      );
+      await db.customStatement(
+        loanWith(
+          'ok1',
+          cols: ', card_account_id, card_plan_kind',
+          vals: ", 'a1', 'extraFinancing'",
+        ),
+      );
+
+      // Purchase links on transactions.
+      await rejects(purchaseTx('t0', role: 'courier'));
+      await rejects(purchaseTx('t0', purchaseId: 'op1'));
+      await db.customStatement(purchase('op1'));
+      await rejects(purchaseTx('t0', purchaseId: 'op1', role: 'bogus'));
+      await db.customStatement(purchaseTx('t1', purchaseId: 'op1', role: 'courier'));
+      await rejects(purchaseTx('t2', purchaseId: 'op1', role: 'courier'));
+      await db.customStatement(purchaseTx('t3', purchaseId: 'op1', role: 'product'));
+      await db.customStatement("UPDATE transactions SET deleted_at = 9 WHERE id = 't1'");
+      await db.customStatement(purchaseTx('t4', purchaseId: 'op1', role: 'courier'));
+
+      // Online purchases.
+      await rejects(purchase('op2', total: 126));
+      await rejects(purchase('op3', taxes: -5, total: 115));
+
+      // Statement notes: one live note per account and statement date.
+      String note(String id, {int? deletedAt}) =>
+          'INSERT INTO card_statement_notes (id, created_at, updated_at, deleted_at, '
+          "account_id, statement_on, min_payment_minor) VALUES ('$id', 1, 1, "
+          "${deletedAt ?? 'NULL'}, 'a1', '2026-01-15', 100)";
+      await db.customStatement(note('n1'));
+      await rejects(note('n2'));
+      await db.customStatement("UPDATE card_statement_notes SET deleted_at = 9 WHERE id = 'n1'");
+      await db.customStatement(note('n3'));
+
+      // User settings.
+      await rejects("UPDATE user_settings SET customs_itbis_bp = 10001 WHERE id = 'u1'");
+      await rejects("UPDATE user_settings SET customs_duty_bp = -1 WHERE id = 'u1'");
+      await rejects("UPDATE user_settings SET customs_threshold_minor = -1 WHERE id = 'u1'");
+
+      // Couriers.
+      await rejects(
+        'INSERT INTO couriers (id, created_at, updated_at, name, currency_code, '
+        "per_lb_minor, fixed_fee_minor) VALUES ('c0', 1, 1, 'Aeropost', 'USD', -1, 0)",
+      );
+      await db.customStatement(
+        'INSERT INTO couriers (id, created_at, updated_at, name, currency_code, '
+        "per_lb_minor, fixed_fee_minor) VALUES ('c1', 1, 1, 'Aeropost', 'USD', 300, 100)",
+      );
       await db.close();
     });
   });

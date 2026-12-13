@@ -35,6 +35,19 @@ class UserSettings extends Table with SyncColumns {
   TextColumn get themeMode => text()
       .withDefault(const Constant('system'))
       .check(themeMode.isIn(const ['system', 'light', 'dark']))();
+
+  /// Customs-exempt threshold for online purchases, in USD minor units.
+  IntColumn get customsThresholdMinor => integer()
+      .withDefault(const Constant(20000))
+      .check(customsThresholdMinor.isBiggerOrEqualValue(0))();
+
+  /// Customs ITBIS rate in basis points (18 % = 1800).
+  IntColumn get customsItbisBp =>
+      integer().withDefault(const Constant(1800)).check(customsItbisBp.isBetweenValues(0, 10000))();
+
+  /// Customs duty rate in basis points (20 % = 2000).
+  IntColumn get customsDutyBp =>
+      integer().withDefault(const Constant(2000)).check(customsDutyBp.isBetweenValues(0, 10000))();
 }
 
 @DataClassName('AccountRow')
@@ -206,6 +219,11 @@ class Transactions extends Table with SyncColumns {
   TextColumn get recurringDueOn => text().nullable()();
   TextColumn get loanId => text().nullable().references(Loans, #id)();
 
+  /// Online purchase this row belongs to (see `idx_tx_purchase_role` in `indexes.drift`).
+  TextColumn get onlinePurchaseId => text().nullable().references(OnlinePurchases, #id)();
+  TextColumn get purchaseRole =>
+      text().nullable().check(purchaseRole.isIn(const ['product', 'courier', 'taxes']))();
+
   @override
   List<String> get customConstraints => [
     "CHECK ((kind = 'adjustment' AND amount_minor <> 0) OR "
@@ -217,6 +235,7 @@ class Transactions extends Table with SyncColumns {
         'AND to_amount_minor IS NULL))',
     "CHECK (income_source_id IS NULL OR kind = 'income')",
     'CHECK (fx_rate_e8 > 0)',
+    'CHECK ((online_purchase_id IS NULL) = (purchase_role IS NULL))',
   ];
 }
 
@@ -340,17 +359,14 @@ class Loans extends Table with SyncColumns {
   TextColumn get lateFeeKind => text()
       .withDefault(const Constant('none'))
       .check(lateFeeKind.isIn(const ['none', 'percent', 'fixed']))();
-  IntColumn get lateFeeBp => integer()
-      .withDefault(const Constant(0))
-      .check(lateFeeBp.isBetweenValues(0, 10000))();
+  IntColumn get lateFeeBp =>
+      integer().withDefault(const Constant(0)).check(lateFeeBp.isBetweenValues(0, 10000))();
   IntColumn get lateFeeMinor =>
       integer().withDefault(const Constant(0)).check(lateFeeMinor.isBiggerOrEqualValue(0))();
-  IntColumn get lateGraceDays => integer()
-      .withDefault(const Constant(0))
-      .check(lateGraceDays.isBetweenValues(0, 60))();
-  IntColumn get prepayPenaltyBp => integer()
-      .withDefault(const Constant(0))
-      .check(prepayPenaltyBp.isBetweenValues(0, 10000))();
+  IntColumn get lateGraceDays =>
+      integer().withDefault(const Constant(0)).check(lateGraceDays.isBetweenValues(0, 60))();
+  IntColumn get prepayPenaltyBp =>
+      integer().withDefault(const Constant(0)).check(prepayPenaltyBp.isBetweenValues(0, 10000))();
 
   /// Months after the start during which the penalty applies; null = always.
   IntColumn get prepayPenaltyMonths =>
@@ -378,8 +394,20 @@ class Loans extends Table with SyncColumns {
       .check(status.isIn(const ['active', 'paid', 'writtenOff']))();
   TextColumn get notes => text().withLength(max: 1000).nullable()();
 
+  /// Credit card this loan is a plan of (extra financing or installment purchase).
+  @ReferenceName('cardPlanLoans')
+  TextColumn get cardAccountId => text().nullable().references(Accounts, #id)();
+  TextColumn get cardPlanKind =>
+      text().nullable().check(cardPlanKind.isIn(const ['extraFinancing', 'installmentPurchase']))();
+
+  /// Account that received the money of an `extraFinancing` plan.
+  @ReferenceName('disbursementLoans')
+  TextColumn get disbursementAccountId => text().nullable().references(Accounts, #id)();
+
   @override
   List<String> get customConstraints => [
+    'CHECK ((card_account_id IS NULL) = (card_plan_kind IS NULL))',
+    "CHECK (card_plan_kind IS NULL OR direction = 'payable')",
     'CHECK (principal_minor > 0)',
     'CHECK (interest_rate_bp BETWEEN 0 AND 1000000)',
     'CHECK (term_count IS NULL OR term_count BETWEEN 1 AND 600)',
@@ -417,6 +445,9 @@ class LoanInstallments extends Table with SyncColumns {
   TextColumn get status => text()
       .withDefault(const Constant('due'))
       .check(status.isIn(const ['due', 'partial', 'paid', 'skipped']))();
+
+  /// Set when the user skipped the automatic posting of this installment.
+  BoolColumn get autoPostSkipped => boolean().withDefault(const Constant(false))();
 }
 
 @DataClassName('LoanPaymentRow')
@@ -485,6 +516,62 @@ class LoanGuarantees extends Table with SyncColumns {
   TextColumn get loanId => text().references(Loans, #id)();
   TextColumn get accountId => text().references(Accounts, #id)();
   IntColumn get amountMinor => integer().check(amountMinor.isBiggerThanValue(0))();
+}
+
+/// Courier (casillero) used to ship online purchases.
+@DataClassName('CourierRow')
+class Couriers extends Table with SyncColumns {
+  TextColumn get name => text().withLength(min: 1, max: 60)();
+  TextColumn get currencyCode => text().withLength(min: 3, max: 3)();
+  IntColumn get perLbMinor => integer().check(perLbMinor.isBiggerOrEqualValue(0))();
+  IntColumn get fixedFeeMinor => integer().check(fixedFeeMinor.isBiggerOrEqualValue(0))();
+}
+
+/// Online purchase with its estimated landed cost (product, courier, taxes).
+@DataClassName('OnlinePurchaseRow')
+class OnlinePurchases extends Table with SyncColumns {
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  TextColumn get status => text()
+      .withDefault(const Constant('ordered'))
+      .check(status.isIn(const ['ordered', 'received', 'cancelled']))();
+
+  /// Local date `YYYY-MM-DD`.
+  TextColumn get orderedOn => text()();
+  TextColumn get courierId => text().nullable().references(Couriers, #id)();
+  TextColumn get baseCurrency => text().withLength(min: 3, max: 3)();
+  IntColumn get priceUsdMinor => integer().check(priceUsdMinor.isBiggerOrEqualValue(0))();
+  IntColumn get shippingUsdMinor => integer().check(shippingUsdMinor.isBiggerOrEqualValue(0))();
+  IntColumn get weightTenthsLb => integer().check(weightTenthsLb.isBiggerOrEqualValue(0))();
+  IntColumn get dutyBp => integer().check(dutyBp.isBetweenValues(0, 10000))();
+  IntColumn get itbisBp => integer().check(itbisBp.isBetweenValues(0, 10000))();
+  IntColumn get thresholdUsdMinor => integer().check(thresholdUsdMinor.isBiggerOrEqualValue(0))();
+
+  /// Rate USD -> base currency, x 10^8.
+  IntColumn get fxRateE8 => integer().check(fxRateE8.isBiggerThanValue(0))();
+  IntColumn get estProductMinor => integer().check(estProductMinor.isBiggerOrEqualValue(0))();
+  IntColumn get estCourierMinor => integer().check(estCourierMinor.isBiggerOrEqualValue(0))();
+  IntColumn get estTaxesMinor => integer().check(estTaxesMinor.isBiggerOrEqualValue(0))();
+  IntColumn get estTotalMinor => integer().check(estTotalMinor.isBiggerOrEqualValue(0))();
+
+  /// Installment plan used to pay the product, if any.
+  TextColumn get productLoanId => text().nullable().references(Loans, #id)();
+  TextColumn get note => text().withLength(max: 500).nullable()();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (est_total_minor = est_product_minor + est_courier_minor + est_taxes_minor)',
+  ];
+}
+
+/// Minimum payment noted by the user for a credit card statement
+/// (live-row unique index in `indexes.drift`).
+@DataClassName('CardStatementNoteRow')
+class CardStatementNotes extends Table with SyncColumns {
+  TextColumn get accountId => text().references(Accounts, #id)();
+
+  /// Local date `YYYY-MM-DD` of the statement cut.
+  TextColumn get statementOn => text()();
+  IntColumn get minPaymentMinor => integer().check(minPaymentMinor.isBiggerOrEqualValue(0))();
 }
 
 /// Yield settings of a `savings` account (0 or 1 live row per account).

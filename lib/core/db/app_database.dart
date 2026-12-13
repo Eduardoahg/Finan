@@ -33,6 +33,9 @@ part 'app_database.g.dart';
     SavingsRates,
     SavingsGoals,
     GoalContributions,
+    Couriers,
+    OnlinePurchases,
+    CardStatementNotes,
   ],
   include: {'indexes.drift'},
 )
@@ -63,7 +66,7 @@ class AppDatabase extends _$AppDatabase {
   final Seeder _seeder;
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -148,6 +151,35 @@ class AppDatabase extends _$AppDatabase {
         await m.createIndex(schema.idxLoanInsurancesLoan);
         await m.createIndex(schema.idxLoanGuaranteeAccount);
         await m.createIndex(schema.idxLoanGuaranteesAccount);
+      },
+      from5To6: (m, schema) async {
+        // Foreign keys are off during migrations (checked once at the end), so
+        // the rebuilds keep every row; indexes are recreated by alterTable.
+        await m.createTable(schema.couriers);
+        await m.createTable(schema.onlinePurchases);
+        await m.createTable(schema.cardStatementNotes);
+        await m.alterTable(
+          TableMigration(
+            schema.loans,
+            newColumns: [
+              schema.loans.cardAccountId,
+              schema.loans.cardPlanKind,
+              schema.loans.disbursementAccountId,
+            ],
+          ),
+        );
+        await m.alterTable(
+          TableMigration(
+            schema.transactions,
+            newColumns: [schema.transactions.onlinePurchaseId, schema.transactions.purchaseRole],
+          ),
+        );
+        await m.addColumn(schema.loanInstallments, schema.loanInstallments.autoPostSkipped);
+        await m.addColumn(schema.userSettings, schema.userSettings.customsThresholdMinor);
+        await m.addColumn(schema.userSettings, schema.userSettings.customsItbisBp);
+        await m.addColumn(schema.userSettings, schema.userSettings.customsDutyBp);
+        await m.createIndex(schema.idxTxPurchaseRole);
+        await m.createIndex(schema.idxCardStatementNote);
       },
     ),
     beforeOpen: (details) async {
