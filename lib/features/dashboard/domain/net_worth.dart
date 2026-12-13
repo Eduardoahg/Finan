@@ -95,6 +95,9 @@ DateTime nextDueDate(DateTime today, int day) {
 /// Credit cards whose closed statement still has an amount due and a payment
 /// day, soonest first. A card with debt but nothing left of its statement
 /// (only new charges) is not listed. [cycles] by account id.
+///
+/// A card without a statement day has no cycle: it is listed while it has
+/// debt and a payment day, due on the next payment day for its whole debt.
 List<UpcomingPayment> upcomingCardPayments(
   List<AccountWithBalance> accounts,
   Map<String, CardCycleView> cycles,
@@ -103,6 +106,19 @@ List<UpcomingPayment> upcomingCardPayments(
   final start = DateTime(today.year, today.month, today.day);
   final result = <UpcomingPayment>[];
   for (final item in accounts) {
+    final account = item.account;
+    final payDay = account.paymentDueDay;
+    if (account.isCreditCard && account.statementDay == null) {
+      if (payDay == null || item.balanceMinor >= 0) continue;
+      final due = nextDueDate(today, payDay);
+      result.add((
+        card: item,
+        dueOn: due,
+        daysLeft: due.difference(start).inDays,
+        dueMinor: -item.balanceMinor,
+      ));
+      continue;
+    }
     final cycle = cycles[item.account.id];
     final due = cycle?.dueOn;
     if (!item.account.isCreditCard || cycle == null || due == null) continue;
