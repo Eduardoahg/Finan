@@ -369,6 +369,7 @@ class JsonBackupService {
       }
       if (h.name == 'transactions') await _applyPurchaseLinks(wonPurchases, keptLinks);
     }
+    await _unlinkDeletedPurchases(now);
     await _cascadeOrphans(now, summary, written);
     await _assertSavingsAndGoals();
     AppLogger.info('Backup import applied at $now (${summary.mode.name})');
@@ -732,6 +733,24 @@ class JsonBackupService {
     if (holder != null && holder.id != tx['id']) return unlink();
     if (holder == null && !wonPurchases.contains(purchaseId)) return unlink();
     if (!claimedRoles.add('$purchaseId|$role')) unlink();
+  }
+
+  /// Live transactions still linked to a purchase that ended deleted (e.g. an
+  /// incoming tombstone won) are set free, as an edit that sync sees.
+  Future<void> _unlinkDeletedPurchases(int now) async {
+    final deleted = _db.selectOnly(_db.onlinePurchases)
+      ..addColumns([_db.onlinePurchases.id])
+      ..where(_db.onlinePurchases.deletedAt.isNotNull());
+    await (_db.update(
+      _db.transactions,
+    )..where((t) => t.deletedAt.isNull() & t.onlinePurchaseId.isInQuery(deleted))).write(
+      TransactionsCompanion(
+        onlinePurchaseId: const Value(null),
+        purchaseRole: const Value(null),
+        updatedAt: Value(now),
+        syncState: const Value(1),
+      ),
+    );
   }
 
   /// The incoming purchase [purchaseId] won: the local live transactions

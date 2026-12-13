@@ -323,6 +323,25 @@ void main() {
     expect(l['tx-taxes'], 'taxes');
   });
 
+  test('a purchase tombstone leaves no live transaction linked to it', () async {
+    await seed(source);
+    ok(await targetBackup.import(await sourceBackup.exportJson()));
+    // The file deletes the purchase but its transactions still point at it;
+    // one local transaction is newer than the file, one file one is newer.
+    await (source.db.update(source.db.onlinePurchases))
+        .write(const OnlinePurchasesCompanion(deletedAt: Value(50), updatedAt: Value(50)));
+    await setLink(target, 'tx-product', 'purchase-1', 'product', 100);
+    await setLink(source, 'tx-courier', 'purchase-1', 'courier', 10);
+    final imported = await targetBackup.import(await sourceBackup.exportJson());
+    expect(imported.isOk, isTrue, reason: _failure(imported));
+
+    final purchase = await (target.db.select(
+      target.db.onlinePurchases,
+    )..where((p) => p.id.equals('purchase-1'))).getSingle();
+    expect(purchase.deletedAt, isNotNull);
+    expect(await links(target), {'tx-product': null, 'tx-courier': null, 'tx-taxes': null});
+  });
+
   test('a purchase id without role (or the reverse) imports unlinked', () async {
     await seed(source);
     final json = jsonDecode(await sourceBackup.exportJson()) as Map<String, dynamic>;
