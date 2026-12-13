@@ -37,12 +37,14 @@ class CardPlansCard extends ConsumerWidget {
         Row(
           children: [
             Expanded(child: SectionLabel(l10n.cardPlansTitle)),
-            TextButton.icon(
-              key: const ValueKey('card-plan-add'),
-              onPressed: () => context.push(Routes.newCardPlan(account.id)),
-              icon: const Icon(Icons.add),
-              label: Text(l10n.cardPlansAdd),
-            ),
+            // An archived card takes no new plans.
+            if (!account.isArchived)
+              TextButton.icon(
+                key: const ValueKey('card-plan-add'),
+                onPressed: () => context.push(Routes.newCardPlan(account.id)),
+                icon: const Icon(Icons.add),
+                label: Text(l10n.cardPlansAdd),
+              ),
           ],
         ),
         if (sorted.isEmpty)

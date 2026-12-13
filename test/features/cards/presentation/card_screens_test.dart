@@ -264,4 +264,76 @@ void main() {
     expect(find.text('Págala a mano'), findsOneWidget);
     await h.dispose();
   });
+
+  testWidgets('a card plan detail offers no insurance', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final card = await _card(h);
+    final category = await _categoryId(h, 'Supermercado');
+    final plan = await h.create(_purchase(card.id, category, startOn: '2026-12-01'));
+    await h.mount();
+    _go(tester, Routes.cardPlan(card.id, plan.id));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoanDetailPage), findsOneWidget);
+    expect(find.text('Agregar seguro'), findsNothing);
+    await h.dispose();
+  });
+
+  testWidgets('the plan route only opens plans of that card', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final card = await _card(h);
+    final other = await _card(h);
+    final category = await _categoryId(h, 'Supermercado');
+    final plan = await h.create(_purchase(card.id, category, startOn: '2026-12-01'));
+    await h.mount();
+    _go(tester, Routes.cardPlan(other.id, plan.id));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No se encontró el préstamo'), findsOneWidget);
+    expect(find.text('Nevera'), findsNothing);
+    await h.dispose();
+  });
+
+  testWidgets('renaming a plan without payments keeps its terms', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final card = await _card(h);
+    final category = await _categoryId(h, 'Supermercado');
+    final plan = await h.create(_purchase(card.id, category, startOn: '2026-12-01'));
+    final before = await h.query(() => h.f.installments(plan.id));
+    await h.mount();
+    _go(tester, Routes.editCardPlan(card.id, plan.id));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const ValueKey('card-plan-name')), 'Nevera grande');
+    await tester.tap(find.byKey(const ValueKey('card-plan-save')));
+    await tester.pumpAndSettle();
+    expect(find.byType(CardPlanFormPage), findsNothing);
+
+    final saved = (await h.query(() => h.f.repo.watchLoan(plan.id).first))!;
+    expect(saved.name, 'Nevera grande');
+    expect(saved.principalMinor, plan.principalMinor);
+    expect(saved.termCount, plan.termCount);
+    expect(saved.startOn, plan.startOn);
+    expect(saved.firstDueOn, plan.firstDueOn);
+    final after = await h.query(() => h.f.installments(plan.id));
+    expect([for (final i in after) i.id], [for (final i in before) i.id]);
+    await h.dispose();
+  });
+
+  testWidgets('an archived card offers no new plan', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final card = await _card(h);
+    ok(await h.query(() => h.f.accounts.setArchived(card.id, archived: true)));
+    await h.mount();
+    _go(tester, Routes.account(card.id));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CardPlansCard), findsOneWidget);
+    expect(_inside(CardPlansCard, find.text('Nuevo plan')), findsNothing);
+    await h.dispose();
+  });
 }

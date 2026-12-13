@@ -1151,6 +1151,12 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
             ValidationFailure({'insurances': 'Los seguros solo aplican a lo que debes'}),
           );
         }
+        // Same rule as the validator: a card plan never carries insurances.
+        if (row.cardAccountId != null) {
+          throw const _Rollback(
+            ValidationFailure({'insurances': 'Un plan de tarjeta no lleva seguros'}),
+          );
+        }
         _checkInsuranceAmount(d.amountMinor);
         if ((d.label?.trim().length ?? 0) > LoanValidator.maxInsuranceLabel) {
           throw const _Rollback(

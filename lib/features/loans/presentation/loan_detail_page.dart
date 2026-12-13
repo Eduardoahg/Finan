@@ -30,9 +30,18 @@ import 'loan_summary_card.dart';
 /// Loan detail: summary, schedule and payment history. [embedded] is the
 /// right pane of the wide layout (no back button; [onClosed] after delete).
 class LoanDetailPage extends ConsumerWidget {
-  const LoanDetailPage({super.key, required this.loanId, this.embedded = false, this.onClosed});
+  const LoanDetailPage({
+    super.key,
+    required this.loanId,
+    this.embedded = false,
+    this.onClosed,
+    this.cardAccountId,
+  });
 
   final String loanId;
+
+  /// Opened from a card: the loan must be a plan of that card.
+  final String? cardAccountId;
   final bool embedded;
   final VoidCallback? onClosed;
 
@@ -98,14 +107,16 @@ class LoanDetailPage extends ConsumerWidget {
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (_, _) => Scaffold(body: Center(child: Text(l10n.loansLoadError))),
       data: (l) {
-        if (l == null) {
+        if (l == null || (cardAccountId != null && l.cardAccountId != cardAccountId)) {
           return Scaffold(
             appBar: AppBar(automaticallyImplyLeading: !embedded),
             body: Center(child: Text(l10n.loanNotFound)),
           );
         }
-        // Insurances only exist on what the user owes, and only while active.
-        final manageable = l.direction == LoanDirection.payable && l.status == LoanStatus.active;
+        // Insurances only exist on what the user owes, and only while active;
+        // a card plan never carries them.
+        final manageable =
+            l.direction == LoanDirection.payable && l.status == LoanStatus.active && !l.isCardPlan;
         return Scaffold(
           appBar: AppBar(
             automaticallyImplyLeading: !embedded,
@@ -164,29 +175,30 @@ class LoanDetailPage extends ConsumerWidget {
                     ),
                     LoanScheduleList(loan: l, installments: installments, today: today),
                     LoanRateHistory(loan: l, changes: rateChanges),
-                    LoanInsurancesCard(
-                      loan: l,
-                      insurances: insurances,
-                      onAdd: manageable
-                          ? () => launcher.manageInsurance(context, l, InsuranceSheetMode.add)
-                          : null,
-                      onChangeAmount: manageable
-                          ? (i) => launcher.manageInsurance(
-                              context,
-                              l,
-                              InsuranceSheetMode.changeAmount,
-                              insurance: i,
-                            )
-                          : null,
-                      onEnd: manageable
-                          ? (i) => launcher.manageInsurance(
-                              context,
-                              l,
-                              InsuranceSheetMode.end,
-                              insurance: i,
-                            )
-                          : null,
-                    ),
+                    if (!l.isCardPlan)
+                      LoanInsurancesCard(
+                        loan: l,
+                        insurances: insurances,
+                        onAdd: manageable
+                            ? () => launcher.manageInsurance(context, l, InsuranceSheetMode.add)
+                            : null,
+                        onChangeAmount: manageable
+                            ? (i) => launcher.manageInsurance(
+                                context,
+                                l,
+                                InsuranceSheetMode.changeAmount,
+                                insurance: i,
+                              )
+                            : null,
+                        onEnd: manageable
+                            ? (i) => launcher.manageInsurance(
+                                context,
+                                l,
+                                InsuranceSheetMode.end,
+                                insurance: i,
+                              )
+                            : null,
+                      ),
                     LoanPaymentHistory(loan: l, payments: payments),
                     const SizedBox(height: Insets.xl),
                   ],

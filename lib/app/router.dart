@@ -187,8 +187,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'plans/:loanId',
                         parentNavigatorKey: _rootKey,
-                        builder: (context, state) =>
-                            LoanDetailPage(loanId: state.pathParameters['loanId']!),
+                        builder: (context, state) => LoanDetailPage(
+                          loanId: state.pathParameters['loanId']!,
+                          cardAccountId: state.pathParameters['id'],
+                        ),
                         routes: [
                           GoRoute(
                             path: 'edit',

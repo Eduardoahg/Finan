@@ -9,6 +9,7 @@ import 'package:finan_app/features/loans/domain/card_plan_kind.dart';
 import 'package:finan_app/features/loans/domain/loan.dart';
 import 'package:finan_app/features/loans/domain/loan_due_alerts.dart';
 import 'package:finan_app/features/loans/domain/loan_notice_builder.dart';
+import 'package:finan_app/features/loans/domain/loan_terms_extra.dart';
 import 'package:finan_app/features/loans/domain/payment_split.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -432,5 +433,29 @@ void main() {
     final row = await (f.db.select(f.db.categories)..where((c) => c.id.equals(id))).getSingle();
     expect(row.name, 'Intereses y cargos de tarjeta');
     expect(row.kind, 'expense');
+  });
+
+  test('a card plan refuses an insurance', () async {
+    final card = await newCard();
+    final category = await newCategory('Hogar');
+    final loan = ok(
+      await f.repo.create(
+        plan(cardId: card.id, kind: CardPlanKind.installmentPurchase, categoryId: category),
+      ),
+    );
+    tick();
+    final result = await f.repo.addInsurance(
+      loan.id,
+      const LoanInsuranceDraft(
+        kind: InsuranceKind.life,
+        amountMinor: 500,
+        effectiveOn: '2026-12-01',
+      ),
+    );
+    expect(result, isA<Err<void>>());
+    final failure = (result as Err<void>).failure;
+    expect(failure, isA<ValidationFailure>());
+    expect((failure as ValidationFailure).fieldErrors.keys, contains('insurances'));
+    expect(await f.repo.watchInsurances(loan.id).first, isEmpty);
   });
 }
