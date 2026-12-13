@@ -31,7 +31,8 @@ class LoanScheduleList extends StatelessWidget {
 
     (IconData, String, Color) status(LoanInstallment i) {
       final open = i.status == InstallmentStatus.due || i.status == InstallmentStatus.partial;
-      if (open && i.dueOn.compareTo(today) < 0) {
+      // Card plans have no overdue state: their installments post by themselves.
+      if (open && !loan.isCardPlan && i.dueOn.compareTo(today) < 0) {
         return (Icons.error_outline, l10n.loanInstallmentOverdue, colors.warning);
       }
       return switch (i.status) {

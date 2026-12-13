@@ -22,7 +22,8 @@ abstract final class LoanDueAlerts {
   /// Most rows shown on the card.
   static const maxRows = 3;
 
-  /// Alerts for [open] relative to local [today]: active loans only,
+  /// Alerts for [open] relative to local [today]: active loans only (no card
+  /// plans),
   /// malformed due dates skipped, nearest first, at most [maxRows].
   /// [recorded] (installment id -> Σ parts of its payments) gives the unpaid
   /// parts and the late fees already charged.
@@ -34,7 +35,8 @@ abstract final class LoanDueAlerts {
     final start = DateTime.utc(today.year, today.month, today.day);
     final alerts = <LoanDueAlert>[];
     for (final (loan, installment) in open) {
-      if (loan.status != LoanStatus.active) continue;
+      // Card plans are never overdue: their installments post by themselves.
+      if (loan.status != LoanStatus.active || loan.isCardPlan) continue;
       final DateTime due;
       try {
         due = LocalDates.parse(installment.dueOn);

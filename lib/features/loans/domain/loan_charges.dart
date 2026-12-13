@@ -20,7 +20,8 @@ abstract final class LoanCharges {
     final raw = daysBetween(installment.dueOn, paidOn);
     final daysLate = raw < 0 ? 0 : raw;
     final afterGrace = raw - loan.lateGraceDays;
-    if (afterGrace <= 0 || loan.lateFeeKind == LateFeeKind.none) {
+    // Card plans never carry late fees.
+    if (afterGrace <= 0 || loan.lateFeeKind == LateFeeKind.none || loan.isCardPlan) {
       return (amountMinor: 0, daysLate: daysLate);
     }
     final periods = (afterGrace + 29) ~/ 30;

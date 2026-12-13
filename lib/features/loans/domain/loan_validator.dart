@@ -1,6 +1,7 @@
 import '../../../core/money/currency.dart';
 import '../../../core/money/money.dart';
 import '../../transactions/domain/transaction_validator.dart';
+import 'card_plan_kind.dart';
 import 'loan.dart';
 
 abstract final class LoanValidator {
@@ -12,7 +13,11 @@ abstract final class LoanValidator {
   static const int maxGraceDays = 60;
   static const int maxCollateralNote = 200;
 
-  static Map<String, String> validate(LoanDraft d, {required Map<String, AccountFacts> accounts}) {
+  static Map<String, String> validate(
+    LoanDraft d, {
+    required Map<String, AccountFacts> accounts,
+    Set<String> creditCardIds = const {},
+  }) {
     final errors = <String, String>{};
 
     final name = d.name.trim();
@@ -84,10 +89,23 @@ abstract final class LoanValidator {
       }
     }
 
+    final disbursementId = d.disbursementAccountId;
+    if (disbursementId != null) {
+      final target = accounts[disbursementId];
+      if (target == null) {
+        errors['disbursementAccount'] = 'La cuenta del desembolso no existe';
+      } else if (target.isArchived) {
+        errors['disbursementAccount'] = 'La cuenta del desembolso está archivada';
+      }
+    }
+
     if (d.recordDisbursement) {
-      if (accountId == null) {
+      // The disbursement goes to its own account, else to the payment one.
+      final targetId = disbursementId ?? accountId;
+      final target = targetId == null ? null : accounts[targetId];
+      if (targetId == null) {
         errors['paymentAccount'] = 'Selecciona la cuenta del desembolso';
-      } else if (account != null && account.currencyCode != d.currencyCode) {
+      } else if (target != null && target.currencyCode != d.currencyCode) {
         final amount = d.disbursementAccountAmountMinor;
         if (amount == null || amount <= 0 || amount > kMaxAbsMinor) {
           errors['disbursementAmount'] = 'Indica el monto en la moneda de la cuenta';
@@ -96,7 +114,90 @@ abstract final class LoanValidator {
     }
 
     _validateTerms(d, errors, hasPaymentAccount: accountId != null);
+    _validateCardPlan(d, errors, accounts: accounts, creditCardIds: creditCardIds);
     return errors;
+  }
+
+  /// Card plans: a payable loan collected by a credit card, without late
+  /// fees, penalties, insurances, collateral or guarantees.
+  static void _validateCardPlan(
+    LoanDraft d,
+    Map<String, String> errors, {
+    required Map<String, AccountFacts> accounts,
+    required Set<String> creditCardIds,
+  }) {
+    final kind = d.cardPlanKind;
+    final cardId = d.cardAccountId;
+    if (kind == null) {
+      if (cardId != null) errors['card'] = 'Indica el tipo de plan de tarjeta';
+      if (d.purchaseCategoryId != null) {
+        errors['purchaseCategory'] = 'La categoría solo aplica a una compra en cuotas';
+      }
+      return;
+    }
+
+    final card = cardId == null ? null : accounts[cardId];
+    if (cardId == null || card == null || !creditCardIds.contains(cardId)) {
+      errors['card'] = 'Selecciona una tarjeta de crédito';
+    } else if (card.isArchived) {
+      errors['card'] = 'La tarjeta está archivada';
+    } else if (card.currencyCode != d.currencyCode) {
+      errors['currency'] = 'El plan debe usar la moneda de la tarjeta';
+    }
+    if (cardId != null && d.paymentAccountId != cardId) {
+      errors['paymentAccount'] = 'Las cuotas de un plan se pagan con la tarjeta';
+    }
+
+    if (d.direction != LoanDirection.payable) {
+      errors['direction'] = 'Un plan de tarjeta es siempre algo que debes';
+    }
+    final methodOk = switch (d.interestMethod) {
+      InterestMethod.none => d.interestRateBp == 0,
+      InterestMethod.french => d.interestRateBp > 0,
+      _ => false,
+    };
+    if (!methodOk) {
+      errors['method'] = 'Un plan sin interés lleva tasa 0; con interés, cuota fija y tasa';
+    }
+    if (d.termCount == null) {
+      errors['term'] = 'Indica el número de cuotas';
+    }
+    if (d.lateFeeKind != LateFeeKind.none || d.lateGraceDays != 0) {
+      errors['lateFee'] = 'Un plan de tarjeta no lleva mora';
+    }
+    if (d.prepayPenaltyBp != 0 || d.prepayPenaltyMonths != null) {
+      errors['prepayPenalty'] = 'Un plan de tarjeta no lleva penalidad';
+    }
+    if (d.insurances.isNotEmpty) {
+      errors['insurances'] = 'Un plan de tarjeta no lleva seguros';
+    }
+    if (d.guarantees.isNotEmpty) {
+      errors['guarantees'] = 'Un plan de tarjeta no lleva garantías';
+    }
+    if (d.collateralKind != CollateralKind.none || d.collateralNote != null) {
+      errors['collateral'] = 'Un plan de tarjeta no lleva garantía';
+    }
+    if (d.closingCostMinor != 0) {
+      errors['closingCost'] = 'Un plan de tarjeta no lleva gastos de cierre';
+    }
+
+    switch (kind) {
+      case CardPlanKind.extraFinancing:
+        final target = d.disbursementAccountId;
+        if (target == null || target == cardId || !d.recordDisbursement) {
+          errors['disbursementAccount'] = 'Selecciona la cuenta que recibe el dinero';
+        }
+        if (d.purchaseCategoryId != null) {
+          errors['purchaseCategory'] = 'La categoría solo aplica a una compra en cuotas';
+        }
+      case CardPlanKind.installmentPurchase:
+        if (d.purchaseCategoryId == null) {
+          errors['purchaseCategory'] = 'Selecciona la categoría de la compra';
+        }
+        if (d.disbursementAccountId != null || d.recordDisbursement) {
+          errors['disbursementAccount'] = 'Una compra en cuotas no tiene desembolso';
+        }
+    }
   }
 
   static void _validateTerms(

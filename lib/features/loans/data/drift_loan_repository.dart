@@ -16,6 +16,7 @@ import '../../transactions/data/drift_transaction_repository.dart';
 import '../../transactions/domain/transaction_entry.dart';
 import '../../transactions/domain/transaction_validator.dart';
 import '../domain/amortization.dart';
+import '../domain/card_plan_kind.dart';
 import '../domain/loan.dart';
 import '../domain/loan_repository.dart';
 import '../domain/loan_schedule_changes.dart';
@@ -40,6 +41,14 @@ const _closingCostLocked = ValidationFailure({
 
 const _closingCostCurrency = ValidationFailure({
   'closingCost': 'La cuenta de pago debe usar la moneda del préstamo para los gastos de cierre',
+});
+
+const _cardPlanLocked = ValidationFailure({
+  'card': 'La tarjeta y el tipo de plan no se pueden cambiar',
+});
+
+const _missingCategory = ValidationFailure({
+  'purchaseCategory': 'Selecciona una categoría de gasto',
 });
 
 const _missingRate = ValidationFailure({'fxRate': 'Falta la tasa de cambio'});
@@ -87,7 +96,14 @@ SELECT l.*, c.name AS counterparty_name,
        AND t.id NOT IN (SELECT p.principal_tx_id FROM loan_payments p WHERE p.principal_tx_id IS NOT NULL)
        AND t.id NOT IN (SELECT p.interest_tx_id FROM loan_payments p WHERE p.interest_tx_id IS NOT NULL)
        AND t.id NOT IN (SELECT p.fee_tx_id FROM loan_payments p WHERE p.fee_tx_id IS NOT NULL)
-     ORDER BY t.created_at LIMIT 1) AS disbursement_account_amount_minor
+     ORDER BY t.created_at LIMIT 1) AS disbursement_account_amount_minor,
+  (SELECT t.category_id FROM transactions t
+     WHERE t.loan_id = l.id AND t.kind = 'expense' AND t.deleted_at IS NULL
+       AND l.card_plan_kind = 'installmentPurchase'
+       AND t.id NOT IN (SELECT p.interest_tx_id FROM loan_payments p WHERE p.interest_tx_id IS NOT NULL)
+       AND t.id NOT IN (SELECT p.fee_tx_id FROM loan_payments p WHERE p.fee_tx_id IS NOT NULL)
+       AND t.id NOT IN (SELECT p.insurance_tx_id FROM loan_payments p WHERE p.insurance_tx_id IS NOT NULL)
+     ORDER BY t.created_at LIMIT 1) AS purchase_category_id
 FROM loans l
 JOIN accounts a ON a.id = l.account_id
 LEFT JOIN counterparties c ON c.id = l.counterparty_id
@@ -121,6 +137,17 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       )
       .watchSingleOrNull()
       .map((r) => r == null ? null : _mapLoan(r));
+
+  @override
+  Stream<List<Loan>> watchCardPlans(String cardAccountId) => _db
+      .customSelect(
+        '${_loanSelect}WHERE l.card_account_id = ?1 AND l.deleted_at IS NULL '
+        'ORDER BY l.start_on DESC, l.name COLLATE NOCASE',
+        variables: [Variable.withString(cardAccountId)],
+        readsFrom: _loanReads,
+      )
+      .watch()
+      .map((rows) => [for (final r in rows) _mapLoan(r)]);
 
   @override
   Stream<List<LoanRateChange>> watchRateChanges(String loanId) => _terms.watchRateChanges(loanId);
@@ -181,6 +208,10 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       prepayPenaltyMonths: r.prepayPenaltyMonths,
       collateralKind: CollateralKind.values.byName(r.collateralKind),
       collateralNote: r.collateralNote,
+      cardAccountId: r.cardAccountId,
+      cardPlanKind: r.cardPlanKind == null ? null : CardPlanKind.values.byName(r.cardPlanKind!),
+      disbursementAccountId: r.disbursementAccountId,
+      purchaseCategoryId: q.readNullable<String>('purchase_category_id'),
     );
   }
 
@@ -303,6 +334,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         await _terms.insertGuarantees(loanId, p.draft.guarantees, now);
 
         if (disbursementDraft != null) await _writeTx(disbursementDraft);
+        await _syncPurchase(loanId, accountId, p, null);
         await _writeClosingCost(loanId, p, now);
         final loan = await _loadLoan(loanId);
         if (loan == null) throw const _Rollback(NotFoundFailure());
@@ -334,6 +366,10 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         final d = p.draft;
 
         if (existing.closingCostMinor != d.closingCostMinor) return const Err(_closingCostLocked);
+        if (existing.cardAccountId != d.cardAccountId ||
+            existing.cardPlanKind != d.cardPlanKind?.name) {
+          return const Err(_cardPlanLocked);
+        }
 
         final storedInsurances = await _terms.insurances(id);
         final termsChanged =
@@ -346,7 +382,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         // With payments the disbursement is history: a new payment account
         // only applies to future payments; toggling or re-amounting it is
         // a terms change.
-        if (hasPayments && disbursementChange == _DisbursementChange.other) {
+        if (hasPayments &&
+            (disbursementChange == _DisbursementChange.other ||
+                existing.disbursementAccountId != d.disbursementAccountId)) {
           return const Err(_termsLocked);
         }
         final rewrite =
@@ -388,6 +426,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
               syncState: const Value(1),
             ),
           );
+          await _syncPurchase(id, accountId, p, await _purchaseTx(id));
         } else {
           final existingTx = storedTx?.id;
           final disbursement = await _disbursementDraft(p, accountId, id, existingTx);
@@ -436,6 +475,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
               ),
             );
           }
+          await _syncPurchase(id, accountId, p, await _purchaseTx(id));
         }
         if (_guaranteesChanged(await _terms.guarantees(id), d.guarantees)) {
           await _terms.replaceGuarantees(id, d.guarantees, now);
@@ -2003,10 +2043,15 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
   /// Validates [input] and gathers what the write needs. Must run inside the
   /// caller's DB transaction.
   Future<Result<_Prepared>> _prepare(LoanDraft input) async {
+    final kind = input.cardPlanKind;
     final d = input.copyWith(
       name: input.name.trim(),
       counterpartyName: _blankToNull(input.counterpartyName),
       notes: _blankToNull(input.notes),
+      // A card plan's kind decides whether it has a disbursement.
+      recordDisbursement: kind == null
+          ? input.recordDisbursement
+          : kind == CardPlanKind.extraFinancing,
     );
     // Loan accounts are managed internally: never a payment account.
     final rows =
@@ -2017,8 +2062,24 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     final facts = <String, AccountFacts>{
       for (final a in rows) a.id: (currencyCode: a.currencyCode, isArchived: a.isArchived),
     };
-    final errors = LoanValidator.validate(d, accounts: facts);
+    final errors = LoanValidator.validate(
+      d,
+      accounts: facts,
+      creditCardIds: {
+        for (final a in rows)
+          if (a.type == 'creditCard') a.id,
+      },
+    );
     if (errors.isNotEmpty) return Err(ValidationFailure(errors));
+    final categoryId = d.purchaseCategoryId;
+    if (categoryId != null) {
+      final category =
+          await (_db.select(_db.categories)..where(
+                (c) => c.id.equals(categoryId) & c.deletedAt.isNull() & c.kind.equals('expense'),
+              ))
+              .getSingleOrNull();
+      if (category == null) return const Err(_missingCategory);
+    }
     final guaranteeFailure = LoanTermsWriter.checkGuarantees(d.guarantees, {
       for (final a in rows) a.id: a.type,
     });
@@ -2051,9 +2112,10 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     final remaining = d.alreadyPaidCount > 0
         ? Amortization.remainingAfter(plan, d.alreadyPaidCount)
         : d.principalMinor;
-    final paymentId = d.paymentAccountId;
-    final payment = paymentId == null ? null : rows.firstWhere((a) => a.id == paymentId);
-    return Ok(_Prepared(d, plan, remaining, payment));
+    AccountRow? row(String? id) => id == null ? null : rows.firstWhere((a) => a.id == id);
+    final payment = row(d.paymentAccountId);
+    final disbursement = row(d.disbursementAccountId) ?? payment;
+    return Ok(_Prepared(d, plan, remaining, payment, disbursement));
   }
 
   /// Builds the disbursement transfer, or null when none is recorded.
@@ -2066,7 +2128,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     String? existingTxId,
   ) async {
     final d = p.draft;
-    final payment = p.payment;
+    final payment = p.disbursement;
     if (!d.recordDisbursement || payment == null) return const Ok(null);
 
     final payable = d.direction == LoanDirection.payable;
@@ -2148,7 +2210,13 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
   ) {
     final d = p.draft;
     final payable = d.direction == LoanDirection.payable;
-    final opening = carriesOpeningBalance ? (payable ? -p.remaining : p.remaining) : 0;
+    // An installment purchase's debt comes from its purchase expense: the
+    // opening balance only holds what was already paid before the app.
+    final opening = d.cardPlanKind == CardPlanKind.installmentPurchase
+        ? d.principalMinor - p.remaining
+        : carriesOpeningBalance
+        ? (payable ? -p.remaining : p.remaining)
+        : 0;
     return AccountsCompanion(
       id: createdAt == null ? const Value.absent() : Value(id),
       name: Value(d.name),
@@ -2190,6 +2258,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         prepayPenaltyMonths: Value(d.prepayPenaltyMonths),
         collateralKind: Value(d.collateralKind.name),
         collateralNote: Value(d.collateralNote),
+        cardAccountId: Value(d.cardAccountId),
+        cardPlanKind: Value(d.cardPlanKind?.name),
+        disbursementAccountId: Value(d.disbursementAccountId),
       );
 
   Future<void> _insertInstallments(
@@ -2354,12 +2425,14 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
   /// How the draft's disbursement differs from the stored transfer.
   _DisbursementChange _disbursementChange(LoanRow e, _Prepared p, TransactionRow? stored) {
     final d = p.draft;
-    final payment = p.payment;
+    final payment = p.disbursement;
     final wanted = d.recordDisbursement && payment != null;
     if (stored == null) return wanted ? _DisbursementChange.other : _DisbursementChange.none;
     final payable = e.direction == LoanDirection.payable.name;
     final storedAccount = payable ? stored.toAccountId : stored.accountId;
-    if (storedAccount != d.paymentAccountId) return _DisbursementChange.account;
+    if (storedAccount != (d.disbursementAccountId ?? d.paymentAccountId)) {
+      return _DisbursementChange.account;
+    }
     if (!wanted) return _DisbursementChange.other;
     final storedAmount = payable
         ? (stored.toAmountMinor ?? stored.amountMinor)
@@ -2368,6 +2441,68 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         ? d.disbursementAccountAmountMinor
         : d.principalMinor;
     return storedAmount == wantedAmount ? _DisbursementChange.none : _DisbursementChange.other;
+  }
+
+  /// The live purchase expense of an installment purchase: a loan expense
+  /// no payment points at.
+  Future<TransactionRow?> _purchaseTx(String loanId) async {
+    final linked = <String>{};
+    final payments = await (_db.select(
+      _db.loanPayments,
+    )..where((p) => p.loanId.equals(loanId))).get();
+    for (final p in payments) {
+      for (final txId in [p.interestTxId, p.feeTxId, p.insuranceTxId]) {
+        if (txId != null) linked.add(txId);
+      }
+    }
+    final rows =
+        await (_db.select(_db.transactions)
+              ..where(
+                (t) => t.loanId.equals(loanId) & t.deletedAt.isNull() & t.kind.equals('expense'),
+              )
+              ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+            .get();
+    for (final row in rows) {
+      if (!linked.contains(row.id)) return row;
+    }
+    return null;
+  }
+
+  /// Writes (or updates in place) the single purchase expense of an
+  /// installment purchase: the whole principal from the hidden account on
+  /// `startOn`, in the chosen category. Unchanged rows are left alone.
+  Future<void> _syncPurchase(
+    String loanId,
+    String loanAccountId,
+    _Prepared p,
+    TransactionRow? stored,
+  ) async {
+    final d = p.draft;
+    if (d.cardPlanKind != CardPlanKind.installmentPurchase) return;
+    if (stored != null &&
+        stored.amountMinor == d.principalMinor &&
+        stored.occurredOn == d.startOn &&
+        stored.categoryId == d.purchaseCategoryId &&
+        stored.description == d.name &&
+        stored.accountId == loanAccountId) {
+      return;
+    }
+    final base = await _baseCurrency();
+    final rate = await _rateFor(d.currencyCode, base, d.startOn, null, null);
+    final day = LocalDates.parse(d.startOn);
+    await _writeTx(
+      TransactionDraft(
+        id: stored?.id,
+        kind: TransactionKind.expense,
+        accountId: loanAccountId,
+        amountMinor: d.principalMinor,
+        fxRateE8: rate,
+        categoryId: d.purchaseCategoryId,
+        occurredAt: DateTime(day.year, day.month, day.day, 12),
+        description: d.name,
+        loanId: loanId,
+      ),
+    );
   }
 
   static String? _blankToNull(String? value) {
@@ -2387,7 +2522,7 @@ enum _DisbursementChange {
 }
 
 class _Prepared {
-  const _Prepared(this.draft, this.plan, this.remaining, this.payment);
+  const _Prepared(this.draft, this.plan, this.remaining, this.payment, this.disbursement);
 
   /// Trimmed draft.
   final LoanDraft draft;
@@ -2396,6 +2531,9 @@ class _Prepared {
   /// Principal still owed at [LoanDraft.startOn] (after already-paid ones).
   final int remaining;
   final AccountRow? payment;
+
+  /// Account that receives the disbursement: its own one, else [payment].
+  final AccountRow? disbursement;
 }
 
 class _PaymentContext {

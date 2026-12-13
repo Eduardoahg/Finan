@@ -28,8 +28,8 @@ abstract final class LoanNoticeBuilder {
   /// Days before the due date of the early notice.
   static const leadDays = 5;
 
-  /// [open] are unpaid installments; only those of active loans with status
-  /// due/partial get notices (5 days before and on the due day, 09:00 local).
+  /// [open] are unpaid installments; only those of active loans (never card
+  /// plans) with status due/partial get notices (5 days before and on the due day, 09:00 local).
   /// [cards] are cards with an amount due from the last statement (see
   /// `upcomingCardPayments`): notices 5 days before and on `dueOn`, 09:00
   /// local. Only instants after [now]. No amounts.
@@ -41,7 +41,8 @@ abstract final class LoanNoticeBuilder {
   }) {
     final loans = <ScheduledNotice>[];
     for (final (loan, inst) in open) {
-      if (loan.status != LoanStatus.active) continue;
+      // Card plans post their installments by themselves: no notices.
+      if (loan.status != LoanStatus.active || loan.isCardPlan) continue;
       if (inst.status != InstallmentStatus.due && inst.status != InstallmentStatus.partial) {
         continue;
       }

@@ -14,6 +14,9 @@ abstract interface class LoanRepository {
 
   Stream<Loan?> watchLoan(String id);
 
+  /// Live card plans (any status) collected by the card [cardAccountId].
+  Stream<List<Loan>> watchCardPlans(String cardAccountId);
+
   Stream<List<LoanInstallment>> watchInstallments(String loanId);
 
   /// Live payments in recording order (`createdAt`, then id): the last

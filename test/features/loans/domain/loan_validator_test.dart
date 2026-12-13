@@ -1,3 +1,4 @@
+import 'package:finan_app/features/loans/domain/card_plan_kind.dart';
 import 'package:finan_app/features/loans/domain/loan.dart';
 import 'package:finan_app/features/loans/domain/loan_terms_extra.dart';
 import 'package:finan_app/features/loans/domain/loan_validator.dart';
@@ -8,7 +9,10 @@ const _accounts = <String, AccountFacts>{
   'dop': (currencyCode: 'DOP', isArchived: false),
   'usd': (currencyCode: 'USD', isArchived: false),
   'old': (currencyCode: 'DOP', isArchived: true),
+  'card': (currencyCode: 'DOP', isArchived: false),
 };
+
+const _cards = {'card'};
 
 LoanDraft _draft({
   String name = 'Préstamo',
@@ -129,9 +133,7 @@ void main() {
 
   test('alreadyPaid needs a term and no disbursement', () {
     expect(
-      _v(
-        _draft(alreadyPaidCount: 1, termCount: null, method: InterestMethod.none),
-      ).keys,
+      _v(_draft(alreadyPaidCount: 1, termCount: null, method: InterestMethod.none)).keys,
       contains('alreadyPaid'),
     );
     expect(
@@ -188,18 +190,12 @@ void main() {
     });
 
     test('late fee', () {
-      expect(
-        _v(_draft(lateFeeKind: LateFeeKind.percent, lateFeeBp: 0)).keys,
-        contains('lateFee'),
-      );
+      expect(_v(_draft(lateFeeKind: LateFeeKind.percent, lateFeeBp: 0)).keys, contains('lateFee'));
       expect(
         _v(_draft(lateFeeKind: LateFeeKind.percent, lateFeeBp: 500)).keys,
         isNot(contains('lateFee')),
       );
-      expect(
-        _v(_draft(lateFeeKind: LateFeeKind.fixed, lateFeeMinor: 0)).keys,
-        contains('lateFee'),
-      );
+      expect(_v(_draft(lateFeeKind: LateFeeKind.fixed, lateFeeMinor: 0)).keys, contains('lateFee'));
     });
 
     test('late grace', () {
@@ -259,9 +255,7 @@ void main() {
         contains('guarantees'),
       );
       expect(
-        _v(
-          _draft(guarantees: const [LoanGuaranteeDraft(accountId: 'dop', amountMinor: 0)]),
-        ).keys,
+        _v(_draft(guarantees: const [LoanGuaranteeDraft(accountId: 'dop', amountMinor: 0)])).keys,
         contains('guarantees'),
       );
     });
@@ -284,5 +278,148 @@ void main() {
       expect(_v(_draft(closingCostMinor: 100)).keys, contains('closingCost'));
       expect(_v(_draft(closingCostMinor: 100, paymentAccountId: 'dop')), isEmpty);
     });
+  });
+
+  group('card plans', () {
+    LoanDraft purchase() =>
+        _draft(
+          paymentAccountId: 'card',
+          interestRateBp: 0,
+          method: InterestMethod.none,
+          termCount: 6,
+        ).copyWith(
+          cardAccountId: 'card',
+          cardPlanKind: CardPlanKind.installmentPurchase,
+          purchaseCategoryId: 'cat',
+        );
+    LoanDraft extra() => purchase().copyWith(
+      cardPlanKind: CardPlanKind.extraFinancing,
+      purchaseCategoryId: null,
+      disbursementAccountId: 'dop',
+      recordDisbursement: true,
+    );
+    Map<String, String> vc(LoanDraft d) =>
+        LoanValidator.validate(d, accounts: _accounts, creditCardIds: _cards);
+
+    test('valid plans have no errors', () {
+      expect(vc(purchase()), isEmpty);
+      expect(vc(extra()), isEmpty);
+      expect(
+        vc(purchase().copyWith(interestMethod: InterestMethod.french, interestRateBp: 1800)),
+        isEmpty,
+      );
+    });
+
+    test('card plan rejects late fee, insurance and receivable', () {
+      expect(
+        vc(purchase().copyWith(lateFeeKind: LateFeeKind.fixed, lateFeeMinor: 100)).keys,
+        contains('lateFee'),
+      );
+      expect(
+        vc(
+          purchase().copyWith(
+            insurances: const [
+              LoanInsuranceDraft(
+                kind: InsuranceKind.life,
+                amountMinor: 100,
+                effectiveOn: '2026-01-01',
+              ),
+            ],
+          ),
+        ).keys,
+        contains('insurances'),
+      );
+      expect(
+        vc(purchase().copyWith(direction: LoanDirection.receivable)).keys,
+        contains('direction'),
+      );
+      expect(vc(purchase().copyWith(prepayPenaltyBp: 100)).keys, contains('prepayPenalty'));
+      expect(vc(purchase().copyWith(lateGraceDays: 3)).keys, contains('lateFee'));
+      expect(
+        vc(purchase().copyWith(collateralKind: CollateralKind.vehicle)).keys,
+        contains('collateral'),
+      );
+      expect(
+        vc(
+          purchase().copyWith(
+            guarantees: const [LoanGuaranteeDraft(accountId: 'dop', amountMinor: 100)],
+          ),
+        ).keys,
+        contains('guarantees'),
+      );
+    });
+
+    test('method, rate and term', () {
+      expect(vc(purchase().copyWith(interestRateBp: 100)).keys, contains('method'));
+      expect(
+        vc(purchase().copyWith(interestMethod: InterestMethod.french, interestRateBp: 0)).keys,
+        contains('method'),
+      );
+      expect(
+        vc(purchase().copyWith(interestMethod: InterestMethod.flat, interestRateBp: 100)).keys,
+        contains('method'),
+      );
+      expect(vc(purchase().copyWith(termCount: null)).keys, contains('term'));
+    });
+
+    test('card and payment account', () {
+      expect(
+        vc(purchase().copyWith(cardAccountId: 'dop', paymentAccountId: 'dop')).keys,
+        contains('card'),
+      );
+      expect(vc(purchase().copyWith(cardAccountId: null)).keys, contains('card'));
+      expect(vc(purchase().copyWith(paymentAccountId: 'dop')).keys, contains('paymentAccount'));
+      expect(vc(purchase().copyWith(currencyCode: 'USD')).keys, contains('currency'));
+      expect(
+        vc(_draft(paymentAccountId: 'card').copyWith(cardAccountId: 'card')).keys,
+        contains('card'),
+      );
+    });
+
+    test('extra financing needs a destination other than the card', () {
+      expect(
+        vc(extra().copyWith(disbursementAccountId: null)).keys,
+        contains('disbursementAccount'),
+      );
+      expect(
+        vc(extra().copyWith(disbursementAccountId: 'card')).keys,
+        contains('disbursementAccount'),
+      );
+      expect(vc(extra().copyWith(purchaseCategoryId: 'cat')).keys, contains('purchaseCategory'));
+    });
+
+    test('installment purchase needs a category and no disbursement', () {
+      expect(vc(purchase().copyWith(purchaseCategoryId: null)).keys, contains('purchaseCategory'));
+      expect(
+        vc(purchase().copyWith(disbursementAccountId: 'dop')).keys,
+        contains('disbursementAccount'),
+      );
+      expect(
+        vc(purchase().copyWith(recordDisbursement: true)).keys,
+        contains('disbursementAccount'),
+      );
+    });
+  });
+
+  test('disbursement account of a normal loan', () {
+    expect(
+      _v(
+        _draft(
+          paymentAccountId: 'dop',
+          recordDisbursement: true,
+        ).copyWith(disbursementAccountId: 'usd'),
+      ).keys,
+      contains('disbursementAmount'),
+    );
+    expect(_v(_draft(recordDisbursement: true).copyWith(disbursementAccountId: 'dop')), isEmpty);
+    expect(
+      _v(_draft().copyWith(disbursementAccountId: 'old')).keys,
+      contains('disbursementAccount'),
+    );
+    expect(
+      _v(_draft().copyWith(disbursementAccountId: 'nope')).keys,
+      contains('disbursementAccount'),
+    );
+    expect(_v(_draft().copyWith(purchaseCategoryId: 'cat')).keys, contains('purchaseCategory'));
   });
 }

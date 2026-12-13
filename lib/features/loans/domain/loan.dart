@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'card_plan_kind.dart';
 import 'loan_terms_extra.dart';
 
 part 'loan.freezed.dart';
@@ -33,6 +34,8 @@ enum ExtraPaymentMode { reduceTerm, lowerInstallment }
 /// Dates are local `YYYY-MM-DD` strings.
 @freezed
 abstract class Loan with _$Loan {
+  const Loan._();
+
   const factory Loan({
     required String id,
     required String name,
@@ -70,7 +73,20 @@ abstract class Loan with _$Loan {
     int? prepayPenaltyMonths,
     @Default(CollateralKind.none) CollateralKind collateralKind,
     String? collateralNote,
+
+    /// Credit card that collects a card plan (null for other loans).
+    String? cardAccountId,
+    CardPlanKind? cardPlanKind,
+
+    /// Where the disbursement went; null = [paymentAccountId].
+    String? disbursementAccountId,
+
+    /// Category of the purchase expense of an installment purchase.
+    String? purchaseCategoryId,
   }) = _Loan;
+
+  /// A credit-card plan: no installment notices, overdue state or late fees.
+  bool get isCardPlan => cardPlanKind != null;
 }
 
 /// One scheduled installment. [paidMinor] is the amount already applied.
@@ -150,5 +166,18 @@ abstract class LoanDraft with _$LoanDraft {
     String? collateralNote,
     @Default(<LoanInsuranceDraft>[]) List<LoanInsuranceDraft> insurances,
     @Default(<LoanGuaranteeDraft>[]) List<LoanGuaranteeDraft> guarantees,
+
+    /// Card plan: the `creditCard` account that collects the installments
+    /// (must equal [paymentAccountId]) and the plan kind; both or neither.
+    String? cardAccountId,
+    CardPlanKind? cardPlanKind,
+
+    /// Account that receives the disbursement; null = [paymentAccountId].
+    /// Required (and not the card) for [CardPlanKind.extraFinancing].
+    String? disbursementAccountId,
+
+    /// Expense category of the purchase; only (and required) for
+    /// [CardPlanKind.installmentPurchase].
+    String? purchaseCategoryId,
   }) = _LoanDraft;
 }
