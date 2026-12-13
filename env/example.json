@@ -1,3 +1,5 @@
 {
-  "APP_ENV": "dev"
+  "APP_ENV": "dev",
+  "SUPABASE_URL": "",
+  "SUPABASE_ANON_KEY": ""
 }
