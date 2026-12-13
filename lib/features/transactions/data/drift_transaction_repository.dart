@@ -375,6 +375,14 @@ class DriftTransactionRepository implements TransactionRepository {
               recurringRuleId: const Value.absent(),
               recurringDueOn: const Value.absent(),
               loanId: const Value.absent(),
+              // A linked online-purchase part stays linked while it is an
+              // expense; turning it into another kind drops the link.
+              onlinePurchaseId: d.kind == TransactionKind.expense
+                  ? const Value.absent()
+                  : const Value(null),
+              purchaseRole: d.kind == TransactionKind.expense
+                  ? const Value.absent()
+                  : const Value(null),
             ),
           );
       if (count == 0) return const Err(NotFoundFailure());
@@ -476,6 +484,10 @@ class DriftTransactionRepository implements TransactionRepository {
                 .write(
                   TransactionsCompanion(
                     deletedAt: Value(deleted ? now : null),
+                    // Deleting an online-purchase part unlinks it; a restore
+                    // does not link it back.
+                    onlinePurchaseId: deleted ? const Value(null) : const Value.absent(),
+                    purchaseRole: deleted ? const Value(null) : const Value.absent(),
                     updatedAt: Value(now),
                     syncState: const Value(1),
                   ),
