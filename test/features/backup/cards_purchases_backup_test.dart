@@ -337,4 +337,21 @@ void main() {
     expect(l['tx-courier'], isNull);
     expect(l['tx-taxes'], 'taxes');
   });
+
+  test('a newer local linked transaction keeps its link over an older file tombstone', () async {
+    await seed(source);
+    ok(await targetBackup.import(await sourceBackup.exportJson()));
+    await (source.db.update(source.db.onlinePurchases))
+        .write(const OnlinePurchasesCompanion(updatedAt: Value(50)));
+    await (source.db.update(source.db.transactions)..where((t) => t.id.equals('tx-taxes'))).write(
+      const TransactionsCompanion(updatedAt: Value(10), deletedAt: Value(10)),
+    );
+    await setLink(target, 'tx-taxes', 'purchase-1', 'taxes', 100);
+    final imported = await targetBackup.import(await sourceBackup.exportJson());
+    expect(imported.isOk, isTrue, reason: _failure(imported));
+    final l = await links(target);
+    expect(l['tx-taxes'], 'taxes');
+    expect(l['tx-product'], 'product');
+    expect(l['tx-courier'], 'courier');
+  });
 }

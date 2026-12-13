@@ -268,8 +268,17 @@ class JsonBackupService {
     final keptLinks = <String, (String, String)>{};
     final incomingLinks = <String, String>{
       for (final t in tables['transactions']!)
-        if (t['onlinePurchaseId'] is String && t['purchaseRole'] is String)
+        if (t['deletedAt'] == null &&
+            t['onlinePurchaseId'] is String &&
+            t['purchaseRole'] is String)
           t['id'] as String: t['onlinePurchaseId'] as String,
+    };
+    // File tombstones: a local row they cover is never freed, since nothing
+    // would re-link it when the local copy is newer (and a newer tombstone
+    // deletes it anyway; the unique index only covers live rows).
+    final fileTombstones = {
+      for (final t in tables['transactions']!)
+        if (t['deletedAt'] != null) t['id'] as String,
     };
     // Ids each table wrote in this import, so the cascade counts a row once.
     final written = <String, Set<String>>{};
@@ -336,7 +345,9 @@ class JsonBackupService {
           continue;
         }
         json['syncState'] = 1;
-        if (h.name == 'onlinePurchases') await _unlinkLocalTransactions(id, incomingLinks);
+        if (h.name == 'onlinePurchases') {
+          await _unlinkLocalTransactions(id, incomingLinks, fileTombstones);
+        }
         await _db
             .into(h.table)
             .insertOnConflictUpdate(
@@ -707,7 +718,7 @@ class JsonBackupService {
     if (!found) return unlink();
     // The index only covers live rows.
     if (tx['deletedAt'] != null) return;
-    if (!wonPurchases.contains(purchaseId)) {
+    {
       final holder =
           await (_db.select(_db.transactions)..where(
                 (t) =>
@@ -716,7 +727,11 @@ class JsonBackupService {
                     t.deletedAt.isNull(),
               ))
               .getSingleOrNull();
-      if (holder?.id != tx['id']) return unlink();
+      // On a local-won purchase only the current holder keeps its role; on a
+      // won one, a local row the merge kept (newer than its tombstone) may
+      // still hold it.
+      if (holder != null && holder.id != tx['id']) return unlink();
+      if (holder == null && !wonPurchases.contains(purchaseId)) return unlink();
     }
     if (!claimedRoles.add('$purchaseId|$role')) unlink();
   }
@@ -727,6 +742,7 @@ class JsonBackupService {
   Future<void> _unlinkLocalTransactions(
     String purchaseId,
     Map<String, String> incomingLinks,
+    Set<String> fileTombstones,
   ) async {
     final keep = [
       for (final e in incomingLinks.entries)
@@ -747,7 +763,7 @@ class JsonBackupService {
             syncState: Value(1),
           ),
         );
-    await (live..where((t) => t.id.isNotIn(keep))).write(
+    await (live..where((t) => t.id.isNotIn(keep) & t.id.isNotIn(fileTombstones))).write(
       TransactionsCompanion(
         onlinePurchaseId: const Value(null),
         purchaseRole: const Value(null),
