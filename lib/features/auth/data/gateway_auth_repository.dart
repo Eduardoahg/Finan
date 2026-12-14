@@ -51,7 +51,17 @@ class GatewayAuthRepository implements AuthRepository {
   }
 
   @override
-  AuthState get current => _last;
+  AuthState get current {
+    // Read the session synchronously so a just-verified code never shows a
+    // stale state before the stream event arrives.
+    final u = _gateway.currentUser;
+    if (u != null && u.email.isNotEmpty) {
+      return AuthState.signedIn(email: u.email, userId: u.userId);
+    }
+    final p = _pendingEmail;
+    if (p != null) return AuthState.codeSent(p);
+    return _last is AuthSignedIn ? const AuthState.local() : _last;
+  }
 
   @override
   Stream<AuthState> watchState() {
@@ -148,14 +158,13 @@ class GatewayAuthRepository implements AuthRepository {
   static const _invalidStatuses = {'400', '401', '403', '422'};
 
   Failure _map(Object err, {bool invalidCode = false, bool signIn = false}) {
-    if (err is GatewayNetworkException ||
-        err is AuthRetryableFetchException ||
-        err is TimeoutException) {
-      return const NetworkFailure();
+    if (_isOffline(err)) return const NetworkFailure();
+    if (_isServerError(err)) {
+      return const AuthFailure('El servidor tuvo un problema. Inténtalo más tarde');
     }
     if (err is AuthException) {
       if (_isRateLimit(err)) return const RateLimitFailure();
-      if (signIn && (err.code == 'otp_disabled' || err.message.contains('Signups not allowed'))) {
+      if (signIn && (err.code == 'otp_disabled' || err.message.toLowerCase().contains('signups not allowed'))) {
         return const AccountNotFoundFailure();
       }
       if (invalidCode &&
@@ -166,10 +175,19 @@ class GatewayAuthRepository implements AuthRepository {
     return const AuthFailure();
   }
 
+  // gotrue throws AuthRetryableFetchException both when the request never got
+  // an answer (no status code) and for any 5xx answer (with its status code).
+  // Only the first one means "no connection".
   bool _isOffline(Object err) =>
       err is GatewayNetworkException ||
-      err is AuthRetryableFetchException ||
+      (err is AuthRetryableFetchException && err.statusCode == null) ||
       err is TimeoutException;
+
+  bool _isServerError(Object err) {
+    if (err is! AuthException) return false;
+    final status = int.tryParse(err.statusCode ?? '');
+    return status != null && status >= 500;
+  }
 
   bool _isRateLimit(AuthException e) =>
       e.statusCode == '429' || (e.code?.contains('rate_limit') ?? false);

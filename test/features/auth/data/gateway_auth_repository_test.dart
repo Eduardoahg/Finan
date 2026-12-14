@@ -106,6 +106,23 @@ void main() {
     expect((r2 as Err<void>).failure, isA<NetworkFailure>());
   });
 
+  test('a 5xx answer is a server error, not "no connection"', () async {
+    // gotrue reports any status >= 500 as AuthRetryableFetchException with a
+    // status code (e.g. a 500 from a misconfigured SMTP).
+    gw.sendError = AuthRetryableFetchException(message: 'Error sending', statusCode: '500');
+    final f = ((await repo.requestCode('a@b.co', mode: AuthMode.signUp)) as Err<void>).failure;
+    expect(f, isA<AuthFailure>());
+    expect(f.message, 'El servidor tuvo un problema. Inténtalo más tarde');
+    gw.verifyError = AuthRetryableFetchException(message: 'x', statusCode: '503');
+    final g = ((await repo.verifyCode('a@b.co', '123456')) as Err<void>).failure;
+    expect(g.message, 'El servidor tuvo un problema. Inténtalo más tarde');
+  });
+
+  test('signOut with a 5xx retryable error fails instead of counting as offline', () async {
+    gw.signOutError = AuthRetryableFetchException(message: 'x', statusCode: '502');
+    expect(await repo.signOut(), isA<Err<void>>());
+  });
+
   test('requestCode maps 429 to RateLimitFailure', () async {
     gw.sendError = const AuthApiException('slow down', statusCode: '429');
     expect(((await repo.requestCode('a@b.co', mode: AuthMode.signUp)) as Err<void>).failure, isA<RateLimitFailure>());
@@ -263,11 +280,11 @@ void main() {
 
   group('mode and synchronous state', () {
     test('current reflects stored session before any listener', () async {
+      expect(repo.current, const AuthState.local());
       gw.initialUser = (email: 'a@b.co', userId: 'u1');
       final r = GatewayAuthRepository(gw);
       expect(r.current, const AuthState.signedIn(email: 'a@b.co', userId: 'u1'));
       await r.dispose();
-      expect(repo.current, const AuthState.local());
     });
 
     test('requestCode signIn sends createUser false', () async {
@@ -290,6 +307,25 @@ void main() {
       expect((r as Err<void>).failure, isA<AccountNotFoundFailure>());
       final r2 = await repo.requestCode('a@b.co', mode: AuthMode.signUp);
       expect((r2 as Err<void>).failure, isA<AuthFailure>());
+    });
+
+    test('signIn maps only code otp_disabled to AccountNotFoundFailure', () async {
+      gw.sendError = const AuthApiException('whatever', code: 'otp_disabled');
+      final r = await repo.requestCode('a@b.co', mode: AuthMode.signIn);
+      expect((r as Err<void>).failure, isA<AccountNotFoundFailure>());
+    });
+
+    test('signIn maps the signups-not-allowed message case-insensitively', () async {
+      gw.sendError = const AuthApiException('signups not allowed for otp', code: 'other');
+      final r = await repo.requestCode('a@b.co', mode: AuthMode.signIn);
+      expect((r as Err<void>).failure, isA<AccountNotFoundFailure>());
+    });
+
+    test('current is signedIn right after verifyCode, before any stream event', () async {
+      await repo.requestCode('a@b.co', mode: AuthMode.signIn);
+      expect(repo.current, const AuthState.codeSent('a@b.co'));
+      await repo.verifyCode('a@b.co', '123456');
+      expect(repo.current, const AuthState.signedIn(email: 'a@b.co', userId: 'u1'));
     });
 
     test('current is codeSent after requestCode succeeds', () async {
