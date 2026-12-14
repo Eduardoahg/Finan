@@ -24,25 +24,35 @@ El SMTP integrado de Supabase tiene un límite muy bajo, así que se usa SMTP pr
 
 ## 3. Plantilla del código
 
-1. Panel -> Authentication -> Emails -> Templates -> "Magic Link".
-2. El cuerpo debe mostrar el código con `{{ .Token }}` (no el enlace `{{ .ConfirmationURL }}`).
+La app llama a `signInWithOtp` con `shouldCreateUser: true`: un correo **nuevo** se registra solo y Supabase le envía la plantilla "Confirm signup"; uno **ya registrado** recibe "Magic Link". Hay que editar las dos, o los correos nuevos reciben un enlace sin código.
+
+1. Panel -> Authentication -> Emails -> Templates -> "Magic Link" y también "Confirm signup".
+2. En ambas, el cuerpo debe mostrar el código con `{{ .Token }}` (no el enlace `{{ .ConfirmationURL }}`). Mismo texto corto en las dos, por ejemplo: "Tu código de Finan es: {{ .Token }}".
 3. Authentication -> Sign In / Providers -> Email: longitud del código (OTP length) = `6`.
+4. En el mismo lugar, "Email OTP Expiration": la documentación indica que el máximo es 86400 s. Recomendado: `600` (10 minutos); cualquier valor entre 600 y 3600 es razonable. Cuanto más largo, más tiempo para adivinar el código.
+5. "URL permitidas" (Authentication -> URL Configuration) no hace falta: el login no usa redirección.
+
+Nota: la documentación de Supabase (guía "Passwordless email logins" y la referencia de `signInWithOtp`) confirma que un usuario nuevo se registra automáticamente y que el correo lleva código si la plantilla contiene `{{ .Token }}` y enlace si contiene `{{ .ConfirmationURL }}`. La guía solo nombra la plantilla "Magic Link"; que un correo nuevo use "Confirm signup" es el comportamiento del servidor de auth, por eso se comprueba con el punto de abajo.
 
 ## 4. Pruebas manuales (las haces tú)
 
 En Android, Windows y Web, con `env/dev.json` real:
-- Pedir código, recibirlo por correo, entrar.
+- Pedir código, recibirlo por correo, entrar. Probar con un correo nuevo Y con un correo ya registrado (los dos deben recibir un código de 6 dígitos, no un enlace).
 - Cerrar sesión: los datos locales siguen ahí.
 - Eliminar cuenta: la cuenta desaparece del servidor; los datos locales siguen.
 - Arranque sin red con una sesión guardada: la app abre en local sin error.
 - Sesión guardada corrupta (borra o altera el valor en el almacén seguro): la app arranca en estado local sin error visible.
 
-## 5. Probar el aislamiento (RLS)
+## 5. Migraciones ya aplicadas
+
+Las 7 migraciones de `supabase/migrations/` ya están aplicadas en el proyecto. Para comprobarlo: Panel -> Database -> Migrations (lista de versiones aplicadas, debe coincidir con los archivos de la carpeta). No hace falta volver a aplicarlas.
+
+## 6. Probar el aislamiento (RLS)
 
 No hay Supabase CLI, Docker ni `psql`. Se ejecuta con el conector MCP de Supabase: envía todo `supabase/tests/isolation_test.sql` en una sola llamada `execute_sql`. Resultado esperado: `[{"result":"ISOLATION OK"}]`; el script corre en una transacción y hace `rollback`. Detalle y comprobación de que no queda nada: `supabase/tests/README.md`.
 
 Tras cualquier migración, revisa también el Security Advisor (`get_advisors`). El WARN 0029 sobre `delete_my_account` es intencional (ver `docs/ARCHITECTURE.md` §5.5).
 
-## 6. Al añadir una tabla sincronizable
+## 7. Al añadir una tabla sincronizable
 
 Nueva migración que reemplace `delete_my_account`, actualizar los arrays del test de aislamiento y el test de paridad (`test/supabase/schema_parity_test.dart`). Nunca editar una migración ya aplicada.

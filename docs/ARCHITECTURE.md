@@ -311,6 +311,8 @@ create policy transactions_update on public.transactions
 revoke all on public.transactions from anon;
 ```
 
+Endurecimiento adicional (migración `core_tables_hardening` y siguientes): `authenticated` no tiene DELETE, TRUNCATE, REFERENCES ni TRIGGER sobre las 23 tablas, y todos los índices únicos empiezan por `user_id`.
+
 Tablas que reciben este bloque explícito: `user_settings`, `accounts`, `categories`, `income_sources`, `counterparties`, `tags`, `transaction_tags`, `transactions`, `exchange_rates`, `savings_profiles`, `savings_rates`, `savings_goals`, `goal_contributions`, `loans`, `loan_installments`, `loan_payments`, `loan_rate_changes`, `loan_insurances`, `loan_guarantees`, `recurring_rules`, `couriers`, `online_purchases`, `card_statement_notes`.
 
 Integridad entre usuarios: un trigger `assert_same_owner` verifica que cada FK (`account_id`, `to_account_id`, `category_id`, …) apunta a una fila con el mismo `user_id`, para que nadie enlace filas ajenas adivinando UUIDs. Es una función genérica de trigger: recibe pares (columna, tabla) en `TG_ARGV` y usa `EXECUTE format('... %I.%I ...') USING` (identificadores fijos al crear el trigger, valores por `USING`).
@@ -319,6 +321,7 @@ Verificación: `supabase/tests/isolation_test.sql` (dos usuarios simulados con `
 
 ### 5.5 Cuentas: OTP, Gmail y `delete_my_account`
 - **Login**: OTP de 6 dígitos por correo (`signInWithOtp` + `verifyOTP` tipo email). Sin contraseña y sin enlace mágico. El login no tiene flujo de redirección: el cliente nunca acepta una sesión desde una URL (`detectSessionInUri: false`). El tipo de flujo de auth es el del paquete por defecto (PKCE); no se cambia. Si más adelante hubiera un flujo con redirección, usará PKCE.
+- **Plantillas**: como se llama `signInWithOtp` con `shouldCreateUser: true`, un correo nuevo recibe la plantilla "Confirm signup" y uno ya registrado la "Magic Link"; ambas deben mostrar `{{ .Token }}` (ver `docs/SUPABASE_SETUP.md` §3).
 - **Correo**: el SMTP integrado de Supabase tiene un límite muy bajo; se configura SMTP personalizado de Gmail (host `smtp.gmail.com`, puerto 465, ~500 correos/día) y la plantilla "Magic Link" con `{{ .Token }}`, longitud de código 6. La contraseña de aplicación la escribe el usuario en el panel; nunca va en el repo. Detalle en `docs/SUPABASE_SETUP.md`.
 - **Sesión**: `flutter_secure_storage` en Android/Windows, almacenamiento por defecto del SDK en Web; se restaura antes del primer frame. Una sesión guardada ilegible o rechazada deja la app en estado local sin error visible.
 - **Cerrar sesión** conserva los datos locales. El `user_id` local no se toca en la parte 1.
