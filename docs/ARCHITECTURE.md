@@ -260,6 +260,19 @@ Estado: la parte 1 (servidor y cuentas) está implementada en la rama `feat/phas
 - Proyecto Supabase "Finan", ref `qzwlixitfherrdesthan`, región `us-east-2`. El ref no es secreto.
 - No hay Supabase CLI, Docker ni `psql` en la máquina de desarrollo: las migraciones de `supabase/migrations/` se aplicaron y probaron con el conector MCP de Supabase (`apply_migration`, `execute_sql`, `get_advisors`). Una migración ya aplicada nunca se edita; una corrección es una migración nueva.
 - Migraciones: `sync_functions` (`sync_guard`, `assert_same_owner`), `core_tables`, `core_tables_hardening`, `loans_tables`, `savings_cards_purchases`, `delete_my_account`, `lock_rls_auto_enable`.
+- Versiones en el servidor (aplicadas por MCP, así que difieren de la marca de tiempo del archivo; se corresponden por nombre):
+
+  | Nombre | Archivo local | Versión en el servidor |
+  |---|---|---|
+  | `sync_functions` | `20261213000100` | `20261213195120` |
+  | `core_tables` | `20261213000200` | `20261213195325` |
+  | `core_tables_hardening` | `20261213000250` | `20261213201829` |
+  | `loans_tables` | `20261213000300` | `20261213205805` |
+  | `savings_cards_purchases` | `20261213000400` | `20261213210355` |
+  | `delete_my_account` | `20261213000500` | `20261213211748` |
+  | `lock_rls_auto_enable` | `20261213000510` | `20261213211914` |
+
+  Si se adopta la CLI de Supabase más adelante, hay que alinear el historial con `supabase migration repair`.
 - Cliente: `SUPABASE_URL` y `SUPABASE_ANON_KEY` vía `--dart-define-from-file=env/dev.json` (`env/*.json` ignorados; `env/example.json` versionado con claves vacías). Con alguno vacío, la app arranca en Modo Solo Local, sin sección Cuenta ni ruta. Pasos de configuración: `docs/SUPABASE_SETUP.md`.
 
 ### 5.1 Principios
@@ -322,7 +335,7 @@ Verificación: `supabase/tests/isolation_test.sql` (dos usuarios simulados con `
 ### 5.5 Cuentas: OTP, Gmail y `delete_my_account`
 - **Login**: OTP de 6 dígitos por correo (`signInWithOtp` + `verifyOTP` tipo email). Sin contraseña y sin enlace mágico. El login no tiene flujo de redirección: el cliente nunca acepta una sesión desde una URL (`detectSessionInUri: false`). El tipo de flujo de auth es el del paquete por defecto (PKCE); no se cambia. Si más adelante hubiera un flujo con redirección, usará PKCE.
 - **Plantillas**: como se llama `signInWithOtp` con `shouldCreateUser: true`, un correo nuevo recibe la plantilla "Confirm signup" y uno ya registrado la "Magic Link"; ambas deben mostrar `{{ .Token }}` (ver `docs/SUPABASE_SETUP.md` §3).
-- **Correo**: el SMTP integrado de Supabase tiene un límite muy bajo; se configura SMTP personalizado de Gmail (host `smtp.gmail.com`, puerto 465, ~500 correos/día) y la plantilla "Magic Link" con `{{ .Token }}`, longitud de código 6. La contraseña de aplicación la escribe el usuario en el panel; nunca va en el repo. Detalle en `docs/SUPABASE_SETUP.md`.
+- **Correo**: el SMTP integrado de Supabase tiene un límite muy bajo; se configura SMTP personalizado de Gmail (host `smtp.gmail.com`, puerto 465, ~500 correos/día) y las plantillas «Magic Link» y «Confirm signup» con `{{ .Token }}`, longitud de código 6. La contraseña de aplicación la escribe el usuario en el panel; nunca va en el repo. Detalle en `docs/SUPABASE_SETUP.md`.
 - **Sesión**: `flutter_secure_storage` en Android/Windows, almacenamiento por defecto del SDK en Web; se restaura antes del primer frame. Una sesión guardada ilegible o rechazada deja la app en estado local sin error visible.
 - **Cerrar sesión** conserva los datos locales. El `user_id` local no se toca en la parte 1.
 - **`delete_my_account()`**: función `SECURITY DEFINER` (`search_path` fijo) que borra en orden de dependencias todas las filas del `auth.uid()` en las 23 tablas y luego el usuario de `auth.users`. `EXECUTE` solo para `authenticated`; sin `sub` en el JWT lanza 42501.

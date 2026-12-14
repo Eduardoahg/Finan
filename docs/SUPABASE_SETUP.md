@@ -45,7 +45,7 @@ En Android, Windows y Web, con `env/dev.json` real:
 
 ## 5. Migraciones ya aplicadas
 
-Las 7 migraciones de `supabase/migrations/` ya están aplicadas en el proyecto. Para comprobarlo: Panel -> Database -> Migrations (lista de versiones aplicadas, debe coincidir con los archivos de la carpeta). No hace falta volver a aplicarlas.
+Las 7 migraciones de `supabase/migrations/` ya están aplicadas en el proyecto. Para comprobarlo: Panel -> Database -> Migrations (lista de migraciones aplicadas; debe coincidir con los archivos de la carpeta POR NOMBRE, no por versión: se aplicaron por MCP y las versiones del servidor difieren de las marcas de tiempo de los archivos; ver tabla en `docs/ARCHITECTURE.md` §5.0). No hace falta volver a aplicarlas.
 
 ## 6. Probar el aislamiento (RLS)
 
