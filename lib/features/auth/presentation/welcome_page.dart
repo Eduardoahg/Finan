@@ -26,18 +26,13 @@ class WelcomePage extends StatelessWidget {
                   Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 240),
-                      child: Card(
-                        // The logo artwork has a white background; no theme token is pure white.
-                        color: Colors.white,
-                        clipBehavior: Clip.antiAlias,
-                        child: Padding(
-                          padding: const EdgeInsets.all(Insets.md),
-                          child: Image.asset(
-                            'assets/branding/logo_app.png',
-                            cacheWidth: 512,
-                            semanticLabel: l10n.welcomeLogoLabel,
-                          ),
-                        ),
+                      // Transparent artwork; the dark variant has a light wordmark.
+                      child: Image.asset(
+                        Theme.of(context).brightness == Brightness.dark
+                            ? 'assets/branding/logo_app_dark.png'
+                            : 'assets/branding/logo_app.png',
+                        cacheWidth: 512,
+                        semanticLabel: l10n.welcomeLogoLabel,
                       ),
                     ),
                   ),
