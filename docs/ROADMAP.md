@@ -82,6 +82,14 @@ Criterios de aceptación
 
 ## Fase 4 — Autenticación, seguridad avanzada y sincronización Supabase
 
+La fase se parte en 4 partes:
+1. **Servidor y cuentas** (implementada en la rama `feat/phase4-part1-accounts`; sin fusionar): proyecto Supabase, 23 tablas con RLS, `sync_guard`, `assert_same_owner`, `delete_my_account`, test de aislamiento, inicio de sesión por OTP de correo, cerrar sesión y eliminar cuenta. Sin sync. Diseño: `docs/superpowers/specs/2026-12-13-phase4-part1-server-accounts-design.md`. Plan: `docs/superpowers/plans/2026-12-13-phase4-part1-server-accounts.md`. Configuración: `docs/SUPABASE_SETUP.md`.
+2. **Sincronización**: activación de nube, adopción de datos locales, motor push/pull, LWW, tombstones, cursores. Pendientes heredados de la parte 1 en `ARCHITECTURE.md` §5.5.
+3. **Bloqueo y privacidad**: PIN, biometría, auto-bloqueo, `FLAG_SECURE`, overlay.
+4. **Endurecimiento**: CSP, evaluación de SQLCipher, respaldo JSON cifrado.
+
+Las tareas de abajo son el alcance total de la fase.
+
 **Objetivo:** proteger la app y sincronizar entre dispositivos a costo $0.
 
 Tareas

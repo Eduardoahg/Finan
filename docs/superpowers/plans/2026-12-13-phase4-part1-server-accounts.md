@@ -23,7 +23,7 @@
 - Migraciones ya aplicadas no se editan: una corrección es una migración nueva.
 - Secretos: nunca `service_role`, contraseñas ni tokens en repo, logs o cliente. `env/example.json` versionado con claves vacías; `env/*.json` reales ignorados.
 - Env: `SUPABASE_URL`, `SUPABASE_ANON_KEY` vía `String.fromEnvironment`. Vacíos → Modo Solo Local, sin sección Cuenta ni ruta.
-- Login: OTP por correo de 6 dígitos (`signInWithOtp` + `verifyOTP` tipo email). Sin contraseña, sin enlace mágico, sin PKCE.
+- Login: OTP por correo de 6 dígitos (`signInWithOtp` + `verifyOTP` tipo email). Sin contraseña, sin enlace mágico, sin flujo de redirección (PKCE por defecto del paquete; `detectSessionInUri: false`).
 - Sesión: `flutter_secure_storage` en Android/Windows; almacenamiento por defecto en Web. Restaurada antes del primer frame.
 - Cerrar sesión conserva datos locales. `user_id` local no se toca en esta parte.
 - CLAUDE.md: Result/Failure sin excepciones entre capas, textos en `app_es.arb`, tokens de `lib/core/theme/`, `AppLogger` sin correo/tokens, widgets sin lógica de negocio, `flutter analyze` 0, tests verdes, builds apk/windows/web al final.

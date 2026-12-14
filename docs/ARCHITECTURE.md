@@ -33,9 +33,9 @@ Las versiones exactas se fijan en la Fase 1 con `flutter pub add` (última estab
 | CSV | `csv` | ✔ | ✔ | ✔ | 2 | |
 | Archivos | `file_picker`, `file_saver` | ✔ | ✔ | ✔ | 2 | Importar/exportar. |
 | Cripto | `cryptography` | ✔ | ✔ | ✔ | 4 | Argon2id/PBKDF2 para PIN, AES-GCM para respaldos y BYOK en Web. |
-| Almacén seguro | `flutter_secure_storage` | ✔ | ✔ | ⚠ | 4 | A: Keystore. W: DPAPI/Credential Manager. Web: ver §6.3. |
+| Almacén seguro | `flutter_secure_storage` | ✔ | ✔ | ⚠ | 4 (parte 1) | A: Keystore. W: DPAPI/Credential Manager. Web: ver §6.3. Parte 1: guarda la sesión de Supabase en A/W (Web usa el almacenamiento por defecto del SDK). |
 | Biometría | `local_auth` | ✔ | ✔ | — | 4 | Huella/rostro en Android; Windows Hello opcional. |
-| Nube | `supabase_flutter` | ✔ | ✔ | ✔ | 4 | Auth (PKCE) + Postgres + Realtime. |
+| Nube | `supabase_flutter` | ✔ | ✔ | ✔ | 4 (parte 1: auth; parte 2: sync) | Auth por OTP de correo (tipo de flujo por defecto del paquete, PKCE; sin redirección, ver §5.5) + Postgres + Realtime. |
 | Conectividad | `connectivity_plus` | ✔ | ✔ | ✔ | 4 | Solo como pista; la verdad es el resultado de la llamada. |
 | HTTP | `http` | ✔ | ✔ | ✔ | 5 | Proveedores de IA y Gmail REST. |
 | Google OAuth | `google_sign_in` (A/Web) + loopback PKCE propio (W) | ✔ | ✔ | ✔ | 5 | Ver §7.2. |
@@ -254,8 +254,16 @@ Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `tran
 
 ## 5. Supabase (Fase 4)
 
+Estado: la parte 1 (servidor y cuentas) está implementada en la rama `feat/phase4-part1-accounts` (sin fusionar). El servidor ya tiene las 23 tablas sincronizables con RLS; el motor de sync llega en la parte 2.
+
+### 5.0 Proyecto y configuración
+- Proyecto Supabase "Finan", ref `qzwlixitfherrdesthan`, región `us-east-2`. El ref no es secreto.
+- No hay Supabase CLI, Docker ni `psql` en la máquina de desarrollo: las migraciones de `supabase/migrations/` se aplicaron y probaron con el conector MCP de Supabase (`apply_migration`, `execute_sql`, `get_advisors`). Una migración ya aplicada nunca se edita; una corrección es una migración nueva.
+- Migraciones: `sync_functions` (`sync_guard`, `assert_same_owner`), `core_tables`, `core_tables_hardening`, `loans_tables`, `savings_cards_purchases`, `delete_my_account`, `lock_rls_auto_enable`.
+- Cliente: `SUPABASE_URL` y `SUPABASE_ANON_KEY` vía `--dart-define-from-file=env/dev.json` (`env/*.json` ignorados; `env/example.json` versionado con claves vacías). Con alguno vacío, la app arranca en Modo Solo Local, sin sección Cuenta ni ruta. Pasos de configuración: `docs/SUPABASE_SETUP.md`.
+
 ### 5.1 Principios
-- Mismo esquema que Drift, columnas en `snake_case`, tipos de §4. Migraciones SQL versionadas en `supabase/migrations/` (explícitas por tabla, sin SQL dinámico).
+- Mismo esquema que Drift, columnas en `snake_case`, tipos de §4. Migraciones SQL versionadas en `supabase/migrations/` (explícitas por tabla). Única excepción de SQL dinámico: la función genérica `assert_same_owner` (§5.3); sus identificadores quedan fijos al crear cada trigger y nunca recibe texto del usuario.
 - Validación servidor con `CHECK` (enums, `amount_minor > 0`, `currency_code ~ '^[A-Z]{3}$'`, longitudes de texto, `abs(amount) <= 10^15`).
 - FKs con `on delete restrict` (el cliente nunca borra físicamente).
 - Cliente usa solo la clave **anon/publishable**. Es pública por diseño; la protección real es RLS.
@@ -305,9 +313,20 @@ revoke all on public.transactions from anon;
 
 Tablas que reciben este bloque explícito: `user_settings`, `accounts`, `categories`, `income_sources`, `counterparties`, `tags`, `transaction_tags`, `transactions`, `exchange_rates`, `savings_profiles`, `savings_rates`, `savings_goals`, `goal_contributions`, `loans`, `loan_installments`, `loan_payments`, `loan_rate_changes`, `loan_insurances`, `loan_guarantees`, `recurring_rules`, `couriers`, `online_purchases`, `card_statement_notes`.
 
-Integridad entre usuarios: un trigger `assert_same_owner` verifica que cada FK (`account_id`, `to_account_id`, `category_id`, …) apunta a una fila con el mismo `user_id`, para que nadie enlace filas ajenas adivinando UUIDs.
+Integridad entre usuarios: un trigger `assert_same_owner` verifica que cada FK (`account_id`, `to_account_id`, `category_id`, …) apunta a una fila con el mismo `user_id`, para que nadie enlace filas ajenas adivinando UUIDs. Es una función genérica de trigger: recibe pares (columna, tabla) en `TG_ARGV` y usa `EXECUTE format('... %I.%I ...') USING` (identificadores fijos al crear el trigger, valores por `USING`).
 
-Verificación: test SQL (pgTAP o script) que con dos usuarios comprueba que A no puede leer/escribir filas de B; el Security Advisor de Supabase sin alertas.
+Verificación: `supabase/tests/isolation_test.sql` (dos usuarios simulados con `set local role authenticated` y claims JWT; ver `supabase/tests/README.md`) comprueba que A no puede leer/escribir filas de B en las 23 tablas, que `anon` no ve nada y que `delete_my_account()` borra solo lo de A. Un test Dart (`test/supabase/schema_parity_test.dart`) comprueba la paridad entre las migraciones y `lib/core/db/tables.dart`.
+
+### 5.5 Cuentas: OTP, Gmail y `delete_my_account`
+- **Login**: OTP de 6 dígitos por correo (`signInWithOtp` + `verifyOTP` tipo email). Sin contraseña y sin enlace mágico. El login no tiene flujo de redirección: el cliente nunca acepta una sesión desde una URL (`detectSessionInUri: false`). El tipo de flujo de auth es el del paquete por defecto (PKCE); no se cambia. Si más adelante hubiera un flujo con redirección, usará PKCE.
+- **Correo**: el SMTP integrado de Supabase tiene un límite muy bajo; se configura SMTP personalizado de Gmail (host `smtp.gmail.com`, puerto 465, ~500 correos/día) y la plantilla "Magic Link" con `{{ .Token }}`, longitud de código 6. La contraseña de aplicación la escribe el usuario en el panel; nunca va en el repo. Detalle en `docs/SUPABASE_SETUP.md`.
+- **Sesión**: `flutter_secure_storage` en Android/Windows, almacenamiento por defecto del SDK en Web; se restaura antes del primer frame. Una sesión guardada ilegible o rechazada deja la app en estado local sin error visible.
+- **Cerrar sesión** conserva los datos locales. El `user_id` local no se toca en la parte 1.
+- **`delete_my_account()`**: función `SECURITY DEFINER` (`search_path` fijo) que borra en orden de dependencias todas las filas del `auth.uid()` en las 23 tablas y luego el usuario de `auth.users`. `EXECUTE` solo para `authenticated`; sin `sub` en el JWT lanza 42501.
+  - El advisor de Supabase emite el WARN 0029 (función `SECURITY DEFINER` ejecutable por `authenticated`). **Es intencional**: la cuenta se borra desde el cliente autenticado y no hay otra vía (sin `service_role` en el cliente). No "arreglarlo".
+  - Al añadir una tabla sincronizable: nueva migración que reemplace `delete_my_account`, actualizar los arrays del test de aislamiento y el test de paridad.
+- `rls_auto_enable()` (helper de event trigger preexistente del proyecto) tenía `EXECUTE` para public/anon/authenticated; la migración `lock_rls_auto_enable` lo revocó.
+- **Pendientes para la parte 2 (sync)**: (1) las cuotas de préstamo se borran físicamente y se recrean localmente con el mismo `seq`, pero el único `(user_id, loan_id, seq)` del servidor no es parcial y el servidor no tiene DELETE: la sync necesita borrado lógico y una migración con índice único parcial (`where deleted_at is null`); (2) `sync_guard` fija `server_updated_at = now()` (inicio de la transacción), así que el pull necesita la ventana de seguridad de §6.2; (3) la PK global funciona como oráculo de existencia (un insert con UUID ajeno falla distinto); riesgo bajo con UUIDv7.
 
 ### 5.4 Límites de la capa gratuita (a tener en cuenta)
 500 MB de DB, 2 proyectos activos, el proyecto se **pausa tras 7 días sin actividad** (se reactiva desde el panel; los datos locales siguen funcionando), Realtime con cuota de conexiones/mensajes. El diseño no depende de Realtime para ser correcto.
@@ -317,9 +336,11 @@ Verificación: test SQL (pgTAP o script) que con dos usuarios comprueba que A no
 ## 6. Motor de sincronización y seguridad local
 
 ### 6.1 Modos
+Parte 1 (servidor y cuentas): solo existe el inicio/cierre de sesión y el borrado de cuenta; no hay sync, no se asigna `user_id` a filas locales y la app sigue 100 % local. Lo descrito abajo es el alcance completo de la Fase 4.
+
 - **Modo Solo Local** (por defecto, sin cuenta): `user_id = null`, sin red.
 - **Activar nube**: el usuario inicia sesión → se ofrece "subir mis datos locales a esta cuenta". Se asigna `user_id` a todas las filas, `sync_state = 1`, y se hace el primer push. Si la cuenta ya tiene datos de otro dispositivo, los UUID permiten fusionar sin colisiones; duplicados semánticos (misma cuenta creada en 2 equipos) se muestran para fusión manual.
-- **Cerrar sesión**: opción de conservar datos locales (vuelven a modo local) o borrarlos del dispositivo.
+- **Cerrar sesión**: opción de conservar datos locales (vuelven a modo local) o borrarlos del dispositivo. (Parte 1: solo conserva; borrar del dispositivo llega después.)
 
 ### 6.2 Ciclo de sync (incremental, idempotente)
 1. **Push**: por tabla en orden de dependencias (settings → accounts → categories → … → transactions → tablas de enlace), lotes de ≤ 200 filas con `sync_state = 1`, `upsert` por `id`. El trigger LWW descarta escrituras más viejas. Tras éxito, `sync_state = 0` solo si `updated_at` local no cambió durante el envío.
@@ -333,7 +354,7 @@ Verificación: test SQL (pgTAP o script) que con dos usuarios comprueba que A no
 ### 6.3 Almacenamiento seguro por plataforma
 - **Android**: `flutter_secure_storage` (Keystore). Sesión Supabase persistida a través de un `LocalStorage` personalizado que usa secure storage.
 - **Windows**: `flutter_secure_storage` (DPAPI, ligado al usuario de Windows).
-- **Web**: no existe almacén seguro real en el navegador. Medidas: la sesión Supabase usa el almacenamiento por defecto con PKCE y refresh tokens rotativos; las claves BYOK en Web **no se persisten en claro**: se cifran con AES-GCM usando una clave derivada (Argon2id) del PIN de la app, o se piden en cada sesión. Se documenta al usuario.
+- **Web**: no existe almacén seguro real en el navegador. Medidas: la sesión Supabase usa el almacenamiento por defecto del SDK (flujo PKCE por defecto del paquete, sin aceptar sesión desde la URL) y refresh tokens rotativos; las claves BYOK en Web **no se persisten en claro**: se cifran con AES-GCM usando una clave derivada (Argon2id) del PIN de la app, o se piden en cada sesión. Se documenta al usuario.
 
 ### 6.4 Bloqueo y privacidad
 - PIN de 6 dígitos: hash Argon2id + sal en secure storage; intentos limitados con retardo creciente; tras N fallos, espera obligatoria.
