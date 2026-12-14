@@ -12,6 +12,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/providers.dart';
 import '../../categories/domain/category.dart';
@@ -476,10 +477,13 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
               children: [
                 if (!_isAdjustment)
                   SegmentedButton<TransactionKind>(
-                    segments: const [
-                      ButtonSegment(value: TransactionKind.expense, label: Text('Gasto')),
-                      ButtonSegment(value: TransactionKind.income, label: Text('Ingreso')),
-                      ButtonSegment(value: TransactionKind.transfer, label: Text('Transferencia')),
+                    segments: [
+                      const ButtonSegment(value: TransactionKind.expense, label: Text('Gasto')),
+                      const ButtonSegment(value: TransactionKind.income, label: Text('Ingreso')),
+                      ButtonSegment(
+                        value: TransactionKind.transfer,
+                        label: Text(context.l10n.txKindOwnAccounts),
+                      ),
                     ],
                     selected: {_kind},
                     showSelectedIcon: false,
@@ -487,6 +491,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                   )
                 else
                   Text('Ajuste de saldo', style: Theme.of(context).textTheme.titleMedium),
+                if (_kind == TransactionKind.transfer && !_isEdit) ...[
+                  const SizedBox(height: Insets.md),
+                  _transferHint(context),
+                ],
                 const SizedBox(height: Insets.xl),
                 DecoratedBox(
                   decoration: BoxDecoration(
@@ -642,6 +650,47 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     );
   }
 
+  /// Nudges whoever picked "Entre mis cuentas" to pay someone else as an expense.
+  Widget _transferHint(BuildContext context) {
+    final colors = context.finanColors;
+    final l10n = context.l10n;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.transfer.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(Radii.md),
+        border: Border.all(color: colors.transfer),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(Insets.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, size: 20, color: colors.transfer),
+                const SizedBox(width: Insets.sm),
+                Expanded(
+                  child: Text(l10n.txTransferHint, style: Theme.of(context).textTheme.bodyMedium),
+                ),
+              ],
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () {
+                  _setKind(TransactionKind.expense);
+                  setState(() => _paymentMethod = PaymentMethod.bankTransfer);
+                },
+                child: Text(l10n.txTransferHintAction),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _accountDropdown({
     required String label,
     required String? value,
@@ -719,6 +768,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
 
   Widget _counterpartyField() {
     final isIncome = _kind == TransactionKind.income;
+    final paidByTransfer = !isIncome && _paymentMethod == PaymentMethod.bankTransfer;
     final known =
         ref
             .watch(
@@ -740,7 +790,13 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         maxLength: 80,
         textCapitalization: TextCapitalization.words,
         decoration: InputDecoration(
-          labelText: isIncome ? 'Pagador / origen (opcional)' : 'Comercio (opcional)',
+          labelText: isIncome
+              ? 'Pagador / origen (opcional)'
+              : paidByTransfer
+              ? context.l10n.txPaidToLabel
+              : 'Comercio (opcional)',
+          helperText: paidByTransfer ? context.l10n.txPaidToHelper : null,
+          helperMaxLines: 2,
           errorText: _errors['counterparty'],
           counterText: '',
         ),

@@ -3115,4 +3115,20 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get offlineBanner =>
       'Sin conexión. Tus datos se guardan en este dispositivo y se subirán cuando vuelva la conexión.';
+
+  @override
+  String get txKindOwnAccounts => 'Entre mis cuentas';
+
+  @override
+  String get txTransferHint =>
+      'Si pagas a otra persona o comercio, regístralo como gasto. \"Entre mis cuentas\" es solo para mover dinero entre tus cuentas.';
+
+  @override
+  String get txTransferHintAction => 'Registrar como gasto';
+
+  @override
+  String get txPaidToLabel => 'Pagado a (opcional)';
+
+  @override
+  String get txPaidToHelper => 'Escribe solo el nombre. No pongas números de cuenta ni claves.';
 }

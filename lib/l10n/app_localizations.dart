@@ -5635,6 +5635,36 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Sin conexión. Tus datos se guardan en este dispositivo y se subirán cuando vuelva la conexión.'**
   String get offlineBanner;
+
+  /// No description provided for @txKindOwnAccounts.
+  ///
+  /// In es, this message translates to:
+  /// **'Entre mis cuentas'**
+  String get txKindOwnAccounts;
+
+  /// No description provided for @txTransferHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Si pagas a otra persona o comercio, regístralo como gasto. \"Entre mis cuentas\" es solo para mover dinero entre tus cuentas.'**
+  String get txTransferHint;
+
+  /// No description provided for @txTransferHintAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar como gasto'**
+  String get txTransferHintAction;
+
+  /// No description provided for @txPaidToLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagado a (opcional)'**
+  String get txPaidToLabel;
+
+  /// No description provided for @txPaidToHelper.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe solo el nombre. No pongas números de cuenta ni claves.'**
+  String get txPaidToHelper;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
