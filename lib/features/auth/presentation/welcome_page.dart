@@ -33,7 +33,7 @@ class WelcomePage extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.all(Insets.md),
                           child: Image.asset(
-                            'assets/branding/logo.png',
+                            'assets/branding/logo_app.png',
                             cacheWidth: 512,
                             semanticLabel: l10n.welcomeLogoLabel,
                           ),
