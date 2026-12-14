@@ -5629,6 +5629,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Cuenta eliminada. Tus datos de este dispositivo se conservan.'**
   String get deleteAccountDone;
+
+  /// No description provided for @offlineBanner.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conexión. Tus datos se guardan en este dispositivo y se subirán cuando vuelva la conexión.'**
+  String get offlineBanner;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

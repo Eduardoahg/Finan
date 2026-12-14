@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
+import '../features/auth/presentation/offline_banner.dart';
 import '../features/recurring/presentation/recurring_runner.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/providers.dart';
@@ -32,7 +33,9 @@ class FinanApp extends ConsumerWidget {
         ...GlobalMaterialLocalizations.delegates,
       ],
       routerConfig: router,
-      builder: (context, child) => RecurringRunner(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => RecurringRunner(
+        child: OfflineBanner(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

@@ -172,3 +172,97 @@ final class AuthStateProvider
 }
 
 String _$authStateHash() => r'fe9d7e4c47a37bebc18a8d1682ba7a08a6b389e8';
+
+/// Server reachability monitor. `null` when cloud is off (no probes, no
+/// timers). Tests override this to inject a fake probe.
+
+@ProviderFor(connectivityMonitor)
+final connectivityMonitorProvider = ConnectivityMonitorProvider._();
+
+/// Server reachability monitor. `null` when cloud is off (no probes, no
+/// timers). Tests override this to inject a fake probe.
+
+final class ConnectivityMonitorProvider
+    extends
+        $FunctionalProvider<
+          ConnectivityMonitor?,
+          ConnectivityMonitor?,
+          ConnectivityMonitor?
+        >
+    with $Provider<ConnectivityMonitor?> {
+  /// Server reachability monitor. `null` when cloud is off (no probes, no
+  /// timers). Tests override this to inject a fake probe.
+  ConnectivityMonitorProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'connectivityMonitorProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$connectivityMonitorHash();
+
+  @$internal
+  @override
+  $ProviderElement<ConnectivityMonitor?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ConnectivityMonitor? create(Ref ref) {
+    return connectivityMonitor(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ConnectivityMonitor? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ConnectivityMonitor?>(value),
+    );
+  }
+}
+
+String _$connectivityMonitorHash() =>
+    r'b89a678a9b85f9cb50ebdba7f751ac2e415e79c0';
+
+/// Whether the server is reachable. Always `true` when cloud is off.
+
+@ProviderFor(online)
+final onlineProvider = OnlineProvider._();
+
+/// Whether the server is reachable. Always `true` when cloud is off.
+
+final class OnlineProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, Stream<bool>>
+    with $FutureModifier<bool>, $StreamProvider<bool> {
+  /// Whether the server is reachable. Always `true` when cloud is off.
+  OnlineProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'onlineProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$onlineHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<bool> create(Ref ref) {
+    return online(ref);
+  }
+}
+
+String _$onlineHash() => r'ecc2de6f4580425606a2c19bc1848f789f7bd6b2';
