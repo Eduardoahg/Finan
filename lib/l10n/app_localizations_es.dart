@@ -3024,4 +3024,89 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get receiveNoAccounts => 'Primero crea una cuenta para registrar el gasto.';
+
+  @override
+  String get accountTitle => 'Cuenta';
+
+  @override
+  String get accountMoreSubtitle => 'Entrar con tu correo, cerrar sesión o eliminar la cuenta';
+
+  @override
+  String get accountLocalBody => 'Tus datos están solo en este dispositivo';
+
+  @override
+  String get accountLocalHint =>
+      'Crea una cuenta para tenerla lista cuando actives la copia en la nube. No necesitas contraseña.';
+
+  @override
+  String get accountLocalAction => 'Crear cuenta o entrar';
+
+  @override
+  String get accountSignedInAs => 'Sesión iniciada con';
+
+  @override
+  String get signInEmailTitle => 'Entrar con tu correo';
+
+  @override
+  String get signInEmailHint => 'Te enviaremos un código de 6 dígitos. No necesitas contraseña.';
+
+  @override
+  String get signInEmailLabel => 'Correo';
+
+  @override
+  String get signInSendCode => 'Enviarme el código';
+
+  @override
+  String get signInCodeTitle => 'Escribe el código';
+
+  @override
+  String signInCodeSentTo(String email) {
+    return 'Enviamos un código de 6 dígitos a $email';
+  }
+
+  @override
+  String get signInCodeLabel => 'Código de 6 dígitos';
+
+  @override
+  String get signInCodeAction => 'Entrar';
+
+  @override
+  String get signInResend => 'Reenviar código';
+
+  @override
+  String signInResendIn(int seconds) {
+    return 'Reenviar código en $seconds s';
+  }
+
+  @override
+  String get signInChangeEmail => 'Cambiar correo';
+
+  @override
+  String get signOutAction => 'Cerrar sesión';
+
+  @override
+  String get signOutConfirmTitle => '¿Cerrar sesión?';
+
+  @override
+  String get signOutConfirmBody =>
+      'Los datos de este dispositivo se conservan. Podrás volver a entrar cuando quieras.';
+
+  @override
+  String get accountCancel => 'Cancelar';
+
+  @override
+  String get deleteAccountAction => 'Eliminar mi cuenta';
+
+  @override
+  String get deleteAccountTitle => 'Eliminar tu cuenta';
+
+  @override
+  String get deleteAccountBody =>
+      'Se borra tu cuenta y los datos guardados en el servidor. Los datos de este dispositivo se conservan.';
+
+  @override
+  String get deleteAccountTypePrompt => 'Para confirmar, escribe ELIMINAR';
+
+  @override
+  String get deleteAccountConfirm => 'Eliminar cuenta';
 }

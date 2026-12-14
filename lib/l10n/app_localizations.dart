@@ -5467,6 +5467,162 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Primero crea una cuenta para registrar el gasto.'**
   String get receiveNoAccounts;
+
+  /// No description provided for @accountTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta'**
+  String get accountTitle;
+
+  /// No description provided for @accountMoreSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrar con tu correo, cerrar sesión o eliminar la cuenta'**
+  String get accountMoreSubtitle;
+
+  /// No description provided for @accountLocalBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Tus datos están solo en este dispositivo'**
+  String get accountLocalBody;
+
+  /// No description provided for @accountLocalHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea una cuenta para tenerla lista cuando actives la copia en la nube. No necesitas contraseña.'**
+  String get accountLocalHint;
+
+  /// No description provided for @accountLocalAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear cuenta o entrar'**
+  String get accountLocalAction;
+
+  /// No description provided for @accountSignedInAs.
+  ///
+  /// In es, this message translates to:
+  /// **'Sesión iniciada con'**
+  String get accountSignedInAs;
+
+  /// No description provided for @signInEmailTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrar con tu correo'**
+  String get signInEmailTitle;
+
+  /// No description provided for @signInEmailHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Te enviaremos un código de 6 dígitos. No necesitas contraseña.'**
+  String get signInEmailHint;
+
+  /// No description provided for @signInEmailLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Correo'**
+  String get signInEmailLabel;
+
+  /// No description provided for @signInSendCode.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviarme el código'**
+  String get signInSendCode;
+
+  /// No description provided for @signInCodeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe el código'**
+  String get signInCodeTitle;
+
+  /// No description provided for @signInCodeSentTo.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviamos un código de 6 dígitos a {email}'**
+  String signInCodeSentTo(String email);
+
+  /// No description provided for @signInCodeLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Código de 6 dígitos'**
+  String get signInCodeLabel;
+
+  /// No description provided for @signInCodeAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrar'**
+  String get signInCodeAction;
+
+  /// No description provided for @signInResend.
+  ///
+  /// In es, this message translates to:
+  /// **'Reenviar código'**
+  String get signInResend;
+
+  /// No description provided for @signInResendIn.
+  ///
+  /// In es, this message translates to:
+  /// **'Reenviar código en {seconds} s'**
+  String signInResendIn(int seconds);
+
+  /// No description provided for @signInChangeEmail.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar correo'**
+  String get signInChangeEmail;
+
+  /// No description provided for @signOutAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar sesión'**
+  String get signOutAction;
+
+  /// No description provided for @signOutConfirmTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Cerrar sesión?'**
+  String get signOutConfirmTitle;
+
+  /// No description provided for @signOutConfirmBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Los datos de este dispositivo se conservan. Podrás volver a entrar cuando quieras.'**
+  String get signOutConfirmBody;
+
+  /// No description provided for @accountCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get accountCancel;
+
+  /// No description provided for @deleteAccountAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar mi cuenta'**
+  String get deleteAccountAction;
+
+  /// No description provided for @deleteAccountTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar tu cuenta'**
+  String get deleteAccountTitle;
+
+  /// No description provided for @deleteAccountBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Se borra tu cuenta y los datos guardados en el servidor. Los datos de este dispositivo se conservan.'**
+  String get deleteAccountBody;
+
+  /// No description provided for @deleteAccountTypePrompt.
+  ///
+  /// In es, this message translates to:
+  /// **'Para confirmar, escribe ELIMINAR'**
+  String get deleteAccountTypePrompt;
+
+  /// No description provided for @deleteAccountConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar cuenta'**
+  String get deleteAccountConfirm;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

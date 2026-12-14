@@ -7,6 +7,7 @@ import '../../../core/privacy/privacy_mode.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
+import '../../auth/providers.dart';
 
 class MorePage extends ConsumerWidget {
   const MorePage({super.key});
@@ -14,6 +15,7 @@ class MorePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hidden = ref.watch(privacyModeProvider);
+    final cloud = ref.watch(cloudEnabledProvider);
     Widget tile(IconData icon, String title, String subtitle, String route) => ListTile(
       leading: Icon(icon),
       title: Text(title),
@@ -85,6 +87,15 @@ class MorePage extends ConsumerWidget {
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: [
+                      if (cloud) ...[
+                        tile(
+                          Icons.account_circle_outlined,
+                          context.l10n.accountTitle,
+                          context.l10n.accountMoreSubtitle,
+                          Routes.userAccount,
+                        ),
+                        const Divider(indent: 56),
+                      ],
                       tile(
                         Icons.tune_outlined,
                         'Preferencias',

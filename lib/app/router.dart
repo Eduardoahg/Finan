@@ -5,6 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../features/accounts/presentation/account_detail_page.dart';
 import '../features/accounts/presentation/account_form_page.dart';
 import '../features/accounts/presentation/accounts_page.dart';
+import '../features/auth/presentation/account_page.dart';
+import '../features/auth/presentation/sign_in_code_page.dart';
+import '../features/auth/presentation/sign_in_email_page.dart';
+import '../features/auth/providers.dart';
 import '../features/backup/presentation/backup_page.dart';
 import '../features/backup/presentation/csv_import_page.dart';
 import '../features/cards/presentation/card_plan_form_page.dart';
@@ -73,6 +77,9 @@ abstract final class Routes {
   static String editIncomeSource(String id) => '/more/income-sources/$id';
   static const preferences = '/more/preferences';
   static const exchangeRates = '/more/exchange-rates';
+  static const userAccount = '/more/account';
+  static const signInEmail = '/more/account/email';
+  static const signInCode = '/more/account/code';
   static const backup = '/more/backup';
   static const csvImport = '/more/backup/csv';
   static const recurring = '/more/recurring';
@@ -100,6 +107,7 @@ abstract final class Routes {
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final cloud = ref.read(cloudEnabledProvider);
   final router = GoRouter(
     navigatorKey: _rootKey,
     initialLocation: Routes.home,
@@ -230,6 +238,27 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const MorePage(),
                 routes: [
                   GoRoute(path: 'categories', builder: (context, state) => const CategoriesPage()),
+                  if (cloud)
+                    GoRoute(
+                      path: 'account',
+                      builder: (context, state) => const AccountPage(),
+                      routes: [
+                        GoRoute(
+                          path: 'email',
+                          parentNavigatorKey: _rootKey,
+                          builder: (context, state) => const SignInEmailPage(),
+                        ),
+                        GoRoute(
+                          path: 'code',
+                          parentNavigatorKey: _rootKey,
+                          // The email travels in `extra`, never in the URL.
+                          redirect: (context, state) =>
+                              state.extra is String ? null : Routes.signInEmail,
+                          builder: (context, state) =>
+                              SignInCodePage(email: state.extra! as String),
+                        ),
+                      ],
+                    ),
                   GoRoute(
                     path: 'income-sources',
                     builder: (context, state) => const IncomeSourcesPage(),
