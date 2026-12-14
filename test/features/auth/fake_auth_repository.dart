@@ -1,0 +1,77 @@
+import 'dart:async';
+
+import 'package:finan_app/core/result/result.dart';
+import 'package:finan_app/features/auth/domain/auth_input.dart';
+import 'package:finan_app/features/auth/domain/auth_mode.dart';
+import 'package:finan_app/features/auth/domain/auth_repository.dart';
+import 'package:finan_app/features/auth/domain/auth_state.dart';
+
+/// In-memory [AuthRepository]. Like the real one, a repeated request for
+/// the same email does not re-emit `codeSent`.
+class FakeAuthRepository implements AuthRepository {
+  FakeAuthRepository({AuthState initial = const AuthState.local()}) : state = initial;
+
+  AuthState state;
+  final _changes = StreamController<AuthState>.broadcast();
+  final requested = <String>[];
+  final verified = <(String, String)>[];
+  var signOutCalls = 0;
+  var deleteCalls = 0;
+  final modes = <AuthMode>[];
+  Result<void> requestResult = const Ok(null);
+  Result<void> verifyResult = const Ok(null);
+  Result<void> deleteResult = const Ok(null);
+  Completer<void>? deleteGate;
+
+  void emit(AuthState s) {
+    state = s;
+    _changes.add(s);
+  }
+
+  @override
+  AuthState get current => state;
+
+  @override
+  Stream<AuthState> watchState() => Stream.multi((c) {
+    c.add(state);
+    final sub = _changes.stream.listen(c.add);
+    c.onCancel = sub.cancel;
+  });
+
+  @override
+  Future<Result<void>> requestCode(String email, {required AuthMode mode}) async {
+    requested.add(normalizeEmail(email) ?? email);
+    modes.add(mode);
+    final r = requestResult;
+    if (r is Ok<void> && state is! AuthCodeSent) emit(AuthState.codeSent(email));
+    return r;
+  }
+
+  @override
+  Future<Result<void>> verifyCode(String email, String code) async {
+    final clean = normalizeOtp(code);
+    if (clean == null) {
+      return const Err(ValidationFailure({'code': 'El código tiene 6 dígitos'}));
+    }
+    verified.add((email, clean));
+    final r = verifyResult;
+    if (r is Ok<void>) emit(AuthState.signedIn(email: email, userId: 'u1'));
+    return r;
+  }
+
+  @override
+  Future<Result<void>> signOut() async {
+    signOutCalls++;
+    emit(const AuthState.local());
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> deleteAccount() async {
+    deleteCalls++;
+    await deleteGate?.future;
+    final r = deleteResult;
+    if (r is Ok<void>) emit(const AuthState.local());
+    return r;
+  }
+}

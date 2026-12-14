@@ -16,17 +16,19 @@ import '../providers.dart';
 /// Seconds the user must wait before asking for another code.
 const resendCooldownSeconds = 60;
 
-/// Step 2 of sign-in: enter the 6-digit code. [email] is already normalized.
-class SignInCodePage extends ConsumerStatefulWidget {
-  const SignInCodePage({super.key, required this.email});
+/// Step 2 of sign-in or sign-up: enter the 6-digit code. [email] is already
+/// normalized; [mode] is reused when the code is requested again.
+class AuthCodePage extends ConsumerStatefulWidget {
+  const AuthCodePage({super.key, required this.email, required this.mode});
 
   final String email;
+  final AuthMode mode;
 
   @override
-  ConsumerState<SignInCodePage> createState() => _SignInCodePageState();
+  ConsumerState<AuthCodePage> createState() => _AuthCodePageState();
 }
 
-class _SignInCodePageState extends ConsumerState<SignInCodePage> {
+class _AuthCodePageState extends ConsumerState<AuthCodePage> {
   final _controller = TextEditingController();
   Timer? _timer;
   // The code was just sent by the previous step, so the cooldown starts now.
@@ -75,7 +77,7 @@ class _SignInCodePageState extends ConsumerState<SignInCodePage> {
     if (!mounted) return;
     switch (result) {
       case Ok<void>():
-        context.go(Routes.userAccount);
+        context.go(Routes.home);
       case Err<void>(:final failure):
         setState(() {
           _verifying = false;
@@ -89,7 +91,9 @@ class _SignInCodePageState extends ConsumerState<SignInCodePage> {
       _resending = true;
       _error = null;
     });
-    final result = await ref.read(authRepositoryProvider).requestCode(widget.email, mode: AuthMode.signUp);
+    final result = await ref
+        .read(authRepositoryProvider)
+        .requestCode(widget.email, mode: widget.mode);
     if (!mounted) return;
     setState(() => _resending = false);
     switch (result) {

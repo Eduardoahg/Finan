@@ -5477,26 +5477,8 @@ abstract class AppLocalizations {
   /// No description provided for @accountMoreSubtitle.
   ///
   /// In es, this message translates to:
-  /// **'Entrar con tu correo, cerrar sesión o eliminar la cuenta'**
+  /// **'Cerrar sesión o eliminar la cuenta'**
   String get accountMoreSubtitle;
-
-  /// No description provided for @accountLocalBody.
-  ///
-  /// In es, this message translates to:
-  /// **'Tus datos están solo en este dispositivo'**
-  String get accountLocalBody;
-
-  /// No description provided for @accountLocalHint.
-  ///
-  /// In es, this message translates to:
-  /// **'Crea una cuenta para tenerla lista cuando actives la copia en la nube. No necesitas contraseña.'**
-  String get accountLocalHint;
-
-  /// No description provided for @accountLocalAction.
-  ///
-  /// In es, this message translates to:
-  /// **'Crear cuenta o entrar'**
-  String get accountLocalAction;
 
   /// No description provided for @accountSignedInAs.
   ///
@@ -5504,29 +5486,53 @@ abstract class AppLocalizations {
   /// **'Sesión iniciada con'**
   String get accountSignedInAs;
 
-  /// No description provided for @signInEmailTitle.
+  /// No description provided for @welcomeSignIn.
   ///
   /// In es, this message translates to:
-  /// **'Entrar con tu correo'**
-  String get signInEmailTitle;
+  /// **'Iniciar sesión'**
+  String get welcomeSignIn;
 
-  /// No description provided for @signInEmailHint.
+  /// No description provided for @welcomeSignUp.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear cuenta'**
+  String get welcomeSignUp;
+
+  /// No description provided for @welcomeLogoLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Logo de Finan'**
+  String get welcomeLogoLabel;
+
+  /// No description provided for @authSignInTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Iniciar sesión'**
+  String get authSignInTitle;
+
+  /// No description provided for @authSignUpTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear cuenta'**
+  String get authSignUpTitle;
+
+  /// No description provided for @authEmailHint.
   ///
   /// In es, this message translates to:
   /// **'Te enviaremos un código de 6 dígitos. No necesitas contraseña.'**
-  String get signInEmailHint;
+  String get authEmailHint;
+
+  /// No description provided for @authSendCode.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar código'**
+  String get authSendCode;
 
   /// No description provided for @signInEmailLabel.
   ///
   /// In es, this message translates to:
   /// **'Correo'**
   String get signInEmailLabel;
-
-  /// No description provided for @signInSendCode.
-  ///
-  /// In es, this message translates to:
-  /// **'Enviarme el código'**
-  String get signInSendCode;
 
   /// No description provided for @signInCodeTitle.
   ///
@@ -5623,12 +5629,6 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Eliminar cuenta'**
   String get deleteAccountConfirm;
-
-  /// No description provided for @deleteAccountDone.
-  ///
-  /// In es, this message translates to:
-  /// **'Cuenta eliminada. Tus datos de este dispositivo se conservan.'**
-  String get deleteAccountDone;
 
   /// No description provided for @offlineBanner.
   ///

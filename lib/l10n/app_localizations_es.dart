@@ -3029,32 +3029,34 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountTitle => 'Cuenta';
 
   @override
-  String get accountMoreSubtitle => 'Entrar con tu correo, cerrar sesión o eliminar la cuenta';
-
-  @override
-  String get accountLocalBody => 'Tus datos están solo en este dispositivo';
-
-  @override
-  String get accountLocalHint =>
-      'Crea una cuenta para tenerla lista cuando actives la copia en la nube. No necesitas contraseña.';
-
-  @override
-  String get accountLocalAction => 'Crear cuenta o entrar';
+  String get accountMoreSubtitle => 'Cerrar sesión o eliminar la cuenta';
 
   @override
   String get accountSignedInAs => 'Sesión iniciada con';
 
   @override
-  String get signInEmailTitle => 'Entrar con tu correo';
+  String get welcomeSignIn => 'Iniciar sesión';
 
   @override
-  String get signInEmailHint => 'Te enviaremos un código de 6 dígitos. No necesitas contraseña.';
+  String get welcomeSignUp => 'Crear cuenta';
+
+  @override
+  String get welcomeLogoLabel => 'Logo de Finan';
+
+  @override
+  String get authSignInTitle => 'Iniciar sesión';
+
+  @override
+  String get authSignUpTitle => 'Crear cuenta';
+
+  @override
+  String get authEmailHint => 'Te enviaremos un código de 6 dígitos. No necesitas contraseña.';
+
+  @override
+  String get authSendCode => 'Enviar código';
 
   @override
   String get signInEmailLabel => 'Correo';
-
-  @override
-  String get signInSendCode => 'Enviarme el código';
 
   @override
   String get signInCodeTitle => 'Escribe el código';
@@ -3109,9 +3111,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get deleteAccountConfirm => 'Eliminar cuenta';
-
-  @override
-  String get deleteAccountDone => 'Cuenta eliminada. Tus datos de este dispositivo se conservan.';
 
   @override
   String get offlineBanner =>

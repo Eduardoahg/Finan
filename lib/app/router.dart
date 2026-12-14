@@ -5,10 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../features/accounts/presentation/account_detail_page.dart';
 import '../features/accounts/presentation/account_form_page.dart';
 import '../features/accounts/presentation/accounts_page.dart';
+import '../features/auth/domain/auth_mode.dart';
 import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/account_page.dart';
-import '../features/auth/presentation/sign_in_code_page.dart';
-import '../features/auth/presentation/sign_in_email_page.dart';
+import '../features/auth/presentation/auth_code_args.dart';
+import '../features/auth/presentation/auth_code_page.dart';
+import '../features/auth/presentation/auth_email_page.dart';
+import '../features/auth/presentation/welcome_page.dart';
 import '../features/auth/providers.dart';
 import '../features/backup/presentation/backup_page.dart';
 import '../features/backup/presentation/csv_import_page.dart';
@@ -79,8 +82,10 @@ abstract final class Routes {
   static const preferences = '/more/preferences';
   static const exchangeRates = '/more/exchange-rates';
   static const userAccount = '/more/account';
-  static const signInEmail = '/more/account/email';
-  static const signInCode = '/more/account/code';
+  static const welcome = '/welcome';
+  static const signIn = '/welcome/sign-in';
+  static const signUp = '/welcome/sign-up';
+  static const authCode = '/welcome/code';
   static const backup = '/more/backup';
   static const csvImport = '/more/backup/csv';
   static const recurring = '/more/recurring';
@@ -109,20 +114,56 @@ final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
 final routerProvider = Provider<GoRouter>((ref) {
   final cloud = ref.read(cloudEnabledProvider);
-  // Keep the auth stream alive so `redirect` can read its latest value.
-  if (cloud) ref.listen(authStateProvider, (_, _) {});
+  // Re-run `redirect` whenever the session changes (sign-in, sign-out).
+  final refresh = cloud ? ValueNotifier<int>(0) : null;
+  if (cloud) {
+    ref.listen(authStateProvider, (_, _) => refresh!.value++);
+    ref.onDispose(refresh!.dispose);
+  }
   final router = GoRouter(
     navigatorKey: _rootKey,
     initialLocation: Routes.home,
-    // A signed-in user has nothing to do on the sign-in steps.
+    refreshListenable: refresh,
+    // With cloud on, the app is gated behind sign-in.
     redirect: (context, state) {
       if (!cloud) return null;
       final path = state.uri.path;
-      if (path != Routes.signInEmail && path != Routes.signInCode) return null;
-      final auth = ref.read(authStateProvider).value;
-      return auth is AuthSignedIn ? Routes.userAccount : null;
+      final signedIn = ref.read(authRepositoryProvider).current is AuthSignedIn;
+      final inWelcome = path == Routes.welcome || path.startsWith('${Routes.welcome}/');
+      if (!signedIn && !inWelcome) return Routes.welcome;
+      if (signedIn && inWelcome) return Routes.home;
+      return null;
     },
     routes: [
+      GoRoute(
+        path: Routes.welcome,
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) => const WelcomePage(),
+        routes: [
+          GoRoute(
+            path: 'sign-in',
+            parentNavigatorKey: _rootKey,
+            builder: (context, state) => const AuthEmailPage(mode: AuthMode.signIn),
+          ),
+          GoRoute(
+            path: 'sign-up',
+            parentNavigatorKey: _rootKey,
+            builder: (context, state) => AuthEmailPage(
+              mode: AuthMode.signUp,
+              initialEmail: state.extra is String ? state.extra as String : null,
+            ),
+          ),
+          GoRoute(
+            path: 'code',
+            parentNavigatorKey: _rootKey,
+            redirect: (context, state) => state.extra is AuthCodeArgs ? null : Routes.welcome,
+            builder: (context, state) {
+              final args = state.extra! as AuthCodeArgs;
+              return AuthCodePage(email: args.email, mode: args.mode);
+            },
+          ),
+        ],
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AdaptiveShell(shell: shell),
         branches: [
@@ -250,26 +291,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(path: 'categories', builder: (context, state) => const CategoriesPage()),
                   if (cloud)
-                    GoRoute(
-                      path: 'account',
-                      builder: (context, state) => const AccountPage(),
-                      routes: [
-                        GoRoute(
-                          path: 'email',
-                          parentNavigatorKey: _rootKey,
-                          builder: (context, state) => const SignInEmailPage(),
-                        ),
-                        GoRoute(
-                          path: 'code',
-                          parentNavigatorKey: _rootKey,
-                          // The email travels in `extra`, never in the URL.
-                          redirect: (context, state) =>
-                              state.extra is String ? null : Routes.signInEmail,
-                          builder: (context, state) =>
-                              SignInCodePage(email: state.extra! as String),
-                        ),
-                      ],
-                    ),
+                    GoRoute(path: 'account', builder: (context, state) => const AccountPage()),
                   GoRoute(
                     path: 'income-sources',
                     builder: (context, state) => const IncomeSourcesPage(),

@@ -6,85 +6,18 @@ import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
-import 'package:finan_app/features/auth/domain/auth_input.dart';
 import 'package:finan_app/features/auth/domain/auth_mode.dart';
-import 'package:finan_app/features/auth/domain/auth_repository.dart';
 import 'package:finan_app/features/auth/domain/auth_state.dart';
+import 'package:finan_app/features/auth/presentation/welcome_page.dart';
 import 'package:finan_app/features/auth/providers.dart';
+import 'package:finan_app/features/dashboard/presentation/dashboard_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../loans/data/loan_fixture.dart';
 import '../../loans/presentation/loan_ui_harness.dart';
-
-/// In-memory [AuthRepository]. Like the real one, a repeated request for
-/// the same email does not re-emit `codeSent`.
-class FakeAuthRepository implements AuthRepository {
-  FakeAuthRepository({AuthState initial = const AuthState.local()}) : state = initial;
-
-  AuthState state;
-  final _changes = StreamController<AuthState>.broadcast();
-  final requested = <String>[];
-  final verified = <(String, String)>[];
-  var signOutCalls = 0;
-  var deleteCalls = 0;
-  Result<void> requestResult = const Ok(null);
-  Result<void> verifyResult = const Ok(null);
-  Result<void> deleteResult = const Ok(null);
-  Completer<void>? deleteGate;
-
-  void _emit(AuthState s) {
-    state = s;
-    _changes.add(s);
-  }
-
-  @override
-  AuthState get current => state;
-
-  @override
-  Stream<AuthState> watchState() => Stream.multi((c) {
-    c.add(state);
-    final sub = _changes.stream.listen(c.add);
-    c.onCancel = sub.cancel;
-  });
-
-  @override
-  Future<Result<void>> requestCode(String email, {required AuthMode mode}) async {
-    requested.add(normalizeEmail(email) ?? email);
-    final r = requestResult;
-    if (r is Ok<void> && state is! AuthCodeSent) _emit(AuthState.codeSent(email));
-    return r;
-  }
-
-  @override
-  Future<Result<void>> verifyCode(String email, String code) async {
-    final clean = normalizeOtp(code);
-    if (clean == null) {
-      return const Err(ValidationFailure({'code': 'El código tiene 6 dígitos'}));
-    }
-    verified.add((email, clean));
-    final r = verifyResult;
-    if (r is Ok<void>) _emit(AuthState.signedIn(email: email, userId: 'u1'));
-    return r;
-  }
-
-  @override
-  Future<Result<void>> signOut() async {
-    signOutCalls++;
-    _emit(const AuthState.local());
-    return const Ok(null);
-  }
-
-  @override
-  Future<Result<void>> deleteAccount() async {
-    deleteCalls++;
-    await deleteGate?.future;
-    final r = deleteResult;
-    if (r is Ok<void>) _emit(const AuthState.local());
-    return r;
-  }
-}
+import '../fake_auth_repository.dart';
 
 Future<void> _mount(
   WidgetTester tester,
@@ -98,6 +31,7 @@ Future<void> _mount(
         appDatabaseProvider.overrideWithValue(f.db),
         clockProvider.overrideWithValue(f.clock),
         cloudEnabledProvider.overrideWithValue(cloud),
+        if (cloud) connectivityMonitorProvider.overrideWithValue(null),
         if (cloud) authRepositoryProvider.overrideWithValue(repo),
         if (cloud) authStateProvider.overrideWith((ref) => repo.watchState()),
       ],
@@ -112,15 +46,18 @@ void _go(WidgetTester tester, String location) {
   container.read(routerProvider).go(location);
 }
 
-Future<void> _signIn(WidgetTester tester, {String email = 'Ana@Example.com'}) async {
-  _go(tester, Routes.userAccount);
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Crear cuenta o entrar'));
+Future<void> _enterEmail(WidgetTester tester, String label, String email) async {
+  await tester.tap(find.text(label));
   await tester.pumpAndSettle();
   await tester.enterText(find.byKey(const ValueKey('sign-in-email-field')), email);
-  await tester.tap(find.text('Enviarme el código'));
+  await tester.tap(find.text('Enviar código'));
   await tester.pumpAndSettle();
 }
+
+Future<void> _signIn(WidgetTester tester, {String email = 'Ana@Example.com'}) =>
+    _enterEmail(tester, 'Iniciar sesión', email);
+
+const _signedInAna = AuthState.signedIn(email: 'ana@example.com', userId: 'u1');
 
 void main() {
   testWidgets('more page hides Cuenta when cloud is disabled', (tester) async {
@@ -134,21 +71,23 @@ void main() {
 
     final h2 = LoanUiHarness(tester);
     await h2.start();
-    await _mount(tester, h2.f, FakeAuthRepository());
+    await _mount(tester, h2.f, FakeAuthRepository(initial: _signedInAna));
     await tester.tap(find.text('Más'));
     await tester.pumpAndSettle();
     expect(find.text('Cuenta'), findsOneWidget);
     await h2.dispose();
   });
 
-  testWidgets('request code then verify signs in and shows the email', (tester) async {
+  testWidgets('sign-in requests a code with AuthMode.signIn then verifies', (tester) async {
     final h = LoanUiHarness(tester);
     await h.start();
     final repo = FakeAuthRepository();
     await _mount(tester, h.f, repo);
+    expect(find.byType(WelcomePage), findsOneWidget);
     await _signIn(tester);
 
     expect(repo.requested, ['ana@example.com']);
+    expect(repo.modes, [AuthMode.signIn]);
     expect(find.text('Escribe el código'), findsOneWidget);
     expect(find.textContaining('ana@example.com'), findsOneWidget);
 
@@ -157,8 +96,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.verified, [('ana@example.com', '123456')]);
-    expect(find.text('ana@example.com'), findsOneWidget);
-    expect(find.text('Cerrar sesión'), findsOneWidget);
+    expect(find.byType(WelcomePage), findsNothing);
+    expect(find.byType(DashboardPage), findsOneWidget);
+    await h.dispose();
+  });
+
+  testWidgets('"Crear cuenta" sends AuthMode.signUp', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final repo = FakeAuthRepository();
+    await _mount(tester, h.f, repo);
+    await _enterEmail(tester, 'Crear cuenta', 'ana@example.com');
+    expect(repo.modes, [AuthMode.signUp]);
+    expect(find.text('Escribe el código'), findsOneWidget);
+    await h.dispose();
+  });
+
+  testWidgets('unknown email on sign-in offers sign-up with the email prefilled', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final repo = FakeAuthRepository()..requestResult = const Err(AccountNotFoundFailure());
+    await _mount(tester, h.f, repo);
+    await _signIn(tester);
+
+    expect(find.text('No encontramos una cuenta con ese correo'), findsOneWidget);
+    repo.requestResult = const Ok(null);
+    await tester.tap(find.byKey(const ValueKey('switch-to-sign-up')));
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<TextField>(find.byKey(const ValueKey('sign-in-email-field')));
+    expect(field.controller!.text, 'Ana@Example.com');
+    await tester.tap(find.text('Enviar código'));
+    await tester.pumpAndSettle();
+    expect(repo.modes, [AuthMode.signIn, AuthMode.signUp]);
     await h.dispose();
   });
 
@@ -174,7 +144,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.verified.single.$2, '123456');
-    expect(find.text('Cerrar sesión'), findsOneWidget);
+    expect(find.byType(WelcomePage), findsNothing);
     await h.dispose();
   });
 
@@ -187,9 +157,8 @@ void main() {
 
     expect(find.text(const NetworkFailure().message), findsOneWidget);
     expect(find.byKey(const ValueKey('sign-in-email-field')), findsOneWidget);
-    // Still usable: retry works once the network is back.
     repo.requestResult = const Ok(null);
-    await tester.tap(find.text('Enviarme el código'));
+    await tester.tap(find.text('Enviar código'));
     await tester.pumpAndSettle();
     expect(find.text('Escribe el código'), findsOneWidget);
 
@@ -202,12 +171,12 @@ void main() {
     await h.dispose();
   });
 
-  testWidgets('resend is disabled for 60 seconds after sending', (tester) async {
+  testWidgets('resend is disabled for 60 seconds and reuses the sign-up mode', (tester) async {
     final h = LoanUiHarness(tester);
     await h.start();
     final repo = FakeAuthRepository();
     await _mount(tester, h.f, repo);
-    await _signIn(tester);
+    await _enterEmail(tester, 'Crear cuenta', 'ana@example.com');
 
     Finder resend() => find.byKey(const ValueKey('resend-code'));
     bool enabled() => tester.widget<TextButton>(resend()).onPressed != null;
@@ -222,18 +191,17 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(repo.requested.length, 2);
+    expect(repo.modes, [AuthMode.signUp, AuthMode.signUp]);
     expect(enabled(), isFalse);
     await tester.pump(const Duration(seconds: 61));
     expect(enabled(), isTrue);
     await h.dispose();
   });
 
-  testWidgets('delete requires typing ELIMINAR and returns to local state', (tester) async {
+  testWidgets('delete requires typing ELIMINAR and returns to the welcome gate', (tester) async {
     final h = LoanUiHarness(tester);
     await h.start();
-    final repo = FakeAuthRepository(
-      initial: const AuthState.signedIn(email: 'ana@example.com', userId: 'u1'),
-    );
+    final repo = FakeAuthRepository(initial: _signedInAna);
     await _mount(tester, h.f, repo);
     _go(tester, Routes.userAccount);
     await tester.pumpAndSettle();
@@ -261,15 +229,11 @@ void main() {
     await tester.tap(confirm);
     await tester.pumpAndSettle();
     expect(repo.deleteCalls, 2);
-    expect(find.text('Tus datos están solo en este dispositivo'), findsOneWidget);
-    expect(
-      find.text('Cuenta eliminada. Tus datos de este dispositivo se conservan.'),
-      findsOneWidget,
-    );
+    expect(find.byType(WelcomePage), findsOneWidget);
     await h.dispose();
   });
 
-  testWidgets('sign out keeps local data', (tester) async {
+  testWidgets('sign out keeps local data and shows the welcome gate', (tester) async {
     final h = LoanUiHarness(tester);
     await h.start();
     ok(
@@ -286,9 +250,7 @@ void main() {
         ),
       ),
     );
-    final repo = FakeAuthRepository(
-      initial: const AuthState.signedIn(email: 'ana@example.com', userId: 'u1'),
-    );
+    final repo = FakeAuthRepository(initial: _signedInAna);
     await _mount(tester, h.f, repo);
     _go(tester, Routes.userAccount);
     await tester.pumpAndSettle();
@@ -300,13 +262,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.signOutCalls, 1);
-    expect(find.byType(SnackBar), findsNothing);
-    expect(find.text('Tus datos están solo en este dispositivo'), findsOneWidget);
+    expect(find.byType(WelcomePage), findsOneWidget);
     final rows = await h.query(() => h.f.db.select(h.f.db.accounts).get());
     expect(rows.map((a) => a.name), contains('Cartera'));
-    _go(tester, Routes.accounts);
-    await tester.pumpAndSettle();
-    expect(find.text('Cartera'), findsOneWidget);
     await h.dispose();
   });
 
@@ -335,46 +293,16 @@ void main() {
     await h.dispose();
   });
 
-  testWidgets('opening the code route without an email lands on the email page', (tester) async {
-    final h = LoanUiHarness(tester);
-    await h.start();
-    await _mount(tester, h.f, FakeAuthRepository());
-    _go(tester, Routes.signInCode);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('sign-in-email-field')), findsOneWidget);
-    expect(find.byKey(const ValueKey('sign-in-code-field')), findsNothing);
-    await h.dispose();
-  });
-
-  testWidgets('a signed-in user is redirected away from the sign-in routes', (tester) async {
-    final h = LoanUiHarness(tester);
-    await h.start();
-    final repo = FakeAuthRepository(
-      initial: const AuthState.signedIn(email: 'ana@example.com', userId: 'u1'),
-    );
-    await _mount(tester, h.f, repo);
-    for (final route in [Routes.signInEmail, Routes.signInCode]) {
-      _go(tester, route);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('sign-in-email-field')), findsNothing);
-      expect(find.text('Cerrar sesión'), findsOneWidget);
-    }
-    await h.dispose();
-  });
-
   testWidgets('delete dialog cannot be dismissed while deleting', (tester) async {
     final h = LoanUiHarness(tester);
     await h.start();
-    final repo = FakeAuthRepository(
-      initial: const AuthState.signedIn(email: 'ana@example.com', userId: 'u1'),
-    )..deleteGate = Completer<void>();
+    final repo = FakeAuthRepository(initial: _signedInAna)..deleteGate = Completer<void>();
     await _mount(tester, h.f, repo);
     _go(tester, Routes.userAccount);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Eliminar mi cuenta'));
     await tester.pumpAndSettle();
-    // Idle: cancel works.
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('delete-account-field')), findsNothing);

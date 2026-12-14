@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/router.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
@@ -11,8 +9,8 @@ import '../domain/auth_state.dart';
 import '../providers.dart';
 import 'delete_account_dialog.dart';
 
-/// Account screen: local mode, or the signed-in session with sign-out and
-/// delete. Only reachable when cloud is configured.
+/// Signed-in account screen: sign out or delete. Only reachable when cloud is
+/// configured; signed-out users are sent to the welcome gate.
 class AccountPage extends ConsumerStatefulWidget {
   const AccountPage({super.key});
 
@@ -51,11 +49,9 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     if (result is Err<void>) showMessage(context, result.failure.message);
   }
 
-  Future<void> _delete() async {
-    final l10n = context.l10n;
-    final deleted = await showDeleteAccountDialog(context);
-    if (deleted == true && mounted) showMessage(context, l10n.deleteAccountDone);
-  }
+  // On success the session ends and the router sends the user to the welcome
+  // page, so there is no message to show here.
+  Future<void> _delete() => showDeleteAccountDialog(context);
 
   @override
   Widget build(BuildContext context) {
@@ -76,43 +72,11 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 ? const Center(child: CircularProgressIndicator())
                 : switch (state) {
                     AuthSignedIn(:final email) => _signedIn(context, email),
-                    _ => _local(context),
+                    // Signed-out users are redirected to the welcome gate.
+                    _ => const SizedBox.shrink(),
                   },
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _local(BuildContext context) {
-    final l10n = context.l10n;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(Insets.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.phone_android_outlined),
-                const SizedBox(width: Insets.md),
-                Expanded(
-                  child: Text(
-                    l10n.accountLocalBody,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: Insets.sm),
-            Text(l10n.accountLocalHint, style: Theme.of(context).textTheme.bodyMedium),
-            const SizedBox(height: Insets.lg),
-            FilledButton(
-              onPressed: () => context.push(Routes.signInEmail),
-              child: Text(l10n.accountLocalAction),
-            ),
-          ],
-        ),
       ),
     );
   }
