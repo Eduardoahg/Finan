@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:finan_app/core/theme/app_theme.dart';
 import 'package:finan_app/features/auth/presentation/offline_banner.dart';
 import 'package:finan_app/features/auth/providers.dart';
@@ -43,6 +45,42 @@ void main() {
     await _pump(tester, cloud: true, online: true);
     expect(find.text(_copy), findsNothing);
     expect(find.text('contenido'), findsOneWidget);
+  });
+
+  testWidgets('child keeps its state when the banner toggles', (tester) async {
+    final online = StreamController<bool>();
+    addTearDown(online.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          cloudEnabledProvider.overrideWithValue(true),
+          onlineProvider.overrideWith((ref) => online.stream),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('es'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: const OfflineBanner(child: Scaffold(body: TextField())),
+        ),
+      ),
+    );
+    online.add(true);
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'borrador');
+
+    online.add(false);
+    await tester.pump();
+    expect(find.text(_copy), findsOneWidget);
+    expect(find.text('borrador'), findsOneWidget);
+
+    online.add(true);
+    await tester.pump();
+    expect(find.text(_copy), findsNothing);
+    expect(find.text('borrador'), findsOneWidget);
   });
 
   testWidgets('no banner when cloud is off', (tester) async {

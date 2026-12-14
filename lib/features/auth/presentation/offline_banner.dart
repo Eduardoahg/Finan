@@ -37,39 +37,54 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner> {
   Widget build(BuildContext context) {
     final cloud = ref.watch(cloudEnabledProvider);
     final online = ref.watch(onlineProvider).value ?? true;
-    if (!cloud || online) return widget.child;
+    final show = cloud && !online;
 
-    final colors = context.finanColors;
-    final text = Theme.of(context).textTheme;
+    // The tree shape never changes when the strip toggles, so the router and
+    // the current page keep their state (form input, scroll, dialogs).
     return Column(
       children: [
-        // Warning on the muted surface keeps WCAG AA in both themes, as the
-        // other amber notices do.
-        Material(
-          color: colors.surfaceMuted,
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: [
-                  Icon(Icons.cloud_off, size: 18, color: colors.warning),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      context.l10n.offlineBanner,
-                      style: text.bodySmall?.copyWith(color: colors.textPrimary),
-                    ),
+        if (show) _strip(context),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: show,
+            child: KeyedSubtree(key: _childKey, child: widget.child),
+          ),
+        ),
+      ],
+    );
+  }
+
+  final _childKey = GlobalKey(debugLabel: 'offline-banner-child');
+
+  Widget _strip(BuildContext context) {
+    final colors = context.finanColors;
+    final text = Theme.of(context).textTheme;
+    // Warning icon on the muted surface keeps WCAG AA in both themes, as the
+    // other amber notices do; the icon and text carry the meaning, not color.
+    return Semantics(
+      liveRegion: true,
+      child: Material(
+        color: colors.surfaceMuted,
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Icon(Icons.cloud_off, size: 18, color: colors.warning),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    context.l10n.offlineBanner,
+                    style: text.bodySmall?.copyWith(color: colors.textPrimary),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
-        Expanded(
-          child: MediaQuery.removePadding(context: context, removeTop: true, child: widget.child),
-        ),
-      ],
+      ),
     );
   }
 }
