@@ -230,6 +230,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.deleteCalls, 2);
     expect(find.byType(WelcomePage), findsOneWidget);
+    expect(
+      find.text('Cuenta eliminada. Tus datos de este dispositivo se conservan.'),
+      findsOneWidget,
+    );
     await h.dispose();
   });
 

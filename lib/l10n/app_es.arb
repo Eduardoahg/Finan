@@ -1037,6 +1037,7 @@
   "deleteAccountBody": "Se borra tu cuenta y los datos guardados en el servidor. Los datos de este dispositivo se conservan.",
   "deleteAccountTypePrompt": "Para confirmar, escribe ELIMINAR",
   "deleteAccountConfirm": "Eliminar cuenta",
+  "deleteAccountDone": "Cuenta eliminada. Tus datos de este dispositivo se conservan.",
   "offlineBanner": "Sin conexión. Tus datos se guardan en este dispositivo y se subirán cuando vuelva la conexión.",
   "txKindOwnAccounts": "Entre mis cuentas",
   "txTransferHint": "¿Le pagaste a alguien por transferencia? Regístralo como gasto.",

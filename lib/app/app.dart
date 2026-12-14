@@ -9,6 +9,12 @@ import '../features/settings/providers.dart';
 import '../l10n/l10n.dart';
 import 'router.dart';
 
+/// Messenger of the app root, for feedback that must outlive the page that
+/// triggered it (e.g. a redirect right after deleting the account).
+final rootScaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>(
+  debugLabel: 'root-scaffold-messenger',
+);
+
 class FinanApp extends ConsumerWidget {
   const FinanApp({super.key});
 
@@ -17,6 +23,7 @@ class FinanApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
     final mode = ref.watch(appSettingsProvider).value?.themeMode ?? AppThemeMode.system;
     return MaterialApp.router(
+      scaffoldMessengerKey: rootScaffoldMessengerKey,
       title: 'Finan',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),

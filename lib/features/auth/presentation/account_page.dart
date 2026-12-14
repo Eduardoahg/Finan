@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/app.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
@@ -50,8 +51,20 @@ class _AccountPageState extends ConsumerState<AccountPage> {
   }
 
   // On success the session ends and the router sends the user to the welcome
-  // page, so there is no message to show here.
-  Future<void> _delete() => showDeleteAccountDialog(context);
+  // page. This page is gone by then, so the confirmation goes through the root
+  // messenger, after the redirect frame (two snackbars in two scaffolds during
+  // the route transition would clash on their Hero).
+  Future<void> _delete() async {
+    final messenger = rootScaffoldMessengerKey.currentState;
+    final message = context.l10n.deleteAccountDone;
+    final deleted = await showDeleteAccountDialog(context);
+    if (deleted != true || messenger == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

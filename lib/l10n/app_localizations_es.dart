@@ -3113,6 +3113,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get deleteAccountConfirm => 'Eliminar cuenta';
 
   @override
+  String get deleteAccountDone => 'Cuenta eliminada. Tus datos de este dispositivo se conservan.';
+
+  @override
   String get offlineBanner =>
       'Sin conexión. Tus datos se guardan en este dispositivo y se subirán cuando vuelva la conexión.';
 
