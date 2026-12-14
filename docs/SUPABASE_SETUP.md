@@ -24,7 +24,7 @@ El SMTP integrado de Supabase tiene un límite muy bajo, así que se usa SMTP pr
 
 ## 3. Plantilla del código
 
-La app llama a `signInWithOtp` con `shouldCreateUser: true`: un correo **nuevo** se registra solo y Supabase le envía la plantilla "Confirm signup"; uno **ya registrado** recibe "Magic Link". Hay que editar las dos, o los correos nuevos reciben un enlace sin código.
+La app llama a `signInWithOtp` con `shouldCreateUser: true` desde "Crear cuenta" y con `shouldCreateUser: false` desde "Iniciar sesión" (un correo sin cuenta no se registra: la app muestra "No encontramos una cuenta con ese correo"). Un correo **nuevo** que crea cuenta recibe la plantilla "Confirm signup"; uno **ya registrado** recibe "Magic Link". Hay que editar las dos, o los correos nuevos reciben un enlace sin código.
 
 1. Panel -> Authentication -> Emails -> Templates -> "Magic Link" y también "Confirm signup".
 2. En ambas, el cuerpo debe mostrar el código con `{{ .Token }}` (no el enlace `{{ .ConfirmationURL }}`). Mismo texto corto en las dos, por ejemplo: "Tu código de Finan es: {{ .Token }}".
