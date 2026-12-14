@@ -33,7 +33,9 @@ class _Gateway implements AuthGateway {
   }
 
   @override
-  Future<void> sendOtp(String email) async {}
+  Future<void> sendOtp(String email, {required bool createUser}) async {}
+  @override
+  _User get currentUser => null;
   @override
   Future<void> verifyOtp(String email, String token) async {}
   @override

@@ -5,12 +5,18 @@ import 'package:supabase_flutter/supabase_flutter.dart'
 
 import '../../../core/result/result.dart';
 import '../domain/auth_input.dart';
+import '../domain/auth_mode.dart';
 import '../domain/auth_repository.dart';
 import '../domain/auth_state.dart';
 import 'auth_gateway.dart';
 
 class GatewayAuthRepository implements AuthRepository {
-  GatewayAuthRepository(this._gateway);
+  GatewayAuthRepository(this._gateway) {
+    final u = _gateway.currentUser;
+    if (u != null && u.email.isNotEmpty) {
+      _last = AuthState.signedIn(email: u.email, userId: u.userId);
+    }
+  }
 
   final AuthGateway _gateway;
 
@@ -45,6 +51,9 @@ class GatewayAuthRepository implements AuthRepository {
   }
 
   @override
+  AuthState get current => _last;
+
+  @override
   Stream<AuthState> watchState() {
     // Subscribe to the live stream in the same turn as the first value, so a
     // restored session emitted right after start is never dropped.
@@ -62,15 +71,15 @@ class GatewayAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<Result<void>> requestCode(String email) async {
+  Future<Result<void>> requestCode(String email, {required AuthMode mode}) async {
     final e = normalizeEmail(email);
     if (e == null) {
       return const Err(ValidationFailure({'email': 'Escribe un correo válido'}));
     }
     try {
-      await _gateway.sendOtp(e);
+      await _gateway.sendOtp(e, createUser: mode == AuthMode.signUp);
     } on Object catch (err) {
-      return Err(_map(err));
+      return Err(_map(err, signIn: mode == AuthMode.signIn));
     }
     _pendingEmail = e;
     _emit(AuthState.codeSent(e));
@@ -138,7 +147,7 @@ class GatewayAuthRepository implements AuthRepository {
   };
   static const _invalidStatuses = {'400', '401', '403', '422'};
 
-  Failure _map(Object err, {bool invalidCode = false}) {
+  Failure _map(Object err, {bool invalidCode = false, bool signIn = false}) {
     if (err is GatewayNetworkException ||
         err is AuthRetryableFetchException ||
         err is TimeoutException) {
@@ -146,6 +155,9 @@ class GatewayAuthRepository implements AuthRepository {
     }
     if (err is AuthException) {
       if (_isRateLimit(err)) return const RateLimitFailure();
+      if (signIn && (err.code == 'otp_disabled' || err.message.contains('Signups not allowed'))) {
+        return const AccountNotFoundFailure();
+      }
       if (invalidCode &&
           (_invalidCodes.contains(err.code) || _invalidStatuses.contains(err.statusCode))) {
         return const AuthFailure('El código no es válido o venció');

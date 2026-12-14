@@ -9,7 +9,10 @@ abstract interface class AuthGateway {
   /// Current user, `null` when signed out. Emits the current value first.
   Stream<({String email, String userId})?> watchUser();
 
-  Future<void> sendOtp(String email);
+  /// Current user from the stored session, `null` when signed out.
+  ({String email, String userId})? get currentUser;
+
+  Future<void> sendOtp(String email, {required bool createUser});
 
   Future<void> verifyOtp(String email, String token);
 

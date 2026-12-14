@@ -53,6 +53,11 @@ final class RateLimitFailure extends Failure {
   const RateLimitFailure([super.message = 'Demasiados intentos. Espera un momento antes de reintentar']);
 }
 
+/// Sign-in requested for an email that has no account.
+final class AccountNotFoundFailure extends Failure {
+  const AccountNotFoundFailure([super.message = 'No encontramos una cuenta con ese correo']);
+}
+
 /// Authentication or account operation rejected by the server.
 final class AuthFailure extends Failure {
   const AuthFailure([super.message = 'No se pudo completar la operación. Inténtalo de nuevo']);

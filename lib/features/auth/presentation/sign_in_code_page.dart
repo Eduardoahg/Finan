@@ -10,6 +10,7 @@ import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
+import '../domain/auth_mode.dart';
 import '../providers.dart';
 
 /// Seconds the user must wait before asking for another code.
@@ -88,7 +89,7 @@ class _SignInCodePageState extends ConsumerState<SignInCodePage> {
       _resending = true;
       _error = null;
     });
-    final result = await ref.read(authRepositoryProvider).requestCode(widget.email);
+    final result = await ref.read(authRepositoryProvider).requestCode(widget.email, mode: AuthMode.signUp);
     if (!mounted) return;
     setState(() => _resending = false);
     switch (result) {

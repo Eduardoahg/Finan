@@ -16,6 +16,9 @@ class SupabaseAuthGateway implements AuthGateway {
   }
 
   @override
+  ({String email, String userId})? get currentUser => _userOf(_auth.currentSession);
+
+  @override
   Stream<({String email, String userId})?> watchUser() async* {
     yield _userOf(_auth.currentSession);
     await for (final change in _auth.onAuthStateChange) {
@@ -24,8 +27,8 @@ class SupabaseAuthGateway implements AuthGateway {
   }
 
   @override
-  Future<void> sendOtp(String email) =>
-      guardNetwork(() => _auth.signInWithOtp(email: email, shouldCreateUser: true));
+  Future<void> sendOtp(String email, {required bool createUser}) =>
+      guardNetwork(() => _auth.signInWithOtp(email: email, shouldCreateUser: createUser));
 
   @override
   Future<void> verifyOtp(String email, String token) =>

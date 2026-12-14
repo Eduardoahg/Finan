@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/auth_input.dart';
+import '../domain/auth_mode.dart';
 import '../providers.dart';
 
 /// Step 1 of sign-in: ask for the email and send the code.
@@ -35,7 +36,7 @@ class _SignInEmailPageState extends ConsumerState<SignInEmailPage> {
       _error = null;
     });
     final raw = _controller.text;
-    final result = await ref.read(authRepositoryProvider).requestCode(raw);
+    final result = await ref.read(authRepositoryProvider).requestCode(raw, mode: AuthMode.signUp);
     if (!mounted) return;
     switch (result) {
       case Ok<void>():

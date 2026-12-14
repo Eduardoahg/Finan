@@ -7,6 +7,7 @@ import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/auth/domain/auth_input.dart';
+import 'package:finan_app/features/auth/domain/auth_mode.dart';
 import 'package:finan_app/features/auth/domain/auth_repository.dart';
 import 'package:finan_app/features/auth/domain/auth_state.dart';
 import 'package:finan_app/features/auth/providers.dart';
@@ -39,6 +40,9 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  AuthState get current => state;
+
+  @override
   Stream<AuthState> watchState() => Stream.multi((c) {
     c.add(state);
     final sub = _changes.stream.listen(c.add);
@@ -46,7 +50,7 @@ class FakeAuthRepository implements AuthRepository {
   });
 
   @override
-  Future<Result<void>> requestCode(String email) async {
+  Future<Result<void>> requestCode(String email, {required AuthMode mode}) async {
     requested.add(normalizeEmail(email) ?? email);
     final r = requestResult;
     if (r is Ok<void> && state is! AuthCodeSent) _emit(AuthState.codeSent(email));

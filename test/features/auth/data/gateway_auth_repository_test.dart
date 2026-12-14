@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/features/auth/data/auth_gateway.dart';
 import 'package:finan_app/features/auth/data/gateway_auth_repository.dart';
+import 'package:finan_app/features/auth/domain/auth_mode.dart';
 import 'package:finan_app/features/auth/domain/auth_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
@@ -11,11 +12,16 @@ import 'package:supabase_flutter/supabase_flutter.dart'
 class FakeAuthGateway implements AuthGateway {
   final _users = StreamController<({String email, String userId})?>.broadcast();
   ({String email, String userId})? _current;
+  ({String email, String userId})? initialUser;
+  bool? lastCreateUser;
   Object? sendError;
   Object? verifyError;
   Object? deleteError;
   Object? signOutError;
   final calls = <String>[];
+
+  @override
+  ({String email, String userId})? get currentUser => initialUser ?? _current;
 
   @override
   Stream<({String email, String userId})?> watchUser() async* {
@@ -29,8 +35,9 @@ class FakeAuthGateway implements AuthGateway {
   }
 
   @override
-  Future<void> sendOtp(String email) async {
+  Future<void> sendOtp(String email, {required bool createUser}) async {
     calls.add('send:$email');
+    lastCreateUser = createUser;
     if (sendError != null) throw sendError!;
   }
 
@@ -74,7 +81,7 @@ void main() {
   tearDown(() => repo.dispose());
 
   test('invalid email returns ValidationFailure without calling the gateway', () async {
-    final r = await repo.requestCode('nope');
+    final r = await repo.requestCode('nope', mode: AuthMode.signUp);
     expect(r, isA<Err<void>>());
     final f = (r as Err<void>).failure;
     expect(f, isA<ValidationFailure>());
@@ -85,25 +92,25 @@ void main() {
   });
 
   test('requestCode normalizes the email before sending', () async {
-    final r = await repo.requestCode('  Ana@Example.com ');
+    final r = await repo.requestCode('  Ana@Example.com ', mode: AuthMode.signUp);
     expect(r.isOk, isTrue);
     expect(gw.calls, ['send:ana@example.com']);
   });
 
   test('requestCode maps no network to NetworkFailure', () async {
     gw.sendError = TimeoutException('x');
-    final r = await repo.requestCode('a@b.co');
+    final r = await repo.requestCode('a@b.co', mode: AuthMode.signUp);
     expect((r as Err<void>).failure, isA<NetworkFailure>());
     gw.sendError = AuthRetryableFetchException();
-    final r2 = await repo.requestCode('a@b.co');
+    final r2 = await repo.requestCode('a@b.co', mode: AuthMode.signUp);
     expect((r2 as Err<void>).failure, isA<NetworkFailure>());
   });
 
   test('requestCode maps 429 to RateLimitFailure', () async {
     gw.sendError = const AuthApiException('slow down', statusCode: '429');
-    expect(((await repo.requestCode('a@b.co')) as Err<void>).failure, isA<RateLimitFailure>());
+    expect(((await repo.requestCode('a@b.co', mode: AuthMode.signUp)) as Err<void>).failure, isA<RateLimitFailure>());
     gw.sendError = const AuthApiException('slow down', code: 'over_email_send_rate_limit');
-    expect(((await repo.requestCode('a@b.co')) as Err<void>).failure, isA<RateLimitFailure>());
+    expect(((await repo.requestCode('a@b.co', mode: AuthMode.signUp)) as Err<void>).failure, isA<RateLimitFailure>());
   });
 
   test('verifyCode maps invalid token to AuthFailure', () async {
@@ -119,7 +126,7 @@ void main() {
     gw.sendError = const GatewayNetworkException();
     gw.verifyError = const GatewayNetworkException();
     gw.deleteError = const GatewayNetworkException();
-    expect(((await repo.requestCode('a@b.co')) as Err<void>).failure, isA<NetworkFailure>());
+    expect(((await repo.requestCode('a@b.co', mode: AuthMode.signUp)) as Err<void>).failure, isA<NetworkFailure>());
     expect(
       ((await repo.verifyCode('a@b.co', '123456')) as Err<void>).failure,
       isA<NetworkFailure>(),
@@ -197,7 +204,7 @@ void main() {
     final states = <AuthState>[];
     final sub = repo.watchState().listen(states.add);
     await Future<void>.delayed(Duration.zero);
-    await repo.requestCode('a@b.co');
+    await repo.requestCode('a@b.co', mode: AuthMode.signUp);
     await Future<void>.delayed(Duration.zero);
     await repo.signOut();
     await Future<void>.delayed(Duration.zero);
@@ -229,7 +236,7 @@ void main() {
     final states = <AuthState>[];
     final sub = repo.watchState().listen(states.add);
     await Future<void>.delayed(Duration.zero);
-    await repo.requestCode('a@b.co');
+    await repo.requestCode('a@b.co', mode: AuthMode.signUp);
     await repo.verifyCode('a@b.co', '123456');
     await Future<void>.delayed(Duration.zero);
     await sub.cancel();
@@ -252,5 +259,42 @@ void main() {
     expect(gw.calls, isNot(contains('signOutLocal')));
     gw.deleteError = TimeoutException('x');
     expect(((await repo.deleteAccount()) as Err<void>).failure, isA<NetworkFailure>());
+  });
+
+  group('mode and synchronous state', () {
+    test('current reflects stored session before any listener', () async {
+      gw.initialUser = (email: 'a@b.co', userId: 'u1');
+      final r = GatewayAuthRepository(gw);
+      expect(r.current, const AuthState.signedIn(email: 'a@b.co', userId: 'u1'));
+      await r.dispose();
+      expect(repo.current, const AuthState.local());
+    });
+
+    test('requestCode signIn sends createUser false', () async {
+      await repo.requestCode('a@b.co', mode: AuthMode.signIn);
+      expect(gw.lastCreateUser, isFalse);
+    });
+
+    test('requestCode signUp sends createUser true', () async {
+      await repo.requestCode('a@b.co', mode: AuthMode.signUp);
+      expect(gw.lastCreateUser, isTrue);
+    });
+
+    test('signIn with unknown email maps to AccountNotFoundFailure', () async {
+      gw.sendError = const AuthApiException(
+        'Signups not allowed for otp',
+        statusCode: '422',
+        code: 'otp_disabled',
+      );
+      final r = await repo.requestCode('a@b.co', mode: AuthMode.signIn);
+      expect((r as Err<void>).failure, isA<AccountNotFoundFailure>());
+      final r2 = await repo.requestCode('a@b.co', mode: AuthMode.signUp);
+      expect((r2 as Err<void>).failure, isA<AuthFailure>());
+    });
+
+    test('current is codeSent after requestCode succeeds', () async {
+      await repo.requestCode('a@b.co', mode: AuthMode.signIn);
+      expect(repo.current, const AuthState.codeSent('a@b.co'));
+    });
   });
 }
