@@ -1,6 +1,6 @@
 {
-    "name": "finan_app",
-    "short_name": "finan_app",
+    "name": "Finan",
+    "short_name": "Finan",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
