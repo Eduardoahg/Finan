@@ -99,7 +99,7 @@ void main() {
     await insertExpense('pay', 400);
   }
 
-  Future<void> pumpHost(WidgetTester tester) async {
+  Future<void> pumpHost(WidgetTester tester, {String? selectedId}) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [appDatabaseProvider.overrideWithValue(db)],
@@ -121,6 +121,7 @@ void main() {
                         context,
                         kind: CategoryKind.expense,
                         txKind: TransactionKind.expense,
+                        selectedId: selectedId,
                       );
                       resultSet = true;
                     },
@@ -174,14 +175,49 @@ void main() {
   testWidgets('recents are ordered and limited to live categories of the kind', (tester) async {
     await open(tester);
     await pumpHost(tester);
-    final chips = find.byType(ActionChip);
+    final chips = find.byType(ChoiceChip);
     expect(chips, findsNWidgets(2));
     final labels = [
-      for (final w in tester.widgetList<ActionChip>(chips)) ((w.label) as Text).data,
+      for (final w in tester.widgetList<ChoiceChip>(chips)) ((w.label) as Text).data,
     ];
     expect(labels, ['Comida', 'Ocio']);
     expect(find.text('Vieja'), findsNothing);
     expect(find.text('Sueldo'), findsNothing);
+    await close(tester);
+  });
+
+  bool chipSelected(WidgetTester tester, String label) =>
+      tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label)).selected;
+
+  bool tileSelected(WidgetTester tester, String label) => tester
+      .widgetList<Semantics>(
+        find.ancestor(
+          of: find.descendant(of: find.byType(GridView), matching: find.text(label)),
+          matching: find.byType(Semantics),
+        ),
+      )
+      .any((s) => s.properties.selected ?? false);
+
+  testWidgets('the current category is marked in recents, grid and children', (tester) async {
+    await open(tester);
+    await pumpHost(tester, selectedId: 'fun');
+    expect(chipSelected(tester, 'Ocio'), isTrue);
+    expect(chipSelected(tester, 'Comida'), isFalse);
+    expect(tileSelected(tester, 'Ocio'), isTrue);
+    expect(tileSelected(tester, 'Comida'), isFalse);
+    expect(tester.widget<ListTile>(find.widgetWithText(ListTile, 'Sin categoría')).selected, isFalse);
+    await close(tester);
+  });
+
+  testWidgets('a selected child marks its parent tile and its own chip', (tester) async {
+    await open(tester);
+    await pumpHost(tester, selectedId: 'super');
+    expect(tileSelected(tester, 'Comida'), isTrue);
+    expect(tileSelected(tester, 'Ocio'), isFalse);
+    await tester.tap(find.descendant(of: find.byType(GridView), matching: find.text('Comida')));
+    await _pump(tester, 4);
+    expect(chipSelected(tester, 'Supermercado'), isTrue);
+    expect(chipSelected(tester, 'Comida (general)'), isFalse);
     await close(tester);
   });
 

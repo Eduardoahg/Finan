@@ -167,12 +167,18 @@ class _CategoryPickerContentState extends ConsumerState<_CategoryPickerContent> 
     ];
     final expanded = _expanded;
 
-    Widget chip(String label, String? id, {Category? category}) => ActionChip(
+    final selectedId = widget.selectedId;
+    // A root tile is marked when it or one of its children is the current value.
+    final selectedRootId = selectedId == null ? null : (byId[selectedId]?.parentId ?? selectedId);
+
+    // ChoiceChip shows a check mark when selected, so color is not the only cue.
+    Widget chip(String label, String? id, {Category? category}) => ChoiceChip(
       avatar: category == null
           ? null
           : Icon(AppIcons.of(category.icon), color: colors.token(category.colorToken), size: 18),
       label: Text(label),
-      onPressed: () => _pick(id),
+      selected: id == selectedId,
+      onSelected: (_) => _pick(id),
     );
 
     Widget body;
@@ -231,8 +237,9 @@ class _CategoryPickerContentState extends ConsumerState<_CategoryPickerContent> 
             childAspectRatio: 0.9,
             children: [
               for (final root in roots)
-                InkWell(
-                  borderRadius: BorderRadius.circular(Radii.md),
+                _RootTile(
+                  category: root,
+                  selected: root.id == selectedRootId,
                   onTap: () {
                     if ((childrenOf[root.id] ?? const []).isEmpty) {
                       _pick(root.id);
@@ -240,27 +247,6 @@ class _CategoryPickerContentState extends ConsumerState<_CategoryPickerContent> 
                       setState(() => _expanded = root);
                     }
                   },
-                  child: Padding(
-                    padding: const EdgeInsets.all(Insets.xs),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        TokenAvatar(
-                          icon: AppIcons.of(root.icon),
-                          color: colors.token(root.colorToken),
-                          size: 44,
-                        ),
-                        const SizedBox(height: Insets.xs),
-                        Text(
-                          root.name,
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
             ],
           ),
@@ -291,7 +277,7 @@ class _CategoryPickerContentState extends ConsumerState<_CategoryPickerContent> 
             ListTile(
               leading: const Icon(Icons.label_off_outlined),
               title: Text(l10n.categoryPickerNone),
-              selected: widget.selectedId == null,
+              selected: selectedId == null,
               onTap: () => _pick(null),
             ),
             Flexible(
@@ -301,6 +287,70 @@ class _CategoryPickerContentState extends ConsumerState<_CategoryPickerContent> 
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One root category in the picker grid. When [selected], it gets a border,
+/// a check badge and the selected semantics flag (not color alone).
+class _RootTile extends StatelessWidget {
+  const _RootTile({required this.category, required this.selected, required this.onTap});
+
+  final Category category;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.finanColors;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final radius = BorderRadius.circular(Radii.md);
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? scheme.secondaryContainer : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: selected ? BorderSide(color: scheme.primary, width: 2) : BorderSide.none,
+        ),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(Insets.xs),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Badge(
+                  isLabelVisible: selected,
+                  backgroundColor: scheme.primary,
+                  label: Icon(Icons.check, size: 12, color: scheme.onPrimary),
+                  child: TokenAvatar(
+                    icon: AppIcons.of(category.icon),
+                    color: colors.token(category.colorToken),
+                    size: 44,
+                  ),
+                ),
+                const SizedBox(height: Insets.xs),
+                Text(
+                  category.name,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: selected
+                      ? theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSecondaryContainer,
+                        )
+                      : theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
