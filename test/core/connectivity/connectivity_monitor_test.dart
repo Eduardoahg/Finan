@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:finan_app/core/connectivity/connectivity_monitor.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -84,6 +86,54 @@ void main() {
     await _until(() => calls == 1);
     await monitor.checkNow();
     expect(calls, 2);
+    monitor.dispose();
+  });
+
+  test('no probes run after pause', () async {
+    var calls = 0;
+    final monitor = _monitor(() async {
+      calls++;
+      return true;
+    });
+    await _until(() => calls >= 1);
+    monitor.pause();
+    final before = calls;
+    await _wait(const Duration(milliseconds: 150));
+    expect(calls, before);
+    monitor.dispose();
+  });
+
+  test('an in-flight probe finishing after pause does not emit or reschedule', () async {
+    var calls = 0;
+    final gate = Completer<bool>();
+    final monitor = _monitor(() {
+      calls++;
+      return calls == 1 ? Future<bool>.value(true) : gate.future;
+    });
+    final seen = <bool>[];
+    final sub = monitor.watchOnline().listen(seen.add);
+    await _until(() => calls >= 2); // second probe is in flight
+    monitor.pause();
+    gate.complete(false);
+    await _wait(const Duration(milliseconds: 150));
+    expect(seen, [true]);
+    expect(calls, 2);
+    await sub.cancel();
+    monitor.dispose();
+  });
+
+  test('checkNow after pause probes and resumes scheduling', () async {
+    var calls = 0;
+    final monitor = _monitor(() async {
+      calls++;
+      return true;
+    });
+    await _until(() => calls >= 1);
+    monitor.pause();
+    final before = calls;
+    await monitor.checkNow();
+    expect(calls, before + 1);
+    await _until(() => calls >= before + 3);
     monitor.dispose();
   });
 

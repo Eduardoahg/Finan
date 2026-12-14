@@ -44,6 +44,14 @@ class ConnectivityMonitor {
   /// Probes right now and restarts the periodic schedule.
   Future<void> checkNow() => _run();
 
+  /// Stops probing (app in background). An in-flight probe result is dropped.
+  /// [checkNow] resumes normal scheduling.
+  void pause() {
+    _generation++;
+    _timer?.cancel();
+    _timer = null;
+  }
+
   void dispose() {
     _disposed = true;
     _timer?.cancel();

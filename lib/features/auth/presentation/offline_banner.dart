@@ -24,6 +24,8 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner> {
     super.initState();
     _lifecycle = AppLifecycleListener(
       onResume: () => ref.read(connectivityMonitorProvider)?.checkNow(),
+      onHide: () => ref.read(connectivityMonitorProvider)?.pause(),
+      onPause: () => ref.read(connectivityMonitorProvider)?.pause(),
     );
   }
 
