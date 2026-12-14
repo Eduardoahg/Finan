@@ -211,6 +211,90 @@ final class TransactionByIdFamily extends $Family
   String toString() => r'transactionByIdProvider';
 }
 
+/// Category ids most recently used by transactions of [kind], newest first.
+
+@ProviderFor(recentCategoryIds)
+final recentCategoryIdsProvider = RecentCategoryIdsFamily._();
+
+/// Category ids most recently used by transactions of [kind], newest first.
+
+final class RecentCategoryIdsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<String>>,
+          List<String>,
+          Stream<List<String>>
+        >
+    with $FutureModifier<List<String>>, $StreamProvider<List<String>> {
+  /// Category ids most recently used by transactions of [kind], newest first.
+  RecentCategoryIdsProvider._({
+    required RecentCategoryIdsFamily super.from,
+    required TransactionKind super.argument,
+  }) : super(
+         retry: null,
+         name: r'recentCategoryIdsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$recentCategoryIdsHash();
+
+  @override
+  String toString() {
+    return r'recentCategoryIdsProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<String>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<String>> create(Ref ref) {
+    final argument = this.argument as TransactionKind;
+    return recentCategoryIds(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is RecentCategoryIdsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$recentCategoryIdsHash() => r'ad764e0866acb3864cab073cc0cc33317f048ab9';
+
+/// Category ids most recently used by transactions of [kind], newest first.
+
+final class RecentCategoryIdsFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<String>>, TransactionKind> {
+  RecentCategoryIdsFamily._()
+    : super(
+        retry: null,
+        name: r'recentCategoryIdsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Category ids most recently used by transactions of [kind], newest first.
+
+  RecentCategoryIdsProvider call(TransactionKind kind) =>
+      RecentCategoryIdsProvider._(argument: kind, from: this);
+
+  @override
+  String toString() => r'recentCategoryIdsProvider';
+}
+
 /// Income/expense of the current calendar month in base currency.
 
 @ProviderFor(currentMonthTotals)

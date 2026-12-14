@@ -24,6 +24,10 @@ abstract interface class TransactionRepository {
 
   Future<Result<void>> restore(String id);
 
+  /// Distinct category ids used by live transactions of [kind], most recently
+  /// used first (latest `occurredAt`, then `createdAt`). At most [limit].
+  Stream<List<String>> watchRecentCategoryIds(TransactionKind kind, {int limit = 6});
+
   /// Totals for local dates in [from, to] inclusive.
   Stream<PeriodTotals> watchTotals({required DateTime from, required DateTime to});
 

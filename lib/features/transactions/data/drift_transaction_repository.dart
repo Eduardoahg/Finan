@@ -113,6 +113,20 @@ class DriftTransactionRepository implements TransactionRepository {
   }
 
   @override
+  Stream<List<String>> watchRecentCategoryIds(TransactionKind kind, {int limit = 6}) {
+    final t = _db.transactions;
+    final lastUsed = t.occurredAt.max();
+    final lastCreated = t.createdAt.max();
+    final query = _db.selectOnly(t)
+      ..addColumns([t.categoryId, lastUsed, lastCreated])
+      ..where(t.deletedAt.isNull() & t.kind.equals(kind.name) & t.categoryId.isNotNull())
+      ..groupBy([t.categoryId])
+      ..orderBy([OrderingTerm.desc(lastUsed), OrderingTerm.desc(lastCreated)])
+      ..limit(limit);
+    return query.watch().map((rows) => [for (final r in rows) r.read(t.categoryId)!]);
+  }
+
+  @override
   Stream<PeriodTotals> watchTotals({required DateTime from, required DateTime to}) {
     return _db
         .customSelect(

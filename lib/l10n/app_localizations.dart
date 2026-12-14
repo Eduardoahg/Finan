@@ -5665,6 +5665,42 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Por seguridad, anota solo los últimos 4 dígitos de la cuenta a la que transferiste.'**
   String get txPaidToHelper;
+
+  /// No description provided for @categoryFieldLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Categoría'**
+  String get categoryFieldLabel;
+
+  /// No description provided for @categoryPickerSearch.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar'**
+  String get categoryPickerSearch;
+
+  /// No description provided for @categoryPickerRecents.
+  ///
+  /// In es, this message translates to:
+  /// **'Recientes'**
+  String get categoryPickerRecents;
+
+  /// No description provided for @categoryPickerNone.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin categoría'**
+  String get categoryPickerNone;
+
+  /// No description provided for @categoryPickerGeneral.
+  ///
+  /// In es, this message translates to:
+  /// **'{name} (general)'**
+  String categoryPickerGeneral(String name);
+
+  /// No description provided for @categoryPickerBack.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver'**
+  String get categoryPickerBack;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

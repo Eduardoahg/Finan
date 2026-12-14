@@ -16,7 +16,7 @@ import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/providers.dart';
 import '../../categories/domain/category.dart';
-import '../../categories/providers.dart';
+import '../../categories/presentation/category_picker.dart';
 import '../../counterparties/domain/counterparty.dart';
 import '../../counterparties/providers.dart';
 import '../../income_sources/domain/income_source.dart';
@@ -575,8 +575,14 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 if (_kind == TransactionKind.income) ...[formGap, _incomeSourceDropdown()],
                 if (_kind == TransactionKind.income || _kind == TransactionKind.expense) ...[
                   formGap,
-                  _categoryDropdown(
-                    _kind == TransactionKind.income ? CategoryKind.income : CategoryKind.expense,
+                  CategoryPickerField(
+                    kind: _kind == TransactionKind.income
+                        ? CategoryKind.income
+                        : CategoryKind.expense,
+                    txKind: _kind,
+                    value: _categoryId,
+                    errorText: _errors['category'],
+                    onChanged: (id) => setState(() => _categoryId = id),
                   ),
                   formGap,
                   _counterpartyField(),
@@ -721,34 +727,6 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
           ),
       ],
       onChanged: onChanged,
-    );
-  }
-
-  Widget _categoryDropdown(CategoryKind kind) {
-    final categories = ref.watch(categoriesProvider(kind: kind)).value ?? const <Category>[];
-    final roots = categories.where((c) => c.isRoot).toList();
-    final items = <DropdownMenuItem<String?>>[
-      const DropdownMenuItem(value: null, child: Text('Sin categoría')),
-      for (final root in roots) ...[
-        DropdownMenuItem(value: root.id, child: Text(root.name)),
-        for (final child in categories.where((c) => c.parentId == root.id))
-          DropdownMenuItem(
-            value: child.id,
-            child: Padding(
-              padding: const EdgeInsets.only(left: Insets.lg),
-              child: Text(child.name),
-            ),
-          ),
-      ],
-    ];
-    final valid = items.any((i) => i.value == _categoryId);
-    return DropdownButtonFormField<String?>(
-      key: ValueKey('category-$kind-${categories.length}'),
-      initialValue: valid ? _categoryId : null,
-      isExpanded: true,
-      decoration: InputDecoration(labelText: 'Categoría', errorText: _errors['category']),
-      items: items,
-      onChanged: (id) => setState(() => _categoryId = id),
     );
   }
 

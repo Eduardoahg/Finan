@@ -3131,4 +3131,24 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get txPaidToHelper =>
       'Por seguridad, anota solo los últimos 4 dígitos de la cuenta a la que transferiste.';
+
+  @override
+  String get categoryFieldLabel => 'Categoría';
+
+  @override
+  String get categoryPickerSearch => 'Buscar';
+
+  @override
+  String get categoryPickerRecents => 'Recientes';
+
+  @override
+  String get categoryPickerNone => 'Sin categoría';
+
+  @override
+  String categoryPickerGeneral(String name) {
+    return '$name (general)';
+  }
+
+  @override
+  String get categoryPickerBack => 'Volver';
 }
