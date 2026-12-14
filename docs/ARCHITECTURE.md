@@ -273,7 +273,7 @@ Estado: la parte 1 (servidor y cuentas) está implementada y fusionada en main (
   | `lock_rls_auto_enable` | `20261213000510` | `20261213211914` |
 
   Si se adopta la CLI de Supabase más adelante, hay que alinear el historial con `supabase migration repair`.
-- Cliente: `SUPABASE_URL` y `SUPABASE_ANON_KEY` vía `--dart-define-from-file=env/dev.json` (`env/*.json` ignorados; `env/example.json` versionado con claves vacías). Con alguno vacío, la app arranca en Modo Solo Local, sin sección Cuenta ni ruta. Pasos de configuración: `docs/SUPABASE_SETUP.md`.
+- Cliente: `SUPABASE_URL` y `SUPABASE_ANON_KEY` vía `--dart-define-from-file=env/dev.json` (`env/*.json` ignorados; `env/example.json` versionado con claves vacías). Con alguno vacío (`cloudEnabled == false`), la app arranca en Modo Solo Local, sin puerta de entrada, sin aviso de conexión, sin sección Cuenta ni rutas `/welcome`; ese modo queda solo para desarrollo y tests. Pasos de configuración: `docs/SUPABASE_SETUP.md`.
 
 ### 5.1 Principios
 - Mismo esquema que Drift, columnas en `snake_case`, tipos de §4. Migraciones SQL versionadas en `supabase/migrations/` (explícitas por tabla). Única excepción de SQL dinámico: la función genérica `assert_same_owner` (§5.3); sus identificadores quedan fijos al crear cada trigger y nunca recibe texto del usuario.
@@ -337,7 +337,12 @@ Verificación: `supabase/tests/isolation_test.sql` (dos usuarios simulados con `
 - **Plantillas**: como se llama `signInWithOtp` con `shouldCreateUser: true`, un correo nuevo recibe la plantilla "Confirm signup" y uno ya registrado la "Magic Link"; ambas deben mostrar `{{ .Token }}` (ver `docs/SUPABASE_SETUP.md` §3).
 - **Correo**: el SMTP integrado de Supabase tiene un límite muy bajo; se configura SMTP personalizado de Gmail (host `smtp.gmail.com`, puerto 465, ~500 correos/día) y las plantillas «Magic Link» y «Confirm signup» con `{{ .Token }}`, longitud de código 6. La contraseña de aplicación la escribe el usuario en el panel; nunca va en el repo. Detalle en `docs/SUPABASE_SETUP.md`.
 - **Sesión**: `flutter_secure_storage` en Android/Windows, almacenamiento por defecto del SDK en Web; se restaura antes del primer frame. Una sesión guardada ilegible o rechazada deja la app en estado local sin error visible.
-- **Cerrar sesión** conserva los datos locales. El `user_id` local no se toca en la parte 1.
+- **Cerrar sesión** conserva los datos locales. El `user_id` local no se toca en la parte 1. Al cerrar sesión o borrar la cuenta, la puerta lleva a Bienvenida.
+- **Puerta de entrada** (solo con `cloudEnabled == true`): el router redirige toda ruta a `/welcome` si no hay sesión, y `/welcome…` a `/` si la hay. El estado se lee síncrono de `AuthRepository.current` (el primer frame ya decide bien) y el router se refresca con cada cambio de `authStateProvider`. Con sesión guardada la app entra directo a Inicio aunque no haya conexión; el primer uso requiere internet e iniciar sesión.
+- **Rutas** (fuera del shell, sin barra de navegación): `/welcome` (logo, "Iniciar sesión", "Crear cuenta"), `/welcome/sign-in`, `/welcome/sign-up` y `/welcome/code` (6 dígitos, reutilizada para ambos modos; reenviar usa el mismo modo). El correo y el modo viajan en `extra` de go_router, nunca en la URL; sin `extra` se vuelve a `/welcome`. Ya no existen `/more/account/email` ni `/more/account/code`. Más > Cuenta solo muestra el correo, "Cerrar sesión" y "Borrar cuenta".
+- **Iniciar sesión vs. crear cuenta**: iniciar sesión envía el OTP con `shouldCreateUser: false`; si el correo no tiene cuenta se muestra "No encontramos una cuenta con ese correo" con botón "Crear cuenta" (lleva a crear cuenta con el correo ya escrito). Crear cuenta usa `shouldCreateUser: true`; si el correo ya existía, el código igual deja entrar. Riesgo aceptado: ese mensaje revela si un correo está registrado (enumeración); se acepta por usabilidad y el límite de envíos de Supabase lo frena. Sin conexión, el envío falla con `NetworkFailure`.
+- **Aviso sin conexión**: `ConnectivityMonitor` (core, Dart puro + `Timer`) ejecuta una sonda inyectada al arrancar, cada 60 s con conexión, cada 15 s sin ella y bajo demanda (`checkNow`, al volver la app a primer plano); emite `bool` solo al cambiar. La sonda de Supabase es `from('accounts').select('id').limit(1)` con límite de 5 s: cualquier respuesta del servidor (incluso un `PostgrestException`, p. ej. sin sesión) cuenta como conexión; error de transporte o tiempo agotado, como sin conexión. No se usa `connectivity_plus`. `OfflineBanner` va arriba de toda la app (también en Bienvenida), solo con nube configurada, en color de alerta (ámbar) con icono `cloud_off` y el texto "Sin conexión. Tus datos se guardan en este dispositivo y se subirán cuando vuelva la conexión." La subida real llega con la sincronización (parte 2); hasta entonces el texto adelanta un comportamiento que aún no existe (el usuario fue avisado).
+- **Logo**: `assets/branding/logo_app.png` (768 px) se muestra en Bienvenida; el icono de app y la nueva paleta están pendientes.
 - **`delete_my_account()`**: función `SECURITY DEFINER` (`search_path` fijo) que borra en orden de dependencias todas las filas del `auth.uid()` en las 23 tablas y luego el usuario de `auth.users`. `EXECUTE` solo para `authenticated`; sin `sub` en el JWT lanza 42501.
   - El advisor de Supabase emite el WARN 0029 (función `SECURITY DEFINER` ejecutable por `authenticated`). **Es intencional**: la cuenta se borra desde el cliente autenticado y no hay otra vía (sin `service_role` en el cliente). No "arreglarlo".
   - Al añadir una tabla sincronizable: nueva migración que reemplace `delete_my_account`, actualizar los arrays del test de aislamiento y el test de paridad.
@@ -352,9 +357,9 @@ Verificación: `supabase/tests/isolation_test.sql` (dos usuarios simulados con `
 ## 6. Motor de sincronización y seguridad local
 
 ### 6.1 Modos
-Parte 1 (servidor y cuentas): solo existe el inicio/cierre de sesión y el borrado de cuenta; no hay sync, no se asigna `user_id` a filas locales y la app sigue 100 % local. Lo descrito abajo es el alcance completo de la Fase 4.
+Parte 1 (servidor y cuentas): existen la puerta de entrada (Bienvenida, ver §5.5), el inicio/cierre de sesión y el borrado de cuenta; no hay sync, no se asigna `user_id` a filas locales y los datos siguen 100 % locales. Lo descrito abajo es el alcance completo de la Fase 4.
 
-- **Modo Solo Local** (por defecto, sin cuenta): `user_id = null`, sin red.
+- **Modo Solo Local** (sin cuenta): `user_id = null`, sin red. Con la nube configurada ya no es accesible para el usuario (la puerta exige iniciar sesión); queda solo para desarrollo y tests, sin claves en `env/*.json`.
 - **Activar nube**: el usuario inicia sesión → se ofrece "subir mis datos locales a esta cuenta". Se asigna `user_id` a todas las filas, `sync_state = 1`, y se hace el primer push. Si la cuenta ya tiene datos de otro dispositivo, los UUID permiten fusionar sin colisiones; duplicados semánticos (misma cuenta creada en 2 equipos) se muestran para fusión manual.
 - **Cerrar sesión**: opción de conservar datos locales (vuelven a modo local) o borrarlos del dispositivo. (Parte 1: solo conserva; borrar del dispositivo llega después.)
 
@@ -370,13 +375,14 @@ Parte 1 (servidor y cuentas): solo existe el inicio/cierre de sesión y el borra
 ### 6.3 Almacenamiento seguro por plataforma
 - **Android**: `flutter_secure_storage` (Keystore). Sesión Supabase persistida a través de un `LocalStorage` personalizado que usa secure storage.
 - **Windows**: `flutter_secure_storage` (DPAPI, ligado al usuario de Windows).
+- **Firma de release (Android)**: `android/app/build.gradle.kts` lee `android/key.properties` (en `.gitignore`), que apunta a un keystore guardado fuera del repositorio. El keystore debe respaldarse y nunca versionarse; sin `key.properties`, las builds release caen a las claves de debug.
 - **Web**: no existe almacén seguro real en el navegador. Medidas: la sesión Supabase usa el almacenamiento por defecto del SDK (flujo PKCE por defecto del paquete, sin aceptar sesión desde la URL) y refresh tokens rotativos; las claves BYOK en Web **no se persisten en claro**: se cifran con AES-GCM usando una clave derivada (Argon2id) del PIN de la app, o se piden en cada sesión. Se documenta al usuario.
 
 ### 6.4 Bloqueo y privacidad
 - PIN de 6 dígitos: hash Argon2id + sal en secure storage; intentos limitados con retardo creciente; tras N fallos, espera obligatoria.
 - Biometría (`local_auth`) en Android como atajo al PIN; Windows Hello opcional.
 - Auto-bloqueo al pasar a segundo plano tras X segundos (configurable).
-- Android: `FLAG_SECURE` en `MainActivity` (bloquea capturas y la miniatura en recientes) activable por el usuario. Web/Windows: overlay que oculta contenido al perder foco.
+- Android: vista previa en recientes oculta (`MainActivity.kt`): en Android 13+ se usa `setRecentsScreenshotEnabled(false)` (las capturas dentro de la app siguen permitidas); en Android 12 y anteriores se usa `FLAG_SECURE`, que además bloquea capturas y grabación. Hacerlo activable por el usuario queda para la parte 3. Web/Windows: overlay que oculta contenido al perder foco.
 - Modo privacidad: un toque oculta todos los montos (`AmountText` muestra `••••`).
 - Cifrado en reposo de la DB local (SQLCipher en A/W) se evaluará en Fase 4; requiere cambiar a `sqlcipher_flutter_libs`. En Web no aplica de forma nativa.
 
@@ -485,8 +491,13 @@ Inter empaquetada. Escala: Display 32, Title 22/18, Body 15/14, Label 13/12. Tod
 
 ### 8.3 Layout adaptativo
 - Compacto (< 600 dp, Android): `NavigationBar` con 5 destinos (Inicio, Movimientos, Cuentas, Reportes, Más; "Planes" se suma en Fase 3), FAB "Nuevo movimiento", hojas inferiores para formularios, gestos de deslizar en filas (editar/borrar con deshacer).
+- Navegación por pestañas (`lib/app/shell.dart`): tocar cualquier pestaña de la barra inferior o del riel abre esa pestaña siempre en su página de inicio (no se conserva pila por pestaña); salir de la app y volver conserva la pantalla actual.
 - Medio (600–1023 dp): `NavigationRail`.
 - Expandido (≥ 1024 dp, Windows/Web): barra lateral con secciones, vista lista/detalle dividida, tablas con columnas ordenables, atajos de teclado (`Ctrl+N` nuevo movimiento; `/` buscar pendiente). En Movimientos: tabla paginada con columnas ordenables a partir de 1024 dp y panel de detalle a la derecha a partir de 1280 dp.
+
+### 8.4 Formulario de movimiento
+- **Transferencia vs. gasto**: el segmento "Transferencia" se muestra como **"Entre mis cuentas"** (solo en el formulario; el enum y los listados no cambian). Al elegirlo aparece el aviso "¿Le pagaste a alguien por transferencia? Regístralo como gasto." con el botón "Registrar como gasto", que cambia a Gasto con método "Transferencia bancaria" y conserva monto y cuenta origen. En Gasto con ese método, la contraparte se llama "Pagado a (opcional)" y bajo Descripción sale la ayuda "Por seguridad, anota solo los últimos 4 dígitos de la cuenta a la que transferiste."
+- **Selector de categorías**: `CategoryPickerField` (icono, color y nombre de la elegida, o "Sin categoría") abre `showCategoryPicker`: hoja inferior (< 600 dp) o diálogo (≥ 600 dp) con buscador (sin distinguir mayúsculas ni tildes; filtra principales y subcategorías), hasta 6 recientes del tipo (de los últimos movimientos no borrados), cuadrícula de categorías principales (con subcategorías se despliegan como chips; el primero, "<Nombre> (general)", elige la principal) y "Sin categoría" al final. Cerrar sin elegir no cambia la selección. Solo en el formulario de movimiento; las reglas recurrentes conservan su desplegable.
 
 ---
 

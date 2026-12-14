@@ -9,7 +9,7 @@ Proyecto: "Finan", ref `qzwlixitfherrdesthan`, región `us-east-2`. Este documen
    - `SUPABASE_URL`: la "Project URL".
    - `SUPABASE_ANON_KEY`: la clave **publicable** (anon). Es pública por diseño; la protección es RLS.
 3. **Nunca** uses ni copies la clave `service_role` o `secret` al cliente, al repo o a un chat.
-4. Ejecuta con `flutter run --dart-define-from-file=env/dev.json`. Con alguna clave vacía la app arranca en Modo Solo Local (sin sección Cuenta).
+4. Ejecuta con `flutter run --dart-define-from-file=env/dev.json`. Con alguna clave vacía la app arranca en Modo Solo Local (sin puerta de entrada, sin aviso de conexión ni sección Cuenta); ese modo es solo para desarrollo y tests.
 
 ## 2. SMTP de Gmail (correo del código)
 
@@ -37,9 +37,13 @@ Nota: la documentación de Supabase (guía "Passwordless email logins" y la refe
 ## 4. Pruebas manuales (las haces tú)
 
 En Android, Windows y Web, con `env/dev.json` real:
-- Pedir código, recibirlo por correo, entrar. Probar con un correo nuevo Y con un correo ya registrado (los dos deben recibir un código de 6 dígitos, no un enlace).
-- Cerrar sesión: los datos locales siguen ahí.
-- Eliminar cuenta: la cuenta desaparece del servidor; los datos locales siguen.
+- La app abre en Bienvenida (sin sesión guardada), con el logo y los botones "Iniciar sesión" y "Crear cuenta".
+- Crear cuenta con un correo nuevo: recibir el código de 6 dígitos (no un enlace) y entrar. Repetir con un correo ya registrado: también debe recibir código y entrar.
+- Iniciar sesión con un correo desconocido: debe salir "No encontramos una cuenta con ese correo" con el botón "Crear cuenta", que abre crear cuenta con el correo ya escrito.
+- Iniciar sesión con un correo registrado: recibir el código y entrar a Inicio.
+- Con sesión guardada, cerrar y abrir la app: entra directo a Inicio. Sin red, debe salir el aviso "Sin conexión…" arriba y desaparecer al volver la conexión.
+- Cerrar sesión: vuelve a Bienvenida y los datos locales siguen ahí.
+- Eliminar cuenta: la cuenta desaparece del servidor, la app vuelve a Bienvenida y los datos locales siguen.
 - Arranque sin red con una sesión guardada: la app abre en local sin error.
 - Sesión guardada corrupta (borra o altera el valor en el almacén seguro): la app arranca en estado local sin error visible.
 
