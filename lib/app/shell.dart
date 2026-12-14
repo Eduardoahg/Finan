@@ -35,7 +35,9 @@ class AdaptiveShell extends ConsumerWidget {
 
   final StatefulNavigationShell shell;
 
-  void _go(int index) => shell.goBranch(index, initialLocation: index == shell.currentIndex);
+  // Every tab opens at its start page; leaving and returning to the app keeps
+  // the current screen (that is the OS, not the shell).
+  void _go(int index) => shell.goBranch(index, initialLocation: true);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => CallbackShortcuts(

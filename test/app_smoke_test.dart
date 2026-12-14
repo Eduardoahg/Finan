@@ -112,6 +112,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Movimientos (CSV)'), findsOneWidget);
 
+    // Switching tabs and coming back opens each tab at its start page.
+    await tester.tap(find.text('Cuentas'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Más'));
+    await tester.pumpAndSettle();
+    expect(find.text('Movimientos (CSV)'), findsNothing);
+    expect(find.text('Respaldo e importación'), findsOneWidget);
+
     await disposeApp(tester, db);
   });
 
