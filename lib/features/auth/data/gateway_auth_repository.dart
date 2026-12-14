@@ -102,7 +102,9 @@ class GatewayAuthRepository implements AuthRepository {
     try {
       await _gateway.signOut();
     } on Object catch (err) {
-      return Err(_map(err));
+      // gotrue clears the local session before calling /logout, so offline
+      // the user is already signed out: the failed revoke is not an error.
+      if (!_isOffline(err)) return Err(_map(err));
     }
     _pendingEmail = null;
     _emit(const AuthState.local());
@@ -151,6 +153,11 @@ class GatewayAuthRepository implements AuthRepository {
     }
     return const AuthFailure();
   }
+
+  bool _isOffline(Object err) =>
+      err is GatewayNetworkException ||
+      err is AuthRetryableFetchException ||
+      err is TimeoutException;
 
   bool _isRateLimit(AuthException e) =>
       e.statusCode == '429' || (e.code?.contains('rate_limit') ?? false);

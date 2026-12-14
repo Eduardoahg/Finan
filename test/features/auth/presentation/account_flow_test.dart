@@ -31,6 +31,7 @@ class FakeAuthRepository implements AuthRepository {
   Result<void> requestResult = const Ok(null);
   Result<void> verifyResult = const Ok(null);
   Result<void> deleteResult = const Ok(null);
+  Completer<void>? deleteGate;
 
   void _emit(AuthState s) {
     state = s;
@@ -74,6 +75,7 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<Result<void>> deleteAccount() async {
     deleteCalls++;
+    await deleteGate?.future;
     final r = deleteResult;
     if (r is Ok<void>) _emit(const AuthState.local());
     return r;
@@ -256,6 +258,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.deleteCalls, 2);
     expect(find.text('Tus datos están solo en este dispositivo'), findsOneWidget);
+    expect(
+      find.text('Cuenta eliminada. Tus datos de este dispositivo se conservan.'),
+      findsOneWidget,
+    );
     await h.dispose();
   });
 
@@ -290,12 +296,103 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.signOutCalls, 1);
+    expect(find.byType(SnackBar), findsNothing);
     expect(find.text('Tus datos están solo en este dispositivo'), findsOneWidget);
     final rows = await h.query(() => h.f.db.select(h.f.db.accounts).get());
     expect(rows.map((a) => a.name), contains('Cartera'));
     _go(tester, Routes.accounts);
     await tester.pumpAndSettle();
     expect(find.text('Cartera'), findsOneWidget);
+    await h.dispose();
+  });
+
+  testWidgets('resend rate limited shows the wait message and restarts the countdown', (
+    tester,
+  ) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final repo = FakeAuthRepository();
+    await _mount(tester, h.f, repo);
+    await _signIn(tester);
+
+    Finder resend() => find.byKey(const ValueKey('resend-code'));
+    await tester.pump(const Duration(seconds: 61));
+    expect(tester.widget<TextButton>(resend()).onPressed, isNotNull);
+
+    repo.requestResult = const Err(RateLimitFailure());
+    await tester.tap(resend());
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text(const RateLimitFailure().message), findsOneWidget);
+    expect(tester.widget<TextButton>(resend()).onPressed, isNull);
+    expect(find.text('Reenviar código en 60 s'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 61));
+    await h.dispose();
+  });
+
+  testWidgets('opening the code route without an email lands on the email page', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    await _mount(tester, h.f, FakeAuthRepository());
+    _go(tester, Routes.signInCode);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('sign-in-email-field')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sign-in-code-field')), findsNothing);
+    await h.dispose();
+  });
+
+  testWidgets('a signed-in user is redirected away from the sign-in routes', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final repo = FakeAuthRepository(
+      initial: const AuthState.signedIn(email: 'ana@example.com', userId: 'u1'),
+    );
+    await _mount(tester, h.f, repo);
+    for (final route in [Routes.signInEmail, Routes.signInCode]) {
+      _go(tester, route);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('sign-in-email-field')), findsNothing);
+      expect(find.text('Cerrar sesión'), findsOneWidget);
+    }
+    await h.dispose();
+  });
+
+  testWidgets('delete dialog cannot be dismissed while deleting', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final repo = FakeAuthRepository(
+      initial: const AuthState.signedIn(email: 'ana@example.com', userId: 'u1'),
+    )..deleteGate = Completer<void>();
+    await _mount(tester, h.f, repo);
+    _go(tester, Routes.userAccount);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Eliminar mi cuenta'));
+    await tester.pumpAndSettle();
+    // Idle: cancel works.
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('delete-account-field')), findsNothing);
+
+    await tester.tap(find.text('Eliminar mi cuenta'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('delete-account-field')), 'ELIMINAR');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('delete-account-confirm')));
+    await tester.pump();
+    expect(repo.deleteCalls, 1);
+
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('delete-account-field')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('delete-account-field')), findsOneWidget);
+
+    repo.deleteGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('delete-account-field')), findsNothing);
     await h.dispose();
   });
 }

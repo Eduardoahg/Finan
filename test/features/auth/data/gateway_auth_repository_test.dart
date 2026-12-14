@@ -5,7 +5,8 @@ import 'package:finan_app/features/auth/data/auth_gateway.dart';
 import 'package:finan_app/features/auth/data/gateway_auth_repository.dart';
 import 'package:finan_app/features/auth/domain/auth_state.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthApiException, AuthRetryableFetchException;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthApiException, AuthRetryableFetchException;
 
 class FakeAuthGateway implements AuthGateway {
   final _users = StreamController<({String email, String userId})?>.broadcast();
@@ -13,6 +14,7 @@ class FakeAuthGateway implements AuthGateway {
   Object? sendError;
   Object? verifyError;
   Object? deleteError;
+  Object? signOutError;
   final calls = <String>[];
 
   @override
@@ -43,6 +45,7 @@ class FakeAuthGateway implements AuthGateway {
   Future<void> signOut() async {
     calls.add('signOut');
     _set(null);
+    if (signOutError != null) throw signOutError!;
   }
 
   @override
@@ -117,7 +120,10 @@ void main() {
     gw.verifyError = const GatewayNetworkException();
     gw.deleteError = const GatewayNetworkException();
     expect(((await repo.requestCode('a@b.co')) as Err<void>).failure, isA<NetworkFailure>());
-    expect(((await repo.verifyCode('a@b.co', '123456')) as Err<void>).failure, isA<NetworkFailure>());
+    expect(
+      ((await repo.verifyCode('a@b.co', '123456')) as Err<void>).failure,
+      isA<NetworkFailure>(),
+    );
     expect(((await repo.deleteAccount()) as Err<void>).failure, isA<NetworkFailure>());
   });
 
@@ -161,6 +167,30 @@ void main() {
       const AuthState.signedIn(email: 'a@b.co', userId: 'u1'),
       const AuthState.local(),
     ]);
+  });
+
+  test('offline signOut (session cleared, revoke fails) still succeeds', () async {
+    final states = <AuthState>[];
+    final sub = repo.watchState().listen(states.add);
+    await Future<void>.delayed(Duration.zero);
+    await repo.verifyCode('a@b.co', '123456');
+    await Future<void>.delayed(Duration.zero);
+    for (final e in <Object>[
+      const GatewayNetworkException(),
+      AuthRetryableFetchException(message: 'x'),
+      TimeoutException('x'),
+    ]) {
+      gw.signOutError = e;
+      expect(await repo.signOut(), isA<Ok<void>>());
+    }
+    await Future<void>.delayed(Duration.zero);
+    await sub.cancel();
+    expect(states.last, const AuthState.local());
+  });
+
+  test('signOut with a server error other than network still fails', () async {
+    gw.signOutError = const AuthApiException('x', statusCode: '500');
+    expect(await repo.signOut(), isA<Err<void>>());
   });
 
   test('signOut with no session still reports local', () async {

@@ -51,6 +51,12 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     if (result is Err<void>) showMessage(context, result.failure.message);
   }
 
+  Future<void> _delete() async {
+    final l10n = context.l10n;
+    final deleted = await showDeleteAccountDialog(context);
+    if (deleted == true && mounted) showMessage(context, l10n.deleteAccountDone);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -133,7 +139,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
         const SizedBox(height: Insets.sm),
         TextButton.icon(
           style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
-          onPressed: _busy ? null : () => showDeleteAccountDialog(context),
+          onPressed: _busy ? null : _delete,
           icon: const Icon(Icons.delete_outline),
           label: Text(l10n.deleteAccountAction),
         ),

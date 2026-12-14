@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/accounts/presentation/account_detail_page.dart';
 import '../features/accounts/presentation/account_form_page.dart';
 import '../features/accounts/presentation/accounts_page.dart';
+import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/account_page.dart';
 import '../features/auth/presentation/sign_in_code_page.dart';
 import '../features/auth/presentation/sign_in_email_page.dart';
@@ -108,9 +109,19 @@ final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
 final routerProvider = Provider<GoRouter>((ref) {
   final cloud = ref.read(cloudEnabledProvider);
+  // Keep the auth stream alive so `redirect` can read its latest value.
+  if (cloud) ref.listen(authStateProvider, (_, _) {});
   final router = GoRouter(
     navigatorKey: _rootKey,
     initialLocation: Routes.home,
+    // A signed-in user has nothing to do on the sign-in steps.
+    redirect: (context, state) {
+      if (!cloud) return null;
+      final path = state.uri.path;
+      if (path != Routes.signInEmail && path != Routes.signInCode) return null;
+      final auth = ref.read(authStateProvider).value;
+      return auth is AuthSignedIn ? Routes.userAccount : null;
+    },
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AdaptiveShell(shell: shell),

@@ -1035,5 +1035,6 @@
   "deleteAccountTitle": "Eliminar tu cuenta",
   "deleteAccountBody": "Se borra tu cuenta y los datos guardados en el servidor. Los datos de este dispositivo se conservan.",
   "deleteAccountTypePrompt": "Para confirmar, escribe ELIMINAR",
-  "deleteAccountConfirm": "Eliminar cuenta"
+  "deleteAccountConfirm": "Eliminar cuenta",
+  "deleteAccountDone": "Cuenta eliminada. Tus datos de este dispositivo se conservan."
 }
