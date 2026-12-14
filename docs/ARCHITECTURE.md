@@ -254,7 +254,7 @@ Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `tran
 
 ## 5. Supabase (Fase 4)
 
-Estado: la parte 1 (servidor y cuentas) está implementada en la rama `feat/phase4-part1-accounts` (sin fusionar). El servidor ya tiene las 23 tablas sincronizables con RLS; el motor de sync llega en la parte 2.
+Estado: la parte 1 (servidor y cuentas) está implementada y fusionada en main (2026-12-13). El servidor ya tiene las 23 tablas sincronizables con RLS; el motor de sync llega en la parte 2.
 
 ### 5.0 Proyecto y configuración
 - Proyecto Supabase "Finan", ref `qzwlixitfherrdesthan`, región `us-east-2`. El ref no es secreto.

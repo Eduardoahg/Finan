@@ -53,3 +53,6 @@ app.*.map.json
 .env.*
 env/*.json
 !env/example.json
+
+# Claude Code personal settings
+.claude/settings.local.json
