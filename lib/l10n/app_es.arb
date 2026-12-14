@@ -1039,8 +1039,8 @@
   "deleteAccountConfirm": "Eliminar cuenta",
   "offlineBanner": "Sin conexión. Tus datos se guardan en este dispositivo y se subirán cuando vuelva la conexión.",
   "txKindOwnAccounts": "Entre mis cuentas",
-  "txTransferHint": "Si pagas a otra persona o comercio, regístralo como gasto. \"Entre mis cuentas\" es solo para mover dinero entre tus cuentas.",
+  "txTransferHint": "¿Le pagaste a alguien por transferencia? Regístralo como gasto.",
   "txTransferHintAction": "Registrar como gasto",
   "txPaidToLabel": "Pagado a (opcional)",
-  "txPaidToHelper": "Escribe solo el nombre. No pongas números de cuenta ni claves."
+  "txPaidToHelper": "Por seguridad, anota solo los últimos 4 dígitos de la cuenta a la que transferiste."
 }

@@ -602,6 +602,12 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
                     labelText: 'Descripción (opcional)',
+                    helperText:
+                        _kind == TransactionKind.expense &&
+                            _paymentMethod == PaymentMethod.bankTransfer
+                        ? context.l10n.txPaidToHelper
+                        : null,
+                    helperMaxLines: 2,
                     errorText: _errors['description'],
                     counterText: '',
                   ),
@@ -795,8 +801,6 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
               : paidByTransfer
               ? context.l10n.txPaidToLabel
               : 'Comercio (opcional)',
-          helperText: paidByTransfer ? context.l10n.txPaidToHelper : null,
-          helperMaxLines: 2,
           errorText: _errors['counterparty'],
           counterText: '',
         ),

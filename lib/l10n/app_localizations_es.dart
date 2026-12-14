@@ -3120,8 +3120,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get txKindOwnAccounts => 'Entre mis cuentas';
 
   @override
-  String get txTransferHint =>
-      'Si pagas a otra persona o comercio, regístralo como gasto. \"Entre mis cuentas\" es solo para mover dinero entre tus cuentas.';
+  String get txTransferHint => '¿Le pagaste a alguien por transferencia? Regístralo como gasto.';
 
   @override
   String get txTransferHintAction => 'Registrar como gasto';
@@ -3130,5 +3129,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get txPaidToLabel => 'Pagado a (opcional)';
 
   @override
-  String get txPaidToHelper => 'Escribe solo el nombre. No pongas números de cuenta ni claves.';
+  String get txPaidToHelper =>
+      'Por seguridad, anota solo los últimos 4 dígitos de la cuenta a la que transferiste.';
 }

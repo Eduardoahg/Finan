@@ -5645,7 +5645,7 @@ abstract class AppLocalizations {
   /// No description provided for @txTransferHint.
   ///
   /// In es, this message translates to:
-  /// **'Si pagas a otra persona o comercio, regístralo como gasto. \"Entre mis cuentas\" es solo para mover dinero entre tus cuentas.'**
+  /// **'¿Le pagaste a alguien por transferencia? Regístralo como gasto.'**
   String get txTransferHint;
 
   /// No description provided for @txTransferHintAction.
@@ -5663,7 +5663,7 @@ abstract class AppLocalizations {
   /// No description provided for @txPaidToHelper.
   ///
   /// In es, this message translates to:
-  /// **'Escribe solo el nombre. No pongas números de cuenta ni claves.'**
+  /// **'Por seguridad, anota solo los últimos 4 dígitos de la cuenta a la que transferiste.'**
   String get txPaidToHelper;
 }
 

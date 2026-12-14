@@ -9,10 +9,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _hint =
-    'Si pagas a otra persona o comercio, regístralo como gasto. '
-    '"Entre mis cuentas" es solo para mover dinero entre tus cuentas.';
-const _helper = 'Escribe solo el nombre. No pongas números de cuenta ni claves.';
+const _hint = '¿Le pagaste a alguien por transferencia? Regístralo como gasto.';
+const _helper =
+    'Por seguridad, anota solo los últimos 4 dígitos de la cuenta a la que transferiste.';
 
 Future<void> _pump(WidgetTester tester, [int n = 20]) async {
   for (var i = 0; i < n; i++) {
