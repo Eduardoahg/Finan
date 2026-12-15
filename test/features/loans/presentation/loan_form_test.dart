@@ -259,7 +259,8 @@ void main() {
     await tester.pumpAndSettle();
     final saved = await h.query(() => h.f.repo.watchLoans().first);
     expect(saved.single.termCount, 6);
-    expect((await h.query(() => h.f.installments(saved.single.id))), hasLength(6));
+    final rows = await h.query(() => h.f.installments(saved.single.id));
+    expect(rows.where((r) => r.deletedAt == null), hasLength(6));
     await h.dispose();
   });
 }

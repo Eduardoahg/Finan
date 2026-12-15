@@ -47,11 +47,12 @@ void main() {
       final rows = await f.installments(loan.id);
       expect(rows, hasLength(12));
       expect(rows.every((i) => i.status == 'due' && i.paidMinor == 0), isTrue);
-      expect(rows.first.id, isNot(first.id));
+      // Same seq, same row: the schedule is rewritten in place.
+      expect(rows.first.id, first.id);
       final tombstones = await f.db.select(f.db.loanPayments).get();
       expect(tombstones, hasLength(1));
       expect(tombstones.single.deletedAt, isNotNull);
-      expect(tombstones.single.installmentId, isNull);
+      expect(tombstones.single.installmentId, first.id);
       expect(tombstones.single.syncState, 1);
     });
   });

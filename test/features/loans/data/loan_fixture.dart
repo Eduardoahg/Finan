@@ -30,13 +30,13 @@ T ok<T>(Result<T> r) => switch (r) {
 
 /// Shared wiring for loan repository tests.
 class LoanFixture {
-  LoanFixture(DateTime now) : clock = FakeClock(now) {
+  LoanFixture(DateTime now, {IdGenerator? ids}) : clock = FakeClock(now) {
     db = AppDatabase(NativeDatabase.memory());
-    final ids = IdGenerator();
-    final counterparties = DriftCounterpartyRepository(db, clock, ids);
-    accounts = DriftAccountRepository(db, clock, ids);
-    txs = DriftTransactionRepository(db, clock, ids, counterparties);
-    repo = DriftLoanRepository(db, clock, ids, txs, counterparties);
+    final gen = ids ?? IdGenerator();
+    final counterparties = DriftCounterpartyRepository(db, clock, gen);
+    accounts = DriftAccountRepository(db, clock, gen);
+    txs = DriftTransactionRepository(db, clock, gen, counterparties);
+    repo = DriftLoanRepository(db, clock, gen, txs, counterparties);
   }
 
   final FakeClock clock;

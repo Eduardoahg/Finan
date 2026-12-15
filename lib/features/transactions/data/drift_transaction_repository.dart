@@ -369,8 +369,16 @@ class DriftTransactionRepository implements TransactionRepository {
 
     final String id;
     final existingId = d.id;
-    if (existingId == null) {
-      id = _ids.next();
+    // A caller-chosen id (a rule-born row with a deterministic id) that has
+    // no row yet is an insert; a tombstoned row still counts as existing.
+    final isNew =
+        existingId == null ||
+        await (_db.select(
+              _db.transactions,
+            )..where((t) => t.id.equals(existingId))).getSingleOrNull() ==
+            null;
+    if (isNew) {
+      id = existingId ?? _ids.next();
       await _db
           .into(_db.transactions)
           .insert(companion.copyWith(id: Value(id), createdAt: Value(now)));

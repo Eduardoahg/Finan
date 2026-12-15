@@ -369,7 +369,10 @@ void main() {
               ),
         ),
       );
-      final rows = await f.installments(loan.id);
+      final rows = [
+        for (final r in await f.installments(loan.id))
+          if (r.deletedAt == null) r,
+      ];
       expect(rows, hasLength(10));
       for (final r in rows) {
         expect(r.insuranceMinor, r.dueOn.compareTo('2026-07-01') >= 0 ? 165000 : 150000);

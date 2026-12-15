@@ -11,6 +11,7 @@ import '../../../core/money/rounding.dart';
 import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
+import '../../../core/utils/deterministic_ids.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../cards/data/card_charges_category.dart';
 import '../../counterparties/domain/counterparty.dart';
@@ -449,23 +450,8 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
               counterpartyId,
             ).copyWith(updatedAt: Value(now), syncState: const Value(1)),
           );
-          // Only tombstones of undone payments can still point at the old
-          // rows: detach them (they stay soft-deleted, so sync still sees
-          // the deletion) before the hard delete. The unique (loan_id, seq)
-          // index would reject soft-deleted duplicates.
-          await (_db.update(_db.loanPayments)..where(
-                (x) => x.loanId.equals(id) & x.deletedAt.isNotNull() & x.installmentId.isNotNull(),
-              ))
-              .write(
-                LoanPaymentsCompanion(
-                  installmentId: const Value(null),
-                  updatedAt: Value(now),
-                  syncState: const Value(1),
-                ),
-              );
-          await (_db.delete(_db.loanInstallments)..where((i) => i.loanId.equals(id))).go();
           final insurances = await _terms.replaceInsurances(id, d.insurances, now);
-          await _insertInstallments(id, p, insurances, now);
+          await _insertInstallments(id, p, insurances, now, regenerate: true);
 
           if (disbursementDraft != null) {
             await _writeTx(disbursementDraft);
@@ -1282,9 +1268,19 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     for (final row in loans) {
       final loan = await _loadLoan(row.id);
       if (loan == null) continue;
-      final existing = await (_db.select(
+      // Tombstoned rows (a shortened schedule) are not part of it: a seq that
+      // comes back revives its own row below.
+      final all = await (_db.select(
         _db.loanInstallments,
       )..where((i) => i.loanId.equals(row.id))).get();
+      final existing = [
+        for (final i in all)
+          if (i.deletedAt == null) i,
+      ];
+      final tombstoned = {
+        for (final i in all)
+          if (i.deletedAt != null) i.seq: i,
+      };
       final lastSeq = existing.fold<int>(0, (m, i) => i.seq > m ? i.seq : m);
       final insurances = await _terms.insurances(row.id);
       final changes = await _terms.rateChanges(row.id);
@@ -1310,21 +1306,41 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
           frequency: loan.frequency,
           intervalDays: loan.intervalDays,
         );
-        await _db
-            .into(_db.loanInstallments)
-            .insert(
-              LoanInstallmentsCompanion.insert(
-                id: _ids.next(),
-                createdAt: now,
-                updatedAt: now,
-                loanId: row.id,
-                seq: r.seq,
-                dueOn: r.dueOn,
-                principalMinor: 0,
-                interestMinor: interest,
-                insuranceMinor: Value(r.insuranceMinor),
-              ),
-            );
+        final id = DeterministicIds.installment(row.id, r.seq);
+        if (tombstoned.containsKey(r.seq)) {
+          // The (loan, seq) index also covers tombstones: revive the row.
+          await (_db.update(_db.loanInstallments)..where((i) => i.id.equals(id))).write(
+            LoanInstallmentsCompanion(
+              dueOn: Value(r.dueOn),
+              principalMinor: const Value(0),
+              interestMinor: Value(interest),
+              feeMinor: const Value(0),
+              insuranceMinor: Value(r.insuranceMinor),
+              paidMinor: const Value(0),
+              status: const Value('due'),
+              autoPostSkipped: const Value(false),
+              deletedAt: const Value(null),
+              updatedAt: Value(now),
+              syncState: const Value(1),
+            ),
+          );
+        } else {
+          await _db
+              .into(_db.loanInstallments)
+              .insert(
+                LoanInstallmentsCompanion.insert(
+                  id: id,
+                  createdAt: now,
+                  updatedAt: now,
+                  loanId: row.id,
+                  seq: r.seq,
+                  dueOn: r.dueOn,
+                  principalMinor: 0,
+                  interestMinor: interest,
+                  insuranceMinor: Value(r.insuranceMinor),
+                ),
+              );
+        }
         created++;
         createdHere++;
       }
@@ -2346,19 +2362,58 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         disbursementAccountId: Value(d.disbursementAccountId),
       );
 
+  /// Writes the schedule rows with ids derived from `(loanId, seq)`, so two
+  /// devices that build the same schedule produce the same rows.
+  ///
+  /// With [regenerate] the loan already has rows: a `seq` that is still in
+  /// the plan is rewritten in place (same id, revived if it was tombstoned),
+  /// a `seq` that left the plan is tombstoned and a new `seq` is inserted.
+  /// Rows are never physically deleted.
   Future<void> _insertInstallments(
     String loanId,
     _Prepared p,
     List<LoanInsurance> insurances,
-    int now,
-  ) async {
+    int now, {
+    bool regenerate = false,
+  }) async {
+    final existing = regenerate
+        ? {
+            for (final r in await (_db.select(
+              _db.loanInstallments,
+            )..where((i) => i.loanId.equals(loanId))).get())
+              r.seq: r,
+          }
+        : const <int, LoanInstallmentRow>{};
+    final planned = <int>{};
     for (final row in LoanTermsWriter.withInsurance(p.plan, insurances)) {
+      planned.add(row.seq);
+      final id = DeterministicIds.installment(loanId, row.seq);
       final paid = row.seq <= p.draft.alreadyPaidCount;
+      final paidMinor = paid ? row.principalMinor + row.interestMinor + row.insuranceMinor : 0;
+      final status = paid ? 'paid' : 'due';
+      if (existing.containsKey(row.seq)) {
+        await (_db.update(_db.loanInstallments)..where((i) => i.id.equals(id))).write(
+          LoanInstallmentsCompanion(
+            dueOn: Value(row.dueOn),
+            principalMinor: Value(row.principalMinor),
+            interestMinor: Value(row.interestMinor),
+            feeMinor: const Value(0),
+            insuranceMinor: Value(row.insuranceMinor),
+            paidMinor: Value(paidMinor),
+            status: Value(status),
+            autoPostSkipped: const Value(false),
+            deletedAt: const Value(null),
+            updatedAt: Value(now),
+            syncState: const Value(1),
+          ),
+        );
+        continue;
+      }
       await _db
           .into(_db.loanInstallments)
           .insert(
             LoanInstallmentsCompanion.insert(
-              id: _ids.next(),
+              id: id,
               createdAt: now,
               updatedAt: now,
               loanId: loanId,
@@ -2367,12 +2422,20 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
               principalMinor: row.principalMinor,
               interestMinor: row.interestMinor,
               insuranceMinor: Value(row.insuranceMinor),
-              paidMinor: Value(
-                paid ? row.principalMinor + row.interestMinor + row.insuranceMinor : 0,
-              ),
-              status: Value(paid ? 'paid' : 'due'),
+              paidMinor: Value(paidMinor),
+              status: Value(status),
             ),
           );
+    }
+    for (final r in existing.values) {
+      if (planned.contains(r.seq) || r.deletedAt != null) continue;
+      await (_db.update(_db.loanInstallments)..where((i) => i.id.equals(r.id))).write(
+        LoanInstallmentsCompanion(
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+          syncState: const Value(1),
+        ),
+      );
     }
   }
 

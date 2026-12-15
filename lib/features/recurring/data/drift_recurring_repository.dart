@@ -8,6 +8,7 @@ import '../../../core/notifications/notice_hub.dart';
 import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
+import '../../../core/utils/deterministic_ids.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../counterparties/domain/counterparty.dart';
 import '../../transactions/data/drift_transaction_repository.dart';
@@ -359,7 +360,7 @@ class DriftRecurringRepository implements RecurringRepository {
         final TransactionDraft draft;
         if (edited != null) {
           draft = edited.copyWith(
-            id: null,
+            id: DeterministicIds.occurrence(ruleId, dueOn),
             origin: TransactionOrigin.recurring,
             recurringRuleId: ruleId,
             recurringDueOn: dueOn,
@@ -369,6 +370,18 @@ class DriftRecurringRepository implements RecurringRepository {
           final reason = built.blocked;
           if (reason != null) return _Blocked(reason);
           draft = built.draft!;
+        }
+
+        // The row may already be here (it arrived via sync): it counts as
+        // posted, and the rule moves past it without a second insert.
+        final existingId = draft.id;
+        if (existingId != null &&
+            await (_db.select(
+                  _db.transactions,
+                )..where((t) => t.id.equals(existingId))).getSingleOrNull() !=
+                null) {
+          await _advance(rule, dueOn, 'posted');
+          return const _AlreadyDone();
         }
 
         final saved = await _txs.writeInCurrentTransaction(draft);
@@ -530,6 +543,8 @@ class DriftRecurringRepository implements RecurringRepository {
         origin: TransactionOrigin.recurring,
         recurringRuleId: rule.id,
         recurringDueOn: dueOn,
+        // Two devices that generate the same occurrence write the same row.
+        id: DeterministicIds.occurrence(rule.id, dueOn),
       ),
       blocked: null,
     );

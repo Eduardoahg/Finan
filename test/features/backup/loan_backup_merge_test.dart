@@ -108,7 +108,7 @@ void main() {
     return (loan, pay.id);
   }
 
-  /// Undoes the payment, shortens the term (installments get new ids) and
+  /// Undoes the payment, shortens the term (surplus installments are tombstoned) and
   /// pays the new first installment.
   Future<void> editTerms(LoanFixture f, String loanId, String payId) async {
     ok(await f.repo.deleteLastPayment(loanId));
@@ -120,9 +120,13 @@ void main() {
       ),
     );
     tick(f);
-    final after = await f.installments(loanId);
+    final all = await f.installments(loanId);
+    final after = [
+      for (final i in all)
+        if (i.deletedAt == null) i,
+    ];
     expect(after, hasLength(10));
-    expect(after.map((i) => i.id).toSet().intersection(before), isEmpty);
+    expect(all.map((i) => i.id).toSet(), before, reason: 'same ids per seq');
     ok(await f.repo.payInstallment(loanId, parts: full(after.first), paidOn: '2026-12-07'));
     tick(f);
   }
@@ -138,7 +142,10 @@ void main() {
 
       ok(await targetBackup.import(old));
       expect(await _loanDump(target.db), local);
-      expect(await target.installments(loan.id), hasLength(10));
+      expect(
+        (await target.installments(loan.id)).where((i) => i.deletedAt == null),
+        hasLength(10),
+      );
       await _expectConsistent(target, loan.id);
     });
 
@@ -150,7 +157,10 @@ void main() {
       ok(await targetBackup.import(await sourceBackup.exportJson()));
 
       expect(await _loanDump(target.db), await _loanDump(source.db));
-      expect(await target.installments(loan.id), hasLength(10));
+      expect(
+        (await target.installments(loan.id)).where((i) => i.deletedAt == null),
+        hasLength(10),
+      );
       await _expectConsistent(target, loan.id);
       final payBalance = (await target.accounts.watchAccount(payId).first)!.balanceMinor;
       expect(payBalance, (await source.accounts.watchAccount(payId).first)!.balanceMinor);

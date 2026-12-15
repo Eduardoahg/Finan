@@ -222,7 +222,9 @@ void main() {
       ),
     );
     expect(updated.principalMinor, 60000);
-    expect(await f.installments(loan.id), hasLength(6));
+    final rows = await f.installments(loan.id);
+    expect(rows.where((r) => r.deletedAt == null), hasLength(6));
+    expect(rows.where((r) => r.deletedAt != null), hasLength(6));
     expect((await f.accountRow(loan.accountId)).openingBalanceMinor, -60000);
     expect(updated.remainingPrincipalMinor, 60000);
   });

@@ -31,13 +31,13 @@ T ok<T>(Result<T> r) => switch (r) {
 
 /// Shared wiring for recurring repository/generator tests.
 class RecurringFixture {
-  RecurringFixture(DateTime now) : clock = FakeClock(now) {
+  RecurringFixture(DateTime now, {IdGenerator? ids}) : clock = FakeClock(now) {
     db = AppDatabase(NativeDatabase.memory());
-    final ids = IdGenerator();
-    final counterparties = DriftCounterpartyRepository(db, clock, ids);
-    accounts = DriftAccountRepository(db, clock, ids);
-    txs = DriftTransactionRepository(db, clock, ids, counterparties);
-    repo = DriftRecurringRepository(db, clock, ids, txs, counterparties);
+    final gen = ids ?? IdGenerator();
+    final counterparties = DriftCounterpartyRepository(db, clock, gen);
+    accounts = DriftAccountRepository(db, clock, gen);
+    txs = DriftTransactionRepository(db, clock, gen, counterparties);
+    repo = DriftRecurringRepository(db, clock, gen, txs, counterparties);
   }
 
   final FakeClock clock;
