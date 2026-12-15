@@ -116,7 +116,7 @@ class FakeSyncRemote implements SyncRemote {
     final store = rows(table);
     final existing = store[id];
     if (existing != null && (row['updated_at']! as int) < (existing['updated_at']! as int)) {
-      return PushAccepted(id); // sync_guard drops the stale write silently
+      return PushStale(id); // sync_guard drops the stale write (no row returned)
     }
     if (_missingParent(table, row)) return PushRejected(id, '23503');
     if (_duplicateKey(table, row, id)) return PushDuplicateKey(id);
@@ -155,6 +155,13 @@ class FakeSyncRemote implements SyncRemote {
 
   bool _bindsTombstones(String table, List<String> key) =>
       (tombstoneNaturalKeys[table] ?? const <List<String>>[]).any((k) => k.join() == key.join());
+
+  @override
+  Future<RemoteRow?> fetchById(String table, String id) async {
+    _tick();
+    final row = rows(table)[id];
+    return row == null ? null : Map<String, Object?>.of(row);
+  }
 
   @override
   Future<RemoteRow?> findByNaturalKey(String table, Map<String, Object?> key) async {

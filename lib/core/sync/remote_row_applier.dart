@@ -17,15 +17,16 @@ class RemoteRowApplier {
   /// and is kept to be pushed again.
   ///
   /// A local row with another id that holds a natural key of [incoming]
-  /// loses: its synced children are repointed to [incoming], then
+  /// loses: if it is pending (never settled with the server), its synced
+  /// children are repointed to [incoming]; then
   /// - for keys that only bind live rows: it becomes a tombstone that is
   ///   pushed (`sync_state = 1`);
   /// - for keys that bind tombstones too ([isTombstoneKey]): a tombstone
   ///   holding the key could neither be stored next to the server row nor
   ///   pushed, and the loser never reached the server (the server key is
   ///   unique even among tombstones). If the server row is not local yet, the
-  ///   loser takes its id (re-key) and is then overwritten with the server
-  ///   version, so nothing is deleted. Otherwise the loser becomes a
+  ///   loser takes its id (re-key, children always follow) and is then
+  ///   overwritten with the server version, so nothing is deleted. Otherwise the loser becomes a
   ///   local-only tombstone (`sync_state = 0`) and its nullable key columns
   ///   are cleared.
   Future<bool> apply(String table, LocalRow incoming) async {
@@ -43,13 +44,21 @@ class RemoteRowApplier {
     var serverRowIsLocal = existing != null;
     for (final MapEntry(key: loser, value: keys) in losers.entries) {
       final now = _stamp();
-      await _store.repoint(table, loser, id, now);
+      // A synced loser is a server row: its own tombstone and its children's
+      // new references come from the device that resolved it.
+      final loserPending = (await _store.byId(table, loser))?['sync_state'] != 0;
       final tombstoneKeys = keys.where((k) => isTombstoneKey(table, k)).toList();
-      if (tombstoneKeys.isEmpty) {
-        await _store.tombstone(table, loser, now, syncState: 1);
-      } else if (!serverRowIsLocal) {
+      if (tombstoneKeys.isNotEmpty && !serverRowIsLocal) {
+        // The id changes: children must follow, or the local foreign keys
+        // break at commit.
+        await _store.repoint(table, loser, id, now);
         await _store.rekey(table, loser, id);
         serverRowIsLocal = true;
+        continue;
+      }
+      if (loserPending) await _store.repoint(table, loser, id, now);
+      if (tombstoneKeys.isEmpty) {
+        await _store.tombstone(table, loser, now, syncState: 1);
       } else {
         await _store.tombstone(table, loser, now, syncState: 0);
         for (final key in tombstoneKeys) {

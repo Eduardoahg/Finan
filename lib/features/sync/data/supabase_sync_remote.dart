@@ -64,8 +64,11 @@ class SupabaseSyncRemote implements SyncRemote {
   Future<List<PushRowResult>> push(String table, List<RemoteRow> rows) async {
     if (rows.isEmpty) return const [];
     try {
-      await _upsert(table, rows);
-      return [for (final row in rows) PushAccepted(row['id']! as String)];
+      final stored = await _upsert(table, rows);
+      return [
+        for (final row in rows)
+          stored.contains(row['id']) ? PushAccepted(row['id']! as String) : PushStale(row['id']! as String),
+      ];
     } on PostgrestException catch (e) {
       // Session and transient failures end the whole push; only row-level
       // refusals are classified by retrying row by row.
@@ -79,8 +82,8 @@ class SupabaseSyncRemote implements SyncRemote {
     for (final row in rows) {
       final id = row['id']! as String;
       try {
-        await _upsert(table, [row]);
-        results.add(PushAccepted(id));
+        final stored = await _upsert(table, [row]);
+        results.add(stored.contains(id) ? PushAccepted(id) : PushStale(id));
       } on PostgrestException catch (e) {
         results.add(switch (classifyRemoteError(e.code)) {
           RemoteErrorClass.duplicateKey => PushDuplicateKey(id),
@@ -113,8 +116,19 @@ class SupabaseSyncRemote implements SyncRemote {
     return any.isEmpty ? null : Map<String, Object?>.from(any.first);
   });
 
-  Future<void> _upsert(String table, List<RemoteRow> rows) =>
-      _client.from(table).upsert(rows, onConflict: 'id');
+  @override
+  Future<RemoteRow?> fetchById(String table, String id) => _guard(() async {
+    final row = await _client.from(table).select().eq('id', id).maybeSingle();
+    return row == null ? null : Map<String, Object?>.from(row);
+  });
+
+  /// Upserts [rows] and returns the ids the server stored. `sync_guard`
+  /// returns NULL for a write older than the stored row, so that row is
+  /// missing from the returned representation.
+  Future<Set<String>> _upsert(String table, List<RemoteRow> rows) async {
+    final stored = await _client.from(table).upsert(rows, onConflict: 'id').select('id');
+    return {for (final row in stored) row['id']! as String};
+  }
 
   static const _auth = SyncAuthException('session expired or refused');
 

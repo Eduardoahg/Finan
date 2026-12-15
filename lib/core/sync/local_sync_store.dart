@@ -61,7 +61,10 @@ class LocalSyncStore {
   /// come before subcategories.
   Future<List<String>> pendingIds(String table) async {
     final t = this.table(table);
-    final order = table == 'categories' ? '(parent_id IS NOT NULL), id' : 'id';
+    final categories = db.categories;
+    final order = t.actualTableName == categories.actualTableName
+        ? '(${categories.parentId.name} IS NOT NULL), id'
+        : 'id';
     final rows = await db
         .customSelect(
           'SELECT id FROM ${t.actualTableName} WHERE sync_state = 1 ORDER BY $order',
@@ -264,14 +267,20 @@ class LocalSyncStore {
 
   /// Tombstones live installments whose `seq` is past their loan's term.
   /// Returns how many rows changed.
-  Future<int> tombstoneInstallmentsBeyondTerm(int stamp) => db.customUpdate(
-    'UPDATE loan_installments SET deleted_at = ?, updated_at = ?, sync_state = 1 '
-    'WHERE deleted_at IS NULL AND seq > ('
-    'SELECT l.term_count FROM loans l '
-    'WHERE l.id = loan_installments.loan_id AND l.term_count IS NOT NULL)',
-    variables: [Variable<int>(stamp), Variable<int>(stamp)],
-    updates: {db.loanInstallments},
-  );
+  Future<int> tombstoneInstallmentsBeyondTerm(int stamp) {
+    final i = db.loanInstallments;
+    final l = db.loans;
+    final inst = i.actualTableName;
+    final term = l.termCount.name;
+    return db.customUpdate(
+      'UPDATE $inst SET ${i.deletedAt.name} = ?, ${i.updatedAt.name} = ?, ${i.syncState.name} = 1 '
+      'WHERE ${i.deletedAt.name} IS NULL AND ${i.seq.name} > ('
+      'SELECT l.$term FROM ${l.actualTableName} l '
+      'WHERE l.${l.id.name} = $inst.${i.loanId.name} AND l.$term IS NOT NULL)',
+      variables: [Variable<int>(stamp), Variable<int>(stamp)],
+      updates: {i},
+    );
+  }
 
   // ---- cursors and metadata ----
 

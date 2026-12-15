@@ -158,6 +158,7 @@ void main() {
 
     final first = await sync.syncOnce();
     expect(first.completed, isTrue);
+    expect(first.held, 1);
     expect(await localRow(b, 'transactions', 'late-tx'), isNull);
 
     await sync.syncOnce();
@@ -414,12 +415,106 @@ void main() {
     expect((await localRow(a, 'accounts', 'x'))!['is_archived'], 0);
   });
 
-  test('the stored clock skew is restored when the database opens', () async {
+  test('the stored skew and stamp high-water mark are restored', () async {
     final db = device();
-    await engine(db, FakeSyncRemote(server: server), nowMs: () => _now - 4000).syncOnce();
+    final used = ClockSkew();
+    await addAccount(db, 'a1');
+    await engine(
+      db,
+      FakeSyncRemote(server: server),
+      nowMs: () => _now - 4000,
+      skew: used,
+    ).syncOnce();
     final skew = ClockSkew();
-    await SyncEngine.restoreClockSkew(db, skew);
+    await db.restoreClockState(skew);
     expect(skew.ms, 4000);
+    expect(skew.highWaterMs, used.highWaterMs);
+    expect(skew.highWaterMs, greaterThan(0));
+
+    final measured = ClockSkew()..measured(-7);
+    await db.restoreClockState(measured);
+    expect(measured.ms, -7, reason: 'a fresh measurement is never overwritten');
+  });
+
+  test('skew is measured at the midpoint of the round trip', () async {
+    expect(SyncEngine.skewAtMidpoint(serverMs: 10000, t0: 1000, t1: 3000), 8000);
+    expect(SyncEngine.skewAtMidpoint(serverMs: 10000, t0: 1000, t1: 1001), 9000);
+
+    final db = device();
+    final remote = HookRemote(server: server);
+    var device0 = _now - 5000;
+    // The device clock moves 2 s while the request is in flight.
+    remote.duringServerNow = () => device0 += 2000;
+    final skew = ClockSkew();
+    await engine(db, remote, nowMs: () => device0, skew: skew).syncOnce();
+    expect(skew.ms, 4000);
+  });
+
+  test('stamps never go backwards when the skew drops', () async {
+    var t = _now;
+    server.clock = () => t;
+    final db = device();
+    final skew = ClockSkew();
+    int ahead() => t + 3600 * 1000; // device clock 1 h ahead
+    final sync = engine(
+      db,
+      FakeSyncRemote(server: server),
+      nowMs: ahead,
+      skew: skew,
+    );
+    final repo = DriftAccountRepository(db, _DeviceClock(ahead, skew), IdGenerator());
+    await addAccount(db, 'x', updatedAt: 1);
+    await sync.syncOnce();
+    expect(skew.ms, -3600 * 1000);
+
+    // Edited while the skew was not known yet (as before a first sync).
+    skew.measured(0);
+    await repo.setArchived('x', archived: true);
+    final first = (await localRow(db, 'accounts', 'x'))!['updated_at']! as int;
+    await sync.syncOnce(); // measures -1 h again and pushes the first edit
+    expect(server.table(userId, 'accounts')['x']!['is_archived'], isTrue);
+
+    t += 60000;
+    await repo.setArchived('x', archived: false);
+    final second = (await localRow(db, 'accounts', 'x'))!['updated_at']! as int;
+    expect(second, greaterThan(first));
+    final report = await sync.syncOnce();
+
+    expect(report.stale, 0);
+    expect(server.table(userId, 'accounts')['x']!['is_archived'], isFalse);
+    expect((await localRow(db, 'accounts', 'x'))!['sync_state'], 0);
+  });
+
+  test('a stale push adopts the server row', () async {
+    var t = _now;
+    server.clock = () => t;
+    final db = device();
+    final remote = FakeSyncRemote(server: server);
+    await addAccount(db, 'x', name: 'Newer', updatedAt: 100);
+    final sync = engine(db, remote, nowMs: () => t);
+    await sync.syncOnce();
+    // A later row moves the cursor 60 s on: x falls outside the 5 s overlap
+    // and is never pulled again.
+    t += 60000;
+    await addAccount(db, 'y');
+    await sync.syncOnce();
+    // The device clock went back: a later local edit carries an older stamp,
+    // and the server's version is already behind this device's cursor.
+    await db.customUpdate(
+      "UPDATE accounts SET name = 'Older', updated_at = 50, sync_state = 1 WHERE id = 'x'",
+      updates: {db.accounts},
+    );
+
+    final report = await sync.syncOnce();
+
+    expect(report.completed, isTrue);
+    expect(report.stale, 1);
+    expect(remote.rows('accounts')['x']!['name'], 'Newer');
+    final local = (await localRow(db, 'accounts', 'x'))!;
+    expect(local['name'], 'Newer');
+    expect(local['updated_at'], 100);
+    expect(local['sync_state'], 0);
+    expect(local['server_updated_at'], isNotNull);
   });
 
   test('orphan installments beyond the term are tombstoned after pull', () async {

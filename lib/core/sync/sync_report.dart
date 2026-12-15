@@ -17,6 +17,8 @@ class SyncReport {
     required this.pulled,
     required this.rejected,
     required this.completed,
+    this.stale = 0,
+    this.held = 0,
     this.failure,
   });
 
@@ -29,6 +31,14 @@ class SyncReport {
   /// Rows the server refused for good in this cycle (`sync_state = 2`).
   final int rejected;
 
+  /// Pushed rows the server dropped as older than its version; the server
+  /// version was stored locally instead.
+  final int stale;
+
+  /// Pulled rows left waiting for a parent that is not local yet; the next
+  /// cycle reads them again.
+  final int held;
+
   /// Whether push and pull both ran to the end.
   final bool completed;
 
@@ -38,5 +48,5 @@ class SyncReport {
   @override
   String toString() =>
       'SyncReport(pushed: $pushed, pulled: $pulled, rejected: $rejected, '
-      'completed: $completed, failure: $failure)';
+      'stale: $stale, held: $held, completed: $completed, failure: $failure)';
 }

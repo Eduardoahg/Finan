@@ -134,4 +134,4 @@ final class AppDatabaseProvider
   }
 }
 
-String _$appDatabaseHash() => r'756e177aefa37963fefbee32c06fa4e79d0b4423';
+String _$appDatabaseHash() => r'976078a1262858953675b1c5593ef12e0e78ae9d';

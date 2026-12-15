@@ -35,8 +35,9 @@ class TablePuller {
   final RemoteRowApplier _applier;
   final int pageSize;
 
-  /// Pulls [table] to the end. Returns how many server rows were written.
-  Future<int> pull(String table) async {
+  /// Pulls [table] to the end. Returns how many server rows were written and
+  /// how many are still held for a missing parent.
+  Future<({int written, int held})> pull(String table) async {
     final info = _store.table(table);
     final stored = await _store.readCursor(table);
     var committed = stored ?? SyncCursor.start;
@@ -95,10 +96,10 @@ class TablePuller {
     }
 
     if (held.isNotEmpty) {
-      AppLogger.info('sync pull $table: ${held.length} rows wait for a parent');
+      AppLogger.warning('sync pull $table: ${held.length} rows wait for a parent');
     }
     if (written > 0) AppLogger.debug('sync pull $table: $written rows');
-    return written;
+    return (written: written, held: held.length);
   }
 
   static int _max(int a, int b) => a > b ? a : b;

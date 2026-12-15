@@ -4,6 +4,7 @@ import '../utils/clock.dart';
 import 'local_sync_store.dart';
 import 'remote_row_applier.dart';
 import 'row_codec.dart';
+import 'sync_meta_keys.dart';
 import 'sync_remote.dart';
 import 'sync_report.dart';
 import 'sync_tables.dart';
@@ -26,42 +27,28 @@ class SyncEngine {
     ClockSkew? skew,
   }) : _db = db,
        _remote = remote,
-       _skew = skew,
+       _skew = skew ?? ClockSkew(),
        _store = LocalSyncStore(db) {
-    _skewMs = skew?.ms ?? 0;
     _applier = RemoteRowApplier(_store, _stamp);
     _puller = TablePuller(db: db, store: _store, remote: remote, applier: _applier);
   }
 
   static const pushBatchSize = 200;
-  static const skewKey = 'sync.clock_skew_ms';
-  static const lastSuccessKey = 'sync.last_success_ms';
   static const _codec = RowCodec();
 
   final AppDatabase _db;
   final SyncRemote _remote;
   final String _userId;
   final int Function() _nowMs;
-  final ClockSkew? _skew;
+
+  /// Shared with the app's [Clock] (`clockSkewProvider`), so the skew this
+  /// engine measures corrects every repository stamp and the engine's own
+  /// stamps share one high-water mark with them.
+  final ClockSkew _skew;
   final LocalSyncStore _store;
   late final RemoteRowApplier _applier;
   late final TablePuller _puller;
-  late int _skewMs;
   Future<SyncReport>? _running;
-
-  /// Loads the last measured skew into [skew], so local stamps are corrected
-  /// from the first write after the account database opens.
-  /// Best effort: a failure keeps the current skew (the next cycle measures
-  /// it again).
-  static Future<void> restoreClockSkew(AppDatabase db, ClockSkew skew) async {
-    try {
-      final value = await LocalSyncStore(db).readMeta(skewKey);
-      final ms = value == null ? null : int.tryParse(value);
-      if (ms != null) skew.ms = ms;
-    } on Object catch (e) {
-      AppLogger.warning('sync: clock skew not restored (${e.runtimeType})');
-    }
-  }
 
   /// Runs one full cycle. Never two at once: a call during a cycle gets the
   /// running cycle's future.
@@ -73,28 +60,41 @@ class SyncEngine {
   /// Rows the server refused for good in every synced table.
   Future<int> rejectedCount() => _store.countState(2);
 
-  int _stamp() => _nowMs() + _skewMs;
+  int _stamp() => _skew.stamp(_nowMs());
+
+  /// Skew measured at the midpoint of the round trip, which halves the error
+  /// that latency adds: `server − (t0 + t1) / 2`.
+  static int skewAtMidpoint({required int serverMs, required int t0, required int t1}) =>
+      serverMs - (t0 + t1) ~/ 2;
+
+  Future<void> _saveHighWater() =>
+      _store.writeMeta(SyncMetaKeys.stampHighWaterMs, '${_skew.highWaterMs}');
 
   Future<SyncReport> _cycle() async {
     final tally = _Tally();
     try {
+      final t0 = _nowMs();
       final serverMs = await _remote.serverNowMs();
-      _skewMs = serverMs - _nowMs();
-      _skew?.ms = _skewMs;
-      await _store.writeMeta(skewKey, '$_skewMs');
+      final skew = skewAtMidpoint(serverMs: serverMs, t0: t0, t1: _nowMs());
+      _skew.measured(skew);
+      await _store.writeMeta(SyncMetaKeys.clockSkewMs, '$skew');
 
       for (final table in syncTableOrder) {
         await _pushTable(table, tally);
       }
       for (final table in syncTableOrder) {
-        tally.pulled += await _puller.pull(table);
+        final (:written, :held) = await _puller.pull(table);
+        tally
+          ..pulled += written
+          ..held += held;
         if (table == 'loan_installments') {
           final orphans = await _store.tombstoneInstallmentsBeyondTerm(_stamp());
           if (orphans > 0) AppLogger.info('sync: $orphans installments past the term tombstoned');
         }
       }
 
-      await _store.writeMeta(lastSuccessKey, '${_nowMs()}');
+      await _saveHighWater();
+      await _store.writeMeta(SyncMetaKeys.lastSuccessMs, '${_nowMs()}');
       AppLogger.info(
         'sync done: pushed ${tally.pushed}, pulled ${tally.pulled}, rejected ${tally.rejected}',
       );
@@ -106,8 +106,8 @@ class SyncEngine {
       AppLogger.warning('sync stopped: auth');
       return tally.report(completed: false, failure: SyncFailure.auth);
     } on Object catch (e, stack) {
-      // Only the type: messages of storage errors can carry row values.
-      AppLogger.error('sync stopped: ${e.runtimeType}', e.runtimeType, stack);
+      // AppLogger keeps only the error type in release builds.
+      AppLogger.error('sync stopped', e, stack);
       return tally.report(completed: false, failure: SyncFailure.unexpected);
     }
   }
@@ -125,6 +125,9 @@ class SyncEngine {
         final end = i + pushBatchSize > ids.length ? ids.length : i + pushBatchSize;
         final rows = await _store.pendingRows(table, ids.sublist(i, end));
         if (rows.isEmpty) continue;
+        // Every stamp about to reach the server is below the saved mark, so
+        // after a restart no new stamp can fall behind them.
+        await _saveHighWater();
         final results = await _remote.push(table, [
           for (final r in rows) _codec.toRemote(info, r, _userId),
         ]);
@@ -141,6 +144,9 @@ class SyncEngine {
               await _store.settlePushed(table, result.id, readUpdatedAt, 2);
               tally.rejected++;
               AppLogger.warning('sync push rejected: $table code=$code');
+            case PushStale():
+              await _adoptServerRow(table, result.id);
+              tally.stale++;
             case PushDuplicateKey():
               if (await _resolveDuplicate(table, row)) resolved = true;
           }
@@ -148,6 +154,23 @@ class SyncEngine {
       }
       if (!resolved) return;
     }
+  }
+
+  /// The server dropped our write of [id] because it holds a newer version
+  /// (`sync_guard`). That version may already be behind the pull cursor (an
+  /// earlier write of this device), so it is fetched and stored now: the
+  /// device converges to the server's last-write-wins winner. If it cannot
+  /// be applied (row gone, or parents not local), the row stays pending.
+  Future<void> _adoptServerRow(String table, String id) async {
+    final server = await _remote.fetchById(table, id);
+    if (server == null) return;
+    final incoming = _codec.fromRemote(_store.table(table), server);
+    await _db.transaction(() async {
+      await _db.customStatement('PRAGMA defer_foreign_keys = ON');
+      if ((await _store.blockedRows(table, [incoming])).isNotEmpty) return;
+      await _applier.apply(table, incoming);
+    });
+    AppLogger.info('sync: stale write in $table replaced by the server row');
   }
 
   /// The server already holds a natural key of [local] under another id: the
@@ -178,11 +201,15 @@ class _Tally {
   int pushed = 0;
   int pulled = 0;
   int rejected = 0;
+  int stale = 0;
+  int held = 0;
 
   SyncReport report({required bool completed, SyncFailure? failure}) => SyncReport(
     pushed: pushed,
     pulled: pulled,
     rejected: rejected,
+    stale: stale,
+    held: held,
     completed: completed,
     failure: failure,
   );

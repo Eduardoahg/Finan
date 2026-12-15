@@ -33,10 +33,16 @@ sealed class PushRowResult {
   final String id;
 }
 
-/// The server stored the row, or ignored it because it already holds a newer
-/// version (last-write-wins); either way there is nothing left to retry.
+/// The server stored the row.
 final class PushAccepted extends PushRowResult {
   const PushAccepted(super.id);
+}
+
+/// The server kept a newer version of the row: `sync_guard` dropped this
+/// write because its `updated_at` was older than the stored one. The engine
+/// fetches the server row and adopts it.
+final class PushStale extends PushRowResult {
+  const PushStale(super.id);
 }
 
 /// A unique natural key (not the id) is already taken by another live row
@@ -90,8 +96,12 @@ abstract interface class SyncRemote {
   /// order, oldest first, at most [limit].
   Future<List<RemoteRow>> pull(String table, {required SyncCursor since, required int limit});
 
-  /// Upserts [rows] by id. One result per row, in order.
+  /// Upserts [rows] by id. One result per row, in order. A row the server
+  /// dropped as older than its stored version is [PushStale].
   Future<List<PushRowResult>> push(String table, List<RemoteRow> rows);
+
+  /// The row of [table] with [id] (live or tombstone); null when none.
+  Future<RemoteRow?> fetchById(String table, String id);
 
   /// The row of [table] holding [key] (natural-key column to value, without
   /// `user_id`): the live row if there is one, else the most recently updated

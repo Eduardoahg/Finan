@@ -197,6 +197,13 @@ class HookRemote extends FakeSyncRemote {
   Future<void> Function(String table, List<RemoteRow> rows)? afterPush;
   final Set<String> rejectIds = {};
   final List<(String, SyncCursor)> pulls = [];
+  void Function()? duringServerNow;
+
+  @override
+  Future<int> serverNowMs() async {
+    duringServerNow?.call();
+    return super.serverNowMs();
+  }
 
   @override
   Future<List<RemoteRow>> pull(

@@ -3,6 +3,8 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../logging/app_logger.dart';
+import '../sync/sync_meta_keys.dart';
+import '../utils/clock.dart';
 import '../utils/deterministic_ids.dart';
 import 'app_database.steps.dart';
 import 'seed.dart';
@@ -67,6 +69,26 @@ class AppDatabase extends _$AppDatabase {
   );
 
   final Seeder _seeder;
+
+  /// Stamp state to restore from `app_meta` when the database opens (skew
+  /// and high-water mark, see [ClockSkew]). Set it right after construction:
+  /// every statement waits for the open, so no write runs before it.
+  ClockSkew? clockState;
+
+  /// Loads the saved skew and stamp high-water mark into [state]. A skew
+  /// measured meanwhile is kept; the high-water mark only grows.
+  Future<void> restoreClockState(ClockSkew state) async {
+    final rows =
+        await (select(appMeta)..where(
+              (m) => m.key.isIn(const [SyncMetaKeys.clockSkewMs, SyncMetaKeys.stampHighWaterMs]),
+            ))
+            .get();
+    final values = {for (final r in rows) r.key: int.tryParse(r.value)};
+    state.restore(
+      skewMs: values[SyncMetaKeys.clockSkewMs],
+      highWaterMs: values[SyncMetaKeys.stampHighWaterMs],
+    );
+  }
 
   /// v7: installments get deterministic ids so two devices that generate the
   /// same schedule write the same rows. Re-keys every installment (and the
@@ -225,6 +247,7 @@ class AppDatabase extends _$AppDatabase {
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      if (clockState case final state?) await restoreClockState(state);
       // Seed when no settings row exists (not only on creation): a database
       // first opened with Seeder.none() (e.g. Web hasData) or wiped by a
       // Web delete keeps its schema but must still be seeded by the next

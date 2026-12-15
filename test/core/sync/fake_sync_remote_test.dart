@@ -47,10 +47,10 @@ void main() {
     expect(serverUpdatedAtUs(rows[0]), lessThan(serverUpdatedAtUs(rows[1])));
   });
 
-  test('last write wins by updated_at; stale writes are ignored', () async {
+  test('last write wins by updated_at; stale writes are dropped and reported', () async {
     await remote.push('accounts', [_account('a1', updatedAt: 20, name: 'New')]);
     final result = await remote.push('accounts', [_account('a1', updatedAt: 10, name: 'Old')]);
-    expect(result.single, isA<PushAccepted>());
+    expect(result.single, isA<PushStale>());
     expect(remote.rows('accounts')['a1']!['name'], 'New');
     await remote.push('accounts', [_account('a1', updatedAt: 30, name: 'Newer')]);
     expect(remote.rows('accounts')['a1']!['name'], 'Newer');
