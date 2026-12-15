@@ -46,9 +46,9 @@ class AppDatabase extends _$AppDatabase {
 
   /// Opens the on-device database for the current platform:
   /// native SQLite on Android/Windows, sqlite3 WASM (OPFS/IndexedDB) on Web.
-  factory AppDatabase.open() => AppDatabase(
+  factory AppDatabase.open({String name = 'finan', Seeder? seeder}) => AppDatabase(
     driftDatabase(
-      name: 'finan',
+      name: name,
       native: const DriftNativeOptions(databaseDirectory: getApplicationSupportDirectory),
       web: DriftWebOptions(
         sqlite3Wasm: Uri.parse('sqlite3.wasm'),
@@ -63,6 +63,7 @@ class AppDatabase extends _$AppDatabase {
         },
       ),
     ),
+    seeder: seeder,
   );
 
   final Seeder _seeder;

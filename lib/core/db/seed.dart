@@ -1,15 +1,25 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../utils/deterministic_ids.dart';
 import 'app_database.dart';
 
 /// Inserts default settings and Spanish categories on first launch.
 class Seeder {
-  const Seeder();
+  /// Seeds defaults. With a [userId], the settings row gets the deterministic
+  /// id of that user so every device of the account derives the same row.
+  const Seeder({this.userId}) : _none = false;
+
+  /// Inserts nothing (used to peek at a database without populating it).
+  const Seeder.none() : userId = null, _none = true;
+
+  final String? userId;
+  final bool _none;
 
   static const int version = 1;
 
   Future<void> seed(AppDatabase db) async {
+    if (_none) return;
     const uuid = Uuid();
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
 
@@ -18,7 +28,8 @@ class Seeder {
           .into(db.userSettings)
           .insert(
             UserSettingsCompanion.insert(
-              id: uuid.v7(),
+              id: userId == null ? uuid.v7() : DeterministicIds.userSettings(userId!),
+              userId: Value(userId),
               createdAt: now,
               updatedAt: now,
               baseCurrency: 'DOP',

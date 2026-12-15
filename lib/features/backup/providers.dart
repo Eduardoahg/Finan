@@ -10,7 +10,11 @@ part 'providers.g.dart';
 
 @Riverpod(keepAlive: true)
 JsonBackupService jsonBackupService(Ref ref) =>
-    JsonBackupService(ref.watch(appDatabaseProvider), ref.watch(clockProvider));
+    JsonBackupService(
+      ref.watch(appDatabaseProvider),
+      ref.watch(clockProvider),
+      currentUserId: ref.watch(sessionUserIdProvider),
+    );
 
 @Riverpod(keepAlive: true)
 CsvService csvService(Ref ref) =>
