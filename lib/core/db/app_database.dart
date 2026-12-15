@@ -3,6 +3,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../logging/app_logger.dart';
+import '../utils/deterministic_ids.dart';
 import 'app_database.steps.dart';
 import 'seed.dart';
 import 'tables.dart';
@@ -21,6 +22,7 @@ part 'app_database.g.dart';
     TransactionTags,
     ExchangeRates,
     AppMeta,
+    SyncCursors,
     RecurringRules,
     RecurringPendingNotices,
     Loans,
@@ -65,8 +67,40 @@ class AppDatabase extends _$AppDatabase {
 
   final Seeder _seeder;
 
+  /// v7: installments get deterministic ids so two devices that generate the
+  /// same schedule write the same rows. Re-keys every installment (and the
+  /// `loan_payments.installment_id` that points to it) and marks it pending
+  /// upload. Foreign keys are off during migrations, so the ids can change in
+  /// place.
+  Future<void> _rekeyInstallments() async {
+    final rows =
+        await (select(loanInstallments)..orderBy([
+              (t) => OrderingTerm.asc(t.loanId),
+              (t) => OrderingTerm.asc(t.seq),
+              // Live rows first, so they claim the deterministic id.
+              (t) => OrderingTerm.asc(t.deletedAt.isNull().not()),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
+            .get();
+    final taken = <String>{};
+    for (final row in rows) {
+      var newId = DeterministicIds.installment(row.loanId, row.seq);
+      if (!taken.add(newId)) {
+        // Another row of the same loan and seq already took the plain id.
+        newId = DeterministicIds.retiredInstallment(row.id);
+        taken.add(newId);
+      }
+      await (update(loanInstallments)..where((t) => t.id.equals(row.id))).write(
+        LoanInstallmentsCompanion(id: Value(newId), syncState: const Value(1)),
+      );
+      await (update(loanPayments)..where((t) => t.installmentId.equals(row.id))).write(
+        LoanPaymentsCompanion(installmentId: Value(newId)),
+      );
+    }
+  }
+
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -180,6 +214,10 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.userSettings, schema.userSettings.customsDutyBp);
         await m.createIndex(schema.idxTxPurchaseRole);
         await m.createIndex(schema.idxCardStatementNote);
+      },
+      from6To7: (m, schema) async {
+        await m.createTable(schema.syncCursors);
+        await _rekeyInstallments();
       },
     ),
     beforeOpen: (details) async {

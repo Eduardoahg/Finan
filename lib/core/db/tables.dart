@@ -17,7 +17,7 @@ mixin SyncColumns on Table {
   IntColumn get deletedAt => integer().nullable()();
   IntColumn get serverUpdatedAt => integer().nullable()();
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   IntColumn get syncState => integer().withDefault(const Constant(1))();
 
   @override
@@ -717,4 +717,16 @@ class AppMeta extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {key};
+}
+
+/// Local-only sync cursor per synced table: the last `server_updated_at`
+/// received (UTC ms). Never uploaded.
+@DataClassName('SyncCursorRow')
+class SyncCursors extends Table {
+  // `tableName` is taken by Drift's Table; the SQL column is still table_name.
+  TextColumn get syncedTable => text().named('table_name')();
+  IntColumn get cursorMs => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {syncedTable};
 }

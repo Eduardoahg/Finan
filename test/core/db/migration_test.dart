@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:finan_app/core/db/app_database.dart';
+import 'package:finan_app/core/utils/deterministic_ids.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../drift/default/generated/schema.dart';
@@ -811,6 +812,79 @@ void main() {
         'INSERT INTO couriers (id, created_at, updated_at, name, currency_code, '
         "per_lb_minor, fixed_fee_minor) VALUES ('c1', 1, 1, 'Aeropost', 'USD', 300, 100)",
       );
+      await db.close();
+    });
+  });
+
+  group('v7', () {
+    const insertLoan =
+        'INSERT INTO loans (id, created_at, updated_at, name, direction, account_id, '
+        'principal_minor, currency_code, interest_rate_bp, interest_method, start_on, '
+        "term_count, frequency) VALUES ('l1', 1, 1, 'Prestamo', 'payable', 'a1', 1000, "
+        "'DOP', 1200, 'french', '2026-01-01', 3, 'monthly')";
+
+    String installment(String id, int seq, {int? deletedAt, int syncState = 0}) =>
+        'INSERT INTO loan_installments (id, created_at, updated_at, deleted_at, '
+        'sync_state, loan_id, seq, due_on, principal_minor, interest_minor, status) '
+        "VALUES ('$id', 1, 1, ${deletedAt ?? 'NULL'}, $syncState, 'l1', $seq, "
+        "'2026-0$seq-01', 300, 10, 'due')";
+
+    test('v6 -> v7 re-keys installments and loan payments, creates sync_cursors', () async {
+      final schema = await verifier.schemaAt(6);
+      schema.rawDatabase
+        ..execute(_insertAccount)
+        ..execute(insertLoan)
+        ..execute(installment('0190-a', 1))
+        ..execute(installment('0190-b', 2))
+        ..execute(installment('0190-c', 3))
+        ..execute(
+          'INSERT INTO loan_payments (id, created_at, updated_at, loan_id, '
+          "installment_id, paid_on, kind) VALUES ('p1', 1, 1, 'l1', '0190-b', "
+          "'2026-02-01', 'installment')",
+        );
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 7);
+
+      final rows = await db
+          .customSelect('SELECT id, seq, sync_state FROM loan_installments ORDER BY seq')
+          .get();
+      expect(rows.map((r) => r.read<String>('id')), [
+        for (var seq = 1; seq <= 3; seq++) DeterministicIds.installment('l1', seq),
+      ]);
+      expect(rows.map((r) => r.read<int>('sync_state')), [1, 1, 1]);
+
+      final payment = await db.customSelect('SELECT installment_id FROM loan_payments').getSingle();
+      expect(payment.read<String>('installment_id'), DeterministicIds.installment('l1', 2));
+
+      final cursors = await db.customSelect('SELECT * FROM sync_cursors').get();
+      expect(cursors, isEmpty);
+      await db.close();
+    });
+
+    test('v6 -> v7 gives deleted installments sharing a seq a retired id', () async {
+      final schema = await verifier.schemaAt(6);
+      // The shipped v6 index forbids this state, so build it by hand to cover
+      // the defensive path of the migration.
+      schema.rawDatabase
+        ..execute(_insertAccount)
+        ..execute(insertLoan)
+        ..execute('DROP INDEX idx_installment_seq')
+        ..execute(installment('old-dead1', 1, deletedAt: 5))
+        ..execute(installment('old-live', 1))
+        ..execute(installment('old-dead2', 1, deletedAt: 6))
+        ..execute(installment('old-two', 2, deletedAt: 7));
+      final db = AppDatabase(schema.newConnection());
+
+      final rows = await db
+          .customSelect('SELECT id, seq, deleted_at FROM loan_installments ORDER BY created_at, id')
+          .get();
+      final ids = {for (final r in rows) r.read<int?>('deleted_at') ?? 0: r.read<String>('id')};
+      expect(ids[0], DeterministicIds.installment('l1', 1));
+      expect(ids[5], DeterministicIds.retiredInstallment('old-dead1'));
+      expect(ids[6], DeterministicIds.retiredInstallment('old-dead2'));
+      // A deleted row without a live twin gets the plain deterministic id.
+      expect(ids[7], DeterministicIds.installment('l1', 2));
+      expect(rows.map((r) => r.read<String>('id')).toSet(), hasLength(4));
       await db.close();
     });
   });

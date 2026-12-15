@@ -596,7 +596,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String name;
   final String type;
@@ -1833,7 +1833,7 @@ class SavingsProfileRow extends DataClass
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String accountId;
   final String institution;
@@ -2770,7 +2770,7 @@ class SavingsRateRow extends DataClass implements Insertable<SavingsRateRow> {
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String accountId;
   final int rateBp;
@@ -3584,7 +3584,7 @@ class SavingsGoalRow extends DataClass implements Insertable<SavingsGoalRow> {
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String name;
   final int targetMinor;
@@ -4508,7 +4508,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String? parentId;
   final String kind;
@@ -5224,7 +5224,7 @@ class CounterpartyRow extends DataClass implements Insertable<CounterpartyRow> {
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String name;
   final String type;
@@ -5963,7 +5963,7 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String name;
   final String kind;
@@ -7392,7 +7392,7 @@ class LoanRow extends DataClass implements Insertable<LoanRow> {
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String name;
   final String direction;
@@ -8782,7 +8782,7 @@ class CourierRow extends DataClass implements Insertable<CourierRow> {
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String name;
   final String currencyCode;
@@ -9831,7 +9831,7 @@ class OnlinePurchaseRow extends DataClass
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String name;
   final String status;
@@ -11448,7 +11448,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String kind;
   final String status;
@@ -12781,7 +12781,7 @@ class GoalContributionRow extends DataClass
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String goalId;
   final String kind;
@@ -13466,7 +13466,7 @@ class LoanRateChangeRow extends DataClass
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String loanId;
 
@@ -14095,7 +14095,7 @@ class LoanGuaranteeRow extends DataClass
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String loanId;
   final String accountId;
@@ -14724,7 +14724,7 @@ class CardStatementNoteRow extends DataClass
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String accountId;
 
@@ -15483,7 +15483,7 @@ class UserSettingsRow extends DataClass implements Insertable<UserSettingsRow> {
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String baseCurrency;
 
@@ -16217,7 +16217,7 @@ class TagRow extends DataClass implements Insertable<TagRow> {
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String name;
   final String colorToken;
@@ -16794,7 +16794,7 @@ class TransactionTagRow extends DataClass
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String transactionId;
   final String tagId;
@@ -17447,7 +17447,7 @@ class ExchangeRateRow extends DataClass implements Insertable<ExchangeRateRow> {
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String fromCurrency;
   final String toCurrency;
@@ -18041,6 +18041,228 @@ class AppMetaCompanion extends UpdateCompanion<AppMetaRow> {
     return (StringBuffer('AppMetaCompanion(')
           ..write('key: $key, ')
           ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncCursorsTable extends SyncCursors
+    with TableInfo<$SyncCursorsTable, SyncCursorRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncCursorsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _syncedTableMeta = const VerificationMeta(
+    'syncedTable',
+  );
+  @override
+  late final GeneratedColumn<String> syncedTable = GeneratedColumn<String>(
+    'table_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cursorMsMeta = const VerificationMeta(
+    'cursorMs',
+  );
+  @override
+  late final GeneratedColumn<int> cursorMs = GeneratedColumn<int>(
+    'cursor_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [syncedTable, cursorMs];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_cursors';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncCursorRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('table_name')) {
+      context.handle(
+        _syncedTableMeta,
+        syncedTable.isAcceptableOrUnknown(
+          data['table_name']!,
+          _syncedTableMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_syncedTableMeta);
+    }
+    if (data.containsKey('cursor_ms')) {
+      context.handle(
+        _cursorMsMeta,
+        cursorMs.isAcceptableOrUnknown(data['cursor_ms']!, _cursorMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cursorMsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {syncedTable};
+  @override
+  SyncCursorRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncCursorRow(
+      syncedTable: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}table_name'],
+      )!,
+      cursorMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cursor_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncCursorsTable createAlias(String alias) {
+    return $SyncCursorsTable(attachedDatabase, alias);
+  }
+}
+
+class SyncCursorRow extends DataClass implements Insertable<SyncCursorRow> {
+  final String syncedTable;
+  final int cursorMs;
+  const SyncCursorRow({required this.syncedTable, required this.cursorMs});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['table_name'] = Variable<String>(syncedTable);
+    map['cursor_ms'] = Variable<int>(cursorMs);
+    return map;
+  }
+
+  SyncCursorsCompanion toCompanion(bool nullToAbsent) {
+    return SyncCursorsCompanion(
+      syncedTable: Value(syncedTable),
+      cursorMs: Value(cursorMs),
+    );
+  }
+
+  factory SyncCursorRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncCursorRow(
+      syncedTable: serializer.fromJson<String>(json['syncedTable']),
+      cursorMs: serializer.fromJson<int>(json['cursorMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'syncedTable': serializer.toJson<String>(syncedTable),
+      'cursorMs': serializer.toJson<int>(cursorMs),
+    };
+  }
+
+  SyncCursorRow copyWith({String? syncedTable, int? cursorMs}) => SyncCursorRow(
+    syncedTable: syncedTable ?? this.syncedTable,
+    cursorMs: cursorMs ?? this.cursorMs,
+  );
+  SyncCursorRow copyWithCompanion(SyncCursorsCompanion data) {
+    return SyncCursorRow(
+      syncedTable: data.syncedTable.present
+          ? data.syncedTable.value
+          : this.syncedTable,
+      cursorMs: data.cursorMs.present ? data.cursorMs.value : this.cursorMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncCursorRow(')
+          ..write('syncedTable: $syncedTable, ')
+          ..write('cursorMs: $cursorMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(syncedTable, cursorMs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncCursorRow &&
+          other.syncedTable == this.syncedTable &&
+          other.cursorMs == this.cursorMs);
+}
+
+class SyncCursorsCompanion extends UpdateCompanion<SyncCursorRow> {
+  final Value<String> syncedTable;
+  final Value<int> cursorMs;
+  final Value<int> rowid;
+  const SyncCursorsCompanion({
+    this.syncedTable = const Value.absent(),
+    this.cursorMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncCursorsCompanion.insert({
+    required String syncedTable,
+    required int cursorMs,
+    this.rowid = const Value.absent(),
+  }) : syncedTable = Value(syncedTable),
+       cursorMs = Value(cursorMs);
+  static Insertable<SyncCursorRow> custom({
+    Expression<String>? syncedTable,
+    Expression<int>? cursorMs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (syncedTable != null) 'table_name': syncedTable,
+      if (cursorMs != null) 'cursor_ms': cursorMs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncCursorsCompanion copyWith({
+    Value<String>? syncedTable,
+    Value<int>? cursorMs,
+    Value<int>? rowid,
+  }) {
+    return SyncCursorsCompanion(
+      syncedTable: syncedTable ?? this.syncedTable,
+      cursorMs: cursorMs ?? this.cursorMs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (syncedTable.present) {
+      map['table_name'] = Variable<String>(syncedTable.value);
+    }
+    if (cursorMs.present) {
+      map['cursor_ms'] = Variable<int>(cursorMs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncCursorsCompanion(')
+          ..write('syncedTable: $syncedTable, ')
+          ..write('cursorMs: $cursorMs, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -18838,7 +19060,7 @@ class RecurringRuleRow extends DataClass
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String name;
   final String kind;
@@ -20674,7 +20896,7 @@ class LoanInstallmentRow extends DataClass
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String loanId;
   final int seq;
@@ -21713,7 +21935,7 @@ class LoanPaymentRow extends DataClass implements Insertable<LoanPaymentRow> {
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String loanId;
   final String? installmentId;
@@ -22654,7 +22876,7 @@ class LoanInsuranceRow extends DataClass
   final int? deletedAt;
   final int? serverUpdatedAt;
 
-  /// 0 = synced, 1 = pending upload. Local only.
+  /// 0 = synced, 1 = pending upload, 2 = rejected by the server. Local only.
   final int syncState;
   final String loanId;
   final String kind;
@@ -23143,6 +23365,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $ExchangeRatesTable exchangeRates = $ExchangeRatesTable(this);
   late final $AppMetaTable appMeta = $AppMetaTable(this);
+  late final $SyncCursorsTable syncCursors = $SyncCursorsTable(this);
   late final $RecurringRulesTable recurringRules = $RecurringRulesTable(this);
   late final $RecurringPendingNoticesTable recurringPendingNotices =
       $RecurringPendingNoticesTable(this);
@@ -23264,6 +23487,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     transactionTags,
     exchangeRates,
     appMeta,
+    syncCursors,
     recurringRules,
     recurringPendingNotices,
     loanInstallments,
@@ -38331,6 +38555,160 @@ typedef $$AppMetaTableProcessedTableManager =
       AppMetaRow,
       PrefetchHooks Function()
     >;
+typedef $$SyncCursorsTableCreateCompanionBuilder =
+    SyncCursorsCompanion Function({
+      required String syncedTable,
+      required int cursorMs,
+      Value<int> rowid,
+    });
+typedef $$SyncCursorsTableUpdateCompanionBuilder =
+    SyncCursorsCompanion Function({
+      Value<String> syncedTable,
+      Value<int> cursorMs,
+      Value<int> rowid,
+    });
+
+class $$SyncCursorsTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncCursorsTable> {
+  $$SyncCursorsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get syncedTable => $composableBuilder(
+    column: $table.syncedTable,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cursorMs => $composableBuilder(
+    column: $table.cursorMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncCursorsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncCursorsTable> {
+  $$SyncCursorsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get syncedTable => $composableBuilder(
+    column: $table.syncedTable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cursorMs => $composableBuilder(
+    column: $table.cursorMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncCursorsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncCursorsTable> {
+  $$SyncCursorsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get syncedTable => $composableBuilder(
+    column: $table.syncedTable,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cursorMs =>
+      $composableBuilder(column: $table.cursorMs, builder: (column) => column);
+}
+
+class $$SyncCursorsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncCursorsTable,
+          SyncCursorRow,
+          $$SyncCursorsTableFilterComposer,
+          $$SyncCursorsTableOrderingComposer,
+          $$SyncCursorsTableAnnotationComposer,
+          $$SyncCursorsTableCreateCompanionBuilder,
+          $$SyncCursorsTableUpdateCompanionBuilder,
+          (
+            SyncCursorRow,
+            BaseReferences<_$AppDatabase, $SyncCursorsTable, SyncCursorRow>,
+          ),
+          SyncCursorRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncCursorsTableTableManager(_$AppDatabase db, $SyncCursorsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncCursorsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncCursorsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncCursorsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> syncedTable = const Value.absent(),
+                Value<int> cursorMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncCursorsCompanion(
+                syncedTable: syncedTable,
+                cursorMs: cursorMs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String syncedTable,
+                required int cursorMs,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncCursorsCompanion.insert(
+                syncedTable: syncedTable,
+                cursorMs: cursorMs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncCursorsTable, SyncCursorRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncCursorsTable,
+                    SyncCursorRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncCursorsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncCursorsTable,
+      SyncCursorRow,
+      $$SyncCursorsTableFilterComposer,
+      $$SyncCursorsTableOrderingComposer,
+      $$SyncCursorsTableAnnotationComposer,
+      $$SyncCursorsTableCreateCompanionBuilder,
+      $$SyncCursorsTableUpdateCompanionBuilder,
+      (
+        SyncCursorRow,
+        BaseReferences<_$AppDatabase, $SyncCursorsTable, SyncCursorRow>,
+      ),
+      SyncCursorRow,
+      PrefetchHooks Function()
+    >;
 typedef $$RecurringRulesTableCreateCompanionBuilder =
     RecurringRulesCompanion Function({
       required String id,
@@ -41991,6 +42369,8 @@ class $AppDatabaseManager {
       $$ExchangeRatesTableTableManager(_db, _db.exchangeRates);
   $$AppMetaTableTableManager get appMeta =>
       $$AppMetaTableTableManager(_db, _db.appMeta);
+  $$SyncCursorsTableTableManager get syncCursors =>
+      $$SyncCursorsTableTableManager(_db, _db.syncCursors);
   $$RecurringRulesTableTableManager get recurringRules =>
       $$RecurringRulesTableTableManager(_db, _db.recurringRules);
   $$RecurringPendingNoticesTableTableManager get recurringPendingNotices =>
