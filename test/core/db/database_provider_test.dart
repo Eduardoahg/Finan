@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:finan_app/core/db/app_database.dart';
 import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/core/db/local_database_store.dart';
+import 'package:finan_app/core/db/seed.dart';
 import 'package:finan_app/core/utils/deterministic_ids.dart';
 import 'package:finan_app/features/auth/domain/auth_state.dart';
 import 'package:finan_app/features/auth/providers.dart';
@@ -72,6 +73,8 @@ void main() {
     await emit(_in('user-b'));
     final dbB = container.read(appDatabaseProvider);
     expect(dbB, isNot(same(dbA)));
+    // A's handle was closed on the switch.
+    await expectLater(dbA.select(dbA.userSettings).get(), throwsA(anything));
     expect(opened, ['finan_user-a', 'finan_user-b']);
     final b = await dbB.select(dbB.userSettings).getSingle();
     expect(b.baseCurrency, 'DOP');
@@ -98,5 +101,38 @@ void main() {
 
   test('hasData is false for a database that did not exist', () async {
     expect(await LocalDatabaseStore().hasData('finan_never_created'), isFalse);
-  }, skip: false);
+  });
+
+  test('hasData is true for a database with a user_settings row; delete removes the file', () async {
+    final seeded = AppDatabase(
+      NativeDatabase(File('${dir.path}/finan_x.sqlite')),
+      seeder: const Seeder(userId: 'x'),
+    );
+    await seeded.select(seeded.userSettings).get();
+    await seeded.close();
+    final store = LocalDatabaseStore();
+    expect(await store.hasData('finan_x'), isTrue);
+    await store.delete('finan_x');
+    expect(File('${dir.path}/finan_x.sqlite').existsSync(), isFalse);
+    expect(await store.hasData('finan_x'), isFalse);
+  });
+
+  test('a database first opened with Seeder.none is seeded by the next real open', () async {
+    final file = File('${dir.path}/finan_y.sqlite');
+    final empty = AppDatabase(NativeDatabase(file), seeder: const Seeder.none());
+    expect(await empty.select(empty.userSettings).get(), isEmpty);
+    await empty.close();
+
+    final db = AppDatabase(NativeDatabase(file), seeder: const Seeder(userId: 'y'));
+    final settings = await db.select(db.userSettings).getSingle();
+    expect(settings.id, DeterministicIds.userSettings('y'));
+    final categories = (await db.select(db.categories).get()).length;
+    expect(categories, greaterThan(0));
+    await db.close();
+
+    final again = AppDatabase(NativeDatabase(file), seeder: const Seeder(userId: 'y'));
+    expect((await again.select(again.userSettings).get()).length, 1);
+    expect((await again.select(again.categories).get()).length, categories);
+    await again.close();
+  });
 }

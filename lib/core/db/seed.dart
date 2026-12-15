@@ -16,6 +16,9 @@ class Seeder {
   final String? userId;
   final bool _none;
 
+  /// Whether this seeder inserts anything.
+  bool get seeds => !_none;
+
   static const int version = 1;
 
   Future<void> seed(AppDatabase db) async {

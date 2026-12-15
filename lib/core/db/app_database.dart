@@ -225,8 +225,14 @@ class AppDatabase extends _$AppDatabase {
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
-      if (details.wasCreated) {
-        await _seeder.seed(this);
+      // Seed when no settings row exists (not only on creation): a database
+      // first opened with Seeder.none() (e.g. Web hasData) or wiped by a
+      // Web delete keeps its schema but must still be seeded by the next
+      // real open.
+      // Never while migrating: an upgraded database keeps what it has.
+      if (_seeder.seeds && !details.hadUpgrade) {
+        final hasSettings = await (select(userSettings)..limit(1)).get();
+        if (hasSettings.isEmpty) await _seeder.seed(this);
       }
     },
   );
