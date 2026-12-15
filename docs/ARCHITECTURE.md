@@ -140,7 +140,7 @@ final class Money {
 | `updated_at` | `int` (ms UTC) | `bigint` | Reloj del cliente; base de last-write-wins (LWW). |
 | `deleted_at` | `int` nullable | `bigint` nullable | Borrado lógico (tombstone). |
 | `server_updated_at` | `int` nullable | `timestamptz not null default now()` | Lo fija un trigger del servidor; cursor de sync incremental. |
-| `sync_state` | `int` (solo local) | — | 0 = sincronizado, 1 = pendiente de subir. |
+| `sync_state` | `int` (solo local) | — | 0 = sincronizado, 1 = pendiente de subir, 2 = rechazado por el servidor (violación de `CHECK`/FK; se reintenta cuando la fila cambia). |
 
 Todas las consultas de UI filtran `deleted_at IS NULL`. La limpieza física de tombstones locales se hace tras confirmar sync y > 90 días.
 
@@ -245,7 +245,8 @@ Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `tran
 - `pending_items` (bandeja de revisión): `source` (`email|paste|csv|ai`) · `payload_json` (borrador validado) · `confidence_bp` int · `dedupe_hash` · `source_ref_hash` · `status` (`pending|approved|rejected`) · `created_at`. Al aprobar se crea la transacción real en una sola transacción SQL.
 - `processed_messages`: `message_id_hash` (SHA-256), `processed_at`. Evita reprocesar correos; no guarda el cuerpo.
 - `sync_cursors`: `table_name`, `last_server_updated_at`.
-- `app_meta`: versión de semilla, flags de migración.
+- `app_meta`: versión de semilla, flags de migración y, de la sync, `sync.clock_skew_ms` (servidor − local) y `sync.last_success_ms`.
+- `sync_cursors` (solo local, no se sincroniza; esquema local v7): `table_name` text PK, `cursor_ms` int (último `server_updated_at` recibido de esa tabla, ms UTC).
 
 ### 4.3 Índices clave
 `transactions(account_id, occurred_on)`, `transactions(to_account_id)`, `transactions(kind, occurred_on)`, `transactions(category_id)`, único `transactions(user_id, external_ref)` donde no es nulo, `*(sync_state)`, `*(server_updated_at)` en servidor.
@@ -347,7 +348,7 @@ Verificación: `supabase/tests/isolation_test.sql` (dos usuarios simulados con `
   - El advisor de Supabase emite el WARN 0029 (función `SECURITY DEFINER` ejecutable por `authenticated`). **Es intencional**: la cuenta se borra desde el cliente autenticado y no hay otra vía (sin `service_role` en el cliente). No "arreglarlo".
   - Al añadir una tabla sincronizable: nueva migración que reemplace `delete_my_account`, actualizar los arrays del test de aislamiento y el test de paridad.
 - `rls_auto_enable()` (helper de event trigger preexistente del proyecto) tenía `EXECUTE` para public/anon/authenticated; la migración `lock_rls_auto_enable` lo revocó.
-- **Pendientes para la parte 2 (sync)**: (1) las cuotas de préstamo se borran físicamente y se recrean localmente con el mismo `seq`, pero el único `(user_id, loan_id, seq)` del servidor no es parcial y el servidor no tiene DELETE: la sync necesita borrado lógico y una migración con índice único parcial (`where deleted_at is null`); (2) `sync_guard` fija `server_updated_at = now()` (inicio de la transacción), así que el pull necesita la ventana de seguridad de §6.2; (3) la PK global funciona como oráculo de existencia (un insert con UUID ajeno falla distinto); riesgo bajo con UUIDv7.
+- **Pendientes para la parte 2 (sync)**: (1) *Resuelto en la parte 2:* las cuotas de préstamo tienen `id` determinista (UUID v5 de `"installment:<loanId>:<seq>"`); regenerar el calendario actualiza en su lugar y marca tombstone las cuotas sobrantes, así el único `(user_id, loan_id, seq)` del servidor no choca y no hace falta índice parcial. La migración local v7 re-clava las cuotas existentes (y `loan_payments.installment_id`); una cuota borrada que compartía `seq` con una viva recibe `id` v5 de `"installment-retired:<id viejo>"`; (2) `sync_guard` fija `server_updated_at = now()` (inicio de la transacción), así que el pull necesita la ventana de seguridad de §6.2; (3) la PK global funciona como oráculo de existencia (un insert con UUID ajeno falla distinto); riesgo bajo con UUIDv7.
 
 ### 5.4 Límites de la capa gratuita (a tener en cuenta)
 500 MB de DB, 2 proyectos activos, el proyecto se **pausa tras 7 días sin actividad** (se reactiva desde el panel; los datos locales siguen funcionando), Realtime con cuota de conexiones/mensajes. El diseño no depende de Realtime para ser correcto.
@@ -361,14 +362,18 @@ Parte 1 (servidor y cuentas): existen la puerta de entrada (Bienvenida, ver §5.
 
 - **Modo Solo Local** (sin cuenta): `user_id = null`, sin red. Con la nube configurada ya no es accesible para el usuario (la puerta exige iniciar sesión); queda solo para desarrollo y tests, sin claves en `env/*.json`.
 - **Activar nube**: el usuario inicia sesión → se ofrece "subir mis datos locales a esta cuenta". Se asigna `user_id` a todas las filas, `sync_state = 1`, y se hace el primer push. Si la cuenta ya tiene datos de otro dispositivo, los UUID permiten fusionar sin colisiones; duplicados semánticos (misma cuenta creada en 2 equipos) se muestran para fusión manual.
-- **Cerrar sesión**: opción de conservar datos locales (vuelven a modo local) o borrarlos del dispositivo. (Parte 1: solo conserva; borrar del dispositivo llega después.)
+- **Base por cuenta (parte 2)**: cada cuenta tiene su propia base local `finan_<userId>`; cerrar sesión no mezcla datos entre cuentas y al volver se abre sin conexión. Sin nube configurada se usa `finan`.
+- **Adopción en el primer inicio de sesión de un dispositivo**: cuenta vacía en la nube sube lo que el dispositivo tiene (la base heredada `finan` se copia a `finan_<userId>`, una sola vez); cuenta con datos baja lo de la nube sin seed (las categorías llegan de la nube, no se duplican). Sin conexión no se puede decidir: se pide conexión.
+- **Cerrar sesión**: conserva la base de la cuenta por defecto; el diálogo ofrece la casilla "Borrar también los datos de este dispositivo" (desmarcada), con aviso si hay cambios sin subir. (Parte 1: solo conserva.)
+- **Cuenta borrada desde otro dispositivo**: si el servidor indica que el usuario ya no existe (la sesión no se puede renovar por usuario inexistente), la app cierra la sesión y borra `finan_<userId>` del dispositivo. Un fallo de red nunca dispara el borrado.
 
 ### 6.2 Ciclo de sync (incremental, idempotente)
 1. **Push**: por tabla en orden de dependencias (settings → accounts → categories → … → transactions → tablas de enlace), lotes de ≤ 200 filas con `sync_state = 1`, `upsert` por `id`. El trigger LWW descarta escrituras más viejas. Tras éxito, `sync_state = 0` solo si `updated_at` local no cambió durante el envío.
 2. **Pull**: `select … where server_updated_at > cursor − 5 s order by server_updated_at limit 500` (la ventana de solape cubre transacciones concurrentes en el servidor). Upsert local aplicando LWW por `updated_at`; filas locales con `sync_state = 1` y `updated_at` mayor se conservan y se vuelven a subir.
 3. Actualizar `sync_cursors` con el máximo `server_updated_at` recibido.
-4. **Disparadores**: al abrir la app, al volver a primer plano, tras cada mutación (debounce 3 s), cada 5 min en primer plano y por "poke" de Realtime (opcional). Backoff exponencial ante error.
-5. **Conflictos**: LWW por fila con `updated_at` (cliente). Tombstone gana si su `updated_at` es mayor. Para mitigar relojes desfasados se guarda `clock_skew` = hora servidor − hora local (obtenido en cada sync) y se corrige `updated_at` al escribir.
+   - **Claves naturales (gana el servidor)**: si el push recibe violación de unicidad (23505) o el pull trae una fila que choca con una local de otro `id` por clave natural, la fila local se marca tombstone, sus referencias se re-apuntan a la del servidor y se guarda la del servidor. Es un camino esperado, no un error (`sync_state = 2` queda solo para rechazos de validación). Donde la fila nace de una regla, los `id` son deterministas (UUID v5 en `core/utils/deterministic_ids.dart`): ocurrencias de recurrencias, cuotas y `user_settings`.
+4. **Disparadores (definitivos)**: al abrir la app con sesión, al volver a primer plano, 3 s después del último cambio local (debounce), cada 5 min solo en primer plano y cuando `ConnectivityMonitor` pasa a "con conexión". Nunca en segundo plano; Realtime no se usa. Backoff exponencial ante error (máx. 5 min). Un solo ciclo a la vez.
+5. **Conflictos**: LWW por fila con `updated_at` (cliente). Tombstone gana si su `updated_at` es mayor. Para mitigar relojes desfasados se guarda `clock_skew` = hora servidor − hora local (obtenido en cada ciclo con la función RPC `server_now()`, que devuelve ms y solo es ejecutable por `authenticated`) y se corrige `updated_at` al escribir.
    - Préstamos importados de un respaldo (§9, R30): cuando el préstamo del respaldo gana, sus cuotas, pagos y movimientos con `loan_id` se escriben conservando el `updated_at` que traen, que puede ser **anterior** al de las filas locales (o del servidor) que reemplazan; las filas locales perdedoras quedan como tombstones con `updated_at` = hora de la importación. Con LWW por fila en el servidor, esas filas forzadas perderían frente a versiones más nuevas ya subidas y el préstamo quedaría mezclado. La Fase 4 debe tenerlo en cuenta (p. ej. re-sellar `updated_at` de las filas forzadas al importar, o resolver el préstamo como un agregado por el `updated_at` de su fila `loans`) antes de activar la sincronización.
 6. Los saldos nunca se sincronizan: se derivan de las transacciones, así que no hay conflictos de saldo.
 
