@@ -8,4 +8,9 @@ abstract final class SyncMetaKeys {
 
   /// Device time of the last complete cycle, in ms.
   static const lastSuccessMs = 'sync.last_success_ms';
+
+  /// Set while the first download of an account into this database has not
+  /// finished: the database is not complete even if it already has a
+  /// settings row, so the next setup resumes the pull.
+  static const firstPullPending = 'sync.first_pull_pending';
 }

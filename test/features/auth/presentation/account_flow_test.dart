@@ -11,10 +11,13 @@ import 'package:finan_app/features/auth/domain/auth_state.dart';
 import 'package:finan_app/features/auth/presentation/welcome_page.dart';
 import 'package:finan_app/features/auth/providers.dart';
 import 'package:finan_app/features/dashboard/presentation/dashboard_page.dart';
+import 'package:finan_app/features/sync/domain/setup_outcome.dart';
+import 'package:finan_app/features/sync/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/sync/fake_sync_remote.dart';
 import '../../loans/data/loan_fixture.dart';
 import '../../loans/presentation/loan_ui_harness.dart';
 import '../fake_auth_repository.dart';
@@ -34,6 +37,9 @@ Future<void> _mount(
         if (cloud) connectivityMonitorProvider.overrideWithValue(null),
         if (cloud) authRepositoryProvider.overrideWithValue(repo),
         if (cloud) authStateProvider.overrideWith((ref) => repo.watchState()),
+        // The account database is the overridden one: no first-sign-in setup.
+        if (cloud) accountSetupProvider.overrideWith((ref, userId) async => const SetupReady()),
+        if (cloud) syncRemoteProvider.overrideWithValue(FakeSyncRemote(userId: 'u1')),
       ],
       child: const FinanApp(),
     ),

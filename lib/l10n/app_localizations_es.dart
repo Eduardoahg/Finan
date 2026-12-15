@@ -3154,4 +3154,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get categoryPickerBack => 'Volver';
+
+  @override
+  String get setupDownloading => 'Bajando tus datos…';
+
+  @override
+  String get setupNeedsConnection => 'Necesitas conexión para la primera vez con esta cuenta';
+
+  @override
+  String get setupFailed => 'No pudimos preparar tus datos en este dispositivo. Intenta de nuevo.';
+
+  @override
+  String get setupRetry => 'Reintentar';
 }

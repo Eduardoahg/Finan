@@ -8,10 +8,15 @@ import '../../accounts/providers.dart';
 import '../../goals/providers.dart';
 import '../../loans/providers.dart';
 import '../../savings/providers.dart';
+import '../../sync/providers.dart';
 import '../providers.dart';
 
 /// Runs the recurring-transactions generator and resyncs loan, card, goal
 /// and certificate notices on startup and every time the app returns to the foreground. Renders [child] untouched and shows no UI.
+///
+/// With cloud on, nothing runs until the account database is prepared and
+/// the session's first sync cycle has finished ([firstPullDoneProvider]), so
+/// the generator sees the occurrences other devices already posted.
 class RecurringRunner extends ConsumerStatefulWidget {
   const RecurringRunner({required this.child, super.key});
 
@@ -44,7 +49,7 @@ class _RecurringRunnerState extends ConsumerState<RecurringRunner> with WidgetsB
 
   /// A call that arrives while a run is in flight is dropped, not queued.
   Future<void> _run() async {
-    if (_running || !mounted) return;
+    if (_running || !mounted || !ref.read(firstPullDoneProvider)) return;
     _running = true;
     try {
       final report = await ref.read(recurringRepositoryProvider).runGenerator();
@@ -86,6 +91,9 @@ class _RecurringRunnerState extends ConsumerState<RecurringRunner> with WidgetsB
   Widget build(BuildContext context) {
     // Any loan create/update/delete or payment changes these streams.
     ref
+      ..listen(firstPullDoneProvider, (previous, done) {
+        if (done && previous != true) _run();
+      })
       ..listen(openInstallmentsProvider, (_, _) => ref.read(loanNoticeSyncProvider).sync())
       ..listen(accountsProvider(), (_, _) {
         ref.read(loanNoticeSyncProvider).sync();

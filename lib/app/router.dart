@@ -40,6 +40,9 @@ import '../features/recurring/presentation/upcoming_page.dart';
 import '../features/reports/presentation/reports_page.dart';
 import '../features/settings/presentation/more_page.dart';
 import '../features/settings/presentation/preferences_page.dart';
+import '../features/sync/domain/setup_outcome.dart';
+import '../features/sync/presentation/account_setup_page.dart';
+import '../features/sync/providers.dart';
 import '../features/transactions/domain/transaction_entry.dart';
 import '../features/transactions/presentation/transaction_form_page.dart';
 import '../features/transactions/presentation/transactions_page.dart';
@@ -86,6 +89,9 @@ abstract final class Routes {
   static const signIn = '/welcome/sign-in';
   static const signUp = '/welcome/sign-up';
   static const authCode = '/welcome/code';
+
+  /// First sign-in of an account on this device: prepares its database.
+  static const setup = '/setup';
   static const backup = '/more/backup';
   static const csvImport = '/more/backup/csv';
   static const recurring = '/more/recurring';
@@ -117,7 +123,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   // Re-run `redirect` whenever the session changes (sign-in, sign-out).
   final refresh = cloud ? ValueNotifier<int>(0) : null;
   if (cloud) {
-    ref.listen(authStateProvider, (_, _) => refresh!.value++);
+    ref
+      ..listen(authStateProvider, (_, _) => refresh!.value++)
+      // Also keeps the signed-in account's setup alive while it runs.
+      ..listen(currentAccountSetupProvider, (_, _) => refresh!.value++);
     ref.onDispose(refresh!.dispose);
   }
   final router = GoRouter(
@@ -130,8 +139,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       final path = state.uri.path;
       final signedIn = ref.read(authRepositoryProvider).current is AuthSignedIn;
       final inWelcome = path == Routes.welcome || path.startsWith('${Routes.welcome}/');
-      if (!signedIn && !inWelcome) return Routes.welcome;
-      if (signedIn && inWelcome) return Routes.home;
+      if (!signedIn) return inWelcome ? null : Routes.welcome;
+      // Signed in: the account database must be prepared before any page
+      // that reads it.
+      final ready = ref.read(currentAccountSetupProvider)?.value is SetupReady;
+      final inSetup = path == Routes.setup;
+      if (!ready) return inSetup ? null : Routes.setup;
+      if (inWelcome || inSetup) return Routes.home;
       return null;
     },
     routes: [
@@ -163,6 +177,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             },
           ),
         ],
+      ),
+      GoRoute(
+        path: Routes.setup,
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) => const AccountSetupPage(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AdaptiveShell(shell: shell),

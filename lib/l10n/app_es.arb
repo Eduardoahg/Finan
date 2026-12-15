@@ -1050,5 +1050,9 @@
   "categoryPickerNone": "Sin categoría",
   "categoryPickerGeneral": "{name} (general)",
   "@categoryPickerGeneral": {"placeholders": {"name": {"type": "String"}}},
-  "categoryPickerBack": "Volver"
+  "categoryPickerBack": "Volver",
+  "setupDownloading": "Bajando tus datos…",
+  "setupNeedsConnection": "Necesitas conexión para la primera vez con esta cuenta",
+  "setupFailed": "No pudimos preparar tus datos en este dispositivo. Intenta de nuevo.",
+  "setupRetry": "Reintentar"
 }

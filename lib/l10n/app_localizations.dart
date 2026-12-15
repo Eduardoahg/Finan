@@ -5707,6 +5707,30 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Volver'**
   String get categoryPickerBack;
+
+  /// No description provided for @setupDownloading.
+  ///
+  /// In es, this message translates to:
+  /// **'Bajando tus datos…'**
+  String get setupDownloading;
+
+  /// No description provided for @setupNeedsConnection.
+  ///
+  /// In es, this message translates to:
+  /// **'Necesitas conexión para la primera vez con esta cuenta'**
+  String get setupNeedsConnection;
+
+  /// No description provided for @setupFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos preparar tus datos en este dispositivo. Intenta de nuevo.'**
+  String get setupFailed;
+
+  /// No description provided for @setupRetry.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get setupRetry;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

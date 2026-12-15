@@ -95,6 +95,59 @@ final class DatabaseOpenerProvider
 
 String _$databaseOpenerHash() => r'9f0ee4d3eef36efb9c3e8912806f276b3bf2ab47';
 
+/// Inspects and deletes account databases on this device.
+
+@ProviderFor(localDatabaseStore)
+final localDatabaseStoreProvider = LocalDatabaseStoreProvider._();
+
+/// Inspects and deletes account databases on this device.
+
+final class LocalDatabaseStoreProvider
+    extends
+        $FunctionalProvider<
+          LocalDatabaseStore,
+          LocalDatabaseStore,
+          LocalDatabaseStore
+        >
+    with $Provider<LocalDatabaseStore> {
+  /// Inspects and deletes account databases on this device.
+  LocalDatabaseStoreProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'localDatabaseStoreProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$localDatabaseStoreHash();
+
+  @$internal
+  @override
+  $ProviderElement<LocalDatabaseStore> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  LocalDatabaseStore create(Ref ref) {
+    return localDatabaseStore(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LocalDatabaseStore value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LocalDatabaseStore>(value),
+    );
+  }
+}
+
+String _$localDatabaseStoreHash() =>
+    r'99320abc4b7868d4d3c63b835c8c46354fcf2f51';
+
 @ProviderFor(appDatabase)
 final appDatabaseProvider = AppDatabaseProvider._();
 
@@ -134,4 +187,4 @@ final class AppDatabaseProvider
   }
 }
 
-String _$appDatabaseHash() => r'976078a1262858953675b1c5593ef12e0e78ae9d';
+String _$appDatabaseHash() => r'57c5df4d506e802ce24ddbb9393b65022d30ce3d';
