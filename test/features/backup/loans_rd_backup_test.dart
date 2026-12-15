@@ -12,6 +12,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../loans/data/loan_fixture.dart';
 
+/// A row as text without its edit time and settings id: a restore re-stamps
+/// rows and keeps the local settings id (sync).
+String _row(Object r) => r
+    .toString()
+    .replaceAll(RegExp(r'updatedAt: \d+'), 'updatedAt: _')
+    .replaceAll(RegExp(r'UserSettingsRow\(id: [^,]+'), 'UserSettingsRow(id: _');
+
 /// Rate changes, insurances and guarantees (tombstones included), as text.
 Future<List<String>> _rdDump(AppDatabase db, {bool liveOnly = false}) async {
   final rows = [
@@ -21,7 +28,7 @@ Future<List<String>> _rdDump(AppDatabase db, {bool liveOnly = false}) async {
   ];
   return [
     for (final r in rows)
-      if (!liveOnly || (r as dynamic).deletedAt == null) r.toString(),
+      if (!liveOnly || (r as dynamic).deletedAt == null) _row(r),
   ]..sort();
 }
 
@@ -35,7 +42,7 @@ void main() {
     source = LoanFixture(DateTime(2026, 12, 10, 9));
     target = LoanFixture(DateTime(2026, 12, 9, 9));
     sourceBackup = JsonBackupService(source.db, const Clock());
-    targetBackup = JsonBackupService(target.db, const Clock());
+    targetBackup = JsonBackupService(target.db, FakeClock(DateTime.utc(2026, 12)));
   });
   tearDown(() async {
     await source.close();
@@ -149,8 +156,8 @@ void main() {
     final rows = await target.installments(loan.id);
     expect(rows.first.status, 'paid', reason: 'a paid installment with insurance imports');
     expect(
-      [for (final r in rows) r.toString()],
-      [for (final r in await source.installments(loan.id)) r.toString()],
+      [for (final r in rows) _row(r)],
+      [for (final r in await source.installments(loan.id)) _row(r)],
     );
   });
 

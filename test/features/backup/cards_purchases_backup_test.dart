@@ -10,6 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../loans/data/loan_fixture.dart';
 
+/// A row as text without its edit time and settings id: a restore re-stamps
+/// rows and keeps the local settings id (sync).
+String _row(Object r) => r
+    .toString()
+    .replaceAll(RegExp(r'updatedAt: \d+'), 'updatedAt: _')
+    .replaceAll(RegExp(r'UserSettingsRow\(id: [^,]+'), 'UserSettingsRow(id: _');
+
 /// Every row of the tables of this part (tombstones included), as text.
 Future<List<String>> _dump(AppDatabase db) async {
   final rows = [
@@ -21,7 +28,7 @@ Future<List<String>> _dump(AppDatabase db) async {
     ...await db.select(db.loanInstallments).get(),
     ...await db.select(db.userSettings).get(),
   ];
-  return [for (final r in rows) r.toString()]..sort();
+  return [for (final r in rows) _row(r)]..sort();
 }
 
 String _failure(Result<ImportSummary> r) =>
@@ -37,7 +44,10 @@ void main() {
     source = LoanFixture(DateTime(2026, 12, 10, 9));
     target = LoanFixture(DateTime(2026, 12, 9, 9));
     sourceBackup = JsonBackupService(source.db, const Clock());
-    targetBackup = JsonBackupService(target.db, const Clock());
+    targetBackup = JsonBackupService(
+      target.db,
+      FakeClock(DateTime.fromMillisecondsSinceEpoch(1, isUtc: true)),
+    );
   });
   tearDown(() async {
     await source.close();

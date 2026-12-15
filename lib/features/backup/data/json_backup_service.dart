@@ -8,7 +8,9 @@ import '../../../core/money/currency.dart';
 import '../../../core/money/money.dart';
 import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
+import '../../../core/utils/id_generator.dart';
 import '../domain/backup_models.dart';
+import 'backup_rekey.dart';
 
 /// Thrown inside the DB transaction to roll back a dry run.
 class _DryRun implements Exception {
@@ -39,10 +41,19 @@ typedef _Handler = ({
 /// day), not by id, so two devices that created the same one under different
 /// ids keep a single live row: the newer one.
 class JsonBackupService {
-  JsonBackupService(this._db, this._clock);
+  JsonBackupService(this._db, this._clock, {String? currentUserId, IdGenerator? ids})
+    : _userId = currentUserId,
+      _ids = ids ?? IdGenerator();
 
   final AppDatabase _db;
   final Clock _clock;
+
+  /// Account that owns what is written; `null` without cloud (rows keep the
+  /// `userId` of the file).
+  final String? _userId;
+  final IdGenerator _ids;
+
+  Value<String?> get _owner => Value.absentIfNull(_userId);
 
   /// Tables in dependency order (parents before children).
   late final List<_Handler> _handlers = [
@@ -120,6 +131,7 @@ class JsonBackupService {
     final parsed = _parse(text);
     if (parsed case Err(:final failure)) return Err(failure);
     final tables = (parsed as Ok<Map<String, List<Map<String, dynamic>>>>).value;
+    _prepare(tables);
 
     try {
       final summary = await _db.transaction(() async {
@@ -138,6 +150,21 @@ class JsonBackupService {
       return const Err(
         ValidationFailure({'file': 'El archivo contiene datos no válidos. No se importó nada.'}),
       );
+    }
+  }
+
+  /// Makes the parsed file writable under sync: another account's file is
+  /// re-keyed, installments get their deterministic ids and every row is
+  /// owned by the current account.
+  void _prepare(BackupTables tables) {
+    final user = _userId;
+    if (user != null && BackupRekey.isForeign(tables, user)) BackupRekey.rekey(tables, _ids);
+    BackupRekey.normaliseInstallments(tables);
+    if (user == null) return;
+    for (final rows in tables.values) {
+      for (final row in rows) {
+        row['userId'] = user;
+      }
     }
   }
 
@@ -238,14 +265,12 @@ class JsonBackupService {
     final now = _clock.nowUtcMs();
 
     if (pristine) {
-      // Fresh install: drop the default seed so the backup is restored exactly.
-      await _db.delete(_db.categories).go();
-      await _db.delete(_db.counterparties).go();
-      await _db.delete(_db.tags).go();
-      await _db.delete(_db.exchangeRates).go();
+      // Fresh install: the default seed that the backup does not carry is
+      // buried (never deleted: sync must see it go), so it is restored exactly.
+      await _tombstoneMissing(tables, now);
     }
 
-    await _applySettings(tables['userSettings']!, summary, pristine: pristine);
+    await _applySettings(tables['userSettings']!, summary, pristine: pristine, now: now);
 
     final categoryRemap = pristine
         ? const <String, String>{}
@@ -336,7 +361,11 @@ class JsonBackupService {
         final incomingUpdated = json['updatedAt'] as int;
         // The incoming side won this loan: its rows replace the local ones.
         final forced = loanId != null && loans.incoming.contains(loanId);
-        if (!forced && existing != null && existing.read<int>('updated_at') >= incomingUpdated) {
+        // A restore is the whole truth of the device: nothing is compared.
+        if (!pristine &&
+            !forced &&
+            existing != null &&
+            existing.read<int>('updated_at') >= incomingUpdated) {
           counts.skipped++;
           continue;
         }
@@ -345,6 +374,13 @@ class JsonBackupService {
           continue;
         }
         json['syncState'] = 1;
+        // What wins is written as a fresh edit, so it also wins under sync:
+        // a restore, and a whole loan with its rows.
+        if (pristine) {
+          json['updatedAt'] = now;
+        } else if (forced || (h.name == 'loans' && loans.incoming.contains(id))) {
+          json['updatedAt'] = now > incomingUpdated ? now : incomingUpdated;
+        }
         if (h.name == 'onlinePurchases') {
           await _unlinkLocalTransactions(id, incomingLinks, fileTombstones);
         }
@@ -571,6 +607,28 @@ class JsonBackupService {
     );
   }
 
+  /// Fresh install: every live local row of a synced table that the backup
+  /// does not carry becomes a tombstone stamped [now].
+  Future<void> _tombstoneMissing(BackupTables tables, int now) async {
+    for (final h in _handlers) {
+      final keep = {for (final r in tables[h.name]!) r['id'] as String};
+      final table = h.table.actualTableName; // From generated code, not the file.
+      final live = await _db
+          .customSelect('SELECT id FROM $table WHERE deleted_at IS NULL')
+          .map((r) => r.read<String>('id'))
+          .get();
+      for (final id in live.where((id) => !keep.contains(id))) {
+        await _db.customUpdate(
+          'UPDATE $table SET deleted_at = ?1, updated_at = ?1, sync_state = 1, '
+          'user_id = COALESCE(?2, user_id) WHERE id = ?3',
+          variables: [Variable.withInt(now), Variable<String>(_userId), Variable.withString(id)],
+          updates: {h.table},
+          updateKind: UpdateKind.update,
+        );
+      }
+    }
+  }
+
   /// Loan id a row of [table] belongs to, for the tables merged per loan.
   static String? _loanOf(String table, Map<String, dynamic> json) {
     const perLoan = {
@@ -606,11 +664,11 @@ class JsonBackupService {
   }
 
   /// Clears the local rows of a loan whose incoming version won, before the
-  /// incoming rows are written. Payments and transactions become tombstones
-  /// (sync still sees them go; incoming rows with the same id overwrite
-  /// them); installments are hard-deleted because of the unique
-  /// (loan_id, seq) index, after the payments let go of them. Returns how
-  /// many live payments and movements it replaced (R32).
+  /// incoming rows are written. Everything becomes a tombstone (sync still
+  /// sees it go; incoming rows with the same id, which installments always
+  /// have per `seq`, overwrite them), after the payments let go of the
+  /// installments. Returns how many live payments and movements it replaced
+  /// (R32).
   Future<({int payments, int transactions})> _dropLocalLoanRows(String loanId, int now) async {
     final payments =
         await (_db.update(_db.loanPayments)
@@ -621,9 +679,19 @@ class JsonBackupService {
         installmentId: const Value(null),
         updatedAt: Value(now),
         syncState: const Value(1),
+        userId: _owner,
       ),
     );
-    await (_db.delete(_db.loanInstallments)..where((i) => i.loanId.equals(loanId))).go();
+    await (_db.update(
+      _db.loanInstallments,
+    )..where((i) => i.loanId.equals(loanId) & i.deletedAt.isNull())).write(
+      LoanInstallmentsCompanion(
+        deletedAt: Value(now),
+        updatedAt: Value(now),
+        syncState: const Value(1),
+        userId: _owner,
+      ),
+    );
     // RD terms become tombstones: the incoming ones (same ids overwrite
     // them) are the loan's whole truth, the live unique indexes are freed.
     await (_db.update(
@@ -633,6 +701,7 @@ class JsonBackupService {
         deletedAt: Value(now),
         updatedAt: Value(now),
         syncState: const Value(1),
+        userId: _owner,
       ),
     );
     await (_db.update(
@@ -642,6 +711,7 @@ class JsonBackupService {
         deletedAt: Value(now),
         updatedAt: Value(now),
         syncState: const Value(1),
+        userId: _owner,
       ),
     );
     await (_db.update(
@@ -651,6 +721,7 @@ class JsonBackupService {
         deletedAt: Value(now),
         updatedAt: Value(now),
         syncState: const Value(1),
+        userId: _owner,
       ),
     );
     final transactions =
@@ -661,6 +732,7 @@ class JsonBackupService {
             deletedAt: Value(now),
             updatedAt: Value(now),
             syncState: const Value(1),
+            userId: _owner,
           ),
         );
     return (payments: payments, transactions: transactions);
@@ -832,6 +904,7 @@ class JsonBackupService {
     List<Map<String, dynamic>> rows,
     ImportSummary summary, {
     required bool pristine,
+    required int now,
   }) async {
     final counts = summary.table('userSettings');
     if (rows.isEmpty) return;
@@ -847,8 +920,14 @@ class JsonBackupService {
       );
     }
     if (pristine) {
-      await _db.delete(_db.userSettings).go();
-      await _db.into(_db.userSettings).insert(incoming.copyWith(syncState: 1));
+      // The row keeps the id it has here: it is the one sync knows.
+      final restored = UserSettingsRow.fromJson({
+        ...rows.single,
+        'id': local.id,
+        'updatedAt': now,
+        'syncState': 1,
+      });
+      await _db.update(_db.userSettings).replace(restored);
       counts.inserted++;
     } else if (incoming.updatedAt > local.updatedAt) {
       await (_db.update(_db.userSettings)..where((s) => s.id.equals(local.id))).write(
@@ -862,6 +941,7 @@ class JsonBackupService {
           customsDutyBp: Value(incoming.customsDutyBp),
           updatedAt: Value(incoming.updatedAt),
           syncState: const Value(1),
+          userId: _owner,
         ),
       );
       counts.updated++;

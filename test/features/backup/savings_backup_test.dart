@@ -16,6 +16,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../loans/data/loan_fixture.dart';
 
+/// A row as text without its edit time and settings id: a restore re-stamps
+/// rows and keeps the local settings id (sync).
+String _row(Object r) => r
+    .toString()
+    .replaceAll(RegExp(r'updatedAt: \d+'), 'updatedAt: _')
+    .replaceAll(RegExp(r'UserSettingsRow\(id: [^,]+'), 'UserSettingsRow(id: _');
+
 /// Loan fixture plus the savings and goal repositories on the same DB.
 class _Env {
   _Env(DateTime now) : f = LoanFixture(now) {
@@ -63,23 +70,23 @@ class _Env {
     ...await db.select(db.savingsRates).get(),
     ...await db.select(db.savingsGoals).get(),
     ...await db.select(db.goalContributions).get(),
-  ].map((r) => r.toString()).toList()..sort();
+  ].map(_row).toList()..sort();
 
   /// Every synced table plus the settings row.
   Future<List<String>> fullDump() async => [
     ...await db.select(db.userSettings).get(),
     ...await db.select(db.accounts).get(),
-    ...await db.select(db.categories).get(),
-    ...await db.select(db.counterparties).get(),
-    ...await db.select(db.tags).get(),
-    ...await db.select(db.exchangeRates).get(),
+    ...await (db.select(db.categories)..where((r) => r.deletedAt.isNull())).get(),
+    ...await (db.select(db.counterparties)..where((r) => r.deletedAt.isNull())).get(),
+    ...await (db.select(db.tags)..where((r) => r.deletedAt.isNull())).get(),
+    ...await (db.select(db.exchangeRates)..where((r) => r.deletedAt.isNull())).get(),
     ...await db.select(db.loans).get(),
     ...await db.select(db.loanInstallments).get(),
     ...await db.select(db.transactions).get(),
     ...await db.select(db.loanPayments).get(),
     ...await db.select(db.transactionTags).get(),
     ...await savingsDump(),
-  ].map((r) => r.toString()).toList()..sort();
+  ].map(_row).toList()..sort();
 
   Future<List<SavingsRateRow>> liveRates(String accountId, String on) =>
       (db.select(db.savingsRates)..where(

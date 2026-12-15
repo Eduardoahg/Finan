@@ -362,21 +362,29 @@ void main() {
       return env;
     }
 
+    // A restore re-stamps rows, keeps the local settings id and buries the
+    // seed rows the backup lacks: those are left out of the comparison.
     Future<Map<String, Object?>> snapshot(AppDatabase db) async {
-      List<Map<String, dynamic>> rows(List<DataClass> list) {
+      List<Map<String, dynamic>> rows(List<DataClass> list, {bool seed = false}) {
         final maps = [
-          for (final r in list) Map<String, dynamic>.of(r.toJson())..remove('syncState'),
+          for (final r in list)
+            if (!seed || r.toJson()['deletedAt'] == null)
+              Map<String, dynamic>.of(r.toJson())
+                ..remove('syncState')
+                ..remove('updatedAt'),
         ]..sort((a, b) => (a['id'] as String).compareTo(b['id'] as String));
         return maps;
       }
 
       return {
-        'settings': rows(await db.select(db.userSettings).get()),
+        'settings': rows(await db.select(db.userSettings).get())
+            .map((r) => r..remove('id'))
+            .toList(),
         'accounts': rows(await db.select(db.accounts).get()),
-        'categories': rows(await db.select(db.categories).get()),
-        'counterparties': rows(await db.select(db.counterparties).get()),
-        'tags': rows(await db.select(db.tags).get()),
-        'rates': rows(await db.select(db.exchangeRates).get()),
+        'categories': rows(await db.select(db.categories).get(), seed: true),
+        'counterparties': rows(await db.select(db.counterparties).get(), seed: true),
+        'tags': rows(await db.select(db.tags).get(), seed: true),
+        'rates': rows(await db.select(db.exchangeRates).get(), seed: true),
         'transactions': rows(await db.select(db.transactions).get()),
         'links': rows(await db.select(db.transactionTags).get()),
       };

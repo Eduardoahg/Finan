@@ -81,7 +81,7 @@ void main() {
     source = LoanFixture(DateTime(2026, 12, 10, 9));
     target = LoanFixture(DateTime(2026, 12, 11, 9));
     sourceBackup = JsonBackupService(source.db, const Clock());
-    targetBackup = JsonBackupService(target.db, const Clock());
+    targetBackup = JsonBackupService(target.db, FakeClock(DateTime.utc(2026, 12)));
   });
   tearDown(() async {
     await source.close();
@@ -142,10 +142,7 @@ void main() {
 
       ok(await targetBackup.import(old));
       expect(await _loanDump(target.db), local);
-      expect(
-        (await target.installments(loan.id)).where((i) => i.deletedAt == null),
-        hasLength(10),
-      );
+      expect((await target.installments(loan.id)).where((i) => i.deletedAt == null), hasLength(10));
       await _expectConsistent(target, loan.id);
     });
 
@@ -157,10 +154,7 @@ void main() {
       ok(await targetBackup.import(await sourceBackup.exportJson()));
 
       expect(await _loanDump(target.db), await _loanDump(source.db));
-      expect(
-        (await target.installments(loan.id)).where((i) => i.deletedAt == null),
-        hasLength(10),
-      );
+      expect((await target.installments(loan.id)).where((i) => i.deletedAt == null), hasLength(10));
       await _expectConsistent(target, loan.id);
       final payBalance = (await target.accounts.watchAccount(payId).first)!.balanceMinor;
       expect(payBalance, (await source.accounts.watchAccount(payId).first)!.balanceMinor);
