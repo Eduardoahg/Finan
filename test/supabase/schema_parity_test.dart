@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:finan_app/core/db/app_database.dart';
+import 'package:finan_app/core/sync/sync_tables.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Tables that sync with Supabase and must exist on the server.
@@ -120,6 +121,55 @@ Set<String> _foreignKeys(String sql, String table) {
     pairs.add("'${m.group(1)}', '${m.group(2)}'");
   }
   return pairs;
+}
+
+final _uniqueIndex = RegExp(
+  r'(drop index (?:if exists )?public\.(\w+))|'
+  r'(create unique index (\w+)\s+on public\.(\w+) \(([^)]*)\)([^;]*);)',
+);
+
+/// Live unique indexes of the server by name (later migrations override
+/// earlier ones), as `table` + comma-joined columns + whether partial.
+List<({String table, String columns, bool partial})> _serverUniqueIndexes(String sql) {
+  final byName = <String, ({String table, String columns, bool partial})>{};
+  for (final m in _uniqueIndex.allMatches(sql)) {
+    if (m.group(1) != null) {
+      byName.remove(m.group(2));
+    } else {
+      byName[m.group(4)!] = (
+        table: m.group(5)!,
+        columns: m.group(6)!.split(',').map((c) => c.trim()).join(','),
+        partial: m.group(7)!.contains('where deleted_at is null'),
+      );
+    }
+  }
+  return byName.values.toList();
+}
+
+/// Unique keys of the server as `table` to `{columns: partial}`; includes the
+/// inline `user_id ... unique` of user_settings (not partial).
+Map<String, Map<String, bool>> _serverUniqueKeys(String sql) {
+  expect(sql, contains('user_id uuid not null unique references auth.users'));
+  final keys = <String, Map<String, bool>>{
+    'user_settings': {'user_id': false},
+  };
+  for (final i in _serverUniqueIndexes(sql)) {
+    (keys[i.table] ??= {})[i.columns] = i.partial;
+  }
+  return keys;
+}
+
+/// Comma-joined column lists of the unique indexes of [table] in Drift.
+Future<Set<String>> _localUniqueKeys(AppDatabase db, String table) async {
+  final keys = <String>{};
+  final indexes = await db.customSelect('PRAGMA index_list($table)').get();
+  for (final index in indexes) {
+    if (index.read<int>('unique') != 1) continue;
+    final name = index.read<String>('name');
+    final columns = await db.customSelect('PRAGMA index_info($name)').get();
+    keys.add(columns.map((c) => c.read<String>('name')).join(','));
+  }
+  return keys;
 }
 
 void main() {
@@ -262,6 +312,75 @@ void main() {
     for (final t in syncTables) {
       expect(drift[t], isNotNull, reason: 'Drift has no table $t');
       expect(_serverColumns(sql, t), drift[t], reason: 'columns of $t');
+    }
+  });
+  test('syncTableOrder holds exactly the sync tables, parents first', () {
+    expect(syncTableOrder, hasLength(syncTables.length));
+    expect(syncTableOrder.toSet(), syncTables.toSet());
+    for (final fk in syncForeignKeys) {
+      if (fk.childTable == fk.parentTable) continue;
+      expect(
+        syncTableOrder.indexOf(fk.parentTable),
+        lessThan(syncTableOrder.indexOf(fk.childTable)),
+        reason: '${fk.parentTable} before ${fk.childTable}',
+      );
+    }
+  });
+
+  test('syncForeignKeys match the server migrations exactly', () {
+    for (final t in syncTables) {
+      final declared = {
+        for (final fk in syncForeignKeys)
+          if (fk.childTable == t) "'${fk.column}', '${fk.parentTable}'",
+      };
+      expect(declared, _foreignKeys(sql, t), reason: 'foreign keys of $t');
+    }
+  });
+
+  test('syncForeignKeys match the local Drift foreign keys', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    for (final t in syncTables) {
+      final rows = await db.customSelect('PRAGMA foreign_key_list($t)').get();
+      final local = {
+        for (final r in rows) "'${r.read<String>('from')}', '${r.read<String>('table')}'",
+      };
+      final declared = {
+        for (final fk in syncForeignKeys)
+          if (fk.childTable == t) "'${fk.column}', '${fk.parentTable}'",
+      };
+      // transactions.recurring_rule_id has no foreign key on either side.
+      expect(local, declared, reason: 'foreign keys of $t');
+    }
+  });
+
+  test('naturalKeys exist as unique indexes on the server and locally', () async {
+    final server = _serverUniqueKeys(sql);
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    for (final entry in naturalKeys.entries) {
+      for (final key in entry.value) {
+        final serverKey = key.first == 'user_id' ? 'user_id' : ['user_id', ...key].join(',');
+        expect(server[entry.key], contains(serverKey), reason: 'server key ${entry.key} $key');
+        // user_settings is a single-row table in a one-account database: no
+        // local unique index on user_id (it is null until the first sync).
+        if (entry.key == 'user_settings') continue;
+        final local = await _localUniqueKeys(db, entry.key);
+        expect(local, contains(key.join(',')), reason: 'local key ${entry.key} $key');
+      }
+    }
+  });
+
+  test('tombstoneNaturalKeys are exactly the non-partial server keys', () {
+    final server = _serverUniqueKeys(sql);
+    for (final entry in naturalKeys.entries) {
+      for (final key in entry.value) {
+        final serverKey = key.first == 'user_id' ? 'user_id' : ['user_id', ...key].join(',');
+        final tombstone = (tombstoneNaturalKeys[entry.key] ?? const <List<String>>[]).any(
+          (k) => k.join() == key.join(),
+        );
+        expect(server[entry.key]![serverKey], !tombstone, reason: 'partial? ${entry.key} $key');
+      }
     }
   });
 }
