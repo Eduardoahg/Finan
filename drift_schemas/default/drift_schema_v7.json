@@ -5249,12 +5249,22 @@
             "dsl_features": []
           },
           {
-            "name": "cursor_ms",
-            "getter_name": "cursorMs",
+            "name": "cursor_us",
+            "getter_name": "cursorUs",
             "moor_type": "int",
             "nullable": false,
             "customConstraints": null,
             "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "cursor_id",
+            "getter_name": "cursorId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('\\'\\'')",
             "default_client_dart": null,
             "dsl_features": []
           }
@@ -7514,7 +7524,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"sync_cursors\" (\"table_name\" TEXT NOT NULL, \"cursor_ms\" INTEGER NOT NULL, PRIMARY KEY (\"table_name\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"sync_cursors\" (\"table_name\" TEXT NOT NULL, \"cursor_us\" INTEGER NOT NULL, \"cursor_id\" TEXT NOT NULL DEFAULT '', PRIMARY KEY (\"table_name\"));"
         }
       ]
     },

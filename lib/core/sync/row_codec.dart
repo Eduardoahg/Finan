@@ -2,12 +2,36 @@ import 'package:drift/drift.dart';
 
 import 'sync_remote.dart';
 
-/// UTC milliseconds to the ISO-8601 string PostgREST filters accept.
+/// UTC milliseconds to an ISO-8601 string.
 String msToIso(int ms) => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).toIso8601String();
 
-/// ISO-8601 timestamp to UTC milliseconds. Sub-millisecond digits are
-/// truncated, so a pull cursor never skips a row (it may return one twice).
-int isoToMs(String iso) => DateTime.parse(iso).toUtc().millisecondsSinceEpoch;
+/// ISO-8601 timestamp to UTC milliseconds (sub-millisecond digits dropped).
+int isoToMs(String iso) => isoToUs(iso) ~/ 1000;
+
+final _fraction = RegExp(r'\.(\d+)');
+
+/// ISO-8601 timestamp to UTC microseconds, keeping every fractional digit up
+/// to 6. The fraction is read by hand because Dart on the Web has no
+/// sub-millisecond `DateTime`.
+int isoToUs(String iso) {
+  final match = _fraction.firstMatch(iso);
+  final micros = match == null ? 0 : int.parse(match.group(1)!.padRight(6, '0').substring(0, 6));
+  final whole = match == null ? iso : iso.replaceFirst(_fraction, '');
+  return DateTime.parse(whole).toUtc().millisecondsSinceEpoch * 1000 + micros;
+}
+
+/// UTC microseconds to an ISO-8601 string with 6 fractional digits, which is
+/// exact for PostgREST `eq` filters on `timestamptz`.
+String usToIso(int us) {
+  final seconds = DateTime.fromMillisecondsSinceEpoch(
+    (us ~/ 1000000) * 1000,
+    isUtc: true,
+  ).toIso8601String().replaceFirst(RegExp(r'\.\d+Z$'), '');
+  return '$seconds.${(us % 1000000).toString().padLeft(6, '0')}Z';
+}
+
+/// `server_updated_at` of a server row in microseconds: the pull cursor.
+int serverUpdatedAtUs(RemoteRow row) => isoToUs(row['server_updated_at']! as String);
 
 /// Converts rows between Drift (local) and Supabase (remote) shape, driven by
 /// the table's columns. Integers are never routed through `double`.
@@ -77,7 +101,8 @@ class RowCodec {
 
   /// Rejects `double`: money, rates and counters are always `int`.
   Object? _check(TableInfo<Table, dynamic> table, String name, Object? value) {
-    if (value is double) {
+    // On the Web every int is also a double: refuse only non-integral numbers.
+    if (value is double && value is! int) {
       throw FormatException('${table.actualTableName}.$name is a double');
     }
     return value;

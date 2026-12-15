@@ -6763,7 +6763,7 @@ final class Schema7 extends i0.VersionedSchema {
       withoutRowId: false,
       isStrict: false,
       tableConstraints: ['PRIMARY KEY (table_name)'],
-      columns: [_column_180, _column_181],
+      columns: [_column_180, _column_181, _column_182],
       attachedDatabase: database,
     ),
     alias: null,
@@ -7013,8 +7013,10 @@ class Shape32 extends i0.VersionedTable {
   Shape32({required super.source, required super.alias}) : super.aliased();
   i1.GeneratedColumn<String> get tableName$ =>
       columnsByName['table_name']! as i1.GeneratedColumn<String>;
-  i1.GeneratedColumn<int> get cursorMs =>
-      columnsByName['cursor_ms']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get cursorUs =>
+      columnsByName['cursor_us']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get cursorId =>
+      columnsByName['cursor_id']! as i1.GeneratedColumn<String>;
 }
 
 i1.GeneratedColumn<String> _column_180(String aliasedName) =>
@@ -7027,11 +7029,20 @@ i1.GeneratedColumn<String> _column_180(String aliasedName) =>
     );
 i1.GeneratedColumn<int> _column_181(String aliasedName) =>
     i1.GeneratedColumn<int>(
-      'cursor_ms',
+      'cursor_us',
       aliasedName,
       false,
       type: i1.DriftSqlType.int,
       $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_182(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'cursor_id',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL DEFAULT \'\'',
+      defaultValue: const i1.CustomExpression('\'\''),
     );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,

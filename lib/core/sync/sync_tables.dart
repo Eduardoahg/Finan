@@ -88,7 +88,9 @@ const List<SyncForeignKey> syncForeignKeys = [
 ];
 
 /// Unique keys other than `id`, without the leading `user_id` the server
-/// adds. A row with a null in any key column never collides (SQL semantics).
+/// adds. The local `idx_installment_seq` is non-partial and covers
+/// `(loan_id, seq)` only, while the server key is unique
+/// `(user_id, loan_id, seq)`: equivalent in a one-account local database. A row with a null in any key column never collides (SQL semantics).
 const Map<String, List<List<String>>> naturalKeys = {
   'user_settings': [
     ['user_id'],

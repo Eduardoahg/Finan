@@ -8,7 +8,7 @@ import 'package:finan_app/core/sync/sync_tables.dart';
 class FakeSyncServer {
   FakeSyncServer({int Function()? clock}) : clock = clock ?? (() => 1000000000000);
 
-  /// Server clock in UTC ms; also the source of `server_updated_at`.
+  /// Server clock in UTC ms; also the floor of `server_updated_at`.
   int Function() clock;
 
   final Map<String, Map<String, Map<String, RemoteRow>>> _data = {};
@@ -17,9 +17,10 @@ class FakeSyncServer {
   Map<String, RemoteRow> table(String userId, String table) =>
       _data.putIfAbsent(userId, () => {}).putIfAbsent(table, () => {});
 
-  /// Strictly increasing, so a cursor never ties two writes.
+  /// A new `now()` in UTC microseconds, strictly greater than the previous
+  /// one (one per transaction, as Postgres does).
   int nextStamp() {
-    final now = clock();
+    final now = clock() * 1000;
     _lastStamp = now > _lastStamp ? now : _lastStamp + 1;
     return _lastStamp;
   }
@@ -29,11 +30,15 @@ class FakeSyncServer {
 /// RLS owner check, `sync_guard` last-write-wins, natural-key uniqueness and
 /// foreign keys. Meant for the sync engine tests.
 class FakeSyncRemote implements SyncRemote {
-  FakeSyncRemote({FakeSyncServer? server, this.userId = 'user-1'})
+  FakeSyncRemote({FakeSyncServer? server, this.userId = 'user-1', this.sharedBatchStamp = true})
     : server = server ?? FakeSyncServer();
 
   final FakeSyncServer server;
   final String userId;
+
+  /// When true (as on the real server, where `now()` is the transaction
+  /// start) every row of one push shares the same `server_updated_at`.
+  final bool sharedBatchStamp;
 
   int _calls = 0;
   int? _failOnCall;
@@ -77,26 +82,35 @@ class FakeSyncRemote implements SyncRemote {
   }
 
   @override
-  Future<List<RemoteRow>> pull(String table, {required int sinceMs, required int limit}) async {
+  Future<List<RemoteRow>> pull(
+    String table, {
+    required SyncCursor since,
+    required int limit,
+  }) async {
     _tick();
-    final matching =
-        rows(table).values
-            .where((r) => isoToMs(r['server_updated_at']! as String) > sinceMs)
-            .toList()
-          ..sort(
-            (a, b) =>
-                (a['server_updated_at']! as String).compareTo(b['server_updated_at']! as String),
-          );
+    bool after(RemoteRow r) {
+      final us = serverUpdatedAtUs(r);
+      return us > since.serverUpdatedAtUs ||
+          (us == since.serverUpdatedAtUs && (r['id']! as String).compareTo(since.id) > 0);
+    }
+
+    int order(RemoteRow a, RemoteRow b) {
+      final byTime = serverUpdatedAtUs(a).compareTo(serverUpdatedAtUs(b));
+      return byTime != 0 ? byTime : (a['id']! as String).compareTo(b['id']! as String);
+    }
+
+    final matching = rows(table).values.where(after).toList()..sort(order);
     return [for (final r in matching.take(limit)) Map<String, Object?>.of(r)];
   }
 
   @override
   Future<List<PushRowResult>> push(String table, List<RemoteRow> pushed) async {
     _tick();
-    return [for (final row in pushed) _pushOne(table, row)];
+    final batchStamp = server.nextStamp();
+    return [for (final row in pushed) _pushOne(table, row, sharedBatchStamp ? batchStamp : null)];
   }
 
-  PushRowResult _pushOne(String table, RemoteRow row) {
+  PushRowResult _pushOne(String table, RemoteRow row, int? batchStamp) {
     final id = row['id']! as String;
     if (row['user_id'] != userId) return PushRejected(id, '42501');
     final store = rows(table);
@@ -110,7 +124,7 @@ class FakeSyncRemote implements SyncRemote {
     if (existing != null) {
       stored['created_at'] = existing['created_at'];
     }
-    stored['server_updated_at'] = msToIso(server.nextStamp());
+    stored['server_updated_at'] = usToIso(batchStamp ?? server.nextStamp());
     store[id] = stored;
     return PushAccepted(id);
   }
@@ -150,6 +164,8 @@ class FakeSyncRemote implements SyncRemote {
         .toList();
     if (matches.isEmpty) return null;
     final live = matches.where((r) => r['deleted_at'] == null);
-    return Map<String, Object?>.of(live.isNotEmpty ? live.first : matches.first);
+    if (live.isNotEmpty) return Map<String, Object?>.of(live.first);
+    matches.sort((a, b) => (b['updated_at']! as int).compareTo(a['updated_at']! as int));
+    return Map<String, Object?>.of(matches.first);
   }
 }

@@ -31,11 +31,20 @@ void main() {
   late FakeSyncRemote remote;
   setUp(() => remote = FakeSyncRemote());
 
-  test('server_updated_at grows with every accepted write', () async {
+  test('server_updated_at grows across pushes and is shared inside one', () async {
     await remote.push('accounts', [_account('a1'), _account('a2')]);
-    final rows = await remote.pull('accounts', sinceMs: 0, limit: 10);
-    final stamps = [for (final r in rows) isoToMs(r['server_updated_at']! as String)];
-    expect(stamps[0], lessThan(stamps[1]));
+    await remote.push('accounts', [_account('a3')]);
+    final rows = await remote.pull('accounts', since: SyncCursor.start, limit: 10);
+    final stamps = [for (final r in rows) serverUpdatedAtUs(r)];
+    expect(stamps[0], stamps[1]);
+    expect(stamps[1], lessThan(stamps[2]));
+  });
+
+  test('per-row stamps when sharedBatchStamp is off', () async {
+    final solo = FakeSyncRemote(sharedBatchStamp: false);
+    await solo.push('accounts', [_account('a1'), _account('a2')]);
+    final rows = await solo.pull('accounts', since: SyncCursor.start, limit: 10);
+    expect(serverUpdatedAtUs(rows[0]), lessThan(serverUpdatedAtUs(rows[1])));
   });
 
   test('last write wins by updated_at; stale writes are ignored', () async {
@@ -47,18 +56,37 @@ void main() {
     expect(remote.rows('accounts')['a1']!['name'], 'Newer');
   });
 
-  test('pull pages by cursor, oldest first', () async {
-    await remote.push('accounts', [for (var i = 0; i < 5; i++) _account('a$i')]);
-    var since = 0;
+  Future<List<String>> pageAll(FakeSyncRemote r, String table, int limit) async {
+    var since = SyncCursor.start;
     final seen = <String>[];
     while (true) {
-      final page = await remote.pull('accounts', sinceMs: since, limit: 2);
-      if (page.isEmpty) break;
-      expect(page.length, lessThanOrEqualTo(2));
-      seen.addAll([for (final r in page) r['id']! as String]);
-      since = isoToMs(page.last['server_updated_at']! as String);
+      final page = await r.pull(table, since: since, limit: limit);
+      if (page.isEmpty) return seen;
+      expect(page.length, lessThanOrEqualTo(limit));
+      seen.addAll([for (final row in page) row['id']! as String]);
+      since = SyncCursor(serverUpdatedAtUs(page.last), page.last['id']! as String);
     }
-    expect(seen, ['a0', 'a1', 'a2', 'a3', 'a4']);
+  }
+
+  test('pull pages by cursor, oldest first', () async {
+    for (var i = 0; i < 5; i++) {
+      await remote.push('accounts', [_account('a$i')]);
+    }
+    expect(await pageAll(remote, 'accounts', 2), ['a0', 'a1', 'a2', 'a3', 'a4']);
+  });
+
+  test('more rows than the limit sharing one stamp page with no skips or repeats', () async {
+    final ids = [for (var i = 0; i < 7; i++) 'id-${String.fromCharCode(103 - i)}'];
+    await remote.push('accounts', [for (final id in ids) _account(id)]);
+    await remote.push('accounts', [_account('z-later')]);
+    final seen = await pageAll(remote, 'accounts', 3);
+    expect(
+      seen,
+      [...ids]
+        ..sort()
+        ..add('z-later'),
+    );
+    expect(seen.toSet(), hasLength(seen.length));
   });
 
   test('duplicate live natural key is refused; deleted partial keys are free', () async {
@@ -92,6 +120,38 @@ void main() {
     );
   });
 
+  test('findByNaturalKey returns the live row even when tombstones share the key', () async {
+    await remote.push('accounts', [_account('a1')]);
+    await remote.push('online_purchases', [
+      {'id': 'p1', 'user_id': 'user-1', 'created_at': 1, 'updated_at': 1, 'deleted_at': null},
+    ]);
+    RemoteRow tx(String id, {int? deletedAt, int updatedAt = 10}) => {
+      ..._tx(id, deletedAt: deletedAt, updatedAt: updatedAt),
+      'online_purchase_id': 'p1',
+      'purchase_role': 'product',
+    };
+    // Partial key: tombstones do not hold it, so a live row can coexist.
+    await remote.push('transactions', [tx('dead-new', deletedAt: 50, updatedAt: 50)]);
+    await remote.push('transactions', [tx('live', updatedAt: 1)]);
+    final key = {'online_purchase_id': 'p1', 'purchase_role': 'product'};
+    expect((await remote.findByNaturalKey('transactions', key))!['id'], 'live');
+  });
+
+  test('findByNaturalKey returns the newest tombstone when no row is live', () async {
+    await remote.push('accounts', [_account('a1')]);
+    await remote.push('online_purchases', [
+      {'id': 'p1', 'user_id': 'user-1', 'created_at': 1, 'updated_at': 1, 'deleted_at': null},
+    ]);
+    RemoteRow dead(String id, int updatedAt) => {
+      ..._tx(id, deletedAt: updatedAt, updatedAt: updatedAt),
+      'online_purchase_id': 'p1',
+      'purchase_role': 'product',
+    };
+    await remote.push('transactions', [dead('old', 5), dead('new', 9)]);
+    final key = {'online_purchase_id': 'p1', 'purchase_role': 'product'};
+    expect((await remote.findByNaturalKey('transactions', key))!['id'], 'new');
+  });
+
   test('rows of another owner and missing parents are rejected', () async {
     final other = await remote.push('accounts', [_account('a1', user: 'user-2')]);
     expect((other.single as PushRejected).code, '42501');
@@ -106,7 +166,7 @@ void main() {
     await a.push('accounts', [_account('a1')]);
     expect(await b.accountHasData(), isFalse);
     expect(await a.accountHasData(), isTrue);
-    expect(await b.pull('accounts', sinceMs: 0, limit: 10), isEmpty);
+    expect(await b.pull('accounts', since: SyncCursor.start, limit: 10), isEmpty);
   });
 
   test('failOnCall throws a network error once', () async {

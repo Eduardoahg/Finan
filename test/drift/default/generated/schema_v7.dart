@@ -14505,16 +14505,25 @@ class SyncCursors extends Table with TableInfo<SyncCursors, SyncCursorsData> {
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
-  late final GeneratedColumn<int> cursorMs = GeneratedColumn<int>(
-    'cursor_ms',
+  late final GeneratedColumn<int> cursorUs = GeneratedColumn<int>(
+    'cursor_us',
     aliasedName,
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
+  late final GeneratedColumn<String> cursorId = GeneratedColumn<String>(
+    'cursor_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT \'\'',
+    defaultValue: const CustomExpression('\'\''),
+  );
   @override
-  List<GeneratedColumn> get $columns => [tableName$, cursorMs];
+  List<GeneratedColumn> get $columns => [tableName$, cursorUs, cursorId];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -14530,9 +14539,13 @@ class SyncCursors extends Table with TableInfo<SyncCursors, SyncCursorsData> {
         DriftSqlType.string,
         data['${effectivePrefix}table_name'],
       )!,
-      cursorMs: attachedDatabase.typeMapping.read(
+      cursorUs: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}cursor_ms'],
+        data['${effectivePrefix}cursor_us'],
+      )!,
+      cursorId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cursor_id'],
       )!,
     );
   }
@@ -14550,20 +14563,27 @@ class SyncCursors extends Table with TableInfo<SyncCursors, SyncCursorsData> {
 
 class SyncCursorsData extends DataClass implements Insertable<SyncCursorsData> {
   final String tableName$;
-  final int cursorMs;
-  const SyncCursorsData({required this.tableName$, required this.cursorMs});
+  final int cursorUs;
+  final String cursorId;
+  const SyncCursorsData({
+    required this.tableName$,
+    required this.cursorUs,
+    required this.cursorId,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['table_name'] = Variable<String>(tableName$);
-    map['cursor_ms'] = Variable<int>(cursorMs);
+    map['cursor_us'] = Variable<int>(cursorUs);
+    map['cursor_id'] = Variable<String>(cursorId);
     return map;
   }
 
   SyncCursorsCompanion toCompanion(bool nullToAbsent) {
     return SyncCursorsCompanion(
       tableName$: Value(tableName$),
-      cursorMs: Value(cursorMs),
+      cursorUs: Value(cursorUs),
+      cursorId: Value(cursorId),
     );
   }
 
@@ -14574,7 +14594,8 @@ class SyncCursorsData extends DataClass implements Insertable<SyncCursorsData> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SyncCursorsData(
       tableName$: serializer.fromJson<String>(json['tableName\$']),
-      cursorMs: serializer.fromJson<int>(json['cursorMs']),
+      cursorUs: serializer.fromJson<int>(json['cursorUs']),
+      cursorId: serializer.fromJson<String>(json['cursorId']),
     );
   }
   @override
@@ -14582,21 +14603,27 @@ class SyncCursorsData extends DataClass implements Insertable<SyncCursorsData> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'tableName\$': serializer.toJson<String>(tableName$),
-      'cursorMs': serializer.toJson<int>(cursorMs),
+      'cursorUs': serializer.toJson<int>(cursorUs),
+      'cursorId': serializer.toJson<String>(cursorId),
     };
   }
 
-  SyncCursorsData copyWith({String? tableName$, int? cursorMs}) =>
-      SyncCursorsData(
-        tableName$: tableName$ ?? this.tableName$,
-        cursorMs: cursorMs ?? this.cursorMs,
-      );
+  SyncCursorsData copyWith({
+    String? tableName$,
+    int? cursorUs,
+    String? cursorId,
+  }) => SyncCursorsData(
+    tableName$: tableName$ ?? this.tableName$,
+    cursorUs: cursorUs ?? this.cursorUs,
+    cursorId: cursorId ?? this.cursorId,
+  );
   SyncCursorsData copyWithCompanion(SyncCursorsCompanion data) {
     return SyncCursorsData(
       tableName$: data.tableName$.present
           ? data.tableName$.value
           : this.tableName$,
-      cursorMs: data.cursorMs.present ? data.cursorMs.value : this.cursorMs,
+      cursorUs: data.cursorUs.present ? data.cursorUs.value : this.cursorUs,
+      cursorId: data.cursorId.present ? data.cursorId.value : this.cursorId,
     );
   }
 
@@ -14604,56 +14631,65 @@ class SyncCursorsData extends DataClass implements Insertable<SyncCursorsData> {
   String toString() {
     return (StringBuffer('SyncCursorsData(')
           ..write('tableName\$: ${tableName$}, ')
-          ..write('cursorMs: $cursorMs')
+          ..write('cursorUs: $cursorUs, ')
+          ..write('cursorId: $cursorId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(tableName$, cursorMs);
+  int get hashCode => Object.hash(tableName$, cursorUs, cursorId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SyncCursorsData &&
           other.tableName$ == this.tableName$ &&
-          other.cursorMs == this.cursorMs);
+          other.cursorUs == this.cursorUs &&
+          other.cursorId == this.cursorId);
 }
 
 class SyncCursorsCompanion extends UpdateCompanion<SyncCursorsData> {
   final Value<String> tableName$;
-  final Value<int> cursorMs;
+  final Value<int> cursorUs;
+  final Value<String> cursorId;
   final Value<int> rowid;
   const SyncCursorsCompanion({
     this.tableName$ = const Value.absent(),
-    this.cursorMs = const Value.absent(),
+    this.cursorUs = const Value.absent(),
+    this.cursorId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SyncCursorsCompanion.insert({
     required String tableName$,
-    required int cursorMs,
+    required int cursorUs,
+    this.cursorId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : tableName$ = Value(tableName$),
-       cursorMs = Value(cursorMs);
+       cursorUs = Value(cursorUs);
   static Insertable<SyncCursorsData> custom({
     Expression<String>? tableName$,
-    Expression<int>? cursorMs,
+    Expression<int>? cursorUs,
+    Expression<String>? cursorId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (tableName$ != null) 'table_name': tableName$,
-      if (cursorMs != null) 'cursor_ms': cursorMs,
+      if (cursorUs != null) 'cursor_us': cursorUs,
+      if (cursorId != null) 'cursor_id': cursorId,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
   SyncCursorsCompanion copyWith({
     Value<String>? tableName$,
-    Value<int>? cursorMs,
+    Value<int>? cursorUs,
+    Value<String>? cursorId,
     Value<int>? rowid,
   }) {
     return SyncCursorsCompanion(
       tableName$: tableName$ ?? this.tableName$,
-      cursorMs: cursorMs ?? this.cursorMs,
+      cursorUs: cursorUs ?? this.cursorUs,
+      cursorId: cursorId ?? this.cursorId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -14664,8 +14700,11 @@ class SyncCursorsCompanion extends UpdateCompanion<SyncCursorsData> {
     if (tableName$.present) {
       map['table_name'] = Variable<String>(tableName$.value);
     }
-    if (cursorMs.present) {
-      map['cursor_ms'] = Variable<int>(cursorMs.value);
+    if (cursorUs.present) {
+      map['cursor_us'] = Variable<int>(cursorUs.value);
+    }
+    if (cursorId.present) {
+      map['cursor_id'] = Variable<String>(cursorId.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -14677,7 +14716,8 @@ class SyncCursorsCompanion extends UpdateCompanion<SyncCursorsData> {
   String toString() {
     return (StringBuffer('SyncCursorsCompanion(')
           ..write('tableName\$: ${tableName$}, ')
-          ..write('cursorMs: $cursorMs, ')
+          ..write('cursorUs: $cursorUs, ')
+          ..write('cursorId: $cursorId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

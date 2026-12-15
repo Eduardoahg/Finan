@@ -70,13 +70,24 @@ void main() {
     expect(isoToMs(msToIso(1700000000123)), 1700000000123);
   });
 
+  test('microsecond cursor keeps every digit and round-trips', () {
+    const iso = '2026-12-15T10:00:00.123456+00:00';
+    final us = DateTime.utc(2026, 12, 15, 10).millisecondsSinceEpoch * 1000 + 123456;
+    expect(isoToUs(iso), us);
+    expect(isoToUs('2026-12-15T10:00:00+00:00'), us - 123456);
+    expect(isoToUs('2026-12-15T10:00:00.5Z'), us - 123456 + 500000);
+    expect(usToIso(us), '2026-12-15T10:00:00.123456Z');
+    expect(isoToUs(usToIso(us)), us);
+    expect(serverUpdatedAtUs({'server_updated_at': iso}), us);
+  });
+
   test('large integers stay exact and doubles are refused', () {
     const big = 1000000000000000;
     final local = sample(db.transactions)..['amount_minor'] = big;
     final remote = codec.toRemote(db.transactions, local, 'u');
     expect(remote['amount_minor'], big);
     expect(remote['amount_minor'], isA<int>());
-    local['amount_minor'] = 1.5;
+    local['amount_minor'] = 1.5; // a real fraction is never allowed
     expect(() => codec.toRemote(db.transactions, local, 'u'), throwsFormatException);
   });
 }

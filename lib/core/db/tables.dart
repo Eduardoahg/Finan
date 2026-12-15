@@ -719,13 +719,15 @@ class AppMeta extends Table {
   Set<Column<Object>> get primaryKey => {key};
 }
 
-/// Local-only sync cursor per synced table: the last `server_updated_at`
-/// received (UTC ms). Never uploaded.
+/// Local-only sync cursor per synced table: keyset position of the last row
+/// received, `(server_updated_at in UTC microseconds, id)`. `cursor_id` is ''
+/// at the start. Never uploaded.
 @DataClassName('SyncCursorRow')
 class SyncCursors extends Table {
   // `tableName` is taken by Drift's Table; the SQL column is still table_name.
   TextColumn get syncedTable => text().named('table_name')();
-  IntColumn get cursorMs => integer()();
+  IntColumn get cursorUs => integer()();
+  TextColumn get cursorId => text().withDefault(const Constant(''))();
 
   @override
   Set<Column<Object>> get primaryKey => {syncedTable};

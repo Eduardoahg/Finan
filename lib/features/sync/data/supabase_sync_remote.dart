@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/sync/remote_error.dart';
 import '../../../core/sync/row_codec.dart';
 import '../../../core/sync/sync_remote.dart';
 
@@ -30,16 +31,33 @@ class SupabaseSyncRemote implements SyncRemote {
   });
 
   @override
-  Future<List<RemoteRow>> pull(String table, {required int sinceMs, required int limit}) =>
+  Future<List<RemoteRow>> pull(String table, {required SyncCursor since, required int limit}) =>
       _guard(() async {
-        final rows = await _client
-            .from(table)
-            .select()
-            .gt('server_updated_at', msToIso(sinceMs))
-            .order('server_updated_at', ascending: true)
-            .order('id', ascending: true)
-            .limit(limit);
-        return [for (final row in rows) Map<String, Object?>.from(row)];
+        final rows = <RemoteRow>[];
+        // 1. Rows that share the cursor's timestamp and come after its id.
+        //    (The start cursor has no id: a uuid filter on '' would be invalid.)
+        if (since.id.isNotEmpty) {
+          final tied = await _client
+              .from(table)
+              .select()
+              .eq('server_updated_at', usToIso(since.serverUpdatedAtUs))
+              .gt('id', since.id)
+              .order('id', ascending: true)
+              .limit(limit);
+          rows.addAll([for (final row in tied) Map<String, Object?>.from(row)]);
+        }
+        // 2. Rows with a later timestamp.
+        if (rows.length < limit) {
+          final later = await _client
+              .from(table)
+              .select()
+              .gt('server_updated_at', usToIso(since.serverUpdatedAtUs))
+              .order('server_updated_at', ascending: true)
+              .order('id', ascending: true)
+              .limit(limit - rows.length);
+          rows.addAll([for (final row in later) Map<String, Object?>.from(row)]);
+        }
+        return rows;
       });
 
   @override
@@ -49,10 +67,11 @@ class SupabaseSyncRemote implements SyncRemote {
       await _upsert(table, rows);
       return [for (final row in rows) PushAccepted(row['id']! as String)];
     } on PostgrestException catch (e) {
-      // Network and session failures end the whole push; row-level refusals
-      // are classified by retrying row by row.
-      final failure = _asTransport(e);
-      if (failure != null) throw failure;
+      // Session and transient failures end the whole push; only row-level
+      // refusals are classified by retrying row by row.
+      final kind = classifyRemoteError(e.code);
+      if (kind == RemoteErrorClass.auth) throw _auth;
+      if (kind == RemoteErrorClass.network) throw SyncNetworkException('server error (${e.code})');
     } on Object catch (e) {
       throw _transport(e);
     }
@@ -63,11 +82,12 @@ class SupabaseSyncRemote implements SyncRemote {
         await _upsert(table, [row]);
         results.add(PushAccepted(id));
       } on PostgrestException catch (e) {
-        final failure = _asTransport(e);
-        if (failure != null) throw failure;
-        results.add(
-          e.code == '23505' ? PushDuplicateKey(id) : PushRejected(id, e.code ?? 'unknown'),
-        );
+        results.add(switch (classifyRemoteError(e.code)) {
+          RemoteErrorClass.duplicateKey => PushDuplicateKey(id),
+          RemoteErrorClass.rejected => PushRejected(id, e.code ?? 'unknown'),
+          RemoteErrorClass.auth => throw _auth,
+          RemoteErrorClass.network => throw SyncNetworkException('server error (${e.code})'),
+        });
       } on Object catch (e) {
         throw _transport(e);
       }
@@ -77,25 +97,35 @@ class SupabaseSyncRemote implements SyncRemote {
 
   @override
   Future<RemoteRow?> findByNaturalKey(String table, Map<String, Object?> key) => _guard(() async {
-    var query = _client.from(table).select();
-    for (final entry in key.entries) {
-      final value = entry.value;
-      query = value == null ? query.isFilter(entry.key, null) : query.eq(entry.key, value);
+    PostgrestFilterBuilder<List<Map<String, dynamic>>> matching() {
+      var query = _client.from(table).select();
+      for (final entry in key.entries) {
+        final value = entry.value;
+        query = value == null ? query.isFilter(entry.key, null) : query.eq(entry.key, value);
+      }
+      return query;
     }
-    final rows = await query.limit(2);
-    if (rows.isEmpty) return null;
-    final all = [for (final row in rows) Map<String, Object?>.from(row)];
-    return all.firstWhere((r) => r['deleted_at'] == null, orElse: () => all.first);
+
+    // The live row wins; otherwise the most recent tombstone.
+    final live = await matching().isFilter('deleted_at', null).limit(1);
+    if (live.isNotEmpty) return Map<String, Object?>.from(live.first);
+    final any = await matching().order('updated_at', ascending: false).limit(1);
+    return any.isEmpty ? null : Map<String, Object?>.from(any.first);
   });
 
   Future<void> _upsert(String table, List<RemoteRow> rows) =>
       _client.from(table).upsert(rows, onConflict: 'id');
 
+  static const _auth = SyncAuthException('session expired or refused');
+
   Future<T> _guard<T>(Future<T> Function() body) async {
     try {
       return await body();
     } on PostgrestException catch (e) {
-      throw _asTransport(e) ?? SyncNetworkException('request failed (${e.code})');
+      // Outside push there is no row to blame: anything but a session problem
+      // is retried later.
+      if (classifyRemoteError(e.code) == RemoteErrorClass.auth) throw _auth;
+      throw SyncNetworkException('request failed (${e.code})');
     } on SyncNetworkException {
       rethrow;
     } on Object catch (e) {
@@ -103,23 +133,10 @@ class SupabaseSyncRemote implements SyncRemote {
     }
   }
 
-  /// Maps session and availability errors; null when the error is about a row.
-  Exception? _asTransport(PostgrestException e) {
-    final code = e.code ?? '';
-    if (code == 'PGRST301' || code == 'PGRST302' || code == '401') {
-      return const SyncAuthException('session expired or refused');
-    }
-    if (code.length == 3 && code.startsWith('5')) {
-      return SyncNetworkException('server error ($code)');
-    }
-    if (code.startsWith('08')) return SyncNetworkException('connection error ($code)');
-    return null;
-  }
-
   /// Anything that is not a Postgrest error is a transport problem. The
   /// message is the type only: it can embed URLs or row values.
   Exception _transport(Object e) {
-    if (e is AuthException) return const SyncAuthException('session expired or refused');
+    if (e is AuthException) return _auth;
     return SyncNetworkException(e.runtimeType.toString());
   }
 }

@@ -864,6 +864,13 @@ void main() {
 
       final cursors = await db.customSelect('SELECT * FROM sync_cursors').get();
       expect(cursors, isEmpty);
+      // Keyset cursor: (microseconds, id), id empty at the start.
+      await db.customStatement("INSERT INTO sync_cursors (table_name, cursor_us) VALUES ('t', 5)");
+      final cursor = await db
+          .customSelect('SELECT cursor_us, cursor_id FROM sync_cursors')
+          .getSingle();
+      expect(cursor.read<int>('cursor_us'), 5);
+      expect(cursor.read<String>('cursor_id'), '');
       await db.close();
     });
 

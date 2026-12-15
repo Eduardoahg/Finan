@@ -2,6 +2,29 @@
 /// ISO-8601 string in `server_updated_at`.
 typedef RemoteRow = Map<String, Object?>;
 
+/// Keyset position of the last pulled row of a table:
+/// `(server_updated_at in UTC microseconds, id)`. A batch upsert stamps every
+/// row with the same `now()`, so the timestamp alone cannot page; the id breaks
+/// the tie. [start] (`id` empty) means "from the beginning".
+class SyncCursor {
+  const SyncCursor(this.serverUpdatedAtUs, this.id);
+
+  static const start = SyncCursor(0, '');
+
+  final int serverUpdatedAtUs;
+  final String id;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SyncCursor && other.serverUpdatedAtUs == serverUpdatedAtUs && other.id == id;
+
+  @override
+  int get hashCode => Object.hash(serverUpdatedAtUs, id);
+
+  @override
+  String toString() => 'SyncCursor($serverUpdatedAtUs, $id)';
+}
+
 /// Outcome of pushing one row.
 sealed class PushRowResult {
   const PushRowResult(this.id);
@@ -63,14 +86,15 @@ abstract interface class SyncRemote {
   /// transactions or user_settings.
   Future<bool> accountHasData();
 
-  /// Rows of [table] with `server_updated_at > sinceMs`, oldest first, at most
-  /// [limit].
-  Future<List<RemoteRow>> pull(String table, {required int sinceMs, required int limit});
+  /// Rows of [table] strictly after [since] in `(server_updated_at, id)`
+  /// order, oldest first, at most [limit].
+  Future<List<RemoteRow>> pull(String table, {required SyncCursor since, required int limit});
 
   /// Upserts [rows] by id. One result per row, in order.
   Future<List<PushRowResult>> push(String table, List<RemoteRow> rows);
 
   /// The row of [table] holding [key] (natural-key column to value, without
-  /// `user_id`), preferring a live row; null when none.
+  /// `user_id`): the live row if there is one, else the most recently updated
+  /// tombstone; null when none.
   Future<RemoteRow?> findByNaturalKey(String table, Map<String, Object?> key);
 }
