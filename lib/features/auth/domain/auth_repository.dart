@@ -20,4 +20,15 @@ abstract interface class AuthRepository {
 
   /// Deletes the server account, then signs out. Safe to retry on failure.
   Future<Result<void>> deleteAccount();
+
+  /// Emits the user id of an account the server says no longer exists
+  /// (deleted, maybe from another device), right after its session was
+  /// dropped. The app then deletes that account's local data. Never emitted
+  /// for a network failure or an expired or revoked session.
+  Stream<String> watchAccountGone();
+
+  /// Sync found that account [userId] no longer exists: drops the local
+  /// session and announces it on [watchAccountGone]. Ignored unless [userId]
+  /// is the signed-in account.
+  Future<void> signOutGoneAccount(String userId);
 }

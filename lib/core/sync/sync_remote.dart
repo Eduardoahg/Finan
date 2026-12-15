@@ -71,9 +71,17 @@ class SyncNetworkException implements Exception {
 
 /// The session is missing, expired or refused. The user must sign in again.
 class SyncAuthException implements Exception {
-  const SyncAuthException([this.message = 'auth error']);
+  const SyncAuthException([this.message = 'auth error']) : accountGone = false;
+
+  /// The server says the session's user no longer exists.
+  const SyncAuthException.accountGone([this.message = 'account no longer exists'])
+    : accountGone = true;
 
   final String message;
+
+  /// The server says the session's user no longer exists (see
+  /// `isAccountGoneError`): the account was deleted.
+  final bool accountGone;
 
   @override
   String toString() => 'SyncAuthException: $message';

@@ -31,3 +31,14 @@ RemoteErrorClass classifyRemoteError(String? code) {
   if (code.startsWith('PGRST1') || code.startsWith('PGRST2')) return RemoteErrorClass.rejected;
   return RemoteErrorClass.network;
 }
+
+/// Whether an auth answer says the signed-in user no longer exists (the
+/// account was deleted, maybe from another device): code `user_not_found`, or
+/// a 403 "User from sub claim in JWT does not exist". Only then may the app
+/// delete that account's local data; a network failure or any other auth
+/// refusal (expired or revoked session) never qualifies.
+bool isAccountGoneError({String? code, String? statusCode, String? message}) {
+  if (code == 'user_not_found') return true;
+  return statusCode == '403' &&
+      (message?.toLowerCase().contains('user from sub claim in jwt does not exist') ?? false);
+}

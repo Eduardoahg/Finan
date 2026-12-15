@@ -4,6 +4,7 @@ import 'package:finan_app/app/app.dart';
 import 'package:finan_app/app/router.dart';
 import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/core/result/result.dart';
+import 'package:finan_app/core/sync/sync_remote.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/auth/domain/auth_mode.dart';
@@ -20,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/sync/fake_sync_remote.dart';
 import '../../loans/data/loan_fixture.dart';
 import '../../loans/presentation/loan_ui_harness.dart';
+import '../../sync/fake_local_database_store.dart';
 import '../fake_auth_repository.dart';
 
 Future<void> _mount(
@@ -27,6 +29,8 @@ Future<void> _mount(
   LoanFixture f,
   FakeAuthRepository repo, {
   bool cloud = true,
+  FakeLocalDatabaseStore? store,
+  FakeSyncRemote? remote,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -39,7 +43,8 @@ Future<void> _mount(
         if (cloud) authStateProvider.overrideWith((ref) => repo.watchState()),
         // The account database is the overridden one: no first-sign-in setup.
         if (cloud) accountSetupProvider.overrideWith((ref, userId) async => const SetupReady()),
-        if (cloud) syncRemoteProvider.overrideWithValue(FakeSyncRemote(userId: 'u1')),
+        if (cloud) syncRemoteProvider.overrideWithValue(remote ?? FakeSyncRemote(userId: 'u1')),
+        localDatabaseStoreProvider.overrideWithValue(store ?? FakeLocalDatabaseStore()),
       ],
       child: const FinanApp(),
     ),
@@ -208,7 +213,8 @@ void main() {
     final h = LoanUiHarness(tester);
     await h.start();
     final repo = FakeAuthRepository(initial: _signedInAna);
-    await _mount(tester, h.f, repo);
+    final store = FakeLocalDatabaseStore();
+    await _mount(tester, h.f, repo, store: store);
     _go(tester, Routes.userAccount);
     await tester.pumpAndSettle();
 
@@ -230,16 +236,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(const NetworkFailure().message), findsOneWidget);
     expect(repo.deleteCalls, 1);
+    expect(store.deleted, isEmpty, reason: 'a failed deletion keeps the local data');
 
     repo.deleteResult = const Ok(null);
     await tester.tap(confirm);
     await tester.pumpAndSettle();
     expect(repo.deleteCalls, 2);
     expect(find.byType(WelcomePage), findsOneWidget);
-    expect(
-      find.text('Cuenta eliminada. Tus datos de este dispositivo se conservan.'),
-      findsOneWidget,
-    );
+    expect(find.text('Cuenta eliminada. Sus datos se borraron de este dispositivo.'), findsOneWidget);
+    expect(store.deleted, ['finan_u1']);
     await h.dispose();
   });
 
@@ -261,20 +266,99 @@ void main() {
       ),
     );
     final repo = FakeAuthRepository(initial: _signedInAna);
-    await _mount(tester, h.f, repo);
+    final store = FakeLocalDatabaseStore();
+    await _mount(tester, h.f, repo, store: store);
     _go(tester, Routes.userAccount);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Cerrar sesión'));
     await tester.pumpAndSettle();
     expect(find.textContaining('se conservan'), findsOneWidget);
+    final box = find.byKey(const ValueKey('sign-out-delete-local'));
+    expect(tester.widget<CheckboxListTile>(box).value, isFalse);
     await tester.tap(find.byKey(const ValueKey('sign-out-confirm')));
     await tester.pumpAndSettle();
 
     expect(repo.signOutCalls, 1);
     expect(find.byType(WelcomePage), findsOneWidget);
+    expect(store.deleted, isEmpty);
     final rows = await h.query(() => h.f.db.select(h.f.db.accounts).get());
     expect(rows.map((a) => a.name), contains('Cartera'));
+    await h.dispose();
+  });
+
+  testWidgets('sign out with the box checked warns about pending changes and deletes the data', (
+    tester,
+  ) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final repo = FakeAuthRepository(initial: _signedInAna);
+    final store = FakeLocalDatabaseStore();
+    // The server refuses the session: the seeded rows stay pending.
+    final remote = FakeSyncRemote(userId: 'u1')..session = null;
+    await _mount(tester, h.f, repo, store: store, remote: remote);
+    _go(tester, Routes.userAccount);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Cerrar sesión'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('cambios sin subir'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('sign-out-delete-local')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('cambios sin subir. Si borras los datos'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sign-out-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(repo.signOutCalls, 1);
+    expect(find.byType(WelcomePage), findsOneWidget);
+    expect(store.deleted, ['finan_u1']);
+    await h.dispose();
+  });
+
+  testWidgets('account gone deletes the local database', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final repo = FakeAuthRepository(initial: _signedInAna);
+    final store = FakeLocalDatabaseStore();
+    await _mount(tester, h.f, repo, store: store);
+
+    await repo.signOutGoneAccount('u1');
+    await tester.pumpAndSettle();
+    expect(find.byType(WelcomePage), findsOneWidget);
+    expect(store.deleted, ['finan_u1']);
+    await h.dispose();
+  });
+
+  testWidgets('the sync engine finding the account gone deletes the local database', (
+    tester,
+  ) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final repo = FakeAuthRepository(initial: _signedInAna);
+    final store = FakeLocalDatabaseStore();
+    final remote = FakeSyncRemote(userId: 'u1')
+      ..failOnCall(1, error: const SyncAuthException.accountGone());
+    await _mount(tester, h.f, repo, store: store, remote: remote);
+    await tester.pumpAndSettle();
+    expect(find.byType(WelcomePage), findsOneWidget);
+    expect(store.deleted, ['finan_u1']);
+    await h.dispose();
+  });
+
+  testWidgets('a network error never deletes the local database', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final repo = FakeAuthRepository(initial: _signedInAna);
+    final store = FakeLocalDatabaseStore();
+    final remote = FakeSyncRemote(userId: 'u1')
+      ..failOnCall(1, error: const SyncNetworkException());
+    await _mount(tester, h.f, repo, store: store, remote: remote);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6)); // the backoff retry
+    await tester.pumpAndSettle();
+    expect(find.byType(WelcomePage), findsNothing);
+    expect(repo.signOutCalls, 0);
+    expect(store.deleted, isEmpty);
     await h.dispose();
   });
 

@@ -262,6 +262,69 @@ void main() {
     expect(states.last, const AuthState.signedIn(email: 'a@b.co', userId: 'u1'));
   });
 
+  group('account gone', () {
+    Future<(List<AuthState>, List<String>)> watchBoth() async {
+      final states = <AuthState>[];
+      final gone = <String>[];
+      final a = repo.watchState().listen(states.add);
+      final b = repo.watchAccountGone().listen(gone.add);
+      addTearDown(a.cancel);
+      addTearDown(b.cancel);
+      await Future<void>.delayed(Duration.zero);
+      await repo.verifyCode('a@b.co', '123456');
+      await Future<void>.delayed(Duration.zero);
+      return (states, gone);
+    }
+
+    test('a refresh refused with user_not_found signs out and announces the user', () async {
+      final (states, gone) = await watchBoth();
+      gw.emitError(
+        const AuthApiException(
+          'User from sub claim in JWT does not exist',
+          statusCode: '403',
+          code: 'user_not_found',
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(gone, ['u1']);
+      expect(gw.calls, contains('signOutLocal'));
+      expect(states.last, const AuthState.local());
+    });
+
+    test('the sync engine reporting the account gone does the same, once', () async {
+      final (_, gone) = await watchBoth();
+      await repo.signOutGoneAccount('u1');
+      await repo.signOutGoneAccount('u1');
+      await Future<void>.delayed(Duration.zero);
+      expect(gone, ['u1']);
+    });
+
+    test('a report about another account than the session is ignored', () async {
+      final (states, gone) = await watchBoth();
+      await repo.signOutGoneAccount('someone-else');
+      await Future<void>.delayed(Duration.zero);
+      expect(gone, isEmpty);
+      expect(states.last, isA<AuthSignedIn>());
+    });
+
+    test('network and other auth errors never mean the account is gone', () async {
+      final (states, gone) = await watchBoth();
+      for (final e in <Object>[
+        const GatewayNetworkException(),
+        AuthRetryableFetchException(message: 'x'),
+        const AuthApiException('Invalid Refresh Token', statusCode: '400', code: 'refresh_token_not_found'),
+        const AuthApiException('forbidden', statusCode: '403'),
+        TimeoutException('x'),
+      ]) {
+        gw.emitError(e);
+      }
+      await Future<void>.delayed(Duration.zero);
+      expect(gone, isEmpty);
+      expect(gw.calls, isNot(contains('signOutLocal')));
+      expect(states.last, isA<AuthSignedIn>());
+    });
+  });
+
   test('deleteAccount calls rpc then signs out', () async {
     final r = await repo.deleteAccount();
     expect(r.isOk, isTrue);

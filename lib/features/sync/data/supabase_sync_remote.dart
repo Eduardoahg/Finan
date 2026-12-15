@@ -179,7 +179,14 @@ class SupabaseSyncRemote implements SyncRemote {
     // Already classified (the bound-session check).
     if (e is SyncAuthException) return e;
     if (e is SyncNetworkException) return e;
-    if (e is AuthException) return _auth;
+    if (e is AuthException) return syncAuthExceptionFor(e);
     return SyncNetworkException(e.runtimeType.toString());
   }
 }
+
+/// The [SyncAuthException] for a gotrue error raised while the client
+/// refreshed the session for a request. Flags a deleted account.
+SyncAuthException syncAuthExceptionFor(AuthException e) =>
+    isAccountGoneError(code: e.code, statusCode: e.statusCode, message: e.message)
+    ? const SyncAuthException.accountGone()
+    : SupabaseSyncRemote._auth;

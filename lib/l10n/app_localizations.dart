@@ -5615,7 +5615,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountBody.
   ///
   /// In es, this message translates to:
-  /// **'Se borra tu cuenta y los datos guardados en el servidor. Los datos de este dispositivo se conservan.'**
+  /// **'Se borra tu cuenta, los datos guardados en el servidor y los datos de esta cuenta en este dispositivo.'**
   String get deleteAccountBody;
 
   /// No description provided for @deleteAccountTypePrompt.
@@ -5633,7 +5633,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountDone.
   ///
   /// In es, this message translates to:
-  /// **'Cuenta eliminada. Tus datos de este dispositivo se conservan.'**
+  /// **'Cuenta eliminada. Sus datos se borraron de este dispositivo.'**
   String get deleteAccountDone;
 
   /// No description provided for @offlineBanner.
@@ -5641,6 +5641,78 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Sin conexión. Tus datos se guardan en este dispositivo y se subirán cuando vuelva la conexión.'**
   String get offlineBanner;
+
+  /// No description provided for @syncLastSuccess.
+  ///
+  /// In es, this message translates to:
+  /// **'Sincronizado {when}'**
+  String syncLastSuccess(String when);
+
+  /// No description provided for @syncWhenJustNow.
+  ///
+  /// In es, this message translates to:
+  /// **'hace un momento'**
+  String get syncWhenJustNow;
+
+  /// No description provided for @syncWhenMinutes.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{hace 1 min} other{hace {count} min}}'**
+  String syncWhenMinutes(int count);
+
+  /// No description provided for @syncWhenHours.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{hace 1 h} other{hace {count} h}}'**
+  String syncWhenHours(int count);
+
+  /// No description provided for @syncWhenDate.
+  ///
+  /// In es, this message translates to:
+  /// **'el {date}'**
+  String syncWhenDate(String date);
+
+  /// No description provided for @syncNever.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no se ha sincronizado'**
+  String get syncNever;
+
+  /// No description provided for @syncRunning.
+  ///
+  /// In es, this message translates to:
+  /// **'Sincronizando…'**
+  String get syncRunning;
+
+  /// No description provided for @syncPending.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 cambio por subir} other{{count} cambios por subir}}'**
+  String syncPending(int count);
+
+  /// No description provided for @syncRejected.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 cambio no se pudo subir} other{{count} cambios no se pudieron subir}}'**
+  String syncRejected(int count);
+
+  /// No description provided for @syncNow.
+  ///
+  /// In es, this message translates to:
+  /// **'Sincronizar ahora'**
+  String get syncNow;
+
+  /// No description provided for @signOutDeleteLocal.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrar también los datos de este dispositivo'**
+  String get signOutDeleteLocal;
+
+  /// No description provided for @signOutDeleteLocalWarning.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{Tienes 1 cambio sin subir. Si borras los datos de este dispositivo, se pierde.} other{Tienes {count} cambios sin subir. Si borras los datos de este dispositivo, se pierden.}}'**
+  String signOutDeleteLocalWarning(int count);
 
   /// No description provided for @txKindOwnAccounts.
   ///

@@ -3104,7 +3104,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get deleteAccountBody =>
-      'Se borra tu cuenta y los datos guardados en el servidor. Los datos de este dispositivo se conservan.';
+      'Se borra tu cuenta, los datos guardados en el servidor y los datos de esta cuenta en este dispositivo.';
 
   @override
   String get deleteAccountTypePrompt => 'Para confirmar, escribe ELIMINAR';
@@ -3113,11 +3113,92 @@ class AppLocalizationsEs extends AppLocalizations {
   String get deleteAccountConfirm => 'Eliminar cuenta';
 
   @override
-  String get deleteAccountDone => 'Cuenta eliminada. Tus datos de este dispositivo se conservan.';
+  String get deleteAccountDone => 'Cuenta eliminada. Sus datos se borraron de este dispositivo.';
 
   @override
   String get offlineBanner =>
       'Sin conexión. Tus datos se guardan en este dispositivo y se subirán cuando vuelva la conexión.';
+
+  @override
+  String syncLastSuccess(String when) {
+    return 'Sincronizado $when';
+  }
+
+  @override
+  String get syncWhenJustNow => 'hace un momento';
+
+  @override
+  String syncWhenMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'hace $count min',
+      one: 'hace 1 min',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncWhenHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'hace $count h',
+      one: 'hace 1 h',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncWhenDate(String date) {
+    return 'el $date';
+  }
+
+  @override
+  String get syncNever => 'Aún no se ha sincronizado';
+
+  @override
+  String get syncRunning => 'Sincronizando…';
+
+  @override
+  String syncPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cambios por subir',
+      one: '1 cambio por subir',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncRejected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cambios no se pudieron subir',
+      one: '1 cambio no se pudo subir',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncNow => 'Sincronizar ahora';
+
+  @override
+  String get signOutDeleteLocal => 'Borrar también los datos de este dispositivo';
+
+  @override
+  String signOutDeleteLocalWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Tienes $count cambios sin subir. Si borras los datos de este dispositivo, se pierden.',
+      one: 'Tienes 1 cambio sin subir. Si borras los datos de este dispositivo, se pierde.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get txKindOwnAccounts => 'Entre mis cuentas';

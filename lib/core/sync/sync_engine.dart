@@ -60,6 +60,10 @@ class SyncEngine {
   /// Rows the server refused for good in every synced table.
   Future<int> rejectedCount() => _store.countState(2);
 
+  /// Device time (UTC ms) of the last complete cycle; null if none yet.
+  Future<int?> lastSuccessMs() async =>
+      int.tryParse(await _store.readMeta(SyncMetaKeys.lastSuccessMs) ?? '');
+
   int _stamp() => _skew.stamp(_nowMs());
 
   /// Skew measured at the midpoint of the round trip, which halves the error
@@ -102,9 +106,9 @@ class SyncEngine {
     } on SyncNetworkException {
       AppLogger.info('sync stopped: network');
       return tally.report(completed: false, failure: SyncFailure.network);
-    } on SyncAuthException {
-      AppLogger.warning('sync stopped: auth');
-      return tally.report(completed: false, failure: SyncFailure.auth);
+    } on SyncAuthException catch (e) {
+      AppLogger.warning(e.accountGone ? 'sync stopped: account gone' : 'sync stopped: auth');
+      return tally.report(completed: false, failure: SyncFailure.auth, accountGone: e.accountGone);
     } on Object catch (e, stack) {
       // AppLogger keeps only the error type in release builds.
       AppLogger.error('sync stopped', e, stack);
@@ -204,7 +208,8 @@ class _Tally {
   int stale = 0;
   int held = 0;
 
-  SyncReport report({required bool completed, SyncFailure? failure}) => SyncReport(
+  SyncReport report({required bool completed, SyncFailure? failure, bool accountGone = false}) =>
+      SyncReport(
     pushed: pushed,
     pulled: pulled,
     rejected: rejected,
@@ -212,5 +217,6 @@ class _Tally {
     held: held,
     completed: completed,
     failure: failure,
+    accountGone: accountGone,
   );
 }

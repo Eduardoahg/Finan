@@ -7,6 +7,7 @@ import '../../features/sync/providers.dart';
 import '../utils/clock.dart';
 import 'app_database.dart';
 import 'local_database_store.dart';
+import 'open_databases.dart';
 import 'seed.dart';
 
 part 'database_provider.g.dart';
@@ -36,25 +37,31 @@ DatabaseOpener databaseOpener(Ref ref) =>
 @Riverpod(keepAlive: true)
 LocalDatabaseStore localDatabaseStore(Ref ref) => LocalDatabaseStore();
 
+/// Account databases currently open, so they can be closed before deletion.
+@Riverpod(keepAlive: true)
+OpenDatabases openDatabases(Ref ref) => OpenDatabases();
+
 @Riverpod(keepAlive: true)
 AppDatabase appDatabase(Ref ref) {
-  final AppDatabase db;
   if (!ref.watch(cloudEnabledProvider)) {
-    db = AppDatabase.open();
-  } else {
-    final userId = ref.watch(sessionUserIdProvider);
-    if (userId == null) throw StateError('No session: no account database');
-    // Only a prepared database is opened, and never seeded here: the setup
-    // seeded it if it is a new account; a downloaded or adopted one must not
-    // get default categories on top of its own (spec §5.2).
-    if (ref.watch(accountSetupProvider(userId)).value is! SetupReady) {
-      throw StateError('Account database not prepared yet');
-    }
-    db = ref.watch(databaseOpenerProvider)(accountDatabaseName(userId), const Seeder.none());
-    // The open restores the saved skew and stamp high-water mark before any
-    // statement runs, so the first stamp of the session cannot go backwards.
-    db.clockState = ref.read(clockSkewProvider);
+    final db = AppDatabase.open();
+    ref.onDispose(db.close);
+    return db;
   }
-  ref.onDispose(db.close);
+  final userId = ref.watch(sessionUserIdProvider);
+  if (userId == null) throw StateError('No session: no account database');
+  // Only a prepared database is opened, and never seeded here: the setup
+  // seeded it if it is a new account; a downloaded or adopted one must not
+  // get default categories on top of its own (spec §5.2).
+  if (ref.watch(accountSetupProvider(userId)).value is! SetupReady) {
+    throw StateError('Account database not prepared yet');
+  }
+  final name = accountDatabaseName(userId);
+  final db = ref.watch(databaseOpenerProvider)(name, const Seeder.none());
+  // The open restores the saved skew and stamp high-water mark before any
+  // statement runs, so the first stamp of the session cannot go backwards.
+  db.clockState = ref.read(clockSkewProvider);
+  final open = ref.read(openDatabasesProvider)..opened(name, db);
+  ref.onDispose(() => open.close(name, db));
   return db;
 }

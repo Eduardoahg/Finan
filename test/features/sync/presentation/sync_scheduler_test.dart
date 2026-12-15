@@ -1,0 +1,314 @@
+import 'dart:async';
+
+import 'package:drift/native.dart';
+import 'package:finan_app/core/db/app_database.dart';
+import 'package:finan_app/core/db/database_provider.dart';
+import 'package:finan_app/core/db/seed.dart';
+import 'package:finan_app/core/sync/sync_engine.dart';
+import 'package:finan_app/core/sync/sync_report.dart';
+import 'package:finan_app/core/utils/clock.dart';
+import 'package:finan_app/features/auth/domain/auth_state.dart';
+import 'package:finan_app/features/auth/providers.dart';
+import 'package:finan_app/features/sync/domain/setup_outcome.dart';
+import 'package:finan_app/features/sync/presentation/sync_scheduler.dart';
+import 'package:finan_app/features/sync/providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../core/sync/fake_sync_remote.dart';
+import '../../../core/sync/sync_test_helpers.dart';
+
+const _ok = SyncReport(pushed: 0, pulled: 0, rejected: 0, completed: true);
+
+SyncReport _failed(SyncFailure failure) =>
+    SyncReport(pushed: 0, pulled: 0, rejected: 0, completed: false, failure: failure);
+
+/// Stand-in for the engine: counts cycles and answers with [next].
+class _Cycles {
+  int calls = 0;
+  int pending = 0;
+  SyncReport next = _ok;
+  // Closed by the test teardown registered in [scheduler].
+  // ignore: close_sinks
+  final changes = StreamController<void>.broadcast();
+  final reports = <SyncReport>[];
+
+  Future<SyncReport> sync() async {
+    calls++;
+    return next;
+  }
+
+  SyncScheduler scheduler({bool foreground = true}) {
+    final s = SyncScheduler(
+      sync: sync,
+      pendingCount: () async => pending,
+      localChanges: changes.stream,
+      foreground: foreground,
+      onReport: reports.add,
+    );
+    addTearDown(s.dispose);
+    addTearDown(changes.close);
+    return s;
+  }
+}
+
+void main() {
+  group('timing (fake clock)', () {
+    testWidgets('a cycle runs at start, and 3 s after the last local change', (tester) async {
+      final c = _Cycles();
+      c.scheduler().start();
+      await tester.pump();
+      expect(c.calls, 1);
+
+      c.changes.add(null);
+      await tester.pump(const Duration(seconds: 2));
+      c.changes.add(null); // restarts the debounce
+      await tester.pump(const Duration(seconds: 2));
+      expect(c.calls, 1);
+      await tester.pump(const Duration(seconds: 1));
+      expect(c.calls, 2);
+    });
+
+    testWidgets('every 5 min while in the foreground', (tester) async {
+      final c = _Cycles();
+      c.scheduler().start();
+      await tester.pump();
+      expect(c.calls, 1);
+      await tester.pump(const Duration(minutes: 5));
+      expect(c.calls, 2);
+      await tester.pump(const Duration(minutes: 5));
+      expect(c.calls, 3);
+    });
+
+    testWidgets('nothing runs in the background; coming back runs a cycle', (tester) async {
+      final c = _Cycles();
+      final s = c.scheduler()..start();
+      await tester.pump();
+      expect(c.calls, 1);
+
+      c.changes.add(null);
+      await tester.pump(const Duration(seconds: 1));
+      s.pause(); // the pending debounce is dropped
+      c.changes.add(null);
+      s.connectivityChanged(false);
+      s.connectivityChanged(true);
+      await tester.pump(const Duration(minutes: 30));
+      expect(c.calls, 1);
+
+      s.resume();
+      await tester.pump();
+      expect(c.calls, 2);
+    });
+
+    testWidgets('a scheduler built in the background waits for the foreground', (tester) async {
+      final c = _Cycles();
+      final s = c.scheduler(foreground: false)..start();
+      await tester.pump(const Duration(minutes: 10));
+      expect(c.calls, 0);
+      s.resume();
+      await tester.pump();
+      expect(c.calls, 1);
+    });
+
+    testWidgets('failures back off 5 s, 10 s, 20 s… up to 5 min', (tester) async {
+      final c = _Cycles()..next = _failed(SyncFailure.network);
+      c.scheduler().start();
+      await tester.pump();
+      expect(c.calls, 1);
+
+      for (final (wait, total) in [(5, 2), (10, 3), (20, 4), (40, 5), (80, 6), (160, 7)]) {
+        await tester.pump(Duration(seconds: wait - 1));
+        expect(c.calls, total - 1, reason: 'before ${wait}s');
+        await tester.pump(const Duration(seconds: 1));
+        expect(c.calls, total, reason: 'after ${wait}s');
+      }
+      // 320 s would exceed the cap: the next retry comes after 300 s.
+      await tester.pump(const Duration(seconds: 299));
+      expect(c.calls, 7);
+      await tester.pump(const Duration(seconds: 1));
+      expect(c.calls, greaterThanOrEqualTo(8));
+
+      // A success resets the backoff.
+      c.next = _ok;
+      await tester.pump(const Duration(minutes: 5));
+      final settled = c.calls;
+      c.next = _failed(SyncFailure.network);
+      c.changes.add(null);
+      await tester.pump(const Duration(seconds: 3));
+      expect(c.calls, settled + 1);
+      await tester.pump(const Duration(seconds: 5));
+      expect(c.calls, settled + 2);
+    });
+
+    testWidgets('an unexpected failure backs off instead of spinning', (tester) async {
+      final c = _Cycles()..next = _failed(SyncFailure.unexpected);
+      c.scheduler().start();
+      await tester.pump(const Duration(seconds: 4));
+      expect(c.calls, 1);
+      await tester.pump(const Duration(seconds: 1));
+      expect(c.calls, 2);
+    });
+
+    testWidgets('a cycle that throws counts as a failure', (tester) async {
+      var calls = 0;
+      final s = SyncScheduler(
+        sync: () async {
+          calls++;
+          throw StateError('boom');
+        },
+        pendingCount: () async => 0,
+        localChanges: const Stream.empty(),
+      );
+      addTearDown(s.dispose);
+      s.start();
+      await tester.pump();
+      expect(calls, 1);
+      await tester.pump(const Duration(seconds: 5));
+      expect(calls, 2);
+    });
+
+    testWidgets('the connection coming back runs a cycle at once', (tester) async {
+      final c = _Cycles();
+      final s = c.scheduler()..start();
+      await tester.pump();
+      expect(c.calls, 1);
+      s.connectivityChanged(true); // already online: nothing
+      await tester.pump();
+      expect(c.calls, 1);
+      s.connectivityChanged(false);
+      await tester.pump();
+      s.connectivityChanged(true);
+      await tester.pump();
+      expect(c.calls, 2);
+    });
+
+    testWidgets('changes left pending after a cycle get a follow-up cycle', (tester) async {
+      final c = _Cycles()..pending = 2;
+      c.scheduler().start();
+      await tester.pump();
+      expect(c.calls, 1);
+      c.pending = 0;
+      await tester.pump(const Duration(seconds: 3));
+      expect(c.calls, 2);
+      await tester.pump(const Duration(seconds: 30));
+      expect(c.calls, 2);
+    });
+
+    testWidgets('first cycle, running flag and reports', (tester) async {
+      final c = _Cycles();
+      final s = c.scheduler();
+      var firstDone = false;
+      unawaited(s.firstCycleDone.then((_) => firstDone = true));
+      final running = <bool>[];
+      final sub = s.watchRunning().listen(running.add);
+      addTearDown(sub.cancel);
+      s.start();
+      await tester.pump();
+      expect(firstDone, isTrue);
+      expect(running, [true, false]);
+      expect(c.reports, hasLength(1));
+      expect(await s.syncNow(), same(_ok));
+      expect(c.calls, 2);
+    });
+
+    testWidgets('after dispose nothing runs and an in-flight result is dropped', (tester) async {
+      final gate = Completer<SyncReport>();
+      final reports = <SyncReport>[];
+      var calls = 0;
+      final s = SyncScheduler(
+        sync: () {
+          calls++;
+          return gate.future;
+        },
+        pendingCount: () async => 0,
+        localChanges: const Stream.empty(),
+        onReport: reports.add,
+      )..start();
+      await tester.pump();
+      expect(calls, 1);
+      s.dispose();
+      gate.complete(_failed(SyncFailure.network));
+      await tester.pump(const Duration(minutes: 10));
+      expect(reports, isEmpty);
+      expect(calls, 1);
+    });
+  });
+
+  group('providers', () {
+    test("switching account mid-sync writes nothing into the new account's database", () async {
+      final server = FakeSyncServer();
+      // Account u1 already has data on the server.
+      final seed = newDevice();
+      await addAccount(seed, 'a-of-u1');
+      await SyncEngine(
+        db: seed,
+        remote: FakeSyncRemote(server: server, userId: 'u1'),
+        userId: 'u1',
+        nowMs: () => 1000,
+      ).syncOnce();
+      await seed.close();
+
+      final dbA = AppDatabase(NativeDatabase.memory(), seeder: const Seeder.none());
+      final dbB = AppDatabase(NativeDatabase.memory(), seeder: const Seeder.none());
+      addTearDown(dbB.close);
+      final gateA = _GatedRemote(server, 'u1');
+      final auth = StreamController<AuthState>.broadcast();
+      addTearDown(auth.close);
+
+      final c = ProviderContainer(
+        overrides: [
+          cloudEnabledProvider.overrideWithValue(true),
+          authStateProvider.overrideWith((ref) => auth.stream),
+          connectivityMonitorProvider.overrideWithValue(null),
+          clockSkewProvider.overrideWithValue(ClockSkew()),
+          accountSetupProvider.overrideWith((ref, userId) async => const SetupReady()),
+          databaseOpenerProvider.overrideWithValue((name, _) => name == 'finan_u1' ? dbA : dbB),
+          syncRemoteProvider.overrideWith((ref) {
+            final user = ref.watch(sessionUserIdProvider);
+            return user == 'u1' ? gateA : FakeSyncRemote(server: server, userId: user ?? '');
+          }),
+        ],
+      );
+      addTearDown(c.dispose);
+      c
+        ..listen(syncSchedulerProvider, (_, _) {})
+        ..listen(firstPullDoneProvider, (_, _) {});
+
+      auth.add(const AuthState.signedIn(email: 'a@x.test', userId: 'u1'));
+      await _settle();
+      final first = c.read(syncSchedulerProvider);
+      expect(first, isNotNull);
+      expect(first!.running, isTrue, reason: "u1's first cycle waits at the gate");
+
+      // Account switch while u1's cycle is in flight.
+      auth.add(const AuthState.signedIn(email: 'b@x.test', userId: 'u2'));
+      await _settle();
+      final second = c.read(syncSchedulerProvider);
+      expect(second, isNot(same(first)));
+      await second!.firstCycleDone;
+
+      gateA.release();
+      await _settle();
+      expect(await dbB.select(dbB.accounts).get(), isEmpty);
+      expect(c.read(firstPullDoneProvider), isTrue);
+      expect(c.read(sessionUserIdProvider), 'u2');
+    });
+  });
+}
+
+Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 30));
+
+/// Holds the first call of the cycle until [release].
+class _GatedRemote extends FakeSyncRemote {
+  _GatedRemote(FakeSyncServer server, String user) : super(server: server, userId: user);
+
+  final _gate = Completer<void>();
+
+  void release() => _gate.complete();
+
+  @override
+  Future<int> serverNowMs() async {
+    await _gate.future;
+    return super.serverNowMs();
+  }
+}

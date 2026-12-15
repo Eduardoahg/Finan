@@ -3,6 +3,7 @@ import 'package:finan_app/core/db/app_database.dart';
 import 'package:finan_app/core/sync/row_codec.dart';
 import 'package:finan_app/core/sync/sync_engine.dart';
 import 'package:finan_app/core/sync/sync_remote.dart';
+import 'package:finan_app/core/sync/sync_report.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
@@ -386,6 +387,20 @@ void main() {
       expect(await sync.pendingCount(), 0);
     });
   }
+
+  test('an auth failure because the account is gone is flagged in the report', () async {
+    final db = device();
+    final remote = FakeSyncRemote(server: server)
+      ..failOnCall(1, error: const SyncAuthException.accountGone());
+    final report = await engine(db, remote).syncOnce();
+    expect(report.failure, SyncFailure.auth);
+    expect(report.accountGone, isTrue);
+
+    remote.failOnCall(1, error: const SyncAuthException());
+    expect((await engine(db, remote).syncOnce()).accountGone, isFalse);
+    remote.failOnCall(1);
+    expect((await engine(db, remote).syncOnce()).accountGone, isFalse);
+  });
 
   test('a call during a cycle shares the running cycle', () async {
     final db = device();

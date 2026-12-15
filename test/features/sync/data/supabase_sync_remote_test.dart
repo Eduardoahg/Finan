@@ -35,4 +35,19 @@ void main() {
       throwsA(isA<SyncAuthException>()),
     );
   });
+
+  test('a gotrue "user not found" during a request flags the account as gone', () {
+    expect(
+      syncAuthExceptionFor(
+        const AuthApiException('User from sub claim in JWT does not exist', statusCode: '403', code: 'user_not_found'),
+      ).accountGone,
+      isTrue,
+    );
+    expect(
+      syncAuthExceptionFor(
+        const AuthApiException('Invalid Refresh Token', statusCode: '400', code: 'refresh_token_not_found'),
+      ).accountGone,
+      isFalse,
+    );
+  });
 }

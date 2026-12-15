@@ -22,6 +22,7 @@ class FakeAuthRepository implements AuthRepository {
   Result<void> verifyResult = const Ok(null);
   Result<void> deleteResult = const Ok(null);
   Completer<void>? deleteGate;
+  final _gone = StreamController<String>.broadcast();
 
   void emit(AuthState s) {
     state = s;
@@ -64,6 +65,17 @@ class FakeAuthRepository implements AuthRepository {
     signOutCalls++;
     emit(const AuthState.local());
     return const Ok(null);
+  }
+
+  @override
+  Stream<String> watchAccountGone() => _gone.stream;
+
+  @override
+  Future<void> signOutGoneAccount(String userId) async {
+    final s = state;
+    if (s is! AuthSignedIn || s.userId != userId) return;
+    emit(const AuthState.local());
+    _gone.add(userId);
   }
 
   @override

@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, AuthRetryableFetchException;
 
+import '../../../core/logging/app_logger.dart';
 import '../../../core/result/result.dart';
+import '../../../core/sync/remote_error.dart';
 import '../domain/auth_input.dart';
 import '../domain/auth_mode.dart';
 import '../domain/auth_repository.dart';
@@ -15,6 +17,7 @@ class GatewayAuthRepository implements AuthRepository {
     final u = _gateway.currentUser;
     if (u != null && u.email.isNotEmpty) {
       _last = AuthState.signedIn(email: u.email, userId: u.userId);
+      _sessionUserId = u.userId;
     }
   }
 
@@ -24,6 +27,11 @@ class GatewayAuthRepository implements AuthRepository {
   String? _pendingEmail;
   AuthState _last = const AuthState.local();
   final StreamController<AuthState> _ctrl = StreamController<AuthState>.broadcast();
+  final StreamController<String> _gone = StreamController<String>.broadcast();
+
+  /// Account whose session is (or was last) held; the one a "user not found"
+  /// from the session refresh is about.
+  String? _sessionUserId;
   StreamSubscription<({String email, String userId})?>? _sub;
   bool _disposed = false;
 
@@ -41,11 +49,20 @@ class GatewayAuthRepository implements AuthRepository {
           _emit(p == null ? const AuthState.local() : AuthState.codeSent(p));
         } else {
           _pendingEmail = null;
+          _sessionUserId = u.userId;
           _emit(AuthState.signedIn(email: u.email, userId: u.userId));
         }
       },
-      onError: (Object _) {
-        // Keep the last known state; a broken stream must not crash the app.
+      onError: (Object err) {
+        // The session refresh can report that the user no longer exists.
+        // Anything else keeps the last known state; a broken stream must not
+        // crash the app.
+        final userId = _sessionUserId;
+        if (err is AuthException &&
+            userId != null &&
+            isAccountGoneError(code: err.code, statusCode: err.statusCode, message: err.message)) {
+          unawaited(_accountGone(userId));
+        }
       },
     );
   }
@@ -149,6 +166,31 @@ class GatewayAuthRepository implements AuthRepository {
     return const Ok(null);
   }
 
+  @override
+  Stream<String> watchAccountGone() => _gone.stream;
+
+  @override
+  Future<void> signOutGoneAccount(String userId) async {
+    if (_gateway.currentUser?.userId != userId) return;
+    await _accountGone(userId);
+  }
+
+  final Set<String> _goneHandled = {};
+
+  Future<void> _accountGone(String userId) async {
+    // Both the refresh and sync may report it; act once per account.
+    if (_disposed || !_goneHandled.add(userId)) return;
+    AppLogger.warning('auth: the account no longer exists on the server');
+    try {
+      await _gateway.signOutLocal();
+    } on Object {
+      // The session is useless anyway; the local data is still deleted.
+    }
+    _pendingEmail = null;
+    _emit(const AuthState.local());
+    if (!_disposed) _gone.add(userId);
+  }
+
   static const _invalidCodes = {
     'otp_expired',
     'otp_disabled',
@@ -197,5 +239,6 @@ class GatewayAuthRepository implements AuthRepository {
     _disposed = true;
     await _sub?.cancel();
     await _ctrl.close();
+    await _gone.close();
   }
 }

@@ -51,4 +51,26 @@ void main() {
     }
     expect(classifyRemoteError(null), RemoteErrorClass.network);
   });
+
+  group('isAccountGoneError', () {
+    test('user_not_found or the 403 "sub claim" answer means the account is gone', () {
+      expect(isAccountGoneError(code: 'user_not_found'), isTrue);
+      expect(
+        isAccountGoneError(
+          statusCode: '403',
+          message: 'User from sub claim in JWT does not exist',
+        ),
+        isTrue,
+      );
+    });
+
+    test('other auth answers and network failures never do', () {
+      expect(isAccountGoneError(code: 'refresh_token_not_found', statusCode: '400'), isFalse);
+      expect(isAccountGoneError(statusCode: '403', message: 'forbidden'), isFalse);
+      expect(isAccountGoneError(statusCode: '401'), isFalse);
+      expect(isAccountGoneError(), isFalse);
+      // The message alone, without the 403, is not trusted.
+      expect(isAccountGoneError(message: 'User from sub claim in JWT does not exist'), isFalse);
+    });
+  });
 }

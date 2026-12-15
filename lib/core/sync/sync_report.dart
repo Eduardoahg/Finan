@@ -20,6 +20,7 @@ class SyncReport {
     this.stale = 0,
     this.held = 0,
     this.failure,
+    this.accountGone = false,
   });
 
   /// Rows the server accepted in this cycle.
@@ -45,8 +46,12 @@ class SyncReport {
   /// Set when [completed] is false.
   final SyncFailure? failure;
 
+  /// With [SyncFailure.auth]: the server says the account no longer exists.
+  final bool accountGone;
+
   @override
   String toString() =>
       'SyncReport(pushed: $pushed, pulled: $pulled, rejected: $rejected, '
-      'stale: $stale, held: $held, completed: $completed, failure: $failure)';
+      'stale: $stale, held: $held, completed: $completed, failure: $failure, '
+      'accountGone: $accountGone)';
 }

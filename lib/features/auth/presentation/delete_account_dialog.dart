@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/db/database_provider.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/l10n.dart';
+import '../../sync/providers.dart';
 import '../providers.dart';
 
 /// Word the user must type to enable deletion.
@@ -39,7 +41,14 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
       _busy = true;
       _error = null;
     });
+    // Read before the session ends.
+    final userId = ref.read(sessionUserIdProvider);
+    final eraser = ref.read(accountDataEraserProvider);
     final result = await ref.read(authRepositoryProvider).deleteAccount();
+    // Deleting the account deletes its data on this device too (spec §5.1),
+    // once the session ended and the account database closed. A failed
+    // deletion keeps everything.
+    if (result is Ok<void> && userId != null) await eraser.erase(userId);
     if (!mounted) return;
     switch (result) {
       case Ok<void>():

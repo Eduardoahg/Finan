@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
@@ -7,11 +9,15 @@ import '../../core/logging/app_logger.dart';
 import '../../core/sync/device_registry.dart';
 import '../../core/sync/sync_engine.dart';
 import '../../core/sync/sync_remote.dart';
+import '../../core/sync/sync_tables.dart';
 import '../../core/utils/clock.dart';
 import '../auth/providers.dart';
+import 'data/account_data_eraser.dart';
 import 'data/account_database_bootstrap.dart';
 import 'data/supabase_sync_remote.dart';
 import 'domain/setup_outcome.dart';
+import 'domain/sync_status.dart';
+import 'presentation/sync_scheduler.dart';
 
 part 'providers.g.dart';
 
@@ -82,6 +88,53 @@ SyncEngine? syncEngine(Ref ref) {
   );
 }
 
+/// Whether the app is in the foreground. Set by `SyncRunner` from the app
+/// lifecycle; sync never runs in the background.
+@Riverpod(keepAlive: true)
+class AppForeground extends _$AppForeground {
+  @override
+  bool build() => true;
+
+  void set(bool foreground) => state = foreground;
+}
+
+/// Scheduler of the signed-in account's sync cycles (spec §5.3.6). `null`
+/// when there is no engine. Rebuilt for each account: the previous one is
+/// disposed, which stops its timers and drops a cycle still in flight.
+@Riverpod(keepAlive: true)
+SyncScheduler? syncScheduler(Ref ref) {
+  final engine = ref.watch(syncEngineProvider);
+  final userId = ref.watch(sessionUserIdProvider);
+  if (engine == null || userId == null) return null;
+  final db = ref.watch(appDatabaseProvider);
+  final scheduler = SyncScheduler(
+    sync: engine.syncOnce,
+    pendingCount: engine.pendingCount,
+    localChanges: db
+        .tableUpdates()
+        .where((updates) => updates.any((u) => _syncedTables.contains(u.table))),
+    foreground: ref.read(appForegroundProvider),
+    onReport: (report) {
+      if (report.accountGone) {
+        unawaited(ref.read(authRepositoryProvider).signOutGoneAccount(userId));
+      }
+    },
+  );
+  ref
+    ..listen(appForegroundProvider, (_, foreground) {
+      foreground ? scheduler.resume() : scheduler.pause();
+    })
+    ..listen(onlineProvider, (_, online) {
+      final value = online.value;
+      if (value != null) scheduler.connectivityChanged(value);
+    })
+    ..onDispose(scheduler.dispose);
+  scheduler.start();
+  return scheduler;
+}
+
+final Set<String> _syncedTables = syncTableOrder.toSet();
+
 /// Whether the first sync cycle of this session has finished (completed or
 /// not). Generators that derive rows from synced data (recurring
 /// occurrences) wait for it, so they see what other devices already
@@ -91,22 +144,85 @@ class FirstPullDone extends _$FirstPullDone {
   @override
   bool build() {
     if (!ref.watch(cloudEnabledProvider)) return true;
-    final userId = ref.watch(sessionUserIdProvider);
-    if (userId == null) return false;
-    if (ref.watch(accountSetupProvider(userId)).value is! SetupReady) return false;
-    Future<void>(_runFirstCycle);
+    final scheduler = ref.watch(syncSchedulerProvider);
+    if (scheduler == null) return false;
+    unawaited(
+      scheduler.firstCycleDone.then((_) {
+        // A newer session may have replaced this scheduler meanwhile.
+        if (ref.mounted && identical(ref.read(syncSchedulerProvider), scheduler)) state = true;
+      }),
+    );
     return false;
   }
+}
 
-  Future<void> _runFirstCycle() async {
-    if (!ref.mounted) return;
-    try {
-      await ref.read(syncEngineProvider)?.syncOnce();
-    } on Object catch (e, stack) {
-      // Without an engine there is nothing to wait for; the generators run
-      // on the local data and natural keys keep their rows unique.
-      AppLogger.error('first sync of the session failed', e, stack);
+/// Sync state for Más > Cuenta; [SyncStatus] with no data when there is no
+/// engine. Recomputed when the database changes or a cycle starts or ends.
+@riverpod
+Stream<SyncStatus> syncStatus(Ref ref) {
+  final engine = ref.watch(syncEngineProvider);
+  final scheduler = ref.watch(syncSchedulerProvider);
+  if (engine == null) return Stream.value(const SyncStatus());
+  final db = ref.watch(appDatabaseProvider);
+  final out = StreamController<SyncStatus>();
+  var computing = false;
+  var again = false;
+
+  Future<void> compute() async {
+    if (computing) {
+      again = true;
+      return;
     }
-    if (ref.mounted) state = true;
+    computing = true;
+    try {
+      do {
+        again = false;
+        final pending = await engine.pendingCount();
+        final rejected = await engine.rejectedCount();
+        final last = await engine.lastSuccessMs();
+        if (out.isClosed) return;
+        out.add(
+          SyncStatus(
+            lastSuccess: last == null ? null : DateTime.fromMillisecondsSinceEpoch(last),
+            pending: pending,
+            rejected: rejected,
+            running: scheduler?.running ?? false,
+          ),
+        );
+      } while (again);
+    } on Object catch (e, stack) {
+      AppLogger.error('sync status failed', e, stack);
+    } finally {
+      computing = false;
+    }
   }
+
+  final subs = <StreamSubscription<Object?>>[
+    db.tableUpdates().listen((_) => compute()),
+    if (scheduler != null) scheduler.watchRunning().listen((_) => compute()),
+  ];
+  ref.onDispose(() {
+    for (final sub in subs) {
+      unawaited(sub.cancel());
+    }
+    unawaited(out.close());
+  });
+  unawaited(compute());
+  return out.stream;
+}
+
+@Riverpod(keepAlive: true)
+AccountDataEraser accountDataEraser(Ref ref) => AccountDataEraser(
+  store: ref.watch(localDatabaseStoreProvider),
+  open: ref.watch(openDatabasesProvider),
+);
+
+/// Deletes the local database of an account the server says no longer
+/// exists (spec §5.1). Kept alive by `SyncRunner` while cloud is on.
+@Riverpod(keepAlive: true)
+void accountGoneCleanup(Ref ref) {
+  if (!ref.watch(cloudEnabledProvider)) return;
+  final eraser = ref.watch(accountDataEraserProvider);
+  final sub = ref.watch(authRepositoryProvider).watchAccountGone().listen(eraser.erase);
+  ref.onDispose(sub.cancel);
 }

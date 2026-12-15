@@ -2,15 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app.dart';
+import '../../../core/db/database_provider.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
+import '../../sync/presentation/sync_status_tile.dart';
+import '../../sync/providers.dart';
 import '../domain/auth_state.dart';
 import '../providers.dart';
 import 'delete_account_dialog.dart';
+import 'sign_out_dialog.dart';
 
-/// Signed-in account screen: sign out or delete. Only reachable when cloud is
+/// Signed-in account screen: sync state, sign out or delete. Only reachable when cloud is
 /// configured; signed-out users are sent to the welcome gate.
 class AccountPage extends ConsumerStatefulWidget {
   const AccountPage({super.key});
@@ -23,28 +27,15 @@ class _AccountPageState extends ConsumerState<AccountPage> {
   bool _busy = false;
 
   Future<void> _signOut() async {
-    final l10n = context.l10n;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.signOutConfirmTitle),
-        content: Text(l10n.signOutConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.accountCancel),
-          ),
-          FilledButton(
-            key: const ValueKey('sign-out-confirm'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.signOutAction),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    final deleteLocal = await showSignOutDialog(context);
+    if (deleteLocal == null || !mounted) return;
+    // Read before the session ends: this page is gone right after.
+    final userId = ref.read(sessionUserIdProvider);
+    final eraser = ref.read(accountDataEraserProvider);
     setState(() => _busy = true);
     final result = await ref.read(authRepositoryProvider).signOut();
+    // Only once the session ended, so the account database is closed first.
+    if (result is Ok<void> && deleteLocal && userId != null) await eraser.erase(userId);
     if (!mounted) return;
     setState(() => _busy = false);
     if (result is Err<void>) showMessage(context, result.failure.message);
@@ -106,6 +97,10 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             subtitle: Text(l10n.accountSignedInAs),
           ),
         ),
+        if (ref.watch(syncEngineProvider) != null) ...[
+          const SizedBox(height: Insets.sm),
+          const SyncStatusTile(),
+        ],
         const SizedBox(height: Insets.lg),
         if (_busy) const LinearProgressIndicator(),
         OutlinedButton.icon(

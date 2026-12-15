@@ -6,6 +6,7 @@ import '../features/auth/presentation/offline_banner.dart';
 import '../features/recurring/presentation/recurring_runner.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/providers.dart';
+import '../features/sync/presentation/sync_runner.dart';
 import '../l10n/l10n.dart';
 import 'router.dart';
 
@@ -40,8 +41,8 @@ class FinanApp extends ConsumerWidget {
         ...GlobalMaterialLocalizations.delegates,
       ],
       routerConfig: router,
-      builder: (context, child) => RecurringRunner(
-        child: OfflineBanner(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => SyncRunner(
+        child: RecurringRunner(child: OfflineBanner(child: child ?? const SizedBox.shrink())),
       ),
     );
   }

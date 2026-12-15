@@ -148,6 +148,52 @@ final class LocalDatabaseStoreProvider
 String _$localDatabaseStoreHash() =>
     r'99320abc4b7868d4d3c63b835c8c46354fcf2f51';
 
+/// Account databases currently open, so they can be closed before deletion.
+
+@ProviderFor(openDatabases)
+final openDatabasesProvider = OpenDatabasesProvider._();
+
+/// Account databases currently open, so they can be closed before deletion.
+
+final class OpenDatabasesProvider
+    extends $FunctionalProvider<OpenDatabases, OpenDatabases, OpenDatabases>
+    with $Provider<OpenDatabases> {
+  /// Account databases currently open, so they can be closed before deletion.
+  OpenDatabasesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'openDatabasesProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$openDatabasesHash();
+
+  @$internal
+  @override
+  $ProviderElement<OpenDatabases> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  OpenDatabases create(Ref ref) {
+    return openDatabases(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(OpenDatabases value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<OpenDatabases>(value),
+    );
+  }
+}
+
+String _$openDatabasesHash() => r'fe6275423c7db2dfd9d3a133b9da42bcdf69a9c6';
+
 @ProviderFor(appDatabase)
 final appDatabaseProvider = AppDatabaseProvider._();
 
@@ -187,4 +233,4 @@ final class AppDatabaseProvider
   }
 }
 
-String _$appDatabaseHash() => r'57c5df4d506e802ce24ddbb9393b65022d30ce3d';
+String _$appDatabaseHash() => r'0660d2f7c2c9c37eaa266a8ecd3f5aff0ed893e1';
