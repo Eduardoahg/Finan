@@ -29,7 +29,7 @@ class SyncEngine {
        _remote = remote,
        _skew = skew ?? ClockSkew(),
        _store = LocalSyncStore(db) {
-    _applier = RemoteRowApplier(_store, _stamp);
+    _applier = RemoteRowApplier(_store, _stamp, userId: _userId);
     _puller = TablePuller(db: db, store: _store, remote: remote, applier: _applier);
   }
 

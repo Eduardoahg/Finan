@@ -53,11 +53,20 @@ class DirStore implements LocalDatabaseStore {
 class MemRegistry implements DeviceRegistry {
   String? adopted;
 
+  /// Writes that fail before one succeeds (secure storage refusing).
+  int failWrites = 0;
+
   @override
   Future<String?> legacyAdoptedBy() async => adopted;
 
   @override
-  Future<void> markLegacyAdopted(String userId) async => adopted = userId;
+  Future<void> markLegacyAdopted(String userId) async {
+    if (failWrites > 0) {
+      failWrites--;
+      throw StateError('secure storage unavailable');
+    }
+    adopted = userId;
+  }
 }
 
 void main() {
@@ -69,11 +78,17 @@ void main() {
   late MemRegistry registry;
   late FakeSyncServer server;
   late FakeSyncRemote remote;
+  late List<String> opened;
+  late ClockSkew skew;
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync('finan_bootstrap_test');
-    open = (name, seeder) =>
-        AppDatabase(NativeDatabase(File('${dir.path}/$name.sqlite')), seeder: seeder);
+    opened = [];
+    skew = ClockSkew();
+    open = (name, seeder) {
+      opened.add(name);
+      return AppDatabase(NativeDatabase(File('${dir.path}/$name.sqlite')), seeder: seeder);
+    };
     store = DirStore(dir, open);
     registry = MemRegistry();
     server = FakeSyncServer();
@@ -88,13 +103,13 @@ void main() {
     }
   });
 
-  AccountDatabaseBootstrap bootstrap() => AccountDatabaseBootstrap(
+  AccountDatabaseBootstrap bootstrap({SyncRemote? withRemote}) => AccountDatabaseBootstrap(
     store: store,
     registry: registry,
-    remote: remote,
+    remote: withRemote ?? remote,
     open: open,
     nowMs: () => 1000000000000,
-    skew: ClockSkew(),
+    skew: skew,
   );
 
   final accountDb = accountDatabaseName(_user);
@@ -227,7 +242,8 @@ void main() {
       final meta = {for (final m in await db.select(db.appMeta).get()) m.key: m.value};
       expect(meta['theme'], 'dark');
       expect(meta.containsKey(SyncMetaKeys.clockSkewMs), isFalse);
-      expect(meta.keys.where((k) => k.startsWith('sync.')), isEmpty);
+      // Only the new high-water mark; nothing of the legacy sync state.
+      expect(meta.keys.where((k) => k.startsWith('sync.')), [SyncMetaKeys.stampHighWaterMs]);
     });
 
     expect(registry.adopted, _user);
@@ -330,6 +346,101 @@ void main() {
     expect(registry.adopted, isNull);
     await withDb(legacyDatabaseName, (db) async {
       expect((await db.select(db.transactions).get()).length, 2, reason: 'legacy untouched');
+    });
+  });
+  test('an adoption whose record failed is recorded on the next start', () async {
+    await createLegacy();
+    registry.failWrites = 1;
+
+    expect(await bootstrap().prepare(_user), isA<SetupReady>());
+    expect(registry.adopted, isNull, reason: 'the registry write failed');
+    await withDb(accountDb, (db) async {
+      final meta = {for (final m in await db.select(db.appMeta).get()) m.key: m.value};
+      expect(meta[AccountDatabaseBootstrap.adoptedLegacyKey], '1');
+    });
+
+    expect(await bootstrap().prepare(_user), isA<SetupReady>());
+    expect(registry.adopted, _user);
+
+    // A second account with an empty cloud does not get the legacy rows.
+    const other = 'user-2';
+    final otherRemote = FakeSyncRemote(server: server, userId: other);
+    expect(await bootstrap(withRemote: otherRemote).prepare(other), isA<SetupReady>());
+    await withDb(accountDatabaseName(other), (db) async {
+      expect(await db.select(db.accounts).get(), isEmpty);
+      expect(await db.select(db.transactions).get(), isEmpty);
+    });
+  });
+
+  test('a legacy database adopted by another account is not even opened', () async {
+    await createLegacy();
+    registry.adopted = 'someone-else';
+    opened.clear();
+    expect(await bootstrap().prepare(_user), isA<SetupReady>());
+    expect(opened, isNot(contains(legacyDatabaseName)));
+  });
+
+  test('adoption raises the stamp high-water mark to the newest copied stamp', () async {
+    await createLegacy();
+    expect(await bootstrap().prepare(_user), isA<SetupReady>());
+    await withDb(accountDb, (db) async {
+      final stamps = [
+        for (final c in await db.select(db.categories).get()) c.updatedAt,
+        for (final a in await db.select(db.accounts).get()) a.updatedAt,
+        for (final s in await db.select(db.userSettings).get()) s.updatedAt,
+      ];
+      final newest = stamps.reduce((a, b) => a > b ? a : b);
+      final meta = await (db.select(
+        db.appMeta,
+      )..where((m) => m.key.equals(SyncMetaKeys.stampHighWaterMs))).getSingle();
+      expect(int.parse(meta.value), greaterThanOrEqualTo(newest));
+      expect(skew.highWaterMs, int.parse(meta.value));
+      // A stamp issued now cannot fall behind a copied row.
+      expect(skew.stamp(1), greaterThan(newest));
+    });
+  });
+
+  test('two setups of the same account never run at once', () async {
+    final b = bootstrap();
+    final first = b.prepare(_user);
+    final second = bootstrap().prepare(_user);
+    expect(identical(first, second), isTrue);
+    expect(await first, isA<SetupReady>());
+    expect(remote.calls, 1, reason: 'one accountHasData for both');
+  });
+
+  test('a session that changes during the download leaves it unfinished', () async {
+    final serverCategories = await serverWithData();
+    // Another account's data on the same server.
+    final b = AppDatabase(NativeDatabase.memory(), seeder: const Seeder(userId: 'user-2'));
+    await SyncEngine(
+      db: b,
+      remote: FakeSyncRemote(server: server, userId: 'user-2'),
+      userId: 'user-2',
+      nowMs: () => 1000000000000,
+    ).syncOnce();
+    await b.close();
+    // accountHasData, serverNowMs, user_settings; then user B signs in.
+    remote.switchSessionOnCall(4, 'user-2');
+
+    expect(await bootstrap().prepare(_user), isNot(isA<SetupReady>()));
+    await withDb(accountDb, (db) async {
+      expect(await db.select(db.categories).get(), isEmpty);
+      final owners = {for (final s in await db.select(db.userSettings).get()) s.userId};
+      expect(owners, {_user});
+      final pending = await (db.select(
+        db.appMeta,
+      )..where((m) => m.key.equals(SyncMetaKeys.firstPullPending))).get();
+      expect(pending, hasLength(1), reason: 'the download stays unfinished');
+    });
+
+    // Back to the right session: the download resumes and completes.
+    remote.session = _user;
+    expect(await bootstrap().prepare(_user), isA<SetupReady>());
+    await withDb(accountDb, (db) async {
+      final local = {for (final c in await db.select(db.categories).get()) c.id};
+      expect(local, serverCategories);
+      expect((await db.select(db.categories).get()).every((c) => c.userId == _user), isTrue);
     });
   });
 }

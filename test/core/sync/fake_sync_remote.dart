@@ -31,7 +31,8 @@ class FakeSyncServer {
 /// foreign keys. Meant for the sync engine tests.
 class FakeSyncRemote implements SyncRemote {
   FakeSyncRemote({FakeSyncServer? server, this.userId = 'user-1', this.sharedBatchStamp = true})
-    : server = server ?? FakeSyncServer();
+    : server = server ?? FakeSyncServer(),
+      session = userId;
 
   final FakeSyncServer server;
   final String userId;
@@ -39,6 +40,20 @@ class FakeSyncRemote implements SyncRemote {
   /// When true (as on the real server, where `now()` is the transaction
   /// start) every row of one push shares the same `server_updated_at`.
   final bool sharedBatchStamp;
+
+  /// User of the client's current session (`null`: signed out). Like the
+  /// real remote, every call fails with [SyncAuthException] unless it is
+  /// [userId].
+  String? session;
+
+  int? _switchOnCall;
+  String? _switchTo;
+
+  /// Changes [session] to [user] right before the [n]-th call from now on.
+  void switchSessionOnCall(int n, String? user) {
+    _switchOnCall = _calls + n;
+    _switchTo = user;
+  }
 
   int _calls = 0;
   int? _failOnCall;
@@ -58,6 +73,11 @@ class FakeSyncRemote implements SyncRemote {
 
   void _tick() {
     _calls++;
+    if (_switchOnCall == _calls) {
+      _switchOnCall = null;
+      session = _switchTo;
+    }
+    if (session != userId) throw const SyncAuthException('session is not the bound account');
     if (_failOnCall == _calls) {
       _failOnCall = null;
       throw _failure;

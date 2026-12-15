@@ -15,9 +15,15 @@ import 'domain/setup_outcome.dart';
 
 part 'providers.g.dart';
 
-/// The server side of sync. Tests override it with a fake.
+/// The server side of sync, bound to the signed-in account: its calls fail
+/// with `SyncAuthException` as soon as the client's session belongs to
+/// anyone else (or to nobody). Tests override it with a fake.
 @Riverpod(keepAlive: true)
-SyncRemote syncRemote(Ref ref) => SupabaseSyncRemote(Supabase.instance.client);
+SyncRemote syncRemote(Ref ref) => SupabaseSyncRemote(
+  Supabase.instance.client,
+  // No session: bound to nobody, so every call fails as unauthenticated.
+  userId: ref.watch(sessionUserIdProvider) ?? '',
+);
 
 /// Per-device marks kept outside the databases (who adopted `finan`).
 @Riverpod(keepAlive: true)
@@ -37,9 +43,14 @@ AccountDatabaseBootstrap accountDatabaseBootstrap(Ref ref) => AccountDatabaseBoo
 /// alive by the account database and the router while that account is
 /// signed in, and run again on the next sign-in, since the database may have
 /// been deleted meanwhile. Never fails: errors are [SetupFailed].
+///
+/// Reads (not watches) the bootstrap: it is rebuilt when the session
+/// changes, and that must not restart a setup that is under way; a setup for
+/// an account that is no longer signed in is left to fail on the bound
+/// remote.
 @riverpod
 Future<SetupOutcome> accountSetup(Ref ref, String userId) =>
-    ref.watch(accountDatabaseBootstrapProvider).prepare(userId);
+    ref.read(accountDatabaseBootstrapProvider).prepare(userId);
 
 /// Setup state of the signed-in account; `null` when cloud is off or nobody
 /// is signed in.

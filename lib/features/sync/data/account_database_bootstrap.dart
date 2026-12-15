@@ -44,8 +44,27 @@ class AccountDatabaseBootstrap {
   /// Cycles run while pulled rows still wait for a parent (`held`).
   static const _maxDownloadCycles = 3;
 
+  /// Local `app_meta` key (not `sync.`) written in the same transaction as
+  /// the legacy copy. While the device registry does not name the adopter
+  /// yet (its write failed or the app died before it), every start of this
+  /// account writes it again, so the legacy rows never go to a second
+  /// account.
+  static const adoptedLegacyKey = 'adopted_legacy';
+
+  /// Setups under way, per account and process-wide: a second call for the
+  /// same account (a retry, or a new bootstrap after a session flip) joins
+  /// the running one instead of opening the same database twice.
+  static final Map<String, Future<SetupOutcome>> _running = {};
+
   /// Never throws: every failure is an outcome.
-  Future<SetupOutcome> prepare(String userId) async {
+  Future<SetupOutcome> prepare(String userId) =>
+      _running[userId] ??= _guarded(userId).whenComplete(() {
+        // A block body: returning the removed future would make the
+        // completion wait for itself.
+        _running.remove(userId);
+      });
+
+  Future<SetupOutcome> _guarded(String userId) async {
     try {
       return await _prepare(userId);
     } on Object catch (e, stack) {
@@ -57,7 +76,9 @@ class AccountDatabaseBootstrap {
   Future<SetupOutcome> _prepare(String userId) async {
     final name = accountDatabaseName(userId);
     if (await _store.hasData(name)) {
-      if (!await _downloadPending(name)) return const SetupReady();
+      final meta = await _readMeta(name);
+      if (meta.containsKey(adoptedLegacyKey)) await _recordAdoption(userId);
+      if (!meta.containsKey(SyncMetaKeys.firstPullPending)) return const SetupReady();
       AppLogger.info('account setup: resuming the first download');
       return _download(name, userId);
     }
@@ -75,7 +96,9 @@ class AccountDatabaseBootstrap {
     // Empty account: start from a clean database (a leftover without a
     // settings row holds nothing worth keeping).
     await _store.delete(name);
-    if (await _store.hasData(legacyDatabaseName) && await _registry.legacyAdoptedBy() == null) {
+    // The registry first: a legacy database adopted by another account is
+    // not even opened (an open could migrate it).
+    if (await _registry.legacyAdoptedBy() == null && await _store.hasData(legacyDatabaseName)) {
       return _adoptLegacy(name, userId);
     }
     final db = _open(name, Seeder(userId: userId));
@@ -89,15 +112,28 @@ class AccountDatabaseBootstrap {
     return const SetupReady();
   }
 
-  Future<bool> _downloadPending(String name) async {
+  /// The setup markers present in `app_meta` of [name].
+  Future<Map<String, String>> _readMeta(String name) async {
     final db = _open(name, const Seeder.none());
     try {
-      final row = await (db.select(
+      final rows = await (db.select(
         db.appMeta,
-      )..where((m) => m.key.equals(SyncMetaKeys.firstPullPending))).getSingleOrNull();
-      return row != null;
+      )..where((m) => m.key.isIn(const [SyncMetaKeys.firstPullPending, adoptedLegacyKey]))).get();
+      return {for (final r in rows) r.key: r.value};
     } finally {
       await db.close();
+    }
+  }
+
+  /// Names [userId] as the adopter in the device registry, unless it already
+  /// names someone. A failure is logged and retried on the next start.
+  Future<void> _recordAdoption(String userId) async {
+    try {
+      if (await _registry.legacyAdoptedBy() != null) return;
+      await _registry.markLegacyAdopted(userId);
+      AppLogger.info('account setup: legacy adoption recorded');
+    } on Object catch (e, stack) {
+      AppLogger.error('recording the legacy adoption failed', e, stack);
     }
   }
 
@@ -161,13 +197,16 @@ class AccountDatabaseBootstrap {
       await _store.delete(name);
       return const SetupFailed();
     }
-    await _registry.markLegacyAdopted(userId);
     AppLogger.info('account setup: legacy database adopted');
+    // The copy carries [adoptedLegacyKey]: if this write fails, the next
+    // start of the account retries it.
+    await _recordAdoption(userId);
     return const SetupReady();
   }
 
   Future<void> _copy(AppDatabase legacy, AppDatabase target, String userId) async {
     final targetTables = {for (final t in target.allTables) t.actualTableName: t};
+    var maxUpdatedAt = 0;
     await target.transaction(() async {
       // Rows arrive table by table, not parents first: check the foreign
       // keys once, at commit.
@@ -202,11 +241,25 @@ class AccountDatabaseBootstrap {
           }
           if (columns.contains('user_id')) values['user_id'] = Variable<String>(userId);
           if (columns.contains('sync_state')) values['sync_state'] = const Variable<int>(1);
+          if (values['updated_at'] case Variable<int>(:final int value) when value > maxUpdatedAt) {
+            maxUpdatedAt = value;
+          }
           // `Never` because each table's insert checks the row type at
           // runtime and a raw column map is valid for any of them.
           await target.into(dest).insert(RawValuesInsertable<Never>(values));
         }
       }
+      await target
+          .into(target.appMeta)
+          .insert(AppMetaCompanion.insert(key: adoptedLegacyKey, value: '1'));
+      // Copied stamps came from this device's clock, maybe ahead of the
+      // server's: no new stamp may fall behind them (ARCHITECTURE §6.2).
+      await target
+          .into(target.appMeta)
+          .insertOnConflictUpdate(
+            AppMetaCompanion.insert(key: SyncMetaKeys.stampHighWaterMs, value: '$maxUpdatedAt'),
+          );
     });
+    _skew.restore(highWaterMs: maxUpdatedAt);
   }
 }

@@ -8,16 +8,22 @@ part of 'providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The server side of sync. Tests override it with a fake.
+/// The server side of sync, bound to the signed-in account: its calls fail
+/// with `SyncAuthException` as soon as the client's session belongs to
+/// anyone else (or to nobody). Tests override it with a fake.
 
 @ProviderFor(syncRemote)
 final syncRemoteProvider = SyncRemoteProvider._();
 
-/// The server side of sync. Tests override it with a fake.
+/// The server side of sync, bound to the signed-in account: its calls fail
+/// with `SyncAuthException` as soon as the client's session belongs to
+/// anyone else (or to nobody). Tests override it with a fake.
 
 final class SyncRemoteProvider extends $FunctionalProvider<SyncRemote, SyncRemote, SyncRemote>
     with $Provider<SyncRemote> {
-  /// The server side of sync. Tests override it with a fake.
+  /// The server side of sync, bound to the signed-in account: its calls fail
+  /// with `SyncAuthException` as soon as the client's session belongs to
+  /// anyone else (or to nobody). Tests override it with a fake.
   SyncRemoteProvider._()
     : super(
         from: null,
@@ -48,7 +54,7 @@ final class SyncRemoteProvider extends $FunctionalProvider<SyncRemote, SyncRemot
   }
 }
 
-String _$syncRemoteHash() => r'976693c68a6157ded5add0cfedd65fc991ecf26f';
+String _$syncRemoteHash() => r'3376f371d1827e8b32302a1f9eff568652e30994';
 
 /// Per-device marks kept outside the databases (who adopted `finan`).
 
@@ -146,6 +152,11 @@ String _$accountDatabaseBootstrapHash() => r'7e30d222dd4f7e5b44f5b7007ea279f62de
 /// alive by the account database and the router while that account is
 /// signed in, and run again on the next sign-in, since the database may have
 /// been deleted meanwhile. Never fails: errors are [SetupFailed].
+///
+/// Reads (not watches) the bootstrap: it is rebuilt when the session
+/// changes, and that must not restart a setup that is under way; a setup for
+/// an account that is no longer signed in is left to fail on the bound
+/// remote.
 
 @ProviderFor(accountSetup)
 final accountSetupProvider = AccountSetupFamily._();
@@ -154,6 +165,11 @@ final accountSetupProvider = AccountSetupFamily._();
 /// alive by the account database and the router while that account is
 /// signed in, and run again on the next sign-in, since the database may have
 /// been deleted meanwhile. Never fails: errors are [SetupFailed].
+///
+/// Reads (not watches) the bootstrap: it is rebuilt when the session
+/// changes, and that must not restart a setup that is under way; a setup for
+/// an account that is no longer signed in is left to fail on the bound
+/// remote.
 
 final class AccountSetupProvider
     extends $FunctionalProvider<AsyncValue<SetupOutcome>, SetupOutcome, FutureOr<SetupOutcome>>
@@ -162,6 +178,11 @@ final class AccountSetupProvider
   /// alive by the account database and the router while that account is
   /// signed in, and run again on the next sign-in, since the database may have
   /// been deleted meanwhile. Never fails: errors are [SetupFailed].
+  ///
+  /// Reads (not watches) the bootstrap: it is rebuilt when the session
+  /// changes, and that must not restart a setup that is under way; a setup for
+  /// an account that is no longer signed in is left to fail on the bound
+  /// remote.
   AccountSetupProvider._({required AccountSetupFamily super.from, required String super.argument})
     : super(
         retry: null,
@@ -203,12 +224,17 @@ final class AccountSetupProvider
   }
 }
 
-String _$accountSetupHash() => r'a7c4b88e518a194e508195834db3bee15c639d0f';
+String _$accountSetupHash() => r'bec890bab0c2605c9e200f8766f50759f9c99cc7';
 
 /// Preparation of the local database of account [userId] (spec §5.2). Kept
 /// alive by the account database and the router while that account is
 /// signed in, and run again on the next sign-in, since the database may have
 /// been deleted meanwhile. Never fails: errors are [SetupFailed].
+///
+/// Reads (not watches) the bootstrap: it is rebuilt when the session
+/// changes, and that must not restart a setup that is under way; a setup for
+/// an account that is no longer signed in is left to fail on the bound
+/// remote.
 
 final class AccountSetupFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<SetupOutcome>, String> {
@@ -225,6 +251,11 @@ final class AccountSetupFamily extends $Family
   /// alive by the account database and the router while that account is
   /// signed in, and run again on the next sign-in, since the database may have
   /// been deleted meanwhile. Never fails: errors are [SetupFailed].
+  ///
+  /// Reads (not watches) the bootstrap: it is rebuilt when the session
+  /// changes, and that must not restart a setup that is under way; a setup for
+  /// an account that is no longer signed in is left to fail on the bound
+  /// remote.
 
   AccountSetupProvider call(String userId) => AccountSetupProvider._(argument: userId, from: this);
 

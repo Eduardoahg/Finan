@@ -1,3 +1,4 @@
+import '../logging/app_logger.dart';
 import 'local_sync_store.dart';
 
 /// Writes one server row into the local database: last-write-wins by
@@ -5,9 +6,19 @@ import 'local_sync_store.dart';
 /// wins). Call it inside a transaction with `PRAGMA defer_foreign_keys = ON`:
 /// a re-key moves children and parent in two statements.
 class RemoteRowApplier {
-  RemoteRowApplier(this._store, this._stamp);
+  RemoteRowApplier(this._store, this._stamp, {this.userId});
 
   final LocalSyncStore _store;
+
+  /// Account this database belongs to. Rows of another account (a session
+  /// that changed under the engine) are never written; null skips the check.
+  final String? userId;
+
+  /// Whether [row] carries a `user_id` of another account.
+  bool isForeign(LocalRow row) {
+    final owner = row['user_id'];
+    return userId != null && owner != null && owner != userId;
+  }
 
   /// Stamp for rows the engine changes locally (device clock + skew).
   final int Function() _stamp;
@@ -30,6 +41,10 @@ class RemoteRowApplier {
   ///   local-only tombstone (`sync_state = 0`) and its nullable key columns
   ///   are cleared.
   Future<bool> apply(String table, LocalRow incoming) async {
+    if (isForeign(incoming)) {
+      AppLogger.warning('sync: a $table row of another account was skipped');
+      return false;
+    }
     final id = incoming['id']! as String;
     final existing = await _store.byId(table, id);
     if (existing != null &&

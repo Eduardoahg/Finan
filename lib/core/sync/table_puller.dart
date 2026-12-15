@@ -56,7 +56,18 @@ class TablePuller {
       final positions = [
         for (final r in page) SyncCursor(serverUpdatedAtUs(r), r['id']! as String),
       ];
-      final incoming = [for (final r in page) _codec.fromRemote(info, r)];
+      final decoded = [for (final r in page) _codec.fromRemote(info, r)];
+      // Defensive: rows of another account never reach this database. Their
+      // positions still move the cursor.
+      final incoming = [
+        for (final row in decoded)
+          if (!_applier.isForeign(row)) row,
+      ];
+      if (incoming.length < decoded.length) {
+        AppLogger.warning(
+          'sync pull $table: ${decoded.length - incoming.length} rows of another account skipped',
+        );
+      }
 
       await _db.transaction(() async {
         await _db.customStatement('PRAGMA defer_foreign_keys = ON');

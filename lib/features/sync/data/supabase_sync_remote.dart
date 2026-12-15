@@ -6,10 +6,23 @@ import '../../../core/sync/sync_remote.dart';
 
 /// [SyncRemote] over the Supabase REST API. Thin on purpose: row shape lives
 /// in `RowCodec`, ordering and conflict rules in the engine and the server.
+///
+/// Bound to one account: RLS filters by whatever session the client holds,
+/// so every call first (and again after the request) checks that the
+/// session is still [userId]'s, and throws [SyncAuthException] otherwise.
+/// With no session RLS would answer "no rows" without an error, which a
+/// download would take as complete.
 class SupabaseSyncRemote implements SyncRemote {
-  SupabaseSyncRemote(this._client);
+  SupabaseSyncRemote(this._client, {required this.userId});
 
   final SupabaseClient _client;
+
+  /// Account this remote reads and writes for.
+  final String userId;
+
+  void _checkSession() {
+    if (_client.auth.currentUser?.id != userId) throw _wrongSession;
+  }
 
   static const _dataTables = ['accounts', 'categories', 'transactions', 'user_settings'];
 
@@ -63,11 +76,14 @@ class SupabaseSyncRemote implements SyncRemote {
   @override
   Future<List<PushRowResult>> push(String table, List<RemoteRow> rows) async {
     if (rows.isEmpty) return const [];
+    _checkSession();
     try {
       final stored = await _upsert(table, rows);
       return [
         for (final row in rows)
-          stored.contains(row['id']) ? PushAccepted(row['id']! as String) : PushStale(row['id']! as String),
+          stored.contains(row['id'])
+              ? PushAccepted(row['id']! as String)
+              : PushStale(row['id']! as String),
       ];
     } on PostgrestException catch (e) {
       // Session and transient failures end the whole push; only row-level
@@ -126,15 +142,25 @@ class SupabaseSyncRemote implements SyncRemote {
   /// returns NULL for a write older than the stored row, so that row is
   /// missing from the returned representation.
   Future<Set<String>> _upsert(String table, List<RemoteRow> rows) async {
+    _checkSession();
     final stored = await _client.from(table).upsert(rows, onConflict: 'id').select('id');
+    _checkSession();
     return {for (final row in stored) row['id']! as String};
   }
 
   static const _auth = SyncAuthException('session expired or refused');
+  static const _wrongSession = SyncAuthException('session is not the bound account');
 
   Future<T> _guard<T>(Future<T> Function() body) async {
     try {
-      return await body();
+      _checkSession();
+      final result = await body();
+      // The answer is only this account's if the session did not change
+      // while the request ran.
+      _checkSession();
+      return result;
+    } on SyncAuthException {
+      rethrow;
     } on PostgrestException catch (e) {
       // Outside push there is no row to blame: anything but a session problem
       // is retried later.
@@ -150,6 +176,9 @@ class SupabaseSyncRemote implements SyncRemote {
   /// Anything that is not a Postgrest error is a transport problem. The
   /// message is the type only: it can embed URLs or row values.
   Exception _transport(Object e) {
+    // Already classified (the bound-session check).
+    if (e is SyncAuthException) return e;
+    if (e is SyncNetworkException) return e;
     if (e is AuthException) return _auth;
     return SyncNetworkException(e.runtimeType.toString());
   }

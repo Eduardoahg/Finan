@@ -41,6 +41,31 @@ void main() {
   SyncEngine engine(AppDatabase db, SyncRemote remote, {int Function()? nowMs, ClockSkew? skew}) =>
       SyncEngine(db: db, remote: remote, userId: userId, nowMs: nowMs ?? () => _now, skew: skew);
 
+  test('pulled rows of another account are skipped, never stored', () async {
+    // The server answers with a row owned by someone else (a session that
+    // changed under the remote): the engine must not store it.
+    final other = device();
+    await addAccount(other, 'a-other');
+    await engine(other, FakeSyncRemote(server: server)).syncOnce();
+    final row = Map<String, Object?>.of(
+      FakeSyncRemote(server: server).rows('accounts')['a-other']!,
+    );
+    FakeSyncRemote(server: server).rows('accounts').remove('a-other');
+    FakeSyncRemote(server: server).rows('accounts')['a-foreign'] = {
+      ...row,
+      'id': 'a-foreign',
+      'user_id': 'user-2',
+    };
+    await addAccount(other, 'a-mine');
+    await engine(other, FakeSyncRemote(server: server)).syncOnce();
+
+    final db = device();
+    final report = await engine(db, FakeSyncRemote(server: server)).syncOnce();
+    expect(report.completed, isTrue);
+    final ids = {for (final r in await localRows(db, 'accounts')) r['id']};
+    expect(ids, {'a-mine'});
+  });
+
   test('pushes pending rows in dependency order and marks them synced', () async {
     final db = device();
     final remote = HookRemote(server: server);
