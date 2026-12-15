@@ -1,0 +1,309 @@
+import 'package:drift/drift.dart';
+
+import '../db/app_database.dart';
+import 'sync_remote.dart';
+import 'sync_tables.dart';
+
+/// A local row as a column map (snake_case keys, booleans as 0/1).
+typedef LocalRow = Map<String, Object?>;
+
+/// The sync engine's door to the local database. It writes rows directly,
+/// bypassing the repositories, so nothing here marks rows pending unless it
+/// says so.
+///
+/// Raw SQL only with bound variables: table and column names come from the
+/// generated [TableInfo]s or from the constants in `sync_tables.dart`
+/// (checked against the [TableInfo] before use).
+class LocalSyncStore {
+  LocalSyncStore(this.db) : _tables = {for (final t in db.allTables) t.actualTableName: t};
+
+  final AppDatabase db;
+  final Map<String, TableInfo<Table, dynamic>> _tables;
+
+  TableInfo<Table, dynamic> table(String name) =>
+      _tables[name] ?? (throw ArgumentError.value(name, 'table', 'unknown table'));
+
+  /// [column] of [table], refusing any name the table does not have.
+  String _column(String table, String column) {
+    if (!this.table(table).$columns.any((c) => c.name == column)) {
+      throw ArgumentError.value(column, 'column', 'not a column of $table');
+    }
+    return column;
+  }
+
+  Variable<Object> _v(Object? value) => Variable<Object>(value);
+
+  Future<List<LocalRow>> _select(String table, String where, List<Object?> args) async {
+    final t = this.table(table);
+    final rows = await db
+        .customSelect(
+          'SELECT * FROM ${t.actualTableName} WHERE $where',
+          variables: [for (final a in args) _v(a)],
+          readsFrom: {t},
+        )
+        .get();
+    return [for (final r in rows) r.data];
+  }
+
+  Future<void> _update(String table, String sql, List<Object?> args, {UpdateKind? kind}) =>
+      db.customUpdate(
+        sql,
+        variables: [for (final a in args) _v(a)],
+        updates: {this.table(table)},
+        updateKind: kind ?? UpdateKind.update,
+      );
+
+  String _placeholders(int n) => List.filled(n, '?').join(', ');
+
+  // ---- push side ----
+
+  /// Ids of rows waiting for upload, in push order. In `categories`, roots
+  /// come before subcategories.
+  Future<List<String>> pendingIds(String table) async {
+    final t = this.table(table);
+    final order = table == 'categories' ? '(parent_id IS NOT NULL), id' : 'id';
+    final rows = await db
+        .customSelect(
+          'SELECT id FROM ${t.actualTableName} WHERE sync_state = 1 ORDER BY $order',
+          readsFrom: {t},
+        )
+        .get();
+    return [for (final r in rows) r.read<String>('id')];
+  }
+
+  /// Rows of [ids] still pending, in the order of [ids].
+  Future<List<LocalRow>> pendingRows(String table, List<String> ids) async {
+    final rows = await _select(
+      table,
+      'sync_state = 1 AND id IN (${_placeholders(ids.length)})',
+      ids,
+    );
+    final byId = {for (final r in rows) r['id']! as String: r};
+    return [for (final id in ids) ?byId[id]];
+  }
+
+  /// Sets `sync_state` after a push, only if the row was not edited since it
+  /// was read (same `updated_at`, still pending).
+  Future<void> settlePushed(String table, String id, int readUpdatedAt, int state) => _update(
+    table,
+    'UPDATE ${this.table(table).actualTableName} SET sync_state = ? '
+    'WHERE id = ? AND updated_at = ? AND sync_state = 1',
+    [state, id, readUpdatedAt],
+  );
+
+  Future<int> countState(int state) async {
+    var total = 0;
+    for (final name in syncTableOrder) {
+      final t = table(name);
+      final row = await db
+          .customSelect(
+            'SELECT COUNT(*) AS c FROM ${t.actualTableName} WHERE sync_state = ?',
+            variables: [Variable<int>(state)],
+            readsFrom: {t},
+          )
+          .getSingle();
+      total += row.read<int>('c');
+    }
+    return total;
+  }
+
+  // ---- pull side ----
+
+  Future<LocalRow?> byId(String table, String id) async {
+    final rows = await _select(table, 'id = ?', [id]);
+    return rows.isEmpty ? null : rows.single;
+  }
+
+  /// Inserts or overwrites [row] (every column) with [syncState].
+  Future<void> upsert(String table, LocalRow row, {required int syncState}) {
+    final t = this.table(table);
+    final names = [for (final c in t.$columns) c.name];
+    final values = [for (final n in names) n == 'sync_state' ? syncState : row[n]];
+    final updates = [
+      for (final n in names)
+        if (n != 'id') '$n = excluded.$n',
+    ].join(', ');
+    return _update(
+      table,
+      'INSERT INTO ${t.actualTableName} (${names.join(', ')}) '
+      'VALUES (${_placeholders(names.length)}) '
+      'ON CONFLICT(id) DO UPDATE SET $updates',
+      values,
+      kind: UpdateKind.insert,
+    );
+  }
+
+  /// Ids among [ids] that exist in [table] (live or tombstone).
+  Future<Set<String>> existingIds(String table, Set<String> ids) async {
+    final found = <String>{};
+    final list = ids.toList();
+    for (var i = 0; i < list.length; i += 500) {
+      final chunk = list.sublist(i, i + 500 > list.length ? list.length : i + 500);
+      final t = this.table(table);
+      final rows = await db
+          .customSelect(
+            'SELECT id FROM ${t.actualTableName} WHERE id IN (${_placeholders(chunk.length)})',
+            variables: [for (final id in chunk) Variable<String>(id)],
+            readsFrom: {t},
+          )
+          .get();
+      found.addAll(rows.map((r) => r.read<String>('id')));
+    }
+    return found;
+  }
+
+  /// Ids of [rows] that cannot be written yet because a parent row (foreign
+  /// key to a synced table) is not in the local database. A parent in the
+  /// same batch counts as present unless it is blocked itself.
+  Future<Set<String>> blockedRows(String table, List<LocalRow> rows) async {
+    final fks = [
+      for (final fk in syncForeignKeys)
+        if (fk.childTable == table) fk,
+    ];
+    if (fks.isEmpty || rows.isEmpty) return {};
+    final present = <String, Set<String>>{};
+    for (final fk in fks) {
+      final ids = {
+        for (final r in rows)
+          if (r[_column(table, fk.column)] case final String id) id,
+      };
+      present.putIfAbsent(fk.parentTable, () => {}).addAll(await existingIds(fk.parentTable, ids));
+    }
+    final batchIds = {for (final r in rows) r['id']! as String};
+    final blocked = <String>{};
+    var changed = true;
+    while (changed) {
+      changed = false;
+      for (final r in rows) {
+        final id = r['id']! as String;
+        if (blocked.contains(id)) continue;
+        for (final fk in fks) {
+          final parent = r[fk.column];
+          if (parent is! String) continue;
+          final ok =
+              present[fk.parentTable]!.contains(parent) ||
+              (fk.parentTable == table && batchIds.contains(parent) && !blocked.contains(parent));
+          if (!ok) {
+            blocked.add(id);
+            changed = true;
+            break;
+          }
+        }
+      }
+    }
+    return blocked;
+  }
+
+  /// Other local rows holding a natural key of [row]: `(key, other id)`.
+  /// Keys with a null never collide; keys outside [tombstoneNaturalKeys] only
+  /// bind live rows. A null local `user_id` is the session's own.
+  Future<List<(List<String>, String)>> collisions(String table, LocalRow row) async {
+    final out = <(List<String>, String)>[];
+    final live = row['deleted_at'] == null;
+    for (final key in naturalKeys[table] ?? const <List<String>>[]) {
+      if (key.any((c) => row[c] == null)) continue;
+      final bindsTombstones = isTombstoneKey(table, key);
+      if (!live && !bindsTombstones) continue;
+      final where = [
+        'id <> ?',
+        for (final c in key)
+          c == 'user_id' ? '(user_id = ? OR user_id IS NULL)' : '${_column(table, c)} = ?',
+        if (!bindsTombstones) 'deleted_at IS NULL',
+      ].join(' AND ');
+      final others = await _select(table, where, [row['id'], for (final c in key) row[c]]);
+      out.addAll([for (final o in others) (key, o['id']! as String)]);
+    }
+    return out;
+  }
+
+  /// Points every synced foreign key to [fromId] in [parentTable] at [toId];
+  /// the touched children are stamped and marked pending.
+  Future<void> repoint(String parentTable, String fromId, String toId, int stamp) async {
+    for (final fk in syncForeignKeys) {
+      if (fk.parentTable != parentTable) continue;
+      final column = _column(fk.childTable, fk.column);
+      await _update(
+        fk.childTable,
+        'UPDATE ${table(fk.childTable).actualTableName} '
+        'SET $column = ?, updated_at = ?, sync_state = 1 WHERE $column = ?',
+        [toId, stamp, fromId],
+      );
+    }
+  }
+
+  /// Soft-deletes [id] (keeps an earlier `deleted_at`) with [syncState].
+  Future<void> tombstone(String table, String id, int stamp, {required int syncState}) => _update(
+    table,
+    'UPDATE ${this.table(table).actualTableName} '
+    'SET deleted_at = COALESCE(deleted_at, ?), updated_at = ?, sync_state = ? WHERE id = ?',
+    [stamp, stamp, syncState, id],
+  );
+
+  /// Clears the nullable columns of [key] on row [id] (never `user_id`).
+  Future<void> clearKey(String table, String id, List<String> key) async {
+    final t = this.table(table);
+    final nullable = [
+      for (final c in t.$columns)
+        if (key.contains(c.name) && c.name != 'user_id' && c.$nullable) c.name,
+    ];
+    if (nullable.isEmpty) return;
+    await _update(
+      table,
+      'UPDATE ${t.actualTableName} SET ${nullable.map((c) => '$c = NULL').join(', ')} '
+      'WHERE id = ?',
+      [id],
+    );
+  }
+
+  /// Changes the primary key of row [fromId] to [toId].
+  Future<void> rekey(String table, String fromId, String toId) => _update(
+    table,
+    'UPDATE ${this.table(table).actualTableName} SET id = ? WHERE id = ?',
+    [toId, fromId],
+  );
+
+  /// Tombstones live installments whose `seq` is past their loan's term.
+  /// Returns how many rows changed.
+  Future<int> tombstoneInstallmentsBeyondTerm(int stamp) => db.customUpdate(
+    'UPDATE loan_installments SET deleted_at = ?, updated_at = ?, sync_state = 1 '
+    'WHERE deleted_at IS NULL AND seq > ('
+    'SELECT l.term_count FROM loans l '
+    'WHERE l.id = loan_installments.loan_id AND l.term_count IS NOT NULL)',
+    variables: [Variable<int>(stamp), Variable<int>(stamp)],
+    updates: {db.loanInstallments},
+  );
+
+  // ---- cursors and metadata ----
+
+  Future<SyncCursor?> readCursor(String table) async {
+    final row = await (db.select(
+      db.syncCursors,
+    )..where((c) => c.syncedTable.equals(table))).getSingleOrNull();
+    return row == null ? null : SyncCursor(row.cursorUs, row.cursorId);
+  }
+
+  Future<void> writeCursor(String table, SyncCursor cursor) => db
+      .into(db.syncCursors)
+      .insertOnConflictUpdate(
+        SyncCursorsCompanion.insert(
+          syncedTable: table,
+          cursorUs: cursor.serverUpdatedAtUs,
+          cursorId: Value(cursor.id),
+        ),
+      );
+
+  Future<String?> readMeta(String key) async {
+    final row = await (db.select(db.appMeta)..where((m) => m.key.equals(key))).getSingleOrNull();
+    return row?.value;
+  }
+
+  Future<void> writeMeta(String key, String value) =>
+      db.into(db.appMeta).insertOnConflictUpdate(AppMetaCompanion.insert(key: key, value: value));
+}
+
+/// Whether [key] of [table] binds tombstones on the server (non-partial
+/// unique index).
+bool isTombstoneKey(String table, List<String> key) =>
+    (tombstoneNaturalKeys[table] ?? const <List<String>>[]).any(
+      (k) => k.length == key.length && k.indexed.every((e) => key[e.$1] == e.$2),
+    );

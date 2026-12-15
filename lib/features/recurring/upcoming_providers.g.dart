@@ -152,7 +152,7 @@ final class UpcomingLoanScheduleProvider
 }
 
 String _$upcomingLoanScheduleHash() =>
-    r'3e7f94f7ee115324411ce54901963804321607d3';
+    r'8a70f228d7777a721930b1f387498861cf6858cb';
 
 /// Daily balance projection per account id; null while inputs load.
 

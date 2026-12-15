@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/auth/domain/auth_state.dart';
 import '../../features/auth/providers.dart';
+import '../sync/sync_engine.dart';
+import '../utils/clock.dart';
 import 'app_database.dart';
 import 'seed.dart';
 
@@ -34,6 +38,8 @@ AppDatabase appDatabase(Ref ref) {
     final userId = ref.watch(sessionUserIdProvider);
     if (userId == null) throw StateError('No session: no account database');
     db = ref.watch(databaseOpenerProvider)(accountDatabaseName(userId), Seeder(userId: userId));
+    // Stamps of this account use the last measured server clock skew.
+    unawaited(SyncEngine.restoreClockSkew(db, ref.read(clockSkewProvider)));
   }
   ref.onDispose(db.close);
   return db;

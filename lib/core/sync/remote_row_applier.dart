@@ -1,0 +1,63 @@
+import 'local_sync_store.dart';
+
+/// Writes one server row into the local database: last-write-wins by
+/// `updated_at`, and the natural-key rule of spec §5.4b (the server row
+/// wins). Call it inside a transaction with `PRAGMA defer_foreign_keys = ON`:
+/// a re-key moves children and parent in two statements.
+class RemoteRowApplier {
+  RemoteRowApplier(this._store, this._stamp);
+
+  final LocalSyncStore _store;
+
+  /// Stamp for rows the engine changes locally (device clock + skew).
+  final int Function() _stamp;
+
+  /// Stores [incoming] (a local-shaped server row) with `sync_state = 0`.
+  /// Returns false when the local row is pending with a newer `updated_at`
+  /// and is kept to be pushed again.
+  ///
+  /// A local row with another id that holds a natural key of [incoming]
+  /// loses: its synced children are repointed to [incoming], then
+  /// - for keys that only bind live rows: it becomes a tombstone that is
+  ///   pushed (`sync_state = 1`);
+  /// - for keys that bind tombstones too ([isTombstoneKey]): a tombstone
+  ///   holding the key could neither be stored next to the server row nor
+  ///   pushed, and the loser never reached the server (the server key is
+  ///   unique even among tombstones). If the server row is not local yet, the
+  ///   loser takes its id (re-key) and is then overwritten with the server
+  ///   version, so nothing is deleted. Otherwise the loser becomes a
+  ///   local-only tombstone (`sync_state = 0`) and its nullable key columns
+  ///   are cleared.
+  Future<bool> apply(String table, LocalRow incoming) async {
+    final id = incoming['id']! as String;
+    final existing = await _store.byId(table, id);
+    if (existing != null &&
+        existing['sync_state'] == 1 &&
+        (existing['updated_at']! as int) > (incoming['updated_at']! as int)) {
+      return false;
+    }
+    final losers = <String, List<List<String>>>{};
+    for (final (key, other) in await _store.collisions(table, incoming)) {
+      losers.putIfAbsent(other, () => []).add(key);
+    }
+    var serverRowIsLocal = existing != null;
+    for (final MapEntry(key: loser, value: keys) in losers.entries) {
+      final now = _stamp();
+      await _store.repoint(table, loser, id, now);
+      final tombstoneKeys = keys.where((k) => isTombstoneKey(table, k)).toList();
+      if (tombstoneKeys.isEmpty) {
+        await _store.tombstone(table, loser, now, syncState: 1);
+      } else if (!serverRowIsLocal) {
+        await _store.rekey(table, loser, id);
+        serverRowIsLocal = true;
+      } else {
+        await _store.tombstone(table, loser, now, syncState: 0);
+        for (final key in tombstoneKeys) {
+          await _store.clearKey(table, loser, key);
+        }
+      }
+    }
+    await _store.upsert(table, incoming, syncState: 0);
+    return true;
+  }
+}
