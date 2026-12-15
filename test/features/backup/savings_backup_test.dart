@@ -15,13 +15,7 @@ import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../loans/data/loan_fixture.dart';
-
-/// A row as text without its edit time and settings id: a restore re-stamps
-/// rows and keeps the local settings id (sync).
-String _row(Object r) => r
-    .toString()
-    .replaceAll(RegExp(r'updatedAt: \d+'), 'updatedAt: _')
-    .replaceAll(RegExp(r'UserSettingsRow\(id: [^,]+'), 'UserSettingsRow(id: _');
+import 'backup_test_helpers.dart';
 
 /// Loan fixture plus the savings and goal repositories on the same DB.
 class _Env {
@@ -70,7 +64,7 @@ class _Env {
     ...await db.select(db.savingsRates).get(),
     ...await db.select(db.savingsGoals).get(),
     ...await db.select(db.goalContributions).get(),
-  ].map(_row).toList()..sort();
+  ].map(backupRow).toList()..sort();
 
   /// Every synced table plus the settings row.
   Future<List<String>> fullDump() async => [
@@ -86,7 +80,7 @@ class _Env {
     ...await db.select(db.loanPayments).get(),
     ...await db.select(db.transactionTags).get(),
     ...await savingsDump(),
-  ].map(_row).toList()..sort();
+  ].map(backupRow).toList()..sort();
 
   Future<List<SavingsRateRow>> liveRates(String accountId, String on) =>
       (db.select(db.savingsRates)..where(
@@ -299,7 +293,8 @@ void main() {
     test('a profile on an account that is not savings', () async {
       await expectRejected(
         _edit(json, (tables) {
-          _rows(tables, 'accounts').firstWhere((a) => a['id'] == s.saving)['type'] = 'checking';
+          _rows(tables, 'accounts').firstWhere((a) => a['id'] == s.saving)['type'] =
+              'checking';
         }),
         'cuenta que no es de ahorro',
       );
@@ -438,7 +433,10 @@ void main() {
 
     test('malformed dates', () async {
       await expectRejected(
-        _edit(json, (tables) => _rows(tables, 'savingsRates').first['effectiveOn'] = '2026-02-30'),
+        _edit(
+          json,
+          (tables) => _rows(tables, 'savingsRates').first['effectiveOn'] = '2026-02-30',
+        ),
         'Fecha no válida en savingsRates',
       );
       await expectRejected(
@@ -451,8 +449,10 @@ void main() {
       );
       await expectRejected(
         _edit(json, (tables) {
-          _rows(tables, 'savingsProfiles').firstWhere((p) => p['startOn'] != null)['maturityOn'] =
-              '2027-02-31';
+          _rows(
+            tables,
+            'savingsProfiles',
+          ).firstWhere((p) => p['startOn'] != null)['maturityOn'] = '2027-02-31';
         }),
         'Fecha no válida en savingsProfiles',
       );

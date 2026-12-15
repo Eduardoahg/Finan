@@ -11,13 +11,7 @@ import 'package:finan_app/features/loans/domain/loan_terms_extra.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../loans/data/loan_fixture.dart';
-
-/// A row as text without its edit time and settings id: a restore re-stamps
-/// rows and keeps the local settings id (sync).
-String _row(Object r) => r
-    .toString()
-    .replaceAll(RegExp(r'updatedAt: \d+'), 'updatedAt: _')
-    .replaceAll(RegExp(r'UserSettingsRow\(id: [^,]+'), 'UserSettingsRow(id: _');
+import 'backup_test_helpers.dart';
 
 /// Rate changes, insurances and guarantees (tombstones included), as text.
 Future<List<String>> _rdDump(AppDatabase db, {bool liveOnly = false}) async {
@@ -28,7 +22,7 @@ Future<List<String>> _rdDump(AppDatabase db, {bool liveOnly = false}) async {
   ];
   return [
     for (final r in rows)
-      if (!liveOnly || (r as dynamic).deletedAt == null) _row(r),
+      if (!liveOnly || (r as dynamic).deletedAt == null) backupRow(r),
   ]..sort();
 }
 
@@ -156,8 +150,8 @@ void main() {
     final rows = await target.installments(loan.id);
     expect(rows.first.status, 'paid', reason: 'a paid installment with insurance imports');
     expect(
-      [for (final r in rows) _row(r)],
-      [for (final r in await source.installments(loan.id)) _row(r)],
+      [for (final r in rows) backupRow(r)],
+      [for (final r in await source.installments(loan.id)) backupRow(r)],
     );
   });
 

@@ -10,13 +10,7 @@ import 'package:finan_app/features/loans/domain/loan.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../loans/data/loan_fixture.dart';
-
-/// A row as text without its edit time and settings id: a restore re-stamps
-/// rows and keeps the local settings id (sync).
-String _row(Object r) => r
-    .toString()
-    .replaceAll(RegExp(r'updatedAt: \d+'), 'updatedAt: _')
-    .replaceAll(RegExp(r'UserSettingsRow\(id: [^,]+'), 'UserSettingsRow(id: _');
+import 'backup_test_helpers.dart';
 
 Future<String> _seed(LoanFixture f) async {
   final pay = await f.newAccount('DOP');
@@ -73,8 +67,8 @@ void main() {
       ...await db.select(db.loanInstallments).get(),
       ...await db.select(db.loanPayments).get(),
     ];
-    final a = (await dump(source.db)).map(_row).toList()..sort();
-    final b = (await dump(target)).map(_row).toList()..sort();
+    final a = (await dump(source.db)).map(backupRow).toList()..sort();
+    final b = (await dump(target)).map(backupRow).toList()..sort();
     expect(b, a);
     expect(await target.select(target.loanPayments).get(), hasLength(2));
     expect(
@@ -252,7 +246,7 @@ void main() {
         ...await db.select(db.loans).get(),
         ...await db.select(db.loanInstallments).get(),
         ...await db.select(db.loanPayments).get(),
-      ].map(_row).toList()..sort();
+      ].map(backupRow).toList()..sort();
       final a = await dump(source.db);
       expect(a, isNotEmpty);
       expect(await dump(target), a);

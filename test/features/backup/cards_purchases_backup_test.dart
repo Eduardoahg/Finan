@@ -9,13 +9,7 @@ import 'package:finan_app/features/backup/domain/backup_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../loans/data/loan_fixture.dart';
-
-/// A row as text without its edit time and settings id: a restore re-stamps
-/// rows and keeps the local settings id (sync).
-String _row(Object r) => r
-    .toString()
-    .replaceAll(RegExp(r'updatedAt: \d+'), 'updatedAt: _')
-    .replaceAll(RegExp(r'UserSettingsRow\(id: [^,]+'), 'UserSettingsRow(id: _');
+import 'backup_test_helpers.dart';
 
 /// Every row of the tables of this part (tombstones included), as text.
 Future<List<String>> _dump(AppDatabase db) async {
@@ -28,7 +22,7 @@ Future<List<String>> _dump(AppDatabase db) async {
     ...await db.select(db.loanInstallments).get(),
     ...await db.select(db.userSettings).get(),
   ];
-  return [for (final r in rows) _row(r)]..sort();
+  return [for (final r in rows) backupRow(r)]..sort();
 }
 
 String _failure(Result<ImportSummary> r) =>
