@@ -244,7 +244,6 @@ Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `tran
 **Tablas solo locales (no se sincronizan)**
 - `pending_items` (bandeja de revisión): `source` (`email|paste|csv|ai`) · `payload_json` (borrador validado) · `confidence_bp` int · `dedupe_hash` · `source_ref_hash` · `status` (`pending|approved|rejected`) · `created_at`. Al aprobar se crea la transacción real en una sola transacción SQL.
 - `processed_messages`: `message_id_hash` (SHA-256), `processed_at`. Evita reprocesar correos; no guarda el cuerpo.
-- `sync_cursors`: `table_name`, `last_server_updated_at`.
 - `app_meta`: versión de semilla, flags de migración y, de la sync, `sync.clock_skew_ms` (servidor − local) y `sync.last_success_ms`.
 - `sync_cursors` (solo local, no se sincroniza; esquema local v7): `table_name` text PK, `cursor_ms` int (último `server_updated_at` recibido de esa tabla, ms UTC).
 

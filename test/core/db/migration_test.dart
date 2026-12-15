@@ -855,6 +855,12 @@ void main() {
 
       final payment = await db.customSelect('SELECT installment_id FROM loan_payments').getSingle();
       expect(payment.read<String>('installment_id'), DeterministicIds.installment('l1', 2));
+      expect(
+        (await db.customSelect('SELECT sync_state FROM loan_payments').getSingle()).read<int>(
+          'sync_state',
+        ),
+        1,
+      );
 
       final cursors = await db.customSelect('SELECT * FROM sync_cursors').get();
       expect(cursors, isEmpty);

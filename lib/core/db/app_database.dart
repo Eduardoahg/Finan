@@ -73,28 +73,30 @@ class AppDatabase extends _$AppDatabase {
   /// upload. Foreign keys are off during migrations, so the ids can change in
   /// place.
   Future<void> _rekeyInstallments() async {
-    final rows =
-        await (select(loanInstallments)..orderBy([
-              (t) => OrderingTerm.asc(t.loanId),
-              (t) => OrderingTerm.asc(t.seq),
-              // Live rows first, so they claim the deterministic id.
-              (t) => OrderingTerm.asc(t.deletedAt.isNull().not()),
-              (t) => OrderingTerm.asc(t.id),
-            ]))
-            .get();
+    // Raw SQL with explicit columns and bound variables, so this step does not
+    // depend on columns that later schema versions add to these tables.
+    final rows = await customSelect(
+      'SELECT id, loan_id, seq FROM loan_installments '
+      'ORDER BY loan_id, seq, (deleted_at IS NOT NULL), id',
+    ).get();
     final taken = <String>{};
     for (final row in rows) {
-      var newId = DeterministicIds.installment(row.loanId, row.seq);
+      final oldId = row.read<String>('id');
+      var newId = DeterministicIds.installment(row.read<String>('loan_id'), row.read<int>('seq'));
       if (!taken.add(newId)) {
         // Another row of the same loan and seq already took the plain id.
-        newId = DeterministicIds.retiredInstallment(row.id);
+        newId = DeterministicIds.retiredInstallment(oldId);
         taken.add(newId);
       }
-      await (update(loanInstallments)..where((t) => t.id.equals(row.id))).write(
-        LoanInstallmentsCompanion(id: Value(newId), syncState: const Value(1)),
+      await customUpdate(
+        'UPDATE loan_installments SET id = ?, sync_state = 1 WHERE id = ?',
+        variables: [Variable<String>(newId), Variable<String>(oldId)],
+        updates: {},
       );
-      await (update(loanPayments)..where((t) => t.installmentId.equals(row.id))).write(
-        LoanPaymentsCompanion(installmentId: Value(newId)),
+      await customUpdate(
+        'UPDATE loan_payments SET installment_id = ?, sync_state = 1 WHERE installment_id = ?',
+        variables: [Variable<String>(newId), Variable<String>(oldId)],
+        updates: {},
       );
     }
   }
