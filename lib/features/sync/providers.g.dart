@@ -152,7 +152,7 @@ final class AccountDatabaseBootstrapProvider
 }
 
 String _$accountDatabaseBootstrapHash() =>
-    r'7e30d222dd4f7e5b44f5b7007ea279f62de2ed47';
+    r'32dd7738ebb98050f04f30aa4ffbccfaa55ebef7';
 
 /// Preparation of the local database of account [userId] (spec §5.2). Kept
 /// alive by the account database and the router while that account is
@@ -495,7 +495,7 @@ final class SyncSchedulerProvider
   }
 }
 
-String _$syncSchedulerHash() => r'2f98b483ac21ccf3133327e76516dadd18deb39d';
+String _$syncSchedulerHash() => r'4727228ac332e570bd34903cb8b8759d57319778';
 
 /// Whether the first sync cycle of this session has finished (completed or
 /// not). Generators that derive rows from synced data (recurring
@@ -658,22 +658,25 @@ final class AccountDataEraserProvider
   }
 }
 
-String _$accountDataEraserHash() => r'f443d4977c3e283ed4536c4960f890386685e3e5';
+String _$accountDataEraserHash() => r'a02b117a7852ff63e6c1baa66df656bb4b5d774f';
 
 /// Deletes the local database of an account the server says no longer
-/// exists (spec §5.1). Kept alive by `SyncRunner` while cloud is on.
+/// exists (spec §5.1), and retries at start the deletions that failed
+/// before. Kept alive by `SyncRunner` while cloud is on.
 
 @ProviderFor(accountGoneCleanup)
 final accountGoneCleanupProvider = AccountGoneCleanupProvider._();
 
 /// Deletes the local database of an account the server says no longer
-/// exists (spec §5.1). Kept alive by `SyncRunner` while cloud is on.
+/// exists (spec §5.1), and retries at start the deletions that failed
+/// before. Kept alive by `SyncRunner` while cloud is on.
 
 final class AccountGoneCleanupProvider
     extends $FunctionalProvider<void, void, void>
     with $Provider<void> {
   /// Deletes the local database of an account the server says no longer
-  /// exists (spec §5.1). Kept alive by `SyncRunner` while cloud is on.
+  /// exists (spec §5.1), and retries at start the deletions that failed
+  /// before. Kept alive by `SyncRunner` while cloud is on.
   AccountGoneCleanupProvider._()
     : super(
         from: null,
@@ -708,4 +711,4 @@ final class AccountGoneCleanupProvider
 }
 
 String _$accountGoneCleanupHash() =>
-    r'42d1b9e29b86b6e33b640f2f8d63605cf83373b7';
+    r'229cb0e6839c754364629a863bcaf5c62cd7af6a';

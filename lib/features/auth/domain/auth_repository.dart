@@ -27,8 +27,9 @@ abstract interface class AuthRepository {
   /// for a network failure or an expired or revoked session.
   Stream<String> watchAccountGone();
 
-  /// Sync found that account [userId] no longer exists: drops the local
-  /// session and announces it on [watchAccountGone]. Ignored unless [userId]
-  /// is the signed-in account.
+  /// The server said that account [userId] no longer exists: drops its local
+  /// session, if still held, and announces it on [watchAccountGone]. Ignored
+  /// unless [userId] is the signed-in account or, with nobody signed in, the
+  /// last one that was.
   Future<void> signOutGoneAccount(String userId);
 }

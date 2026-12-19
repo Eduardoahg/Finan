@@ -4,7 +4,9 @@ import 'package:finan_app/app/app.dart';
 import 'package:finan_app/app/router.dart';
 import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/core/result/result.dart';
+import 'package:finan_app/core/sync/sync_engine.dart';
 import 'package:finan_app/core/sync/sync_remote.dart';
+import 'package:finan_app/core/sync/sync_report.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/auth/domain/auth_mode.dart';
@@ -21,6 +23,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/sync/fake_sync_remote.dart';
 import '../../loans/data/loan_fixture.dart';
 import '../../loans/presentation/loan_ui_harness.dart';
+import '../../sync/data/account_database_bootstrap_test.dart' show MemRegistry;
 import '../../sync/fake_local_database_store.dart';
 import '../fake_auth_repository.dart';
 
@@ -31,6 +34,8 @@ Future<void> _mount(
   bool cloud = true,
   FakeLocalDatabaseStore? store,
   FakeSyncRemote? remote,
+  MemRegistry? registry,
+  SyncEngine Function()? engine,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -45,6 +50,8 @@ Future<void> _mount(
         if (cloud) accountSetupProvider.overrideWith((ref, userId) async => const SetupReady()),
         if (cloud) syncRemoteProvider.overrideWithValue(remote ?? FakeSyncRemote(userId: 'u1')),
         localDatabaseStoreProvider.overrideWithValue(store ?? FakeLocalDatabaseStore()),
+        deviceRegistryProvider.overrideWithValue(registry ?? MemRegistry()),
+        if (engine != null) syncEngineProvider.overrideWith((ref) => engine()),
       ],
       child: const FinanApp(),
     ),
@@ -67,6 +74,38 @@ Future<void> _enterEmail(WidgetTester tester, String label, String email) async 
 
 Future<void> _signIn(WidgetTester tester, {String email = 'Ana@Example.com'}) =>
     _enterEmail(tester, 'Iniciar sesión', email);
+
+/// Engine whose counts are chosen by the test; its cycles never end.
+class _CountingEngine extends Fake implements SyncEngine {
+  Future<int> Function() pending = () async => 0;
+  int rejected = 0;
+
+  @override
+  Future<SyncReport> syncOnce() => Completer<SyncReport>().future;
+  @override
+  Future<int> pendingCount() => pending();
+  @override
+  Future<int> rejectedCount() async => rejected;
+  @override
+  Future<int?> lastSuccessMs() async => null;
+}
+
+Future<void> _openSignOut(WidgetTester tester) async {
+  _go(tester, Routes.userAccount);
+  await _frames(tester);
+  await tester.tap(find.text('Cerrar sesión'));
+  await _frames(tester);
+}
+
+/// `pumpAndSettle` would wait forever for the spinner of a running cycle.
+Future<void> _frames(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+final _deleteLocalBox = find.byKey(const ValueKey('sign-out-delete-local'));
+final _signOutConfirm = find.byKey(const ValueKey('sign-out-confirm'));
 
 const _signedInAna = AuthState.signedIn(email: 'ana@example.com', userId: 'u1');
 
@@ -243,7 +282,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.deleteCalls, 2);
     expect(find.byType(WelcomePage), findsOneWidget);
-    expect(find.text('Cuenta eliminada. Sus datos se borraron de este dispositivo.'), findsOneWidget);
+    expect(
+      find.text('Cuenta eliminada. Sus datos se borraron de este dispositivo.'),
+      findsOneWidget,
+    );
     expect(store.deleted, ['finan_u1']);
     await h.dispose();
   });
@@ -315,6 +357,129 @@ void main() {
     await h.dispose();
   });
 
+  testWidgets('changes the server refused count as unsynced in the sign-out warning', (
+    tester,
+  ) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final engine = _CountingEngine()
+      ..pending = (() async => 2)
+      ..rejected = 3;
+    await _mount(tester, h.f, FakeAuthRepository(initial: _signedInAna), engine: () => engine);
+    await _openSignOut(tester);
+    expect(find.textContaining('se conservan'), findsOneWidget);
+    await tester.tap(_deleteLocalBox);
+    await _frames(tester);
+    expect(find.textContaining('Tienes 5 cambios sin subir'), findsOneWidget);
+    expect(find.textContaining('se conservan'), findsNothing);
+    expect(find.textContaining('se borrarán de este dispositivo'), findsOneWidget);
+    await h.dispose();
+  });
+
+  testWidgets('deleting the data waits for the unsynced count', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final count = Completer<int>();
+    final engine = _CountingEngine()..pending = (() => count.future);
+    await _mount(tester, h.f, FakeAuthRepository(initial: _signedInAna), engine: () => engine);
+    await _openSignOut(tester);
+    bool enabled() => tester.widget<FilledButton>(_signOutConfirm).onPressed != null;
+    expect(enabled(), isTrue, reason: 'keeping the data needs no count');
+    await tester.tap(_deleteLocalBox);
+    await _frames(tester);
+    expect(enabled(), isFalse);
+    count.complete(1);
+    await _frames(tester);
+    expect(enabled(), isTrue);
+    expect(find.textContaining('Tienes 1 cambio sin subir'), findsOneWidget);
+    await h.dispose();
+  });
+
+  testWidgets('a failed unsynced count still warns', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final engine = _CountingEngine()..pending = (() async => throw StateError('db'));
+    await _mount(tester, h.f, FakeAuthRepository(initial: _signedInAna), engine: () => engine);
+    await _openSignOut(tester);
+    await tester.tap(_deleteLocalBox);
+    await _frames(tester);
+    expect(find.textContaining('No se pudo comprobar si tienes cambios sin subir'), findsOneWidget);
+    expect(tester.widget<FilledButton>(_signOutConfirm).onPressed, isNotNull);
+    await h.dispose();
+  });
+
+  testWidgets('a failed local deletion after sign-out is said and retried at the next start', (
+    tester,
+  ) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final store = FakeLocalDatabaseStore()..deleteError = StateError('file in use');
+    final registry = MemRegistry();
+    await _mount(
+      tester,
+      h.f,
+      FakeAuthRepository(initial: _signedInAna),
+      store: store,
+      registry: registry,
+    );
+    await _openSignOut(tester);
+    await tester.tap(_deleteLocalBox);
+    await _frames(tester);
+    await tester.tap(_signOutConfirm);
+    await tester.pumpAndSettle();
+    expect(find.byType(WelcomePage), findsOneWidget);
+    expect(
+      find.text(
+        'No se pudieron borrar los datos de este dispositivo. Se intentará de nuevo al abrir la app.',
+      ),
+      findsOneWidget,
+    );
+    expect(store.deleted, isEmpty);
+
+    // Next start, signed out.
+    store.deleteError = null;
+    await tester.pumpWidget(const SizedBox());
+    await _mount(tester, h.f, FakeAuthRepository(), store: store, registry: registry);
+    expect(store.deleted, ['finan_u1']);
+    await h.dispose();
+  });
+
+  for (final failed in [false, true]) {
+    testWidgets('the deleted-account message is shown when erasing outlives the dialog '
+        '(erase ${failed ? 'fails' : 'works'})', (tester) async {
+      final h = LoanUiHarness(tester);
+      await h.start();
+      final store = FakeLocalDatabaseStore()
+        ..deleteDelay = const Duration(seconds: 2)
+        ..deleteError = failed ? StateError('file in use') : null;
+      await _mount(tester, h.f, FakeAuthRepository(initial: _signedInAna), store: store);
+      _go(tester, Routes.userAccount);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Eliminar mi cuenta'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('delete-account-field')), 'ELIMINAR');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('delete-account-confirm')));
+      await _frames(tester);
+      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(find.byKey(const ValueKey('delete-account-field')), findsNothing);
+      expect(find.textContaining('Cuenta eliminada'), findsNothing, reason: 'still erasing');
+      await _frames(tester);
+      await _frames(tester);
+      expect(
+        find.text(
+          failed
+              ? 'Cuenta eliminada, pero no se pudieron borrar sus datos de este dispositivo. '
+                    'Se intentará de nuevo al abrir la app.'
+              : 'Cuenta eliminada. Sus datos se borraron de este dispositivo.',
+        ),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      await h.dispose();
+    });
+  }
+
   testWidgets('account gone deletes the local database', (tester) async {
     final h = LoanUiHarness(tester);
     await h.start();
@@ -350,8 +515,7 @@ void main() {
     await h.start();
     final repo = FakeAuthRepository(initial: _signedInAna);
     final store = FakeLocalDatabaseStore();
-    final remote = FakeSyncRemote(userId: 'u1')
-      ..failOnCall(1, error: const SyncNetworkException());
+    final remote = FakeSyncRemote(userId: 'u1')..failOnCall(1, error: const SyncNetworkException());
     await _mount(tester, h.f, repo, store: store, remote: remote);
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 6)); // the backoff retry

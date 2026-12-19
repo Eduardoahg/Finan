@@ -12,6 +12,12 @@ class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({AuthState initial = const AuthState.local()}) : state = initial;
 
   AuthState state;
+
+  /// The last account that was signed in.
+  late String? _lastUserId = switch (state) {
+    AuthSignedIn(:final userId) => userId,
+    _ => null,
+  };
   final _changes = StreamController<AuthState>.broadcast();
   final requested = <String>[];
   final verified = <(String, String)>[];
@@ -25,6 +31,7 @@ class FakeAuthRepository implements AuthRepository {
   final _gone = StreamController<String>.broadcast();
 
   void emit(AuthState s) {
+    if (state case AuthSignedIn(:final userId)) _lastUserId = userId;
     state = s;
     _changes.add(s);
   }
@@ -73,8 +80,8 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> signOutGoneAccount(String userId) async {
     final s = state;
-    if (s is! AuthSignedIn || s.userId != userId) return;
-    emit(const AuthState.local());
+    if (userId != (s is AuthSignedIn ? s.userId : _lastUserId)) return;
+    if (s is AuthSignedIn) emit(const AuthState.local());
     _gone.add(userId);
   }
 

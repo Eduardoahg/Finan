@@ -5,18 +5,26 @@ import 'package:finan_app/core/db/app_database.dart';
 import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/core/db/seed.dart';
 import 'package:finan_app/core/sync/sync_engine.dart';
+import 'package:finan_app/core/sync/sync_remote.dart';
 import 'package:finan_app/core/sync/sync_report.dart';
 import 'package:finan_app/core/utils/clock.dart';
+import 'package:finan_app/features/auth/data/gateway_auth_repository.dart';
 import 'package:finan_app/features/auth/domain/auth_state.dart';
 import 'package:finan_app/features/auth/providers.dart';
+import 'package:finan_app/features/sync/data/supabase_sync_remote.dart';
 import 'package:finan_app/features/sync/domain/setup_outcome.dart';
 import 'package:finan_app/features/sync/presentation/sync_scheduler.dart';
 import 'package:finan_app/features/sync/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import '../../../core/sync/fake_sync_remote.dart';
 import '../../../core/sync/sync_test_helpers.dart';
+import '../../auth/fake_auth_gateway.dart';
+import '../../auth/fake_auth_repository.dart';
+import '../data/account_database_bootstrap_test.dart' show MemRegistry;
+import '../fake_local_database_store.dart';
 
 const _ok = SyncReport(pushed: 0, pulled: 0, rejected: 0, completed: true);
 
@@ -194,6 +202,41 @@ void main() {
       expect(c.calls, 2);
     });
 
+    testWidgets('rows that never settle do not keep the app syncing every 3 s', (tester) async {
+      final c = _Cycles()..pending = 1;
+      c.scheduler().start();
+      await tester.pump();
+      for (var i = 0; i < 60 * 60; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      // 3, 6, 12… 192 s, then every 5 min for the rest of the hour.
+      expect(c.calls, lessThan(20));
+      final settled = c.calls;
+      await tester.pump(const Duration(minutes: 5));
+      expect(c.calls, settled + 1, reason: 'the period still runs');
+
+      // A change made during a cycle raises the count: upload it soon.
+      c.pending = 2;
+      while (c.calls == settled + 1) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pump(const Duration(seconds: 3));
+      expect(c.calls, settled + 3);
+    });
+
+    testWidgets('pending going down keeps the quick follow-up', (tester) async {
+      final c = _Cycles()..pending = 5;
+      c.scheduler().start();
+      await tester.pump();
+      for (var left = 4; left >= 0; left--) {
+        c.pending = left;
+        await tester.pump(const Duration(seconds: 3));
+        expect(c.calls, 6 - left);
+      }
+      await tester.pump(const Duration(minutes: 4));
+      expect(c.calls, 6);
+    });
+
     testWidgets('first cycle, running flag and reports', (tester) async {
       final c = _Cycles();
       final s = c.scheduler();
@@ -232,9 +275,106 @@ void main() {
       expect(reports, isEmpty);
       expect(calls, 1);
     });
+
+    testWidgets('a deleted account is reported even after dispose', (tester) async {
+      final gate = Completer<SyncReport>();
+      final reports = <SyncReport>[];
+      final s = SyncScheduler(
+        sync: () => gate.future,
+        pendingCount: () async => 0,
+        localChanges: const Stream.empty(),
+        onReport: reports.add,
+      )..start();
+      await tester.pump();
+      s.dispose();
+      gate.complete(
+        const SyncReport(
+          pushed: 0,
+          pulled: 0,
+          rejected: 0,
+          completed: false,
+          failure: SyncFailure.auth,
+          accountGone: true,
+        ),
+      );
+      await tester.pump();
+      expect(reports.single.accountGone, isTrue);
+    });
   });
 
   group('providers', () {
+    test('built offline, the connection coming back runs a cycle', () async {
+      final online = StreamController<bool>.broadcast();
+      addTearDown(online.close);
+      final ready = Completer<SetupOutcome>();
+      final remote = FakeSyncRemote(userId: 'u1');
+      final db = AppDatabase(NativeDatabase.memory(), seeder: const Seeder.none());
+      addTearDown(db.close);
+      final c = ProviderContainer(
+        overrides: [
+          cloudEnabledProvider.overrideWithValue(true),
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+          authStateProvider.overrideWith(
+            (ref) => Stream.value(const AuthState.signedIn(email: 'a@x.test', userId: 'u1')),
+          ),
+          onlineProvider.overrideWith((ref) => online.stream),
+          clockSkewProvider.overrideWithValue(ClockSkew()),
+          appDatabaseProvider.overrideWithValue(db),
+          accountSetupProvider.overrideWith((ref, userId) => ready.future),
+          syncRemoteProvider.overrideWithValue(remote),
+        ],
+      );
+      addTearDown(c.dispose);
+      c
+        ..listen(onlineProvider, (_, _) {})
+        ..listen(syncSchedulerProvider, (_, _) {});
+      online.add(false);
+      await _settle();
+      expect(c.read(syncSchedulerProvider), isNull);
+
+      remote.failOnCall(1);
+      ready.complete(const SetupReady());
+      await _settle();
+      expect(c.read(syncSchedulerProvider), isNotNull);
+      expect(remote.calls, 1, reason: 'the first cycle failed and backs off');
+
+      online.add(true);
+      await _settle();
+      expect(remote.calls, greaterThan(1));
+    });
+
+    test('the SDK dropping the session of a deleted account deletes its database', () async {
+      final gw = FakeAuthGateway()..setUser((email: 'a@x.test', userId: 'u1'));
+      final repo = GatewayAuthRepository(gw);
+      addTearDown(repo.dispose);
+      final store = FakeLocalDatabaseStore();
+      final remote = _RefusedRemote(gw);
+      final c = ProviderContainer(
+        overrides: [
+          cloudEnabledProvider.overrideWithValue(true),
+          authRepositoryProvider.overrideWithValue(repo),
+          connectivityMonitorProvider.overrideWithValue(null),
+          clockSkewProvider.overrideWithValue(ClockSkew()),
+          deviceRegistryProvider.overrideWithValue(MemRegistry()),
+          localDatabaseStoreProvider.overrideWithValue(store),
+          accountSetupProvider.overrideWith((ref, userId) async => const SetupReady()),
+          databaseOpenerProvider.overrideWithValue(
+            (name, _) => AppDatabase(NativeDatabase.memory(), seeder: const Seeder.none()),
+          ),
+          syncRemoteProvider.overrideWithValue(remote),
+        ],
+      );
+      addTearDown(c.dispose);
+      c
+        ..listen(accountGoneCleanupProvider, (_, _) {})
+        ..listen(syncSchedulerProvider, (_, _) {});
+      await _settle();
+      await _settle();
+      expect(c.read(sessionUserIdProvider), isNull);
+      expect(c.read(syncSchedulerProvider), isNull, reason: 'disposed with the session');
+      expect(store.deleted, ['finan_u1']);
+    });
+
     test("switching account mid-sync writes nothing into the new account's database", () async {
       final server = FakeSyncServer();
       // Account u1 already has data on the server.
@@ -258,6 +398,7 @@ void main() {
       final c = ProviderContainer(
         overrides: [
           cloudEnabledProvider.overrideWithValue(true),
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
           authStateProvider.overrideWith((ref) => auth.stream),
           connectivityMonitorProvider.overrideWithValue(null),
           clockSkewProvider.overrideWithValue(ClockSkew()),
@@ -279,6 +420,7 @@ void main() {
       final first = c.read(syncSchedulerProvider);
       expect(first, isNotNull);
       expect(first!.running, isTrue, reason: "u1's first cycle waits at the gate");
+      expect(gateA.waiting, isTrue, reason: 'rows already downloaded, not written yet');
 
       // Account switch while u1's cycle is in flight.
       auth.add(const AuthState.signedIn(email: 'b@x.test', userId: 'u2'));
@@ -289,6 +431,7 @@ void main() {
 
       gateA.release();
       await _settle();
+      expect(first.running, isFalse, reason: "u1's cycle went on and ended");
       expect(await dbB.select(dbB.accounts).get(), isEmpty);
       expect(c.read(firstPullDoneProvider), isTrue);
       expect(c.read(sessionUserIdProvider), 'u2');
@@ -298,17 +441,47 @@ void main() {
 
 Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 30));
 
-/// Holds the first call of the cycle until [release].
+/// The session refresh of the first request is refused because the user was
+/// deleted: like the SDK, the session is gone (and the scheduler with it)
+/// before the request fails.
+class _RefusedRemote extends FakeSyncRemote {
+  _RefusedRemote(this._gateway) : super(userId: 'u1');
+
+  final FakeAuthGateway _gateway;
+
+  @override
+  Future<int> serverNowMs() async {
+    try {
+      _gateway.failRefresh(userNotFound);
+    } on AuthException catch (e) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      throw syncAuthExceptionFor(e);
+    }
+  }
+}
+
+/// Holds the download of the accounts, with its rows already read, until
+/// [release]: the cycle is in the middle of its writes.
 class _GatedRemote extends FakeSyncRemote {
   _GatedRemote(FakeSyncServer server, String user) : super(server: server, userId: user);
 
   final _gate = Completer<void>();
 
+  bool waiting = false;
+
   void release() => _gate.complete();
 
   @override
-  Future<int> serverNowMs() async {
-    await _gate.future;
-    return super.serverNowMs();
+  Future<List<RemoteRow>> pull(
+    String table, {
+    required SyncCursor since,
+    required int limit,
+  }) async {
+    final rows = await super.pull(table, since: since, limit: limit);
+    if (table == 'accounts' && rows.isNotEmpty) {
+      waiting = true;
+      await _gate.future;
+    }
+    return rows;
   }
 }

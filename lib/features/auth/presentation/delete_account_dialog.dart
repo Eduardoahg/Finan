@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/app.dart';
 import '../../../core/db/database_provider.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
@@ -11,8 +12,9 @@ import '../providers.dart';
 /// Word the user must type to enable deletion.
 const deleteConfirmWord = 'ELIMINAR';
 
-/// Opens the confirmation dialog. Resolves to true once the account was deleted.
-Future<bool?> showDeleteAccountDialog(BuildContext context) => showDialog<bool>(
+/// Opens the confirmation dialog, which deletes the account and reports the
+/// outcome itself.
+Future<void> showDeleteAccountDialog(BuildContext context) => showDialog<void>(
   context: context,
   barrierDismissible: false,
   builder: (context) => const DeleteAccountDialog(),
@@ -44,16 +46,22 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
     // Read before the session ends.
     final userId = ref.read(sessionUserIdProvider);
     final eraser = ref.read(accountDataEraserProvider);
+    final l10n = context.l10n;
+    final route = ModalRoute.of(context);
     final result = await ref.read(authRepositoryProvider).deleteAccount();
-    // Deleting the account deletes its data on this device too (spec §5.1),
-    // once the session ended and the account database closed. A failed
-    // deletion keeps everything.
-    if (result is Ok<void> && userId != null) await eraser.erase(userId);
-    if (!mounted) return;
     switch (result) {
       case Ok<void>():
-        Navigator.of(context).pop(true);
+        // The session ended: the redirect to the welcome page removes this
+        // dialog, maybe already did. Nothing below may depend on it.
+        if (mounted && (route?.isCurrent ?? false)) Navigator.of(context).pop();
+        // Deleting the account deletes its data on this device too (spec
+        // §5.1). A failed account deletion keeps everything.
+        final erased = userId == null ? const Ok<void>(null) : await eraser.erase(userId);
+        showRootMessage(
+          erased is Ok<void> ? l10n.deleteAccountDone : l10n.deleteAccountDoneLocalFailed,
+        );
       case Err<void>(:final failure):
+        if (!mounted) return;
         setState(() {
           _busy = false;
           _error = failure.message;
@@ -95,7 +103,7 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
         ),
         actions: [
           TextButton(
-            onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
             child: Text(l10n.accountCancel),
           ),
           FilledButton(

@@ -5,7 +5,7 @@ import 'app_database.dart';
 /// still held open cannot be deleted.
 class OpenDatabases {
   final _open = <String, AppDatabase>{};
-  final _closing = <AppDatabase, Future<void>>{};
+  final _closing = Expando<Future<void>>();
   final _lastClose = <String, Future<void>>{};
 
   /// [db] was opened under [name].

@@ -32,29 +32,16 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     // Read before the session ends: this page is gone right after.
     final userId = ref.read(sessionUserIdProvider);
     final eraser = ref.read(accountDataEraserProvider);
+    final eraseFailed = context.l10n.localDataDeleteFailed;
     setState(() => _busy = true);
     final result = await ref.read(authRepositoryProvider).signOut();
     // Only once the session ended, so the account database is closed first.
-    if (result is Ok<void> && deleteLocal && userId != null) await eraser.erase(userId);
+    if (result is Ok<void> && deleteLocal && userId != null) {
+      if (await eraser.erase(userId) is Err<void>) showRootMessage(eraseFailed);
+    }
     if (!mounted) return;
     setState(() => _busy = false);
     if (result is Err<void>) showMessage(context, result.failure.message);
-  }
-
-  // On success the session ends and the router sends the user to the welcome
-  // page. This page is gone by then, so the confirmation goes through the root
-  // messenger, after the redirect frame (two snackbars in two scaffolds during
-  // the route transition would clash on their Hero).
-  Future<void> _delete() async {
-    final messenger = rootScaffoldMessengerKey.currentState;
-    final message = context.l10n.deleteAccountDone;
-    final deleted = await showDeleteAccountDialog(context);
-    if (deleted != true || messenger == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
-    });
   }
 
   @override
@@ -111,7 +98,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
         const SizedBox(height: Insets.sm),
         TextButton.icon(
           style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
-          onPressed: _busy ? null : _delete,
+          onPressed: _busy ? null : () => showDeleteAccountDialog(context),
           icon: const Icon(Icons.delete_outline),
           label: Text(l10n.deleteAccountAction),
         ),

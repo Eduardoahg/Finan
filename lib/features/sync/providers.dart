@@ -11,6 +11,7 @@ import '../../core/sync/sync_engine.dart';
 import '../../core/sync/sync_remote.dart';
 import '../../core/sync/sync_tables.dart';
 import '../../core/utils/clock.dart';
+import '../auth/domain/auth_state.dart';
 import '../auth/providers.dart';
 import 'data/account_data_eraser.dart';
 import 'data/account_database_bootstrap.dart';
@@ -41,6 +42,8 @@ AccountDatabaseBootstrap accountDatabaseBootstrap(Ref ref) => AccountDatabaseBoo
   registry: ref.watch(deviceRegistryProvider),
   remote: ref.watch(syncRemoteProvider),
   open: ref.watch(databaseOpenerProvider),
+  openDatabases: ref.watch(openDatabasesProvider),
+  eraser: ref.watch(accountDataEraserProvider),
   nowMs: () => ref.read(clockProvider).deviceUtcMs(),
   skew: ref.watch(clockSkewProvider),
 );
@@ -107,17 +110,20 @@ SyncScheduler? syncScheduler(Ref ref) {
   final userId = ref.watch(sessionUserIdProvider);
   if (engine == null || userId == null) return null;
   final db = ref.watch(appDatabaseProvider);
+  // Read now: the report of a deleted account arrives after this provider
+  // was disposed with the session.
+  final auth = ref.read(authRepositoryProvider);
   final scheduler = SyncScheduler(
     sync: engine.syncOnce,
     pendingCount: engine.pendingCount,
-    localChanges: db
-        .tableUpdates()
-        .where((updates) => updates.any((u) => _syncedTables.contains(u.table))),
+    localChanges: db.tableUpdates().where(
+      (updates) => updates.any((u) => _syncedTables.contains(u.table)),
+    ),
     foreground: ref.read(appForegroundProvider),
+    // `listen` below only delivers later changes.
+    online: ref.read(onlineProvider).value ?? true,
     onReport: (report) {
-      if (report.accountGone) {
-        unawaited(ref.read(authRepositoryProvider).signOutGoneAccount(userId));
-      }
+      if (report.accountGone) unawaited(auth.signOutGoneAccount(userId));
     },
   );
   ref
@@ -215,14 +221,21 @@ Stream<SyncStatus> syncStatus(Ref ref) {
 AccountDataEraser accountDataEraser(Ref ref) => AccountDataEraser(
   store: ref.watch(localDatabaseStoreProvider),
   open: ref.watch(openDatabasesProvider),
+  registry: ref.watch(deviceRegistryProvider),
+  isSignedIn: (userId) {
+    final state = ref.read(authRepositoryProvider).current;
+    return state is AuthSignedIn && state.userId == userId;
+  },
 );
 
 /// Deletes the local database of an account the server says no longer
-/// exists (spec §5.1). Kept alive by `SyncRunner` while cloud is on.
+/// exists (spec §5.1), and retries at start the deletions that failed
+/// before. Kept alive by `SyncRunner` while cloud is on.
 @Riverpod(keepAlive: true)
 void accountGoneCleanup(Ref ref) {
   if (!ref.watch(cloudEnabledProvider)) return;
   final eraser = ref.watch(accountDataEraserProvider);
   final sub = ref.watch(authRepositoryProvider).watchAccountGone().listen(eraser.erase);
   ref.onDispose(sub.cancel);
+  unawaited(eraser.retryPending());
 }

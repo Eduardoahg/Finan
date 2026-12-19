@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../core/sync/fake_sync_remote.dart';
+import '../auth/fake_auth_repository.dart';
 
 /// Holds the first remote call of a cycle until [release].
 class GatedRemote extends FakeSyncRemote {
@@ -43,6 +44,8 @@ void main() {
     final c = ProviderContainer(
       overrides: [
         cloudEnabledProvider.overrideWithValue(cloud),
+        authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+        connectivityMonitorProvider.overrideWithValue(null),
         authStateProvider.overrideWith(
           (ref) => Stream.value(const AuthState.signedIn(email: 'a@x.test', userId: 'u1')),
         ),

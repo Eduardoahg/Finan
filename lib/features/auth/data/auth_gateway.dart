@@ -7,10 +7,20 @@ import 'package:supabase_flutter/supabase_flutter.dart'
 /// repository maps exceptions to `Failure`s.
 abstract interface class AuthGateway {
   /// Current user, `null` when signed out. Emits the current value first.
+  ///
+  /// A refused session refresh drops the session and emits `null`, without
+  /// the reason; a transient refresh failure is an error event, and the
+  /// stream goes on after it.
   Stream<({String email, String userId})?> watchUser();
 
   /// Current user from the stored session, `null` when signed out.
   ({String email, String userId})? get currentUser;
+
+  /// Asks the server about the user of the session held now, or of the last
+  /// one if the client dropped it by itself. Throws the server's refusal.
+  /// Does nothing when that session was not [userId]'s or ended in
+  /// [signOut] or [signOutLocal].
+  Future<void> checkUser(String userId);
 
   Future<void> sendOtp(String email, {required bool createUser});
 

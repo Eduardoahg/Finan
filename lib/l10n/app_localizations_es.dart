@@ -3094,6 +3094,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los datos de este dispositivo se conservan. Podrás volver a entrar cuando quieras.';
 
   @override
+  String get signOutConfirmBodyDelete =>
+      'Los datos de esta cuenta se borrarán de este dispositivo. Lo que ya se subió volverá a bajar cuando entres de nuevo.';
+
+  @override
+  String get localDataDeleteFailed =>
+      'No se pudieron borrar los datos de este dispositivo. Se intentará de nuevo al abrir la app.';
+
+  @override
   String get accountCancel => 'Cancelar';
 
   @override
@@ -3114,6 +3122,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get deleteAccountDone => 'Cuenta eliminada. Sus datos se borraron de este dispositivo.';
+
+  @override
+  String get deleteAccountDoneLocalFailed =>
+      'Cuenta eliminada, pero no se pudieron borrar sus datos de este dispositivo. Se intentará de nuevo al abrir la app.';
 
   @override
   String get offlineBanner =>
@@ -3187,6 +3199,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get signOutDeleteLocal => 'Borrar también los datos de este dispositivo';
+
+  @override
+  String get signOutDeleteLocalUnknown =>
+      'No se pudo comprobar si tienes cambios sin subir. Si borras los datos de este dispositivo, se pierden los que no se hayan subido.';
 
   @override
   String signOutDeleteLocalWarning(int count) {

@@ -3,6 +3,7 @@ import 'package:drift/drift.dart' hide DatabaseOpener;
 import '../../../core/db/app_database.dart';
 import '../../../core/db/database_provider.dart';
 import '../../../core/db/local_database_store.dart';
+import '../../../core/db/open_databases.dart';
 import '../../../core/db/seed.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/sync/device_registry.dart';
@@ -13,6 +14,7 @@ import '../../../core/sync/sync_report.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/deterministic_ids.dart';
 import '../domain/setup_outcome.dart';
+import 'account_data_eraser.dart';
 
 /// Prepares the local database of an account the first time it signs in on
 /// this device (spec §5.2): keeps an existing one, adopts the pre-account
@@ -27,6 +29,8 @@ class AccountDatabaseBootstrap {
     required this._registry,
     required this._remote,
     required this._open,
+    required this._openDatabases,
+    required this._eraser,
     required this._nowMs,
     ClockSkew? skew,
   }) : _skew = skew ?? ClockSkew();
@@ -35,6 +39,11 @@ class AccountDatabaseBootstrap {
   final DeviceRegistry _registry;
   final SyncRemote _remote;
   final DatabaseOpener _open;
+
+  /// Every database opened here is registered, so a deletion that arrives
+  /// during the setup can close it first.
+  final OpenDatabases _openDatabases;
+  final AccountDataEraser _eraser;
   final int Function() _nowMs;
 
   /// The app's shared skew (`clockSkewProvider`), so the download's stamps
@@ -73,8 +82,15 @@ class AccountDatabaseBootstrap {
     }
   }
 
+  AppDatabase _opened(String name, Seeder seeder) {
+    final db = _open(name, seeder);
+    _openDatabases.opened(name, db);
+    return db;
+  }
+
   Future<SetupOutcome> _prepare(String userId) async {
     final name = accountDatabaseName(userId);
+    await _eraser.accountReturned(userId);
     if (await _store.hasData(name)) {
       final meta = await _readMeta(name);
       if (meta.containsKey(adoptedLegacyKey)) await _recordAdoption(userId);
@@ -101,12 +117,12 @@ class AccountDatabaseBootstrap {
     if (await _registry.legacyAdoptedBy() == null && await _store.hasData(legacyDatabaseName)) {
       return _adoptLegacy(name, userId);
     }
-    final db = _open(name, Seeder(userId: userId));
+    final db = _opened(name, Seeder(userId: userId));
     try {
       // The first statement opens the database, which seeds it.
       await db.select(db.userSettings).get();
     } finally {
-      await db.close();
+      await _openDatabases.close(name, db);
     }
     AppLogger.info('account setup: new account seeded');
     return const SetupReady();
@@ -114,14 +130,14 @@ class AccountDatabaseBootstrap {
 
   /// The setup markers present in `app_meta` of [name].
   Future<Map<String, String>> _readMeta(String name) async {
-    final db = _open(name, const Seeder.none());
+    final db = _opened(name, const Seeder.none());
     try {
       final rows = await (db.select(
         db.appMeta,
       )..where((m) => m.key.isIn(const [SyncMetaKeys.firstPullPending, adoptedLegacyKey]))).get();
       return {for (final r in rows) r.key: r.value};
     } finally {
-      await db.close();
+      await _openDatabases.close(name, db);
     }
   }
 
@@ -141,7 +157,7 @@ class AccountDatabaseBootstrap {
   /// `app_meta` says the download is unfinished until the pull completes, so
   /// a database cut off halfway is resumed, never taken as complete.
   Future<SetupOutcome> _download(String name, String userId) async {
-    final db = _open(name, const Seeder.none())..clockState = _skew;
+    final db = _opened(name, const Seeder.none())..clockState = _skew;
     try {
       await db
           .into(db.appMeta)
@@ -172,7 +188,7 @@ class AccountDatabaseBootstrap {
       AppLogger.info('account setup: account downloaded');
       return const SetupReady();
     } finally {
-      await db.close();
+      await _openDatabases.close(name, db);
     }
   }
 
@@ -181,8 +197,8 @@ class AccountDatabaseBootstrap {
   /// is recorded only after the copy committed; a failed copy leaves no
   /// account database behind.
   Future<SetupOutcome> _adoptLegacy(String name, String userId) async {
-    final legacy = _open(legacyDatabaseName, const Seeder.none());
-    final target = _open(name, const Seeder.none());
+    final legacy = _opened(legacyDatabaseName, const Seeder.none());
+    final target = _opened(name, const Seeder.none());
     var copied = false;
     try {
       await _copy(legacy, target, userId);
@@ -190,8 +206,8 @@ class AccountDatabaseBootstrap {
     } on Object catch (e, stack) {
       AppLogger.error('legacy adoption failed', e, stack);
     } finally {
-      await legacy.close();
-      await target.close();
+      await _openDatabases.close(legacyDatabaseName, legacy);
+      await _openDatabases.close(name, target);
     }
     if (!copied) {
       await _store.delete(name);

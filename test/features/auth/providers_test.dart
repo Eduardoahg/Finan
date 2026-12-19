@@ -44,6 +44,8 @@ class _Gateway implements AuthGateway {
   Future<void> callDeleteMyAccount() async {}
   @override
   Future<void> signOutLocal() async {}
+  @override
+  Future<void> checkUser(String userId) async {}
 }
 
 ProviderContainer _container(List<Object?> events) {

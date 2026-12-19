@@ -18,6 +18,7 @@ class GatewayAuthRepository implements AuthRepository {
     if (u != null && u.email.isNotEmpty) {
       _last = AuthState.signedIn(email: u.email, userId: u.userId);
       _sessionUserId = u.userId;
+      _watched = u.userId;
     }
   }
 
@@ -29,9 +30,12 @@ class GatewayAuthRepository implements AuthRepository {
   final StreamController<AuthState> _ctrl = StreamController<AuthState>.broadcast();
   final StreamController<String> _gone = StreamController<String>.broadcast();
 
-  /// Account whose session is (or was last) held; the one a "user not found"
-  /// from the session refresh is about.
+  /// Account whose session is (or was last) held.
   String? _sessionUserId;
+
+  /// Account whose session the gateway last reported as held; null once its
+  /// end was seen.
+  String? _watched;
   StreamSubscription<({String email, String userId})?>? _sub;
   bool _disposed = false;
 
@@ -47,24 +51,37 @@ class GatewayAuthRepository implements AuthRepository {
         if (u == null || u.email.isEmpty) {
           final p = _pendingEmail;
           _emit(p == null ? const AuthState.local() : AuthState.codeSent(p));
+          final dropped = _watched;
+          _watched = null;
+          if (dropped != null) unawaited(_checkDroppedSession(dropped));
         } else {
           _pendingEmail = null;
           _sessionUserId = u.userId;
+          _watched = u.userId;
+          _goneHandled.remove(u.userId);
           _emit(AuthState.signedIn(email: u.email, userId: u.userId));
         }
       },
-      onError: (Object err) {
-        // The session refresh can report that the user no longer exists.
-        // Anything else keeps the last known state; a broken stream must not
-        // crash the app.
-        final userId = _sessionUserId;
-        if (err is AuthException &&
-            userId != null &&
-            isAccountGoneError(code: err.code, statusCode: err.statusCode, message: err.message)) {
-          unawaited(_accountGone(userId));
-        }
-      },
+      // A transient refresh failure: the session and the last known state
+      // stay. It never says anything about the account.
+      onError: (Object _) {},
     );
+  }
+
+  /// The session of [userId] ended. When the refresh was refused the SDK
+  /// drops the session without saying why, so ask the server: only an
+  /// explicit "this user does not exist" counts. Any other answer (expired
+  /// token, revoked session) or no answer keeps the local data.
+  Future<void> _checkDroppedSession(String userId) async {
+    try {
+      await _gateway.checkUser(userId);
+    } on AuthException catch (err) {
+      if (isAccountGoneError(code: err.code, statusCode: err.statusCode, message: err.message)) {
+        await signOutGoneAccount(userId);
+      }
+    } on Object {
+      // Not an answer from the auth server.
+    }
   }
 
   @override
@@ -171,25 +188,29 @@ class GatewayAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOutGoneAccount(String userId) async {
-    if (_gateway.currentUser?.userId != userId) return;
-    await _accountGone(userId);
+    // The report may be late: the SDK usually dropped the session already,
+    // and someone else may have signed in meanwhile.
+    final held = _gateway.currentUser;
+    if (userId != (held == null ? _sessionUserId : held.userId)) return;
+    // Both the dropped session and sync may report it; act once per account.
+    if (_disposed || !_goneHandled.add(userId)) return;
+    AppLogger.warning('auth: the account no longer exists on the server');
+    if (held != null) {
+      try {
+        await _gateway.signOutLocal();
+      } on Object {
+        // The session is useless anyway; the local data is still deleted.
+      }
+      // Nobody signed in while the sign-out ran.
+      if (_gateway.currentUser == null) {
+        _pendingEmail = null;
+        _emit(const AuthState.local());
+      }
+    }
+    if (!_disposed) _gone.add(userId);
   }
 
   final Set<String> _goneHandled = {};
-
-  Future<void> _accountGone(String userId) async {
-    // Both the refresh and sync may report it; act once per account.
-    if (_disposed || !_goneHandled.add(userId)) return;
-    AppLogger.warning('auth: the account no longer exists on the server');
-    try {
-      await _gateway.signOutLocal();
-    } on Object {
-      // The session is useless anyway; the local data is still deleted.
-    }
-    _pendingEmail = null;
-    _emit(const AuthState.local());
-    if (!_disposed) _gone.add(userId);
-  }
 
   static const _invalidCodes = {
     'otp_expired',

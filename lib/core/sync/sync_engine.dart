@@ -210,13 +210,13 @@ class _Tally {
 
   SyncReport report({required bool completed, SyncFailure? failure, bool accountGone = false}) =>
       SyncReport(
-    pushed: pushed,
-    pulled: pulled,
-    rejected: rejected,
-    stale: stale,
-    held: held,
-    completed: completed,
-    failure: failure,
-    accountGone: accountGone,
-  );
+        pushed: pushed,
+        pulled: pulled,
+        rejected: rejected,
+        stale: stale,
+        held: held,
+        completed: completed,
+        failure: failure,
+        accountGone: accountGone,
+      );
 }

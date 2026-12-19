@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide DatabaseOpener, isNotNull, isNull;
@@ -5,13 +6,16 @@ import 'package:drift/native.dart';
 import 'package:finan_app/core/db/app_database.dart';
 import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/core/db/local_database_store.dart';
+import 'package:finan_app/core/db/open_databases.dart';
 import 'package:finan_app/core/db/seed.dart';
+import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/core/sync/device_registry.dart';
 import 'package:finan_app/core/sync/sync_engine.dart';
 import 'package:finan_app/core/sync/sync_meta_keys.dart';
 import 'package:finan_app/core/sync/sync_remote.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/core/utils/deterministic_ids.dart';
+import 'package:finan_app/features/sync/data/account_data_eraser.dart';
 import 'package:finan_app/features/sync/data/account_database_bootstrap.dart';
 import 'package:finan_app/features/sync/domain/setup_outcome.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +54,21 @@ class DirStore implements LocalDatabaseStore {
   }
 }
 
+/// Stops the first download at its first request, with the database open.
+class _GatedDownload extends FakeSyncRemote {
+  _GatedDownload(FakeSyncServer server) : super(server: server, userId: _user);
+
+  final reached = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Future<int> serverNowMs() async {
+    reached.complete();
+    await release.future;
+    return super.serverNowMs();
+  }
+}
+
 class MemRegistry implements DeviceRegistry {
   String? adopted;
 
@@ -58,6 +77,26 @@ class MemRegistry implements DeviceRegistry {
 
   @override
   Future<String?> legacyAdoptedBy() async => adopted;
+
+  final pending = <String>{};
+
+  /// Fails every call about the remembered deletions while set.
+  bool failPending = false;
+
+  @override
+  Future<Set<String>> pendingDeletions() async => {...pending};
+
+  @override
+  Future<void> addPendingDeletion(String userId) async {
+    if (failPending) throw StateError('secure storage unavailable');
+    pending.add(userId);
+  }
+
+  @override
+  Future<void> removePendingDeletion(String userId) async {
+    if (failPending) throw StateError('secure storage unavailable');
+    pending.remove(userId);
+  }
 
   @override
   Future<void> markLegacyAdopted(String userId) async {
@@ -80,6 +119,8 @@ void main() {
   late FakeSyncRemote remote;
   late List<String> opened;
   late ClockSkew skew;
+  late OpenDatabases openDatabases;
+  late AccountDataEraser eraser;
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync('finan_bootstrap_test');
@@ -91,6 +132,13 @@ void main() {
     };
     store = DirStore(dir, open);
     registry = MemRegistry();
+    openDatabases = OpenDatabases();
+    eraser = AccountDataEraser(
+      store: store,
+      open: openDatabases,
+      registry: registry,
+      isSignedIn: (_) => false,
+    );
     server = FakeSyncServer();
     remote = FakeSyncRemote(server: server, userId: _user);
   });
@@ -108,11 +156,47 @@ void main() {
     registry: registry,
     remote: withRemote ?? remote,
     open: open,
+    openDatabases: openDatabases,
+    eraser: eraser,
     nowMs: () => 1000000000000,
     skew: skew,
   );
 
   final accountDb = accountDatabaseName(_user);
+
+  test('signing in again cancels a remembered deletion before opening the database', () async {
+    await bootstrap().prepare(_user);
+    registry.pending.add(_user);
+    expect(await bootstrap().prepare(_user), isA<SetupReady>());
+    expect(registry.pending, isEmpty);
+    await eraser.retryPending();
+    expect(await store.hasData(accountDb), isTrue);
+
+    // It cannot be cancelled: the database is not handed out.
+    registry
+      ..pending.add(_user)
+      ..failPending = true;
+    expect(await bootstrap().prepare(_user), isA<SetupFailed>());
+  });
+
+  test('an erase during the first download closes its database first', () async {
+    server.table(_user, 'user_settings')['s'] = {'id': 's'};
+    final gated = _GatedDownload(server);
+    final setup = bootstrap(withRemote: gated).prepare(_user);
+    addTearDown(() async {
+      if (!gated.release.isCompleted) gated.release.complete();
+      await setup;
+    });
+    await gated.reached.future;
+    expect(store.file(accountDb).existsSync(), isTrue);
+
+    // Deleting an open file fails on Windows.
+    expect(await eraser.erase(_user), isA<Ok<void>>());
+    expect(store.file(accountDb).existsSync(), isFalse);
+    gated.release.complete();
+    expect(await setup, isNot(isA<SetupReady>()));
+    expect(store.file(accountDb).existsSync(), isFalse);
+  });
 
   Future<T> withDb<T>(String name, Future<T> Function(AppDatabase db) body) async {
     final db = open(name, const Seeder.none());

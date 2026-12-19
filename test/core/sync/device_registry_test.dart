@@ -30,4 +30,19 @@ void main() {
     expect(storage.map.keys, ['finan.legacy_adopted_by']);
     expect(await DeviceRegistry(storage).legacyAdoptedBy(), 'user-a');
   });
+
+  test('DeviceRegistry remembers the deletions that failed', () async {
+    final storage = _FakeStorage();
+    final registry = DeviceRegistry(storage);
+    expect(await registry.pendingDeletions(), isEmpty);
+
+    // Concurrent changes do not overwrite each other.
+    await Future.wait([registry.addPendingDeletion('a'), registry.addPendingDeletion('b')]);
+    expect(await DeviceRegistry(storage).pendingDeletions(), {'a', 'b'});
+    await registry.removePendingDeletion('a');
+    expect(await DeviceRegistry(storage).pendingDeletions(), {'b'});
+
+    storage.map[DeviceRegistry.pendingDeletionsKey] = 'garbage';
+    expect(await registry.pendingDeletions(), isEmpty);
+  });
 }

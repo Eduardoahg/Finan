@@ -16,6 +16,19 @@ final rootScaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>(
   debugLabel: 'root-scaffold-messenger',
 );
 
+/// Shows [message] through the root messenger. It waits for the next frame:
+/// right after a session ends that frame redirects, and a snackbar in two
+/// scaffolds of a route transition would clash on its Hero.
+void showRootMessage(String message) {
+  WidgetsBinding.instance
+    ..addPostFrameCallback((_) {
+      rootScaffoldMessengerKey.currentState
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    })
+    ..ensureVisualUpdate();
+}
+
 class FinanApp extends ConsumerWidget {
   const FinanApp({super.key});
 

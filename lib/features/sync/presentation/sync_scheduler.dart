@@ -11,7 +11,9 @@ import '../../../core/sync/sync_report.dart';
 /// the connection comes back. Nothing runs in the background: [pause] drops
 /// every timer, including a pending debounce. After a failed cycle (any
 /// [SyncFailure], also `unexpected`) the next try waits 5 s, 10 s, 20 s… up to
-/// 5 min; a successful cycle resets the wait. One cycle at a time.
+/// 5 min; a successful cycle resets the wait. Rows still pending after a
+/// successful cycle are tried again after 3 s, 6 s, 12 s… up to 5 min while
+/// their number stays the same. One cycle at a time.
 ///
 /// Built per signed-in account: on an account switch the old scheduler is
 /// [dispose]d, its timers stop and the result of a cycle still in flight is
@@ -22,6 +24,7 @@ class SyncScheduler {
     required this._pendingCount,
     required this._localChanges,
     this._foreground = true,
+    this._online = true,
     this._onReport,
     this.debounce = const Duration(seconds: 3),
     this.period = const Duration(minutes: 5),
@@ -32,6 +35,10 @@ class SyncScheduler {
   final Future<SyncReport> Function() _sync;
   final Future<int> Function() _pendingCount;
   final Stream<void> _localChanges;
+
+  /// Gets the report of every cycle. After [dispose] only a report that the
+  /// account is gone still arrives: the session it ended is what usually
+  /// disposed the scheduler.
   final void Function(SyncReport report)? _onReport;
 
   final Duration debounce;
@@ -40,10 +47,15 @@ class SyncScheduler {
   final Duration backoffMax;
 
   bool _foreground;
-  bool _online = true;
+  bool _online;
   bool _started = false;
   bool _disposed = false;
   int _failures = 0;
+
+  /// Rows pending after the last successful cycle, and how many cycles in a
+  /// row ended with that same number: those rows cannot settle for now.
+  int _lastPending = 0;
+  int _stuckCycles = 0;
   Timer? _debounceTimer;
 
   /// The periodic tick, or the backoff retry after a failure.
@@ -143,13 +155,18 @@ class SyncScheduler {
         failure: SyncFailure.unexpected,
       );
     }
-    if (_disposed) return null;
+    if (_disposed) {
+      if (report.accountGone) _onReport?.call(report);
+      return null;
+    }
     if (!_first.isCompleted) _first.complete();
     _onReport?.call(report);
+    // Handling the report may have ended the session.
+    if (_disposed) return null;
 
     if (!report.completed) {
       _failures++;
-      final delay = _backoff(_failures);
+      final delay = _growing(backoffBase, _failures - 1, backoffMax);
       AppLogger.warning(
         'sync cycle failed (${report.failure?.name}); retry in ${delay.inSeconds} s',
       );
@@ -158,6 +175,9 @@ class SyncScheduler {
     }
     _failures = 0;
     // Changes made while the cycle ran are still pending: upload them soon.
+    // The engine also leaves rows it cannot settle yet; a pending count that
+    // stops moving means only those are left. (Change events cannot tell:
+    // the engine's own statements raise them in every cycle.)
     // Awaiting here also lets the engine's own change events pass while
     // [running] is still true, so they do not start another cycle.
     var pending = 0;
@@ -167,11 +187,9 @@ class SyncScheduler {
       AppLogger.error('sync pending count failed', e, stack);
     }
     if (_disposed) return null;
-    _scheduleNext(period);
-    if (pending > 0 && _foreground) {
-      _debounceTimer?.cancel();
-      _debounceTimer = Timer(debounce, () => unawaited(_run()));
-    }
+    _stuckCycles = pending > 0 && pending == _lastPending ? _stuckCycles + 1 : 0;
+    _lastPending = pending;
+    _scheduleNext(pending > 0 ? _growing(debounce, _stuckCycles, period) : period);
     return report;
   }
 
@@ -180,11 +198,12 @@ class SyncScheduler {
     _nextTimer = _foreground ? Timer(delay, () => unawaited(_run())) : null;
   }
 
-  Duration _backoff(int failures) {
-    var delay = backoffBase;
-    for (var i = 1; i < failures && delay < backoffMax; i++) {
+  /// [base] doubled [times] times, at most [max].
+  static Duration _growing(Duration base, int times, Duration max) {
+    var delay = base;
+    for (var i = 0; i < times && delay < max; i++) {
       delay *= 2;
     }
-    return delay > backoffMax ? backoffMax : delay;
+    return delay > max ? max : delay;
   }
 }

@@ -1,0 +1,90 @@
+import 'package:finan_app/core/db/open_databases.dart';
+import 'package:finan_app/core/result/result.dart';
+import 'package:finan_app/features/sync/data/account_data_eraser.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../fake_local_database_store.dart';
+import 'account_database_bootstrap_test.dart' show MemRegistry;
+
+void main() {
+  late FakeLocalDatabaseStore store;
+  late MemRegistry registry;
+  late Set<String> signedIn;
+  late AccountDataEraser eraser;
+
+  AccountDataEraser build() => AccountDataEraser(
+    store: store,
+    open: OpenDatabases(),
+    registry: registry,
+    isSignedIn: signedIn.contains,
+  );
+
+  setUp(() {
+    store = FakeLocalDatabaseStore();
+    registry = MemRegistry();
+    signedIn = {};
+    eraser = build();
+  });
+
+  test('a deletion that works remembers nothing', () async {
+    expect(await eraser.erase('u1'), isA<Ok<void>>());
+    expect(store.deleted, ['finan_u1']);
+    expect(registry.pending, isEmpty);
+  });
+
+  test('a failed deletion is an Err, remembered, and retried at the next start', () async {
+    store.deleteError = StateError('file in use');
+    expect(await eraser.erase('u1'), isA<Err<void>>());
+    expect(registry.pending, {'u1'});
+
+    // Still failing at the next start: remembered again.
+    await build().retryPending();
+    expect(registry.pending, {'u1'});
+
+    store.deleteError = null;
+    await build().retryPending();
+    expect(store.deleted, ['finan_u1']);
+    expect(registry.pending, isEmpty);
+  });
+
+  test('a failed deletion is an Err even when it cannot be remembered', () async {
+    store.deleteError = StateError('file in use');
+    registry.failPending = true;
+    expect(await eraser.erase('u1'), isA<Err<void>>());
+  });
+
+  test('the database of an account that signed in again is never deleted', () async {
+    registry.pending.add('u1');
+    await eraser.accountReturned('u1');
+    expect(registry.pending, isEmpty);
+    await build().retryPending();
+    expect(store.deleted, isEmpty);
+
+    // Signed in right now: neither a late request nor the retry touches it.
+    signedIn.add('u1');
+    registry.pending.add('u1');
+    expect(await eraser.erase('u1'), isA<Err<void>>());
+    await eraser.retryPending();
+    expect(store.deleted, isEmpty);
+  });
+
+  test('a remembered deletion that cannot be cancelled blocks the account', () async {
+    registry
+      ..pending.add('u1')
+      ..failPending = true;
+    await expectLater(eraser.accountReturned('u1'), throwsStateError);
+    await eraser.accountReturned('u2'); // nothing remembered for it
+  });
+
+  test('an account coming back waits for a deletion under way', () async {
+    store.deleteDelay = const Duration(milliseconds: 20);
+    final erasing = eraser.erase('u1');
+    var returned = false;
+    final returning = eraser.accountReturned('u1').then((_) => returned = true);
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    expect(returned, isFalse);
+    await erasing;
+    await returning;
+    expect(store.deleted, ['finan_u1']);
+  });
+}

@@ -5594,6 +5594,18 @@ abstract class AppLocalizations {
   /// **'Los datos de este dispositivo se conservan. Podrás volver a entrar cuando quieras.'**
   String get signOutConfirmBody;
 
+  /// No description provided for @signOutConfirmBodyDelete.
+  ///
+  /// In es, this message translates to:
+  /// **'Los datos de esta cuenta se borrarán de este dispositivo. Lo que ya se subió volverá a bajar cuando entres de nuevo.'**
+  String get signOutConfirmBodyDelete;
+
+  /// No description provided for @localDataDeleteFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron borrar los datos de este dispositivo. Se intentará de nuevo al abrir la app.'**
+  String get localDataDeleteFailed;
+
   /// No description provided for @accountCancel.
   ///
   /// In es, this message translates to:
@@ -5635,6 +5647,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Cuenta eliminada. Sus datos se borraron de este dispositivo.'**
   String get deleteAccountDone;
+
+  /// No description provided for @deleteAccountDoneLocalFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta eliminada, pero no se pudieron borrar sus datos de este dispositivo. Se intentará de nuevo al abrir la app.'**
+  String get deleteAccountDoneLocalFailed;
 
   /// No description provided for @offlineBanner.
   ///
@@ -5707,6 +5725,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Borrar también los datos de este dispositivo'**
   String get signOutDeleteLocal;
+
+  /// No description provided for @signOutDeleteLocalUnknown.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo comprobar si tienes cambios sin subir. Si borras los datos de este dispositivo, se pierden los que no se hayan subido.'**
+  String get signOutDeleteLocalUnknown;
 
   /// No description provided for @signOutDeleteLocalWarning.
   ///

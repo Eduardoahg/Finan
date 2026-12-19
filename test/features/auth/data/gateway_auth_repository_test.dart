@@ -7,68 +7,9 @@ import 'package:finan_app/features/auth/domain/auth_mode.dart';
 import 'package:finan_app/features/auth/domain/auth_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthApiException, AuthRetryableFetchException;
+    show AuthApiException, AuthException, AuthRetryableFetchException;
 
-class FakeAuthGateway implements AuthGateway {
-  final _users = StreamController<({String email, String userId})?>.broadcast();
-  ({String email, String userId})? _current;
-  ({String email, String userId})? initialUser;
-  bool? lastCreateUser;
-  Object? sendError;
-  Object? verifyError;
-  Object? deleteError;
-  Object? signOutError;
-  final calls = <String>[];
-
-  @override
-  ({String email, String userId})? get currentUser => initialUser ?? _current;
-
-  @override
-  Stream<({String email, String userId})?> watchUser() async* {
-    yield _current;
-    yield* _users.stream;
-  }
-
-  void _set(({String email, String userId})? u) {
-    _current = u;
-    _users.add(u);
-  }
-
-  @override
-  Future<void> sendOtp(String email, {required bool createUser}) async {
-    calls.add('send:$email');
-    lastCreateUser = createUser;
-    if (sendError != null) throw sendError!;
-  }
-
-  @override
-  Future<void> verifyOtp(String email, String token) async {
-    calls.add('verify:$email:$token');
-    if (verifyError != null) throw verifyError!;
-    _set((email: email, userId: 'u1'));
-  }
-
-  @override
-  Future<void> signOut() async {
-    calls.add('signOut');
-    _set(null);
-    if (signOutError != null) throw signOutError!;
-  }
-
-  @override
-  Future<void> callDeleteMyAccount() async {
-    calls.add('rpc');
-    if (deleteError != null) throw deleteError!;
-  }
-
-  @override
-  Future<void> signOutLocal() async {
-    calls.add('signOutLocal');
-    _set(null);
-  }
-
-  void emitError(Object e) => _users.addError(e);
-}
+import '../fake_auth_gateway.dart';
 
 void main() {
   late FakeAuthGateway gw;
@@ -233,7 +174,7 @@ void main() {
     final states = <AuthState>[];
     final sub = repo.watchState().listen(states.add);
     await Future<void>.delayed(Duration.zero);
-    gw._set((email: '', userId: 'u9'));
+    gw.setUser((email: '', userId: 'u9'));
     gw.emitError(StateError('boom'));
     await Future<void>.delayed(Duration.zero);
     await sub.cancel();
@@ -244,7 +185,7 @@ void main() {
     final sub = repo.watchState().listen((_) {});
     await Future<void>.delayed(Duration.zero);
     await repo.dispose();
-    gw._set((email: 'a@b.co', userId: 'u1'));
+    gw.setUser((email: 'a@b.co', userId: 'u1'));
     await Future<void>.delayed(Duration.zero);
     await sub.cancel();
   });
@@ -276,52 +217,134 @@ void main() {
       return (states, gone);
     }
 
-    test('a refresh refused with user_not_found signs out and announces the user', () async {
+    Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 5));
+
+    void refuseRefresh([AuthException e = userNotFound]) =>
+        expect(() => gw.failRefresh(e), throwsA(same(e)));
+
+    test('a session dropped by the auto-refresh is checked, and a deleted user announced', () async {
       final (states, gone) = await watchBoth();
-      gw.emitError(
-        const AuthApiException(
-          'User from sub claim in JWT does not exist',
-          statusCode: '403',
-          code: 'user_not_found',
-        ),
+      gw.checkError = userNotFound;
+      // A deleted user has no refresh tokens left: the refusal itself is
+      // ambiguous and only the check tells.
+      refuseRefresh(
+        const AuthApiException('x', statusCode: '400', code: 'refresh_token_not_found'),
       );
-      await Future<void>.delayed(Duration.zero);
+      await settle();
       expect(gone, ['u1']);
-      expect(gw.calls, contains('signOutLocal'));
       expect(states.last, const AuthState.local());
     });
 
-    test('the sync engine reporting the account gone does the same, once', () async {
+    test('a dropped session whose user exists, or unknown, keeps the data', () async {
+      final (states, gone) = await watchBoth();
+      for (final answer in <Object?>[
+        null,
+        const GatewayNetworkException(),
+        AuthRetryableFetchException(message: 'x'),
+        const AuthApiException('expired', statusCode: '403', code: 'bad_jwt'),
+        const AuthApiException('x', statusCode: '403', code: 'session_not_found'),
+        const AuthApiException('x', statusCode: '400', code: 'refresh_token_not_found'),
+      ]) {
+        gw
+          ..setUser((email: 'a@b.co', userId: 'u1'))
+          ..checkError = answer;
+        gw.checks.clear();
+        refuseRefresh(
+          const AuthApiException('x', statusCode: '400', code: 'refresh_token_not_found'),
+        );
+        await settle();
+        expect(gw.checks, ['u1'], reason: '$answer');
+        expect(gone, isEmpty, reason: '$answer');
+        expect(states.last, const AuthState.local());
+      }
+    });
+
+    test('sync reports it after the SDK already dropped the session', () async {
+      final (states, gone) = await watchBoth();
+      refuseRefresh();
+      await settle();
+      expect(gone, isEmpty);
+      await repo.signOutGoneAccount('u1');
+      await repo.signOutGoneAccount('u1');
+      await settle();
+      expect(gone, ['u1'], reason: 'announced once');
+      expect(states.last, const AuthState.local());
+    });
+
+    test('a report while the session is still held signs out, once', () async {
       final (_, gone) = await watchBoth();
       await repo.signOutGoneAccount('u1');
       await repo.signOutGoneAccount('u1');
-      await Future<void>.delayed(Duration.zero);
+      await settle();
       expect(gone, ['u1']);
+      expect(gw.calls.where((c) => c == 'signOutLocal'), hasLength(1));
+    });
+
+    test('a late report about account A never touches account B', () async {
+      final (states, gone) = await watchBoth();
+      gw
+        ..checkGate = Completer<void>()
+        ..checkError = userNotFound;
+      refuseRefresh();
+      await settle();
+      gw.setUser((email: 'b@b.co', userId: 'u2'));
+      await settle();
+      gw.checkGate!.complete(); // the answer about u1
+      await repo.signOutGoneAccount('u1'); // and the one from sync
+      await settle();
+      expect(gone, isEmpty);
+      expect(gw.calls, isNot(contains('signOutLocal')));
+      expect(states.last, const AuthState.signedIn(email: 'b@b.co', userId: 'u2'));
+
+      // Nor once B signed out: the last session is B's.
+      await repo.signOut();
+      await repo.signOutGoneAccount('u1');
+      await settle();
+      expect(gone, isEmpty);
+    });
+
+    test('someone signing in while the gone account signs out stays signed in', () async {
+      final (states, gone) = await watchBoth();
+      gw.signOutLocalGate = Completer<void>();
+      final report = repo.signOutGoneAccount('u1');
+      gw.setUser((email: 'b@b.co', userId: 'u2'));
+      gw.signOutLocalGate!.complete();
+      await report;
+      await settle();
+      expect(gone, ['u1']);
+      expect(states.last, const AuthState.signedIn(email: 'b@b.co', userId: 'u2'));
     });
 
     test('a report about another account than the session is ignored', () async {
       final (states, gone) = await watchBoth();
       await repo.signOutGoneAccount('someone-else');
-      await Future<void>.delayed(Duration.zero);
+      await settle();
       expect(gone, isEmpty);
       expect(states.last, isA<AuthSignedIn>());
     });
 
-    test('network and other auth errors never mean the account is gone', () async {
+    test('transient refresh errors keep the session and the data', () async {
       final (states, gone) = await watchBoth();
-      for (final e in <Object>[
-        const GatewayNetworkException(),
+      for (final e in [
         AuthRetryableFetchException(message: 'x'),
-        const AuthApiException('Invalid Refresh Token', statusCode: '400', code: 'refresh_token_not_found'),
-        const AuthApiException('forbidden', statusCode: '403'),
-        TimeoutException('x'),
+        AuthRetryableFetchException(message: 'x', statusCode: '503'),
       ]) {
-        gw.emitError(e);
+        refuseRefresh(e);
       }
-      await Future<void>.delayed(Duration.zero);
+      gw.emitError(TimeoutException('x'));
+      await settle();
       expect(gone, isEmpty);
-      expect(gw.calls, isNot(contains('signOutLocal')));
+      expect(gw.checks, isEmpty);
       expect(states.last, isA<AuthSignedIn>());
+    });
+
+    test('signing out on purpose asks the server nothing', () async {
+      final (_, gone) = await watchBoth();
+      gw.checkError = userNotFound;
+      await repo.signOut();
+      await settle();
+      expect(gw.checks, isEmpty);
+      expect(gone, isEmpty);
     });
   });
 
