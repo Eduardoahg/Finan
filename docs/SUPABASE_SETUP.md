@@ -44,18 +44,26 @@ En Android, Windows y Web, con `env/dev.json` real:
 - Con sesión guardada, cerrar y abrir la app: entra directo a Inicio. Sin red, debe salir el aviso "Sin conexión…" arriba y desaparecer al volver la conexión.
 - Cerrar sesión: vuelve a Bienvenida y los datos locales siguen ahí.
 - Eliminar cuenta: la cuenta desaparece del servidor, la app vuelve a Bienvenida y los datos locales siguen.
+- Sincronización entre dos dispositivos (primero con la misma cuenta en Windows y Web; **documentada, aún no ejecutada**):
+  1. Crear un gasto en Windows y comprobar que aparece en Web (tras unos segundos o al volver a primer plano).
+  2. Cortar la red en ambos, editar el mismo movimiento en cada uno, volver a conectar y comprobar que en los dos queda la edición más reciente.
+  3. Cerrar sesión, entrar con otra cuenta y comprobar que no se ven los datos de la primera.
+  4. Volver a entrar con la primera cuenta, sin conexión, y comprobar que sus datos están ahí (base local por cuenta).
+  5. Opcional: cerrar sesión marcando "Borrar también los datos de este dispositivo" y comprobar que al volver a entrar con conexión los datos bajan de nuevo.
 - Arranque sin red con una sesión guardada: la app abre en local sin error.
 - Sesión guardada corrupta (borra o altera el valor en el almacén seguro): la app arranca en estado local sin error visible.
 
 ## 5. Migraciones ya aplicadas
 
-Las 7 migraciones de `supabase/migrations/` ya están aplicadas en el proyecto. Para comprobarlo: Panel -> Database -> Migrations (lista de migraciones aplicadas; debe coincidir con los archivos de la carpeta POR NOMBRE, no por versión: se aplicaron por MCP y las versiones del servidor difieren de las marcas de tiempo de los archivos; ver tabla en `docs/ARCHITECTURE.md` §5.0). No hace falta volver a aplicarlas.
+Las 8 migraciones de `supabase/migrations/` ya están aplicadas en el proyecto. Para comprobarlo: Panel -> Database -> Migrations (lista de migraciones aplicadas; debe coincidir con los archivos de la carpeta POR NOMBRE, no por versión: se aplicaron por MCP y las versiones del servidor difieren de las marcas de tiempo de los archivos; ver tabla en `docs/ARCHITECTURE.md` §5.0). No hace falta volver a aplicarlas. La última, `server_now` (función RPC que da la hora del servidor al motor de sync), se aplicó el 2026-12-19; `authenticated` puede ejecutarla y `anon` no (verificado).
 
 ## 6. Probar el aislamiento (RLS)
 
 No hay Supabase CLI, Docker ni `psql`. Se ejecuta con el conector MCP de Supabase: envía todo `supabase/tests/isolation_test.sql` en una sola llamada `execute_sql`. Resultado esperado: `[{"result":"ISOLATION OK"}]`; el script corre en una transacción y hace `rollback`. Detalle y comprobación de que no queda nada: `supabase/tests/README.md`.
 
-Tras cualquier migración, revisa también el Security Advisor (`get_advisors`). El WARN 0029 sobre `delete_my_account` es intencional (ver `docs/ARCHITECTURE.md` §5.5).
+Tras cualquier migración, revisa también el Security Advisor (`get_advisors`). Hoy salen dos WARN:
+- 0029 sobre `delete_my_account`: intencional (ver `docs/ARCHITECTURE.md` §5.5).
+- `auth_leaked_password_protection` ("Leaked password protection is currently disabled"): es un ajuste del panel de Auth, sin relación con las migraciones. La app no usa contraseñas (solo OTP). Conocido; pendiente de que el usuario decida si lo activa.
 
 ## 7. Al añadir una tabla sincronizable
 

@@ -254,12 +254,12 @@ Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `tran
 
 ## 5. Supabase (Fase 4)
 
-Estado: la parte 1 (servidor y cuentas) está implementada y fusionada en main (2026-12-13). El servidor ya tiene las 23 tablas sincronizables con RLS; el motor de sync llega en la parte 2.
+Estado: la parte 1 (servidor y cuentas) está fusionada en main (2026-12-13). La parte 2 (sincronización) está implementada en la rama `feat/phase4-sync` y **aún no se fusiona**; la prueba manual con dos dispositivos (`docs/SUPABASE_SETUP.md` §4) está documentada, no ejecutada.
 
 ### 5.0 Proyecto y configuración
 - Proyecto Supabase "Finan", ref `qzwlixitfherrdesthan`, región `us-east-2`. El ref no es secreto.
 - No hay Supabase CLI, Docker ni `psql` en la máquina de desarrollo: las migraciones de `supabase/migrations/` se aplicaron y probaron con el conector MCP de Supabase (`apply_migration`, `execute_sql`, `get_advisors`). Una migración ya aplicada nunca se edita; una corrección es una migración nueva.
-- Migraciones: `sync_functions` (`sync_guard`, `assert_same_owner`), `core_tables`, `core_tables_hardening`, `loans_tables`, `savings_cards_purchases`, `delete_my_account`, `lock_rls_auto_enable`.
+- Migraciones: `sync_functions` (`sync_guard`, `assert_same_owner`), `core_tables`, `core_tables_hardening`, `loans_tables`, `savings_cards_purchases`, `delete_my_account`, `lock_rls_auto_enable`, `server_now` (parte 2).
 - Versiones en el servidor (aplicadas por MCP, así que difieren de la marca de tiempo del archivo; se corresponden por nombre):
 
   | Nombre | Archivo local | Versión en el servidor |
@@ -271,6 +271,7 @@ Estado: la parte 1 (servidor y cuentas) está implementada y fusionada en main (
   | `savings_cards_purchases` | `20261213000400` | `20261213210355` |
   | `delete_my_account` | `20261213000500` | `20261213211748` |
   | `lock_rls_auto_enable` | `20261213000510` | `20261213211914` |
+| `server_now` | `20261215000100` | aplicada el 2026-12-19; la versión del servidor se ve en el panel (se corresponde por nombre) |
 
   Si se adopta la CLI de Supabase más adelante, hay que alinear el historial con `supabase migration repair`.
 - Cliente: `SUPABASE_URL` y `SUPABASE_ANON_KEY` vía `--dart-define-from-file=env/dev.json` (`env/*.json` ignorados; `env/example.json` versionado con claves vacías). Con alguno vacío (`cloudEnabled == false`), la app arranca en Modo Solo Local, sin puerta de entrada, sin aviso de conexión, sin sección Cuenta ni rutas `/welcome`; ese modo queda solo para desarrollo y tests. Pasos de configuración: `docs/SUPABASE_SETUP.md`.
@@ -357,7 +358,7 @@ Verificación: `supabase/tests/isolation_test.sql` (dos usuarios simulados con `
 ## 6. Motor de sincronización y seguridad local
 
 ### 6.1 Modos
-Parte 1 (servidor y cuentas): existen la puerta de entrada (Bienvenida, ver §5.5), el inicio/cierre de sesión y el borrado de cuenta; no hay sync, no se asigna `user_id` a filas locales y los datos siguen 100 % locales. Lo descrito abajo es el alcance completo de la Fase 4.
+Parte 1 (servidor y cuentas): puerta de entrada (Bienvenida, ver §5.5), inicio/cierre de sesión y borrado de cuenta. Parte 2 (sync): base local por cuenta, adopción de datos y motor de sync (abajo). Bloqueo, privacidad y endurecimiento (partes 3 y 4) siguen pendientes.
 
 - **Modo Solo Local** (sin cuenta): `user_id = null`, sin red. Con la nube configurada ya no es accesible para el usuario (la puerta exige iniciar sesión); queda solo para desarrollo y tests, sin claves en `env/*.json`.
 - **Activar nube**: el usuario inicia sesión → se ofrece "subir mis datos locales a esta cuenta". Se asigna `user_id` a todas las filas, `sync_state = 1`, y se hace el primer push. Si la cuenta ya tiene datos de otro dispositivo, los UUID permiten fusionar sin colisiones; duplicados semánticos (misma cuenta creada en 2 equipos) se muestran para fusión manual.
@@ -365,6 +366,7 @@ Parte 1 (servidor y cuentas): existen la puerta de entrada (Bienvenida, ver §5.
 - **Adopción en el primer inicio de sesión de un dispositivo**: cuenta vacía en la nube sube lo que el dispositivo tiene (la base heredada `finan` se copia a `finan_<userId>`, una sola vez); cuenta con datos baja lo de la nube sin seed (las categorías llegan de la nube, no se duplican). Sin conexión no se puede decidir: se pide conexión.
 - **Cerrar sesión**: conserva la base de la cuenta por defecto; el diálogo ofrece la casilla "Borrar también los datos de este dispositivo" (desmarcada), con aviso si hay cambios sin subir o rechazados por el servidor (o si no se pudieron contar). Un borrado local que falla se avisa, se anota en el dispositivo y se reintenta al abrir la app; si la cuenta vuelve a entrar antes, se cancela. (Parte 1: solo conserva.)
 - **Cuenta borrada desde otro dispositivo**: si el servidor indica que el usuario ya no existe (la sesión no se puede renovar por usuario inexistente), la app cierra la sesión y borra `finan_<userId>` del dispositivo. El SDK descarta la sesión sin decir el motivo cuando el servidor rechaza la renovación, así que la app pregunta entonces por el usuario (`getUser` con el último token): solo `user_not_found` borra. Un fallo de red, un token vencido o `refresh_token_not_found` nunca disparan el borrado.
+- **Límites conocidos**: (1) si la cuenta se borra en otro dispositivo mientras este estuvo apagado más que la vida del token de acceso (~1 h), el servidor solo devuelve códigos ambiguos y la base local se conserva; (2) un dispositivo cuyo almacén seguro no se puede leer no termina la preparación de la cuenta: puede reintentar o cerrar sesión.
 
 ### 6.2 Ciclo de sync (incremental, idempotente)
 1. **Push**: por tabla en orden de dependencias (settings → accounts → categories → … → transactions → tablas de enlace), lotes de ≤ 200 filas con `sync_state = 1`, `upsert` por `id`. El trigger LWW descarta escrituras más viejas. Tras éxito, `sync_state = 0` solo si `updated_at` local no cambió durante el envío.
