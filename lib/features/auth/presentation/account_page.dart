@@ -32,12 +32,19 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     // Read before the session ends: this page is gone right after.
     final userId = ref.read(sessionUserIdProvider);
     final eraser = ref.read(accountDataEraserProvider);
-    final eraseFailed = context.l10n.localDataDeleteFailed;
+    final l10n = context.l10n;
     setState(() => _busy = true);
     final result = await ref.read(authRepositoryProvider).signOut();
     // Only once the session ended, so the account database is closed first.
     if (result is Ok<void> && deleteLocal && userId != null) {
-      if (await eraser.erase(userId) is Err<void>) showRootMessage(eraseFailed);
+      switch (await eraser.erase(userId)) {
+        case Ok<void>():
+          break;
+        case Err<void>(failure: LocalDeletionFailure(willRetry: true)):
+          showRootMessage(l10n.localDataDeleteFailed);
+        case Err<void>():
+          showRootMessage(l10n.localDataDeleteFailedNoRetry);
+      }
     }
     if (!mounted) return;
     setState(() => _busy = false);

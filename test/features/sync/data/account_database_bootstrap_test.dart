@@ -83,18 +83,24 @@ class MemRegistry implements DeviceRegistry {
   /// Fails every call about the remembered deletions while set.
   bool failPending = false;
 
+  /// Fails only the changes to them while set.
+  bool failPendingWrites = false;
+
   @override
-  Future<Set<String>> pendingDeletions() async => {...pending};
+  Future<Set<String>> pendingDeletions() async {
+    if (failPending) throw StateError('secure storage unavailable');
+    return {...pending};
+  }
 
   @override
   Future<void> addPendingDeletion(String userId) async {
-    if (failPending) throw StateError('secure storage unavailable');
+    if (failPending || failPendingWrites) throw StateError('secure storage unavailable');
     pending.add(userId);
   }
 
   @override
   Future<void> removePendingDeletion(String userId) async {
-    if (failPending) throw StateError('secure storage unavailable');
+    if (failPending || failPendingWrites) throw StateError('secure storage unavailable');
     pending.remove(userId);
   }
 
@@ -175,8 +181,22 @@ void main() {
     // It cannot be cancelled: the database is not handed out.
     registry
       ..pending.add(_user)
+      ..failPendingWrites = true;
+    expect(await bootstrap().prepare(_user), isA<SetupFailed>());
+  });
+
+  test('an unreadable list of remembered deletions fails the setup, and a retry cancels', () async {
+    await bootstrap().prepare(_user);
+    registry
+      ..pending.add(_user)
       ..failPending = true;
     expect(await bootstrap().prepare(_user), isA<SetupFailed>());
+
+    registry.failPending = false;
+    expect(await bootstrap().prepare(_user), isA<SetupReady>());
+    // The user works, signs out keeping the data, and the app starts again.
+    await eraser.retryPending();
+    expect(await store.hasData(accountDb), isTrue);
   });
 
   test('an erase during the first download closes its database first', () async {

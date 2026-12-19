@@ -4,6 +4,7 @@ import 'package:finan_app/app/app.dart';
 import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/features/auth/domain/auth_state.dart';
+import 'package:finan_app/features/auth/presentation/welcome_page.dart';
 import 'package:finan_app/features/auth/providers.dart';
 import 'package:finan_app/features/dashboard/presentation/dashboard_page.dart';
 import 'package:finan_app/features/sync/domain/setup_outcome.dart';
@@ -15,15 +16,19 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../core/sync/fake_sync_remote.dart';
 import '../../auth/fake_auth_repository.dart';
 import '../../loans/presentation/loan_ui_harness.dart';
+import '../data/account_database_bootstrap_test.dart' show MemRegistry;
+import '../fake_local_database_store.dart';
 
 const _ana = AuthState.signedIn(email: 'ana@example.com', userId: 'u1');
 
 Future<void> _mount(
   WidgetTester tester,
   LoanUiHarness h,
-  Future<SetupOutcome> Function() setup,
-) async {
-  final repo = FakeAuthRepository(initial: _ana);
+  Future<SetupOutcome> Function() setup, {
+  FakeAuthRepository? auth,
+  FakeLocalDatabaseStore? store,
+}) async {
+  final repo = auth ?? FakeAuthRepository(initial: _ana);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -35,6 +40,8 @@ Future<void> _mount(
         authRepositoryProvider.overrideWithValue(repo),
         authStateProvider.overrideWith((ref) => repo.watchState()),
         syncRemoteProvider.overrideWithValue(FakeSyncRemote(userId: 'u1')),
+        localDatabaseStoreProvider.overrideWithValue(store ?? FakeLocalDatabaseStore()),
+        deviceRegistryProvider.overrideWithValue(MemRegistry()),
         accountSetupProvider.overrideWith((ref, userId) => setup()),
       ],
       child: const FinanApp(),
@@ -82,6 +89,25 @@ void main() {
     expect(find.byType(DashboardPage), findsOneWidget);
     await h.dispose();
   });
+
+  for (final outcome in const [SetupFailed(), SetupNeedsConnection()]) {
+    testWidgets('signing out of a stopped setup keeps the local data (${outcome.runtimeType})', (
+      tester,
+    ) async {
+      final h = LoanUiHarness(tester);
+      await h.start();
+      final auth = FakeAuthRepository(initial: _ana);
+      final store = FakeLocalDatabaseStore();
+      await _mount(tester, h, () async => outcome, auth: auth, store: store);
+      expect(find.byType(AccountSetupPage), findsOneWidget);
+      await tester.tap(find.text('Cerrar sesión'));
+      await tester.pumpAndSettle();
+      expect(auth.signOutCalls, 1);
+      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(store.deleted, isEmpty);
+      await h.dispose();
+    });
+  }
 
   testWidgets('a failed setup offers retry too', (tester) async {
     final h = LoanUiHarness(tester);

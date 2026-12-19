@@ -115,7 +115,7 @@ SyncScheduler? syncScheduler(Ref ref) {
   final auth = ref.read(authRepositoryProvider);
   final scheduler = SyncScheduler(
     sync: engine.syncOnce,
-    pendingCount: engine.pendingCount,
+    pendingRows: engine.pendingSnapshot,
     localChanges: db.tableUpdates().where(
       (updates) => updates.any((u) => _syncedTables.contains(u.table)),
     ),

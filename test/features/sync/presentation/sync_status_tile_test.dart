@@ -29,7 +29,7 @@ void main() {
         syncCalls++;
         return const SyncReport(pushed: 0, pulled: 0, rejected: 0, completed: true);
       },
-      pendingCount: () async => 0,
+      pendingRows: () async => const {},
       localChanges: const Stream.empty(),
     );
     addTearDown(scheduler.dispose);

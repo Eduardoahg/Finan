@@ -2,6 +2,7 @@ import '../db/app_database.dart';
 import '../logging/app_logger.dart';
 import '../utils/clock.dart';
 import 'local_sync_store.dart';
+import 'pending_row.dart';
 import 'remote_row_applier.dart';
 import 'row_codec.dart';
 import 'sync_meta_keys.dart';
@@ -56,6 +57,9 @@ class SyncEngine {
 
   /// Rows waiting for upload in every synced table.
   Future<int> pendingCount() => _store.countState(1);
+
+  /// The rows behind [pendingCount], each with its stamp.
+  Future<Set<PendingRow>> pendingSnapshot() => _store.pendingSnapshot();
 
   /// Rows the server refused for good in every synced table.
   Future<int> rejectedCount() => _store.countState(2);

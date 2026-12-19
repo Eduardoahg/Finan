@@ -43,6 +43,15 @@ final class StorageFailure extends Failure {
   const StorageFailure([super.message = 'No se pudo guardar. Inténtalo de nuevo']);
 }
 
+/// The local data of an account could not be deleted. [willRetry] says whether
+/// the deletion was remembered, to be tried again at the next start.
+final class LocalDeletionFailure extends Failure {
+  const LocalDeletionFailure({required this.willRetry})
+    : super('No se pudieron borrar los datos de este dispositivo');
+
+  final bool willRetry;
+}
+
 /// No connection (or the request timed out).
 final class NetworkFailure extends Failure {
   const NetworkFailure([super.message = 'Sin conexión. Revisa tu internet e inténtalo de nuevo']);
@@ -50,7 +59,9 @@ final class NetworkFailure extends Failure {
 
 /// Too many requests; the caller should wait before retrying.
 final class RateLimitFailure extends Failure {
-  const RateLimitFailure([super.message = 'Demasiados intentos. Espera un momento antes de reintentar']);
+  const RateLimitFailure([
+    super.message = 'Demasiados intentos. Espera un momento antes de reintentar',
+  ]);
 }
 
 /// Sign-in requested for an email that has no account.

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
+import 'pending_row.dart';
 import 'sync_remote.dart';
 import 'sync_tables.dart';
 
@@ -93,6 +94,24 @@ class LocalSyncStore {
     'WHERE id = ? AND updated_at = ? AND sync_state = 1',
     [state, id, readUpdatedAt],
   );
+
+  /// Every row waiting for upload, with its stamp.
+  Future<Set<PendingRow>> pendingSnapshot() async {
+    final pending = <PendingRow>{};
+    for (final name in syncTableOrder) {
+      final t = table(name);
+      final rows = await db
+          .customSelect(
+            'SELECT id, updated_at FROM ${t.actualTableName} WHERE sync_state = 1',
+            readsFrom: {t},
+          )
+          .get();
+      for (final r in rows) {
+        pending.add((table: name, id: r.read<String>('id'), updatedAt: r.read<int>('updated_at')));
+      }
+    }
+    return pending;
+  }
 
   Future<int> countState(int state) async {
     var total = 0;

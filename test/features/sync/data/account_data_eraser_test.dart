@@ -6,6 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import '../fake_local_database_store.dart';
 import 'account_database_bootstrap_test.dart' show MemRegistry;
 
+Matcher _failed({required bool willRetry}) => isA<Err<void>>().having(
+  (e) => e.failure,
+  'failure',
+  isA<LocalDeletionFailure>().having((f) => f.willRetry, 'willRetry', willRetry),
+);
+
 void main() {
   late FakeLocalDatabaseStore store;
   late MemRegistry registry;
@@ -34,7 +40,7 @@ void main() {
 
   test('a failed deletion is an Err, remembered, and retried at the next start', () async {
     store.deleteError = StateError('file in use');
-    expect(await eraser.erase('u1'), isA<Err<void>>());
+    expect(await eraser.erase('u1'), _failed(willRetry: true));
     expect(registry.pending, {'u1'});
 
     // Still failing at the next start: remembered again.
@@ -50,7 +56,7 @@ void main() {
   test('a failed deletion is an Err even when it cannot be remembered', () async {
     store.deleteError = StateError('file in use');
     registry.failPending = true;
-    expect(await eraser.erase('u1'), isA<Err<void>>());
+    expect(await eraser.erase('u1'), _failed(willRetry: false));
   });
 
   test('the database of an account that signed in again is never deleted', () async {
@@ -63,7 +69,7 @@ void main() {
     // Signed in right now: neither a late request nor the retry touches it.
     signedIn.add('u1');
     registry.pending.add('u1');
-    expect(await eraser.erase('u1'), isA<Err<void>>());
+    expect(await eraser.erase('u1'), _failed(willRetry: false));
     await eraser.retryPending();
     expect(store.deleted, isEmpty);
   });
@@ -71,9 +77,12 @@ void main() {
   test('a remembered deletion that cannot be cancelled blocks the account', () async {
     registry
       ..pending.add('u1')
-      ..failPending = true;
+      ..failPendingWrites = true;
     await expectLater(eraser.accountReturned('u1'), throwsStateError);
     await eraser.accountReturned('u2'); // nothing remembered for it
+    registry.failPending = true;
+    // Unreadable, so nobody knows whether u2 is on the list.
+    await expectLater(eraser.accountReturned('u2'), throwsStateError);
   });
 
   test('an account coming back waits for a deletion under way', () async {

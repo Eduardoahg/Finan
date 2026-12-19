@@ -495,7 +495,7 @@ final class SyncSchedulerProvider
   }
 }
 
-String _$syncSchedulerHash() => r'4727228ac332e570bd34903cb8b8759d57319778';
+String _$syncSchedulerHash() => r'e13cec277ff222c2bd78abd3ed3245a887c7fa30';
 
 /// Whether the first sync cycle of this session has finished (completed or
 /// not). Generators that derive rows from synced data (recurring

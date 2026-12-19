@@ -5606,6 +5606,12 @@ abstract class AppLocalizations {
   /// **'No se pudieron borrar los datos de este dispositivo. Se intentará de nuevo al abrir la app.'**
   String get localDataDeleteFailed;
 
+  /// No description provided for @localDataDeleteFailedNoRetry.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron borrar los datos de este dispositivo. Siguen guardados aquí. Para borrarlos, entra y cierra sesión otra vez con la casilla marcada.'**
+  String get localDataDeleteFailedNoRetry;
+
   /// No description provided for @accountCancel.
   ///
   /// In es, this message translates to:
@@ -5653,6 +5659,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Cuenta eliminada, pero no se pudieron borrar sus datos de este dispositivo. Se intentará de nuevo al abrir la app.'**
   String get deleteAccountDoneLocalFailed;
+
+  /// No description provided for @deleteAccountDoneLocalFailedNoRetry.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta eliminada, pero no se pudieron borrar sus datos de este dispositivo. Siguen guardados aquí.'**
+  String get deleteAccountDoneLocalFailedNoRetry;
 
   /// No description provided for @offlineBanner.
   ///

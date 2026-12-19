@@ -3102,6 +3102,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudieron borrar los datos de este dispositivo. Se intentará de nuevo al abrir la app.';
 
   @override
+  String get localDataDeleteFailedNoRetry =>
+      'No se pudieron borrar los datos de este dispositivo. Siguen guardados aquí. Para borrarlos, entra y cierra sesión otra vez con la casilla marcada.';
+
+  @override
   String get accountCancel => 'Cancelar';
 
   @override
@@ -3126,6 +3130,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get deleteAccountDoneLocalFailed =>
       'Cuenta eliminada, pero no se pudieron borrar sus datos de este dispositivo. Se intentará de nuevo al abrir la app.';
+
+  @override
+  String get deleteAccountDoneLocalFailedNoRetry =>
+      'Cuenta eliminada, pero no se pudieron borrar sus datos de este dispositivo. Siguen guardados aquí.';
 
   @override
   String get offlineBanner =>

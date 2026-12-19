@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../core/logging/app_logger.dart';
+import '../../../core/sync/pending_row.dart';
 import '../../../core/sync/sync_report.dart';
 
 /// Decides when the sync engine of one session runs (spec §5.3.6).
@@ -13,7 +14,7 @@ import '../../../core/sync/sync_report.dart';
 /// [SyncFailure], also `unexpected`) the next try waits 5 s, 10 s, 20 s… up to
 /// 5 min; a successful cycle resets the wait. Rows still pending after a
 /// successful cycle are tried again after 3 s, 6 s, 12 s… up to 5 min while
-/// their number stays the same. One cycle at a time.
+/// they are the same, unedited rows. One cycle at a time.
 ///
 /// Built per signed-in account: on an account switch the old scheduler is
 /// [dispose]d, its timers stop and the result of a cycle still in flight is
@@ -21,7 +22,7 @@ import '../../../core/sync/sync_report.dart';
 class SyncScheduler {
   SyncScheduler({
     required this._sync,
-    required this._pendingCount,
+    required this._pendingRows,
     required this._localChanges,
     this._foreground = true,
     this._online = true,
@@ -33,7 +34,7 @@ class SyncScheduler {
   });
 
   final Future<SyncReport> Function() _sync;
-  final Future<int> Function() _pendingCount;
+  final Future<Set<PendingRow>> Function() _pendingRows;
   final Stream<void> _localChanges;
 
   /// Gets the report of every cycle. After [dispose] only a report that the
@@ -53,8 +54,8 @@ class SyncScheduler {
   int _failures = 0;
 
   /// Rows pending after the last successful cycle, and how many cycles in a
-  /// row ended with that same number: those rows cannot settle for now.
-  int _lastPending = 0;
+  /// row ended with exactly those: they cannot settle for now.
+  Set<PendingRow> _lastPending = const {};
   int _stuckCycles = 0;
   Timer? _debounceTimer;
 
@@ -175,21 +176,25 @@ class SyncScheduler {
     }
     _failures = 0;
     // Changes made while the cycle ran are still pending: upload them soon.
-    // The engine also leaves rows it cannot settle yet; a pending count that
-    // stops moving means only those are left. (Change events cannot tell:
+    // The engine also leaves rows it cannot settle yet; the same rows with
+    // the same stamps mean only those are left. (Change events cannot tell:
     // the engine's own statements raise them in every cycle.)
     // Awaiting here also lets the engine's own change events pass while
     // [running] is still true, so they do not start another cycle.
-    var pending = 0;
+    var pending = const <PendingRow>{};
     try {
-      pending = await _pendingCount();
+      pending = await _pendingRows();
     } on Object catch (e, stack) {
-      AppLogger.error('sync pending count failed', e, stack);
+      AppLogger.error('reading the pending rows failed', e, stack);
     }
     if (_disposed) return null;
-    _stuckCycles = pending > 0 && pending == _lastPending ? _stuckCycles + 1 : 0;
+    final same =
+        pending.isNotEmpty &&
+        pending.length == _lastPending.length &&
+        pending.containsAll(_lastPending);
+    _stuckCycles = same ? _stuckCycles + 1 : 0;
     _lastPending = pending;
-    _scheduleNext(pending > 0 ? _growing(debounce, _stuckCycles, period) : period);
+    _scheduleNext(pending.isNotEmpty ? _growing(debounce, _stuckCycles, period) : period);
     return report;
   }
 

@@ -31,7 +31,8 @@ class AccountDataEraser {
   final _busy = <String, Future<void>>{};
 
   /// Closes the database of [userId] if it is still open, then deletes it.
-  /// Never throws. On [Err] the data stays on the device.
+  /// Never throws. On [Err] the data stays on the device, and its
+  /// [LocalDeletionFailure] says whether it is tried again at the next start.
   Future<Result<void>> erase(String userId) => _exclusive(userId, () => _erase(userId));
 
   /// Tries again the deletions that failed in earlier runs. Never throws.
@@ -50,18 +51,12 @@ class AccountDataEraser {
 
   /// [userId] signed in (again) and its database is about to be opened:
   /// waits for a deletion under way and cancels a remembered one. Throws when
-  /// that one cannot be cancelled: the database must not be used then, or a
-  /// later start could delete new data.
+  /// the remembered ones cannot be read or this one cannot be cancelled: the
+  /// database must not be used then, or a later start could delete new data.
   Future<void> accountReturned(String userId) => _exclusive(userId, () async {
-    final Set<String> pending;
-    try {
-      pending = await _registry.pendingDeletions();
-    } on Object catch (e, stack) {
-      // [retryPending] reads the same list before deleting anything.
-      AppLogger.error('reading the remembered deletions failed', e, stack);
-      return;
+    if ((await _registry.pendingDeletions()).contains(userId)) {
+      await _registry.removePendingDeletion(userId);
     }
-    if (pending.contains(userId)) await _registry.removePendingDeletion(userId);
   });
 
   Future<Result<void>> _erase(String userId) async {
@@ -75,8 +70,8 @@ class AccountDataEraser {
       AppLogger.info('local account database deleted');
     } on Object catch (e, stack) {
       AppLogger.error('could not delete the local account database', e, stack);
-      await _updateRegistry(() => _registry.addPendingDeletion(userId));
-      return const Err(StorageFailure());
+      final remembered = await _updateRegistry(() => _registry.addPendingDeletion(userId));
+      return Err(LocalDeletionFailure(willRetry: remembered));
     }
     await _updateRegistry(() => _registry.removePendingDeletion(userId));
     return const Ok(null);
@@ -84,14 +79,17 @@ class AccountDataEraser {
 
   Result<void> _keptForSession() {
     AppLogger.warning('local account database kept: the account is signed in');
-    return const Err(StorageFailure());
+    return const Err(LocalDeletionFailure(willRetry: false));
   }
 
-  Future<void> _updateRegistry(Future<void> Function() body) async {
+  /// Whether the change was stored.
+  Future<bool> _updateRegistry(Future<void> Function() body) async {
     try {
       await body();
+      return true;
     } on Object catch (e, stack) {
       AppLogger.error('updating the remembered deletions failed', e, stack);
+      return false;
     }
   }
 

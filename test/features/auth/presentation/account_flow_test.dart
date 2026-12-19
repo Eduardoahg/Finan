@@ -444,6 +444,47 @@ void main() {
     await h.dispose();
   });
 
+  testWidgets('a failed local deletion that was not remembered promises no retry', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final store = FakeLocalDatabaseStore()..deleteError = StateError('file in use');
+    final registry = MemRegistry()..failPending = true;
+    await _mount(
+      tester,
+      h.f,
+      FakeAuthRepository(initial: _signedInAna),
+      store: store,
+      registry: registry,
+    );
+    await _openSignOut(tester);
+    await tester.tap(_deleteLocalBox);
+    await _frames(tester);
+    await tester.tap(_signOutConfirm);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No se pudieron borrar los datos'), findsOneWidget);
+    expect(find.textContaining('Se intentará de nuevo'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await _mount(
+      tester,
+      h.f,
+      FakeAuthRepository(initial: _signedInAna),
+      store: store,
+      registry: registry,
+    );
+    _go(tester, Routes.userAccount);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eliminar mi cuenta'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('delete-account-field')), 'ELIMINAR');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('delete-account-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Cuenta eliminada, pero no se pudieron borrar'), findsOneWidget);
+    expect(find.textContaining('Se intentará de nuevo'), findsNothing);
+    await h.dispose();
+  });
+
   for (final failed in [false, true]) {
     testWidgets('the deleted-account message is shown when erasing outlives the dialog '
         '(erase ${failed ? 'fails' : 'works'})', (tester) async {

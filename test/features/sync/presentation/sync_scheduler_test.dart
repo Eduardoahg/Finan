@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:finan_app/core/db/app_database.dart';
 import 'package:finan_app/core/db/database_provider.dart';
@@ -49,7 +50,9 @@ class _Cycles {
   SyncScheduler scheduler({bool foreground = true}) {
     final s = SyncScheduler(
       sync: sync,
-      pendingCount: () async => pending,
+      pendingRows: () async => {
+        for (var i = 0; i < pending; i++) (table: 'accounts', id: '$i', updatedAt: 1),
+      },
       localChanges: changes.stream,
       foreground: foreground,
       onReport: reports.add,
@@ -164,7 +167,7 @@ void main() {
           calls++;
           throw StateError('boom');
         },
-        pendingCount: () async => 0,
+        pendingRows: () async => const {},
         localChanges: const Stream.empty(),
       );
       addTearDown(s.dispose);
@@ -263,7 +266,7 @@ void main() {
           calls++;
           return gate.future;
         },
-        pendingCount: () async => 0,
+        pendingRows: () async => const {},
         localChanges: const Stream.empty(),
         onReport: reports.add,
       )..start();
@@ -281,7 +284,7 @@ void main() {
       final reports = <SyncReport>[];
       final s = SyncScheduler(
         sync: () => gate.future,
-        pendingCount: () async => 0,
+        pendingRows: () async => const {},
         localChanges: const Stream.empty(),
         onReport: reports.add,
       )..start();
@@ -299,6 +302,95 @@ void main() {
       );
       await tester.pump();
       expect(reports.single.accountGone, isTrue);
+    });
+  });
+
+  group('follow-up of edits made during a cycle (real engine)', () {
+    late AppDatabase db;
+    late _StuckRemote remote;
+    late int cycles;
+
+    Future<void> start(WidgetTester tester) async {
+      db = newDevice();
+      remote = _StuckRemote();
+      cycles = 0;
+      remote.duringServerNow = () => cycles++;
+      await addAccount(db, 'first');
+    }
+
+    Future<void> mount(WidgetTester tester) async {
+      final c = ProviderContainer(
+        overrides: [
+          cloudEnabledProvider.overrideWithValue(true),
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+          authStateProvider.overrideWith(
+            (ref) => Stream.value(const AuthState.signedIn(email: 'a@x.test', userId: userId)),
+          ),
+          connectivityMonitorProvider.overrideWithValue(null),
+          clockSkewProvider.overrideWithValue(ClockSkew()),
+          appDatabaseProvider.overrideWithValue(db),
+          accountSetupProvider.overrideWith((ref, userId) async => const SetupReady()),
+          syncRemoteProvider.overrideWithValue(remote),
+        ],
+      );
+      c.listen(syncSchedulerProvider, (_, _) {});
+      addTearDown(() async {
+        c.dispose();
+        await tester.pump(const Duration(seconds: 1));
+        await db.close();
+      });
+    }
+
+    /// Seconds (rounded up) until the next cycle starts.
+    Future<int> secondsToNextCycle(WidgetTester tester) async {
+      final before = cycles;
+      var tenths = 0;
+      while (cycles == before && tenths < 4000) {
+        await tester.pump(const Duration(milliseconds: 100));
+        tenths++;
+      }
+      return (tenths / 10).ceil();
+    }
+
+    /// Runs [edit] once, in the middle of the next cycle.
+    void duringNextCycle(Future<void> Function() edit) {
+      remote.beforePull = (_) async {
+        remote.beforePull = null;
+        await edit();
+      };
+    }
+
+    testWidgets('another row with the same count is uploaded in 3 s every time', (tester) async {
+      await start(tester);
+      duringNextCycle(() => addAccount(db, 'row-1'));
+      await mount(tester);
+      await secondsToNextCycle(tester); // the first cycle
+      for (var i = 2; i <= 4; i++) {
+        duringNextCycle(() => addAccount(db, 'row-$i'));
+        expect(await secondsToNextCycle(tester), lessThanOrEqualTo(4), reason: 'cycle $i');
+      }
+    });
+
+    testWidgets('a stuck row backs off, and editing it again during a cycle ends that', (
+      tester,
+    ) async {
+      await start(tester);
+      remote.staleIds.add('first'); // never settles
+      await mount(tester);
+      await secondsToNextCycle(tester); // the first cycle
+      final waits = [for (var i = 0; i < 4; i++) await secondsToNextCycle(tester)];
+      expect(waits[0], inInclusiveRange(3, 4));
+      expect(waits[1], inInclusiveRange(6, 7));
+      expect(waits[2], inInclusiveRange(12, 13));
+      expect(waits[3], inInclusiveRange(24, 25));
+
+      duringNextCycle(
+        () => (db.update(db.accounts)..where((a) => a.id.equals('first'))).write(
+          const AccountsCompanion(name: Value('Edited'), updatedAt: Value(11)),
+        ),
+      );
+      await secondsToNextCycle(tester); // still the long wait; the edit lands in this cycle
+      expect(await secondsToNextCycle(tester), lessThanOrEqualTo(4));
     });
   });
 
@@ -446,6 +538,27 @@ Future<void> _until(bool Function() condition) async {
   final watch = Stopwatch()..start();
   while (!condition() && watch.elapsed < const Duration(seconds: 3)) {
     await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+}
+
+/// Leaves the rows in [staleIds] pending in every cycle: their write is
+/// dropped as stale and the server has no row to adopt.
+class _StuckRemote extends HookRemote {
+  _StuckRemote() : super(server: FakeSyncServer());
+
+  final staleIds = <String>{};
+
+  @override
+  Future<List<PushRowResult>> push(String table, List<RemoteRow> rows) async {
+    final results = await super.push(table, [
+      for (final r in rows)
+        if (!staleIds.contains(r['id'])) r,
+    ]);
+    return [
+      ...results,
+      for (final r in rows)
+        if (staleIds.contains(r['id'])) PushStale(r['id']! as String),
+    ];
   }
 }
 

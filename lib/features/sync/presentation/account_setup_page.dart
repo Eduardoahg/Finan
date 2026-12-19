@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/db/database_provider.dart';
+import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
+import '../../auth/providers.dart';
 import '../domain/setup_outcome.dart';
 import '../providers.dart';
 
@@ -12,6 +14,13 @@ import '../providers.dart';
 /// database. The router leaves this page by itself once the setup is ready.
 class AccountSetupPage extends ConsumerWidget {
   const AccountSetupPage({super.key});
+
+  /// The way out of a setup that keeps failing. Deletes nothing: the router
+  /// goes to the welcome page when the session ends.
+  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+    final result = await ref.read(authRepositoryProvider).signOut();
+    if (result is Err<void> && context.mounted) showMessage(context, result.failure.message);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -54,6 +63,12 @@ class AccountSetupPage extends ConsumerWidget {
                             if (userId != null) ref.invalidate(accountSetupProvider(userId));
                           },
                           child: Text(l10n.setupRetry),
+                        ),
+                        const SizedBox(height: Insets.sm),
+                        TextButton(
+                          key: const ValueKey('setup-sign-out'),
+                          onPressed: () => _signOut(context, ref),
+                          child: Text(l10n.signOutAction),
                         ),
                       ],
               ),
