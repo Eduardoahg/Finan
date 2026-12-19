@@ -18,6 +18,7 @@ import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../categories/domain/category.dart';
 import '../../transactions/domain/transaction_entry.dart';
+import '../../transactions/presentation/own_transfer_hint.dart';
 import '../../transactions/providers.dart';
 import '../domain/recurring_rule.dart';
 import '../domain/schedule.dart';
@@ -358,13 +359,22 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
                     ),
                     ButtonSegment(
                       value: TransactionKind.transfer,
-                      label: Text(l10n.recurringKindTransfer),
+                      label: Text(l10n.txKindOwnAccounts),
                     ),
                   ],
                   selected: {_kind},
                   showSelectedIcon: false,
                   onSelectionChanged: (s) => _setKind(s.first),
                 ),
+                if (isTransfer && !_isEdit) ...[
+                  const SizedBox(height: Insets.md),
+                  OwnTransferHint(
+                    onUseExpense: () {
+                      _setKind(TransactionKind.expense);
+                      setState(() => _paymentMethod = PaymentMethod.bankTransfer);
+                    },
+                  ),
+                ],
                 const SizedBox(height: Insets.xl),
                 TextField(
                   controller: _name,
@@ -439,6 +449,12 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
                     labelText: l10n.recurringFieldDescription,
+                    helperText:
+                        _kind == TransactionKind.expense &&
+                            _paymentMethod == PaymentMethod.bankTransfer
+                        ? l10n.txPaidToHelper
+                        : null,
+                    helperMaxLines: 2,
                     errorText: _errors['description'],
                     counterText: '',
                   ),

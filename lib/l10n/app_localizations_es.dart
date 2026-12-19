@@ -495,9 +495,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recurringKindIncome => 'Ingreso';
 
   @override
-  String get recurringKindTransfer => 'Transferencia';
-
-  @override
   String get recurringSectionSchedule => 'Frecuencia';
 
   @override

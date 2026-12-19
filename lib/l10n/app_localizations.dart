@@ -932,12 +932,6 @@ abstract class AppLocalizations {
   /// **'Ingreso'**
   String get recurringKindIncome;
 
-  /// No description provided for @recurringKindTransfer.
-  ///
-  /// In es, this message translates to:
-  /// **'Transferencia'**
-  String get recurringKindTransfer;
-
   /// No description provided for @recurringSectionSchedule.
   ///
   /// In es, this message translates to:

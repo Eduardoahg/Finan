@@ -30,6 +30,7 @@ import '../domain/transaction_entry.dart';
 import '../domain/transaction_validator.dart';
 import '../providers.dart';
 import 'linked_transaction_view.dart';
+import 'own_transfer_hint.dart';
 
 /// Create or edit an income, expense or transfer.
 class TransactionFormPage extends ConsumerWidget {
@@ -493,7 +494,12 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                   Text('Ajuste de saldo', style: Theme.of(context).textTheme.titleMedium),
                 if (_kind == TransactionKind.transfer && !_isEdit) ...[
                   const SizedBox(height: Insets.md),
-                  _transferHint(context),
+                  OwnTransferHint(
+                    onUseExpense: () {
+                      _setKind(TransactionKind.expense);
+                      setState(() => _paymentMethod = PaymentMethod.bankTransfer);
+                    },
+                  ),
                 ],
                 const SizedBox(height: Insets.xl),
                 DecoratedBox(
@@ -658,47 +664,6 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  /// Nudges whoever picked "Entre mis cuentas" to pay someone else as an expense.
-  Widget _transferHint(BuildContext context) {
-    final colors = context.finanColors;
-    final l10n = context.l10n;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.transfer.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(Radii.md),
-        border: Border.all(color: colors.transfer),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(Insets.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.info_outline, size: 20, color: colors.transfer),
-                const SizedBox(width: Insets.sm),
-                Expanded(
-                  child: Text(l10n.txTransferHint, style: Theme.of(context).textTheme.bodyMedium),
-                ),
-              ],
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () {
-                  _setKind(TransactionKind.expense);
-                  setState(() => _paymentMethod = PaymentMethod.bankTransfer);
-                },
-                child: Text(l10n.txTransferHintAction),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

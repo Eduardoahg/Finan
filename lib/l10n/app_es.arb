@@ -165,7 +165,6 @@
   "recurringFieldDescription": "Descripción (opcional)",
   "recurringKindExpense": "Gasto",
   "recurringKindIncome": "Ingreso",
-  "recurringKindTransfer": "Transferencia",
   "recurringSectionSchedule": "Frecuencia",
   "recurringFrequencyDaily": "Diaria",
   "recurringFrequencyWeekly": "Semanal",
