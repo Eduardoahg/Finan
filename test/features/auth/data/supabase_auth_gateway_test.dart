@@ -64,7 +64,7 @@ void main() {
     });
   }
 
-  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 100));
+  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 300));
 
   const refused = (
     400,

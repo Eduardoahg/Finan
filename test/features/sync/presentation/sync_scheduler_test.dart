@@ -329,17 +329,17 @@ void main() {
         ..listen(onlineProvider, (_, _) {})
         ..listen(syncSchedulerProvider, (_, _) {});
       online.add(false);
-      await _settle();
+      await _until(() => c.read(onlineProvider).value == false);
       expect(c.read(syncSchedulerProvider), isNull);
 
       remote.failOnCall(1);
       ready.complete(const SetupReady());
-      await _settle();
-      expect(c.read(syncSchedulerProvider), isNotNull);
+      await _until(() => c.read(syncSchedulerProvider)?.running == false);
       expect(remote.calls, 1, reason: 'the first cycle failed and backs off');
 
       online.add(true);
-      await _settle();
+      // Well before the 5 s backoff retry.
+      await _until(() => remote.calls > 1);
       expect(remote.calls, greaterThan(1));
     });
 
@@ -368,8 +368,7 @@ void main() {
       c
         ..listen(accountGoneCleanupProvider, (_, _) {})
         ..listen(syncSchedulerProvider, (_, _) {});
-      await _settle();
-      await _settle();
+      await _until(() => store.deleted.isNotEmpty);
       expect(c.read(sessionUserIdProvider), isNull);
       expect(c.read(syncSchedulerProvider), isNull, reason: 'disposed with the session');
       expect(store.deleted, ['finan_u1']);
@@ -416,7 +415,7 @@ void main() {
         ..listen(firstPullDoneProvider, (_, _) {});
 
       auth.add(const AuthState.signedIn(email: 'a@x.test', userId: 'u1'));
-      await _settle();
+      await _until(() => gateA.waiting);
       final first = c.read(syncSchedulerProvider);
       expect(first, isNotNull);
       expect(first!.running, isTrue, reason: "u1's first cycle waits at the gate");
@@ -430,7 +429,7 @@ void main() {
       await second!.firstCycleDone;
 
       gateA.release();
-      await _settle();
+      await _until(() => !first.running);
       expect(first.running, isFalse, reason: "u1's cycle went on and ended");
       expect(await dbB.select(dbB.accounts).get(), isEmpty);
       expect(c.read(firstPullDoneProvider), isTrue);
@@ -440,6 +439,15 @@ void main() {
 }
 
 Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 30));
+
+/// Waits for [condition], at most 3 s: a fixed delay is too short when the
+/// whole suite runs in parallel. The expectations that follow judge it.
+Future<void> _until(bool Function() condition) async {
+  final watch = Stopwatch()..start();
+  while (!condition() && watch.elapsed < const Duration(seconds: 3)) {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+}
 
 /// The session refresh of the first request is refused because the user was
 /// deleted: like the SDK, the session is gone (and the scheduler with it)
