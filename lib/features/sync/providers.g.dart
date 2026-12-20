@@ -661,21 +661,24 @@ final class AccountDataEraserProvider
 String _$accountDataEraserHash() => r'a02b117a7852ff63e6c1baa66df656bb4b5d774f';
 
 /// Deletes the local database of an account the server says no longer
-/// exists (spec §5.1), and retries at start the deletions that failed
+/// exists (spec §5.1; the `finan` it adopted stays: nobody confirmed that on
+/// this device), and retries at start the deletions that failed
 /// before. Kept alive by `SyncRunner` while cloud is on.
 
 @ProviderFor(accountGoneCleanup)
 final accountGoneCleanupProvider = AccountGoneCleanupProvider._();
 
 /// Deletes the local database of an account the server says no longer
-/// exists (spec §5.1), and retries at start the deletions that failed
+/// exists (spec §5.1; the `finan` it adopted stays: nobody confirmed that on
+/// this device), and retries at start the deletions that failed
 /// before. Kept alive by `SyncRunner` while cloud is on.
 
 final class AccountGoneCleanupProvider
     extends $FunctionalProvider<void, void, void>
     with $Provider<void> {
   /// Deletes the local database of an account the server says no longer
-  /// exists (spec §5.1), and retries at start the deletions that failed
+  /// exists (spec §5.1; the `finan` it adopted stays: nobody confirmed that on
+  /// this device), and retries at start the deletions that failed
   /// before. Kept alive by `SyncRunner` while cloud is on.
   AccountGoneCleanupProvider._()
     : super(
@@ -711,4 +714,4 @@ final class AccountGoneCleanupProvider
 }
 
 String _$accountGoneCleanupHash() =>
-    r'229cb0e6839c754364629a863bcaf5c62cd7af6a';
+    r'f4c6453ffad02971baf67ba04e7e979bb052515c';
