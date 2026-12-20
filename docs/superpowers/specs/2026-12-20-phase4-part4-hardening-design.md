@@ -1,6 +1,6 @@
 # Fase 4, parte 4: endurecimiento
 
-Estado: alcance elegido por Eduardo el 2026-12-20 (opción A). Diseño pendiente de su aprobación.
+Estado: aprobado por Eduardo el 2026-12-20. En construcción en la rama `feat/hardening`.
 
 ## Para qué
 Que los datos no queden legibles fuera de la app: en un archivo de respaldo, en la copia automática de Android o por código ajeno en la versión Web.
