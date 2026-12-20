@@ -42,6 +42,13 @@ void main() {
     await registry.removePendingDeletion('a');
     expect(await DeviceRegistry(storage).pendingDeletions(), {'b'});
 
+    expect(await registry.pendingDeletionIncludesLegacy('b'), isFalse);
+    await registry.addPendingDeletion('b', includeLegacy: true);
+    await registry.addPendingDeletion('b'); // does not take it back
+    expect(await DeviceRegistry(storage).pendingDeletionIncludesLegacy('b'), isTrue);
+    await registry.removePendingDeletion('b');
+    expect(await registry.pendingDeletionIncludesLegacy('b'), isFalse);
+
     storage.map[DeviceRegistry.pendingDeletionsKey] = 'garbage';
     expect(await registry.pendingDeletions(), isEmpty);
   });

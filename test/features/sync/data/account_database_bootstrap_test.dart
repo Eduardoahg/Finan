@@ -75,10 +75,17 @@ class MemRegistry implements DeviceRegistry {
   /// Writes that fail before one succeeds (secure storage refusing).
   int failWrites = 0;
 
+  /// Fails reading who adopted the legacy database while set.
+  bool failAdoptedRead = false;
+
   @override
-  Future<String?> legacyAdoptedBy() async => adopted;
+  Future<String?> legacyAdoptedBy() async {
+    if (failAdoptedRead) throw StateError('secure storage unavailable');
+    return adopted;
+  }
 
   final pending = <String>{};
+  final pendingLegacy = <String>{};
 
   /// Fails every call about the remembered deletions while set.
   bool failPending = false;
@@ -93,15 +100,23 @@ class MemRegistry implements DeviceRegistry {
   }
 
   @override
-  Future<void> addPendingDeletion(String userId) async {
+  Future<bool> pendingDeletionIncludesLegacy(String userId) async {
+    if (failPending) throw StateError('secure storage unavailable');
+    return pending.contains(userId) && pendingLegacy.contains(userId);
+  }
+
+  @override
+  Future<void> addPendingDeletion(String userId, {bool includeLegacy = false}) async {
     if (failPending || failPendingWrites) throw StateError('secure storage unavailable');
     pending.add(userId);
+    if (includeLegacy) pendingLegacy.add(userId);
   }
 
   @override
   Future<void> removePendingDeletion(String userId) async {
     if (failPending || failPendingWrites) throw StateError('secure storage unavailable');
     pending.remove(userId);
+    pendingLegacy.remove(userId);
   }
 
   @override
@@ -197,6 +212,22 @@ void main() {
     // The user works, signs out keeping the data, and the app starts again.
     await eraser.retryPending();
     expect(await store.hasData(accountDb), isTrue);
+  });
+
+  test('erasing what the account adopted leaves nothing to adopt again', () async {
+    final legacy = open(legacyDatabaseName, const Seeder());
+    await legacy.select(legacy.userSettings).get();
+    await legacy.close();
+    expect(await bootstrap().prepare(_user), isA<SetupReady>());
+    expect(registry.adopted, _user);
+
+    expect(await eraser.erase(_user, includeLegacy: true), isA<Ok<void>>());
+    expect(store.file(accountDb).existsSync(), isFalse);
+    expect(store.file(legacyDatabaseName).existsSync(), isFalse);
+
+    expect(registry.adopted, _user);
+    expect(await bootstrap().prepare(_user), isA<SetupReady>());
+    expect(store.file(legacyDatabaseName).existsSync(), isFalse);
   });
 
   test('an erase during the first download closes its database first', () async {

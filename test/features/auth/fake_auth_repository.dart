@@ -23,6 +23,10 @@ class FakeAuthRepository implements AuthRepository {
   final verified = <(String, String)>[];
   var signOutCalls = 0;
   var deleteCalls = 0;
+  Result<void> signOutResult = const Ok(null);
+
+  /// The SDK drops the session even when the server then fails.
+  bool signOutEndsSession = true;
   final modes = <AuthMode>[];
   Result<void> requestResult = const Ok(null);
   Result<void> verifyResult = const Ok(null);
@@ -70,8 +74,8 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<Result<void>> signOut() async {
     signOutCalls++;
-    emit(const AuthState.local());
-    return const Ok(null);
+    if (signOutEndsSession) emit(const AuthState.local());
+    return signOutResult;
   }
 
   @override

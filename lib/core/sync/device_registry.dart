@@ -19,31 +19,42 @@ class DeviceRegistry {
   static const String pendingDeletionsKey = 'finan.pending_deletions';
 
   /// Accounts whose local database still has to be deleted.
-  Future<Set<String>> pendingDeletions() => _serial(_readPendingDeletions);
+  Future<Set<String>> pendingDeletions() =>
+      _serial(() async => (await _readPendingDeletions()).keys.toSet());
 
-  Future<void> addPendingDeletion(String userId) => _serial(() async {
-    final ids = await _readPendingDeletions();
-    if (ids.add(userId)) await _writePendingDeletions(ids);
+  /// Whether the remembered deletion of [userId] includes the pre-account
+  /// database it adopted. False when none is remembered.
+  Future<bool> pendingDeletionIncludesLegacy(String userId) =>
+      _serial(() async => (await _readPendingDeletions())[userId] ?? false);
+
+  /// Once remembered with [includeLegacy] it stays so until removed.
+  Future<void> addPendingDeletion(String userId, {bool includeLegacy = false}) => _serial(() async {
+    final pending = await _readPendingDeletions();
+    final value = includeLegacy || (pending[userId] ?? false);
+    if (pending[userId] == value) return;
+    pending[userId] = value;
+    await _writePendingDeletions(pending);
   });
 
   Future<void> removePendingDeletion(String userId) => _serial(() async {
-    final ids = await _readPendingDeletions();
-    if (ids.remove(userId)) await _writePendingDeletions(ids);
+    final pending = await _readPendingDeletions();
+    if (pending.remove(userId) != null) await _writePendingDeletions(pending);
   });
 
-  Future<Set<String>> _readPendingDeletions() async {
+  /// Account id to whether its deletion includes the pre-account database.
+  Future<Map<String, bool>> _readPendingDeletions() async {
     final raw = await _storage.read(key: pendingDeletionsKey);
     if (raw == null) return {};
     try {
-      return {...(jsonDecode(raw) as List<dynamic>).cast<String>()};
+      return (jsonDecode(raw) as Map<String, dynamic>).map((k, v) => MapEntry(k, v as bool));
     } on Object {
       // Unreadable: delete nothing.
       return {};
     }
   }
 
-  Future<void> _writePendingDeletions(Set<String> ids) =>
-      _storage.write(key: pendingDeletionsKey, value: jsonEncode(ids.toList()));
+  Future<void> _writePendingDeletions(Map<String, bool> pending) =>
+      _storage.write(key: pendingDeletionsKey, value: jsonEncode(pending));
 
   Future<void> _tail = Future<void>.value();
 

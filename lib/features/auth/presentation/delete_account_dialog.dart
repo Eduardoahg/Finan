@@ -56,7 +56,9 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
         if (mounted && (route?.isCurrent ?? false)) Navigator.of(context).pop();
         // Deleting the account deletes its data on this device too (spec
         // §5.1). A failed account deletion keeps everything.
-        final erased = userId == null ? const Ok<void>(null) : await eraser.erase(userId);
+        final erased = userId == null
+            ? const Ok<void>(null)
+            : await eraser.erase(userId, includeLegacy: true);
         showRootMessage(switch (erased) {
           Ok<void>() => l10n.deleteAccountDone,
           Err<void>(failure: LocalDeletionFailure(willRetry: true)) =>

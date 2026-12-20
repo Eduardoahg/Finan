@@ -43,11 +43,11 @@ final class StorageFailure extends Failure {
   const StorageFailure([super.message = 'No se pudo guardar. Inténtalo de nuevo']);
 }
 
-/// The local data of an account could not be deleted. [willRetry] says whether
+/// Not all the local data of an account could be deleted. [willRetry] says whether
 /// the deletion was remembered, to be tried again at the next start.
 final class LocalDeletionFailure extends Failure {
   const LocalDeletionFailure({required this.willRetry})
-    : super('No se pudieron borrar los datos de este dispositivo');
+    : super('No se pudieron borrar todos los datos de este dispositivo');
 
   final bool willRetry;
 }

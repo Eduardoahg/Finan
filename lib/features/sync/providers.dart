@@ -229,13 +229,17 @@ AccountDataEraser accountDataEraser(Ref ref) => AccountDataEraser(
 );
 
 /// Deletes the local database of an account the server says no longer
-/// exists (spec §5.1), and retries at start the deletions that failed
+/// exists (spec §5.1; the `finan` it adopted stays: nobody confirmed that on
+/// this device), and retries at start the deletions that failed
 /// before. Kept alive by `SyncRunner` while cloud is on.
 @Riverpod(keepAlive: true)
 void accountGoneCleanup(Ref ref) {
   if (!ref.watch(cloudEnabledProvider)) return;
   final eraser = ref.watch(accountDataEraserProvider);
-  final sub = ref.watch(authRepositoryProvider).watchAccountGone().listen(eraser.erase);
+  final sub = ref
+      .watch(authRepositoryProvider)
+      .watchAccountGone()
+      .listen((userId) => unawaited(eraser.erase(userId)));
   ref.onDispose(sub.cancel);
   unawaited(eraser.retryPending());
 }

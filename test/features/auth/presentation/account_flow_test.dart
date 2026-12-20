@@ -253,7 +253,7 @@ void main() {
     await h.start();
     final repo = FakeAuthRepository(initial: _signedInAna);
     final store = FakeLocalDatabaseStore();
-    await _mount(tester, h.f, repo, store: store);
+    await _mount(tester, h.f, repo, store: store, registry: MemRegistry()..adopted = 'u1');
     _go(tester, Routes.userAccount);
     await tester.pumpAndSettle();
 
@@ -286,7 +286,7 @@ void main() {
       find.text('Cuenta eliminada. Sus datos se borraron de este dispositivo.'),
       findsOneWidget,
     );
-    expect(store.deleted, ['finan_u1']);
+    expect(store.deleted, ['finan_u1', 'finan']);
     await h.dispose();
   });
 
@@ -354,6 +354,43 @@ void main() {
     expect(repo.signOutCalls, 1);
     expect(find.byType(WelcomePage), findsOneWidget);
     expect(store.deleted, ['finan_u1']);
+    await h.dispose();
+  });
+
+  testWidgets('a server error on sign-out still deletes the data once the session ended', (
+    tester,
+  ) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final store = FakeLocalDatabaseStore();
+    final repo = FakeAuthRepository(initial: _signedInAna)
+      ..signOutResult = const Err(AuthFailure('El servidor tuvo un problema'));
+    await _mount(tester, h.f, repo, store: store, registry: MemRegistry()..adopted = 'u1');
+    await _openSignOut(tester);
+    await tester.tap(_deleteLocalBox);
+    await _frames(tester);
+    await tester.tap(_signOutConfirm);
+    await tester.pumpAndSettle();
+    expect(find.byType(WelcomePage), findsOneWidget);
+    expect(store.deleted, ['finan_u1', 'finan']);
+    await h.dispose();
+  });
+
+  testWidgets('a sign-out that keeps the session deletes nothing and says why', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final store = FakeLocalDatabaseStore();
+    final repo = FakeAuthRepository(initial: _signedInAna)
+      ..signOutEndsSession = false
+      ..signOutResult = const Err(AuthFailure('El servidor tuvo un problema'));
+    await _mount(tester, h.f, repo, store: store);
+    await _openSignOut(tester);
+    await tester.tap(_deleteLocalBox);
+    await _frames(tester);
+    await tester.tap(_signOutConfirm);
+    await tester.pumpAndSettle();
+    expect(find.text('El servidor tuvo un problema'), findsOneWidget);
+    expect(store.deleted, isEmpty);
     await h.dispose();
   });
 
@@ -430,7 +467,7 @@ void main() {
     expect(find.byType(WelcomePage), findsOneWidget);
     expect(
       find.text(
-        'No se pudieron borrar los datos de este dispositivo. Se intentará de nuevo al abrir la app.',
+        'No se pudieron borrar todos los datos de este dispositivo. Se intentará de nuevo al abrir la app.',
       ),
       findsOneWidget,
     );
@@ -461,7 +498,7 @@ void main() {
     await _frames(tester);
     await tester.tap(_signOutConfirm);
     await tester.pumpAndSettle();
-    expect(find.textContaining('No se pudieron borrar los datos'), findsOneWidget);
+    expect(find.textContaining('No se pudieron borrar todos los datos'), findsOneWidget);
     expect(find.textContaining('Se intentará de nuevo'), findsNothing);
     await tester.pumpWidget(const SizedBox());
 
@@ -510,7 +547,7 @@ void main() {
       expect(
         find.text(
           failed
-              ? 'Cuenta eliminada, pero no se pudieron borrar sus datos de este dispositivo. '
+              ? 'Cuenta eliminada, pero no se pudieron borrar todos sus datos de este dispositivo. '
                     'Se intentará de nuevo al abrir la app.'
               : 'Cuenta eliminada. Sus datos se borraron de este dispositivo.',
         ),
@@ -526,7 +563,7 @@ void main() {
     await h.start();
     final repo = FakeAuthRepository(initial: _signedInAna);
     final store = FakeLocalDatabaseStore();
-    await _mount(tester, h.f, repo, store: store);
+    await _mount(tester, h.f, repo, registry: MemRegistry()..adopted = 'u1', store: store);
 
     await repo.signOutGoneAccount('u1');
     await tester.pumpAndSettle();
@@ -544,7 +581,14 @@ void main() {
     final store = FakeLocalDatabaseStore();
     final remote = FakeSyncRemote(userId: 'u1')
       ..failOnCall(1, error: const SyncAuthException.accountGone());
-    await _mount(tester, h.f, repo, store: store, remote: remote);
+    await _mount(
+      tester,
+      h.f,
+      repo,
+      registry: MemRegistry()..adopted = 'u1',
+      store: store,
+      remote: remote,
+    );
     await tester.pumpAndSettle();
     expect(find.byType(WelcomePage), findsOneWidget);
     expect(store.deleted, ['finan_u1']);

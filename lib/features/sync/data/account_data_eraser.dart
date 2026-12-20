@@ -13,6 +13,11 @@ import '../../../core/sync/device_registry.dart';
 /// again at the next start ([retryPending]), unless the account signs in
 /// before that ([accountReturned]): the database of an account that came
 /// back is never deleted. Operations on one account run one at a time.
+///
+/// When the user asked for it on this device, the pre-account database
+/// (`finan`) goes too, but only if it was adopted by that same account, whose
+/// database holds a copy of it. Its adoption mark stays, so an emptied
+/// `finan` is never adopted again.
 class AccountDataEraser {
   AccountDataEraser({
     required this._store,
@@ -31,9 +36,16 @@ class AccountDataEraser {
   final _busy = <String, Future<void>>{};
 
   /// Closes the database of [userId] if it is still open, then deletes it.
-  /// Never throws. On [Err] the data stays on the device, and its
-  /// [LocalDeletionFailure] says whether it is tried again at the next start.
-  Future<Result<void>> erase(String userId) => _exclusive(userId, () => _erase(userId));
+  /// Never throws. On [Err] all or part of the data stays on the device, and
+  /// its [LocalDeletionFailure] says whether it is tried again at the next
+  /// start.
+  ///
+  /// [includeLegacy] also deletes the `finan` database this account adopted.
+  /// Only for a deletion the user confirmed on this device (sign-out with the
+  /// box checked, account deletion), never because the server says the
+  /// account is gone. If nobody can tell who adopted it, nothing is deleted.
+  Future<Result<void>> erase(String userId, {bool includeLegacy = false}) =>
+      _exclusive(userId, () => _erase(userId, includeLegacy: includeLegacy));
 
   /// Tries again the deletions that failed in earlier runs. Never throws.
   Future<void> retryPending() async {
@@ -41,7 +53,11 @@ class AccountDataEraser {
       for (final userId in await _registry.pendingDeletions()) {
         await _exclusive(userId, () async {
           // The account may have come back since the list was read.
-          if ((await _registry.pendingDeletions()).contains(userId)) await _erase(userId);
+          if (!(await _registry.pendingDeletions()).contains(userId)) return;
+          await _erase(
+            userId,
+            includeLegacy: await _registry.pendingDeletionIncludesLegacy(userId),
+          );
         });
       }
     } on Object catch (e, stack) {
@@ -59,21 +75,37 @@ class AccountDataEraser {
     }
   });
 
-  Future<Result<void>> _erase(String userId) async {
+  Future<Result<void>> _erase(String userId, {required bool includeLegacy}) async {
     final name = accountDatabaseName(userId);
     try {
       if (_isSignedIn(userId)) return _keptForSession();
+      // Asked before anything is deleted. The mark is only written once the
+      // whole copy was committed, so it also proves that `finan` was copied.
+      final legacyToo = includeLegacy && await _registry.legacyAdoptedBy() == userId;
       // Native delete fails while the file is open (Windows file lock).
       await _open.closeNamed(name);
       if (_isSignedIn(userId)) return _keptForSession();
       await _store.delete(name);
       AppLogger.info('local account database deleted');
+      if (legacyToo) {
+        if (_isSignedIn(userId)) return _keptForSession();
+        await _open.closeNamed(legacyDatabaseName);
+        if (_isSignedIn(userId)) return _keptForSession();
+        await _store.delete(legacyDatabaseName);
+        AppLogger.info('adopted legacy database deleted');
+      }
     } on Object catch (e, stack) {
       AppLogger.error('could not delete the local account database', e, stack);
-      final remembered = await _updateRegistry(() => _registry.addPendingDeletion(userId));
+      final remembered = await _updateRegistry(
+        () => _registry.addPendingDeletion(userId, includeLegacy: includeLegacy),
+      );
       return Err(LocalDeletionFailure(willRetry: remembered));
     }
-    await _updateRegistry(() => _registry.removePendingDeletion(userId));
+    await _updateRegistry(() async {
+      // A deletion of `finan` the user asked for is still owed.
+      if (!includeLegacy && await _registry.pendingDeletionIncludesLegacy(userId)) return;
+      await _registry.removePendingDeletion(userId);
+    });
     return const Ok(null);
   }
 

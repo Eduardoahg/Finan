@@ -34,10 +34,14 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     final eraser = ref.read(accountDataEraserProvider);
     final l10n = context.l10n;
     setState(() => _busy = true);
-    final result = await ref.read(authRepositoryProvider).signOut();
+    final auth = ref.read(authRepositoryProvider);
+    final result = await auth.signOut();
+    // Not `result is Ok`: the SDK drops the session before it tells the
+    // server, so a server error still leaves the user signed out.
+    final ended = auth.current is! AuthSignedIn;
     // Only once the session ended, so the account database is closed first.
-    if (result is Ok<void> && deleteLocal && userId != null) {
-      switch (await eraser.erase(userId)) {
+    if (ended && deleteLocal && userId != null) {
+      switch (await eraser.erase(userId, includeLegacy: true)) {
         case Ok<void>():
           break;
         case Err<void>(failure: LocalDeletionFailure(willRetry: true)):
@@ -48,7 +52,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    if (result is Err<void>) showMessage(context, result.failure.message);
+    if (!ended && result is Err<void>) showMessage(context, result.failure.message);
   }
 
   @override
