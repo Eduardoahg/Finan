@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +8,7 @@ import '../../../core/db/database_provider.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/l10n.dart';
+import '../../app_lock/providers.dart';
 import '../../sync/providers.dart';
 import '../providers.dart';
 
@@ -46,6 +49,7 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
     // Read before the session ends.
     final userId = ref.read(sessionUserIdProvider);
     final eraser = ref.read(accountDataEraserProvider);
+    final lock = ref.read(appLockProvider.notifier);
     final l10n = context.l10n;
     final route = ModalRoute.of(context);
     final result = await ref.read(authRepositoryProvider).deleteAccount();
@@ -54,6 +58,7 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
         // The session ended: the redirect to the welcome page removes this
         // dialog, maybe already did. Nothing below may depend on it.
         if (mounted && (route?.isCurrent ?? false)) Navigator.of(context).pop();
+        unawaited(lock.clear());
         // Deleting the account deletes its data on this device too (spec
         // §5.1). A failed account deletion keeps everything.
         final erased = userId == null

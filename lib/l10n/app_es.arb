@@ -1120,6 +1120,7 @@
   "forgotPinBody": "Te enviaremos un código a {email}. Con él puedes crear otro PIN. Tus datos no se tocan.",
   "@forgotPinBody": {"placeholders": {"email": {"type": "String"}}},
   "forgotPinSend": "Enviar código",
+  "forgotPinConfirm": "Continuar",
   "newPinTitle": "Elige un PIN de 6 dígitos",
   "newPinRepeat": "Escríbelo otra vez",
   "newPinMismatch": "Los PIN no coinciden. Empieza de nuevo.",

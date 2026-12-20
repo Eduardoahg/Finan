@@ -6038,6 +6038,12 @@ abstract class AppLocalizations {
   /// **'Enviar código'**
   String get forgotPinSend;
 
+  /// No description provided for @forgotPinConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Continuar'**
+  String get forgotPinConfirm;
+
   /// No description provided for @newPinTitle.
   ///
   /// In es, this message translates to:

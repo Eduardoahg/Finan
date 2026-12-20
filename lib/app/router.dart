@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/accounts/presentation/account_detail_page.dart';
 import '../features/accounts/presentation/account_form_page.dart';
 import '../features/accounts/presentation/accounts_page.dart';
+import '../features/app_lock/presentation/security_page.dart';
 import '../features/auth/domain/auth_mode.dart';
 import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/account_page.dart';
@@ -85,6 +86,7 @@ abstract final class Routes {
   static const preferences = '/more/preferences';
   static const exchangeRates = '/more/exchange-rates';
   static const userAccount = '/more/account';
+  static const security = '/more/security';
   static const welcome = '/welcome';
   static const signIn = '/welcome/sign-in';
   static const signUp = '/welcome/sign-up';
@@ -311,6 +313,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(path: 'categories', builder: (context, state) => const CategoriesPage()),
                   if (cloud)
                     GoRoute(path: 'account', builder: (context, state) => const AccountPage()),
+                  GoRoute(path: 'security', builder: (context, state) => const SecurityPage()),
                   GoRoute(
                     path: 'income-sources',
                     builder: (context, state) => const IncomeSourcesPage(),

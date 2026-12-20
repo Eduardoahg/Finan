@@ -166,6 +166,47 @@ final class BiometricAuthProvider
 
 String _$biometricAuthHash() => r'99041038f07efa15d22ea11f2beb9f2ac4efdada';
 
+/// Read again each time the security page opens: the user may have enrolled a
+/// fingerprint meanwhile.
+
+@ProviderFor(biometricsAvailable)
+final biometricsAvailableProvider = BiometricsAvailableProvider._();
+
+/// Read again each time the security page opens: the user may have enrolled a
+/// fingerprint meanwhile.
+
+final class BiometricsAvailableProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+    with $FutureModifier<bool>, $FutureProvider<bool> {
+  /// Read again each time the security page opens: the user may have enrolled a
+  /// fingerprint meanwhile.
+  BiometricsAvailableProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'biometricsAvailableProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$biometricsAvailableHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<bool> create(Ref ref) {
+    return biometricsAvailable(ref);
+  }
+}
+
+String _$biometricsAvailableHash() => r'9432bdd97a7208372305cb64230f602af4be57a7';
+
 /// Signed-in account, read synchronously: `authStateProvider` has no value
 /// yet in the first frame, and the app must not show through it.
 
@@ -288,7 +329,7 @@ final class AppLockProvider extends $NotifierProvider<AppLock, AppLockState> {
   }
 }
 
-String _$appLockHash() => r'ff8e725e0cd35f2d2bab2dd7dca06dbab564691d';
+String _$appLockHash() => r'cf5919de495aa8091ce69a7964c1d3a31e934d51';
 
 /// Owns the lock of this device: the stored record and whether it is closed.
 

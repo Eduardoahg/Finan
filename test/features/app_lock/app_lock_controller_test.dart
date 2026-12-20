@@ -256,6 +256,14 @@ void main() {
       expect(store.stored, isA<NoLock>());
     });
 
+    test('an account deleted elsewhere takes its lock with it', () async {
+      final c = start(SavedLock(fakeRecord()));
+      await auth.signOutGoneAccount('u1');
+      await pumpEventQueue();
+      expect(c.read(appLockProvider).enabled, isFalse);
+      expect(store.stored, isA<NoLock>());
+    });
+
     test('works in a build without cloud', () async {
       final c = start(SavedLock(fakeRecord(userId: null)), cloud: false);
       expect(locked(c), isTrue);

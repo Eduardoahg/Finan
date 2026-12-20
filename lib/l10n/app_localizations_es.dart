@@ -3397,6 +3397,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get forgotPinSend => 'Enviar código';
 
   @override
+  String get forgotPinConfirm => 'Continuar';
+
+  @override
   String get newPinTitle => 'Elige un PIN de 6 dígitos';
 
   @override

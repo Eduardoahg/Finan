@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +11,7 @@ import '../domain/auto_lock_policy.dart';
 import '../providers.dart';
 import 'lock_logo.dart';
 import 'lock_page.dart';
+import 'lock_platform.dart';
 
 /// Covers the whole app while it is locked, dialogs and messages included.
 /// Not a route: [child] stays alive underneath, so after the PIN the user is
@@ -38,9 +38,6 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
 
   /// Focus to give back after the PIN.
   FocusNode? _focusBefore;
-
-  /// A window that can lose the focus and stay in view.
-  static bool get _windowed => kIsWeb || defaultTargetPlatform == TargetPlatform.windows;
 
   AppLock get _lock => ref.read(appLockProvider.notifier);
   int get _now => ref.read(clockProvider).now().millisecondsSinceEpoch;
@@ -95,7 +92,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _onReturn();
-    } else if (state != AppLifecycleState.inactive || _windowed) {
+    } else if (state != AppLifecycleState.inactive || isWindowedPlatform) {
       _onLeave();
     }
   }
@@ -106,7 +103,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
     final delay = (record?.delay ?? AutoLockDelay.immediately).duration;
     _leftAtMs = _now;
     _idleTimer?.cancel();
-    if (_windowed && (record?.hideOnBlur ?? true)) setState(() => _covered = true);
+    if (isWindowedPlatform && (record?.hideOnBlur ?? true)) setState(() => _covered = true);
     if (delay == Duration.zero) {
       _lock.lock();
     } else {
@@ -138,7 +135,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
   /// Starts counting the time without keyboard or mouse from now.
   void _startIdle() {
     _idleTimer?.cancel();
-    if (!_windowed || !_armed || _leftAtMs != null) return;
+    if (!isWindowedPlatform || !_armed || _leftAtMs != null) return;
     _lastUseMs = _now;
     _idleTimer = Timer(AutoLockPolicy.idle, _checkIdle);
   }

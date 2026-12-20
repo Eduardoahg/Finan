@@ -15,6 +15,14 @@ abstract interface class AuthRepository {
   /// Verifies the code. Invalid input → [ValidationFailure] (no network call).
   Future<Result<void>> verifyCode(String email, String code);
 
+  /// Sends a code to the email of the signed-in account, to confirm that its
+  /// owner is here. The session and [watchState] do not change.
+  Future<Result<void>> requestIdentityCode();
+
+  /// Verifies a code from [requestIdentityCode]. `Ok` only when it belongs to
+  /// the signed-in account. [watchState] does not change.
+  Future<Result<void>> confirmIdentity(String code);
+
   /// Signs out. Local data is kept.
   Future<Result<void>> signOut();
 

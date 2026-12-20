@@ -71,6 +71,19 @@ class FakeAuthRepository implements AuthRepository {
     return r;
   }
 
+  var identityRequests = 0;
+  Result<void> identityRequestResult = const Ok(null);
+  Result<void> identityResult = const Ok(null);
+
+  @override
+  Future<Result<void>> requestIdentityCode() async {
+    identityRequests++;
+    return identityRequestResult;
+  }
+
+  @override
+  Future<Result<void>> confirmIdentity(String code) async => identityResult;
+
   @override
   Future<Result<void>> signOut() async {
     signOutCalls++;

@@ -419,4 +419,53 @@ void main() {
       expect(repo.current, const AuthState.codeSent('a@b.co'));
     });
   });
+
+  group('identity of the signed-in account', () {
+    late List<AuthState> states;
+    setUp(() async {
+      gw.setUser((email: 'ana@example.com', userId: 'u1'));
+      states = [];
+      final sub = repo.watchState().listen(states.add);
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+      states.clear();
+    });
+
+    test('sends the code to its email, creates nobody and changes no state', () async {
+      expect((await repo.requestIdentityCode()).isOk, isTrue);
+      expect(gw.calls, ['send:ana@example.com']);
+      expect(gw.lastCreateUser, isFalse);
+      expect((await repo.confirmIdentity('123 456')).isOk, isTrue);
+      expect(gw.calls.last, 'verify:ana@example.com:123456');
+      await pumpEventQueue();
+      expect(states, isEmpty);
+      expect(repo.current, const AuthState.signedIn(email: 'ana@example.com', userId: 'u1'));
+    });
+
+    test('a session of another user afterwards is refused', () async {
+      gw.setUser((email: 'ana@example.com', userId: 'u2'));
+      // The fake signs in as u1.
+      expect(((await repo.confirmIdentity('123456')) as Err<void>).failure, isA<AuthFailure>());
+    });
+
+    test('reports a bad code, a wrong one and no connection', () async {
+      expect(
+        ((await repo.confirmIdentity('12')) as Err<void>).failure,
+        isA<ValidationFailure>(),
+      );
+      gw.verifyError = const AuthApiException('expired', statusCode: '403', code: 'otp_expired');
+      expect(
+        ((await repo.confirmIdentity('123456')) as Err<void>).failure.message,
+        'El código no es válido o venció',
+      );
+      gw.sendError = TimeoutException('x');
+      expect(((await repo.requestIdentityCode()) as Err<void>).failure, isA<NetworkFailure>());
+    });
+  });
+
+  test('without a session there is no identity to confirm', () async {
+    expect((await repo.requestIdentityCode()).isOk, isFalse);
+    expect((await repo.confirmIdentity('123456')).isOk, isFalse);
+    expect(gw.calls, isEmpty);
+  });
 }

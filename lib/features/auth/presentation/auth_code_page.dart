@@ -10,6 +10,7 @@ import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
+import '../../app_lock/providers.dart';
 import '../domain/auth_mode.dart';
 import '../providers.dart';
 
@@ -71,9 +72,13 @@ class _AuthCodePageState extends ConsumerState<AuthCodePage> {
       _verifying = true;
       _error = null;
     });
+    // Read before: the router may take this page away once signed in.
+    final lock = ref.read(appLockProvider.notifier);
     final result = await ref
         .read(authRepositoryProvider)
         .verifyCode(widget.email, _controller.text);
+    // The code proves who is here, so the PIN is not asked on top of it.
+    if (result.isOk) lock.identityConfirmed();
     if (!mounted) return;
     switch (result) {
       case Ok<void>():

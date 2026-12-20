@@ -36,6 +36,11 @@ PinHasher pinHasher(Ref ref) => const Argon2PinHasher();
 @Riverpod(keepAlive: true)
 BiometricAuth biometricAuth(Ref ref) => LocalBiometricAuth();
 
+/// Read again each time the security page opens: the user may have enrolled a
+/// fingerprint meanwhile.
+@riverpod
+Future<bool> biometricsAvailable(Ref ref) => ref.watch(biometricAuthProvider).available();
+
 /// Signed-in account, read synchronously: `authStateProvider` has no value
 /// yet in the first frame, and the app must not show through it.
 @Riverpod(keepAlive: true)
@@ -71,6 +76,12 @@ class AppLock extends _$AppLock {
     ref.listen(lockAccountIdProvider, (_, account) {
       if (_isForeign(state.record, account)) unawaited(clear());
     });
+    if (ref.watch(cloudEnabledProvider)) {
+      final gone = ref.watch(authRepositoryProvider).watchAccountGone().listen((userId) {
+        if (state.record?.userId == userId) unawaited(clear());
+      });
+      ref.onDispose(gone.cancel);
+    }
     switch (ref.watch(initialLockProvider)) {
       case NoLock():
         return const AppLockState();

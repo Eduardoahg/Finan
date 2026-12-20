@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +8,8 @@ import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
+import '../../app_lock/providers.dart';
+import '../../auth/domain/auth_state.dart';
 import '../../auth/providers.dart';
 import '../domain/setup_outcome.dart';
 import '../providers.dart';
@@ -18,7 +22,11 @@ class AccountSetupPage extends ConsumerWidget {
   /// The way out of a setup that keeps failing. Deletes nothing: the router
   /// goes to the welcome page when the session ends.
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
-    final result = await ref.read(authRepositoryProvider).signOut();
+    final auth = ref.read(authRepositoryProvider);
+    final lock = ref.read(appLockProvider.notifier);
+    final result = await auth.signOut();
+    // The session may have ended even when the server failed.
+    if (auth.current is! AuthSignedIn) unawaited(lock.clear());
     if (result is Err<void> && context.mounted) showMessage(context, result.failure.message);
   }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +9,7 @@ import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
+import '../../app_lock/providers.dart';
 import '../../sync/presentation/sync_status_tile.dart';
 import '../../sync/providers.dart';
 import '../domain/auth_state.dart';
@@ -35,10 +38,12 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     final l10n = context.l10n;
     setState(() => _busy = true);
     final auth = ref.read(authRepositoryProvider);
+    final lock = ref.read(appLockProvider.notifier);
     final result = await auth.signOut();
     // Not `result is Ok`: the SDK drops the session before it tells the
     // server, so a server error still leaves the user signed out.
     final ended = auth.current is! AuthSignedIn;
+    if (ended) unawaited(lock.clear());
     // Only once the session ended, so the account database is closed first.
     if (ended && deleteLocal && userId != null) {
       switch (await eraser.erase(userId, includeLegacy: true)) {

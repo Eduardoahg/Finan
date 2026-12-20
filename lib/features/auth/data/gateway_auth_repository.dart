@@ -151,6 +151,37 @@ class GatewayAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Result<void>> requestIdentityCode() async {
+    final user = _gateway.currentUser;
+    if (user == null || user.email.isEmpty) return const Err(AuthFailure());
+    try {
+      await _gateway.sendOtp(user.email, createUser: false);
+    } on Object catch (err) {
+      return Err(_map(err));
+    }
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> confirmIdentity(String code) async {
+    final user = _gateway.currentUser;
+    if (user == null || user.email.isEmpty) return const Err(AuthFailure());
+    final clean = normalizeOtp(code);
+    if (clean == null) {
+      return const Err(ValidationFailure({'code': 'El código tiene 6 dígitos'}));
+    }
+    try {
+      await _gateway.verifyOtp(user.email, clean);
+    } on Object catch (err) {
+      return Err(_map(err, invalidCode: true));
+    }
+    // The server answers with a new session: it must be of the same user.
+    return _gateway.currentUser?.userId == user.userId
+        ? const Ok(null)
+        : const Err(AuthFailure());
+  }
+
+  @override
   Future<Result<void>> signOut() async {
     try {
       await _gateway.signOut();

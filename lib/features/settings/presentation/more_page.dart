@@ -99,6 +99,13 @@ class MorePage extends ConsumerWidget {
                         const Divider(indent: 56),
                       ],
                       tile(
+                        Icons.lock_outline,
+                        context.l10n.securityTitle,
+                        context.l10n.securityMoreSubtitle,
+                        Routes.security,
+                      ),
+                      const Divider(indent: 56),
+                      tile(
                         Icons.tune_outlined,
                         'Preferencias',
                         'Moneda base, monedas y tema',
