@@ -95,7 +95,12 @@ class AppDatabase extends _$AppDatabase {
   /// `loan_payments.installment_id` that points to it) and marks it pending
   /// upload. Foreign keys are off during migrations, so the ids can change in
   /// place.
-  Future<void> _rekeyInstallments() async {
+  ///
+  /// One transaction: a payment never points to an id its installment no
+  /// longer has, and a migration cut off here starts over from the old ids.
+  /// (No released build ran this step without it, so no half-done database
+  /// exists to repair.)
+  Future<void> _rekeyInstallments() => transaction(() async {
     // Raw SQL with explicit columns and bound variables, so this step does not
     // depend on columns that later schema versions add to these tables.
     final rows = await customSelect(
@@ -122,7 +127,7 @@ class AppDatabase extends _$AppDatabase {
         updates: {},
       );
     }
-  }
+  });
 
   @override
   int get schemaVersion => 7;

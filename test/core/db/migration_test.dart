@@ -874,6 +874,33 @@ void main() {
       await db.close();
     });
 
+    test('v6 -> v7 cut off between the two updates leaves no payment without its row', () async {
+      final schema = await verifier.schemaAt(6);
+      schema.rawDatabase
+        ..execute(_insertAccount)
+        ..execute(insertLoan)
+        ..execute(installment('0190-a', 1))
+        ..execute(
+          'INSERT INTO loan_payments (id, created_at, updated_at, loan_id, '
+          "installment_id, paid_on, kind) VALUES ('p1', 1, 1, 'l1', '0190-a', "
+          "'2026-02-01', 'installment')",
+        )
+        ..execute(
+          'CREATE TRIGGER cut BEFORE UPDATE ON loan_payments '
+          "BEGIN SELECT RAISE(ABORT, 'cut off'); END",
+        );
+      final cut = AppDatabase(schema.newConnection());
+      await expectLater(cut.customSelect('SELECT 1').get(), throwsA(anything));
+      await cut.close();
+      schema.rawDatabase.execute('DROP TRIGGER cut');
+
+      final db = AppDatabase(schema.newConnection());
+      final payment = await db.customSelect('SELECT installment_id FROM loan_payments').getSingle();
+      expect(payment.read<String>('installment_id'), DeterministicIds.installment('l1', 1));
+      expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+      await db.close();
+    });
+
     test('v6 -> v7 gives deleted installments sharing a seq a retired id', () async {
       final schema = await verifier.schemaAt(6);
       // The shipped v6 index forbids this state, so build it by hand to cover
