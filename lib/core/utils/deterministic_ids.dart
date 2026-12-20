@@ -31,6 +31,11 @@ abstract final class DeterministicIds {
   static String installmentPaymentTx(String installmentId, InstallmentPart part) =>
       _uuid.v5(_finanNamespace, 'installment-payment:$installmentId:${part.name}');
 
+  /// Row [id] of a backup that belongs to nobody or to someone else,
+  /// imported into account [userId].
+  static String imported(String userId, String id) =>
+      _uuid.v5(_finanNamespace, 'imported:$userId:$id');
+
   /// Category the app creates by itself: [scope] names the account, [path]
   /// is its kind and names from the root, [n] counts the earlier ones that
   /// the user renamed or deleted.

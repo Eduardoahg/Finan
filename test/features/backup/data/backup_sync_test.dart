@@ -220,6 +220,48 @@ void main() {
     }
   });
 
+  group('a backup made before accounts (rows without an owner)', () {
+    Future<Map<String, int>> live(AppDatabase db) async => {
+      for (final t in _syncTables)
+        t: (await db.customSelect('SELECT id FROM $t WHERE deleted_at IS NULL').get()).length,
+    };
+
+    test('gets new ids in an account that does not hold its rows, the same each time', () async {
+      await seed(source);
+      final json = await JsonBackupService(source.db, source.clock).exportJson();
+      final fileIds = {for (final t in _syncTables) ...await _ids(source.db, t)};
+      final backup = JsonBackupService(target.db, target.clock, currentUserId: 'user-b');
+      await target.newAccount('USD'); // not a pristine database
+
+      ok(await backup.import(json));
+      for (final t in _syncTables) {
+        expect((await _ids(target.db, t)).intersection(fileIds), isEmpty, reason: t);
+      }
+      final loan = await target.db.select(target.db.loans).getSingle();
+      expect(loan.userId, 'user-b');
+      expect(await target.installments(loan.id), hasLength(12));
+
+      final once = await live(target.db);
+      ok(await backup.import(json));
+      expect(await live(target.db), once, reason: 'a second import adds nothing');
+    });
+
+    test('keeps its ids in the account that holds its rows', () async {
+      await seed(source);
+      final json = await JsonBackupService(source.db, source.clock).exportJson();
+      final before = await live(source.db);
+      final ids = {for (final t in _syncTables) t: await _ids(source.db, t)};
+      // The account adopted this very data.
+      for (final t in _syncTables) {
+        await source.db.customStatement("UPDATE $t SET user_id = 'user-a'");
+      }
+
+      ok(await JsonBackupService(source.db, source.clock, currentUserId: 'user-a').import(json));
+      expect(await live(source.db), before);
+      expect({for (final t in _syncTables) t: await _ids(source.db, t)}, ids);
+    });
+  });
+
   test('a backup from another account is imported with new ids', () async {
     final (loanId, _) = await seed(source);
     await source.db.customStatement("UPDATE accounts SET user_id = 'user-a'");

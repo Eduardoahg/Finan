@@ -8,7 +8,6 @@ import '../../../core/money/currency.dart';
 import '../../../core/money/money.dart';
 import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
-import '../../../core/utils/id_generator.dart';
 import '../domain/backup_models.dart';
 import 'backup_rekey.dart';
 
@@ -41,9 +40,7 @@ typedef _Handler = ({
 /// day), not by id, so two devices that created the same one under different
 /// ids keep a single live row: the newer one.
 class JsonBackupService {
-  JsonBackupService(this._db, this._clock, {String? currentUserId, IdGenerator? ids})
-    : _userId = currentUserId,
-      _ids = ids ?? IdGenerator();
+  JsonBackupService(this._db, this._clock, {String? currentUserId}) : _userId = currentUserId;
 
   final AppDatabase _db;
   final Clock _clock;
@@ -51,7 +48,6 @@ class JsonBackupService {
   /// Account that owns what is written; `null` without cloud (rows keep the
   /// `userId` of the file).
   final String? _userId;
-  final IdGenerator _ids;
 
   Value<String?> get _owner => Value.absentIfNull(_userId);
 
@@ -131,10 +127,10 @@ class JsonBackupService {
     final parsed = _parse(text);
     if (parsed case Err(:final failure)) return Err(failure);
     final tables = (parsed as Ok<Map<String, List<Map<String, dynamic>>>>).value;
-    _prepare(tables);
 
     try {
       final summary = await _db.transaction(() async {
+        await _prepare(tables);
         final summary = await _apply(tables);
         if (dryRun) throw _DryRun(summary);
         return summary;
@@ -156,9 +152,18 @@ class JsonBackupService {
   /// Makes the parsed file writable under sync: another account's file is
   /// re-keyed, installments get their deterministic ids and every row is
   /// owned by the current account.
-  void _prepare(BackupTables tables) {
+  ///
+  /// A file without owners comes from before accounts. The account that
+  /// adopted that data holds the same ids and keeps them; for any other one
+  /// they may exist on the server under their real owner, which would refuse
+  /// the upload forever, so it counts as another account's.
+  Future<void> _prepare(BackupTables tables) async {
     final user = _userId;
-    if (user != null && BackupRekey.isForeign(tables, user)) BackupRekey.rekey(tables, _ids);
+    if (user != null &&
+        (BackupRekey.isForeign(tables, user) ||
+            (BackupRekey.isUnowned(tables) && !await _holdsAnyRow(tables)))) {
+      BackupRekey.rekey(tables, user);
+    }
     BackupRekey.normaliseInstallments(tables);
     if (user == null) return;
     for (final rows in tables.values) {
@@ -166,6 +171,19 @@ class JsonBackupService {
         row['userId'] = user;
       }
     }
+  }
+
+  /// Whether this database has any row of the file (settings aside), by id.
+  Future<bool> _holdsAnyRow(BackupTables tables) async {
+    for (final h in _handlers) {
+      // Table name comes from generated code, never from the file.
+      final local = {
+        for (final r in await _db.customSelect('SELECT id FROM ${h.table.actualTableName}').get())
+          r.read<String>('id'),
+      };
+      if (tables[h.name]!.any((r) => local.contains(r['id']))) return true;
+    }
+    return false;
   }
 
   Result<Map<String, List<Map<String, dynamic>>>> _parse(String text) {

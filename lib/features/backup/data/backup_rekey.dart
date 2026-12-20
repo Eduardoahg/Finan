@@ -1,5 +1,4 @@
 import '../../../core/utils/deterministic_ids.dart';
-import '../../../core/utils/id_generator.dart';
 
 typedef BackupTables = Map<String, List<Map<String, dynamic>>>;
 
@@ -42,16 +41,22 @@ abstract final class BackupRekey {
     (rows) => rows.any((r) => r['userId'] is String && r['userId'] != currentUserId),
   );
 
+  /// Whether no row says who owns it: the file was made without an account.
+  static bool isUnowned(BackupTables tables) =>
+      tables.values.every((rows) => rows.every((r) => r['userId'] is! String));
+
   /// Gives every row (but the settings row) a new id and rewrites every
-  /// reference to it. Installments and rule occurrences get their
-  /// deterministic ids from the new parents.
-  static void rekey(BackupTables tables, IdGenerator ids) {
+  /// reference to it. The new ids derive from [userId] and the old ones, so
+  /// importing the same file again finds the rows of the first time.
+  /// Installments and rule occurrences get their deterministic ids from the
+  /// new parents.
+  static void rekey(BackupTables tables, String userId) {
     final map = <String, String>{};
     for (final entry in tables.entries) {
       if (entry.key == 'userSettings') continue;
       for (final row in entry.value) {
         final id = row['id'] as String;
-        map[id] = ids.next();
+        map[id] = DeterministicIds.imported(userId, id);
       }
     }
     // Occurrences first need their rule's new id: they are not random.
