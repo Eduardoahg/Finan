@@ -38,7 +38,14 @@ class Argon2BackupCipher implements BackupCipher {
       case Err(:final failure):
         return Err(failure);
       case Ok(:final value):
-        final backup = await compute(_open, (value, password));
+        String? backup;
+        try {
+          backup = await compute(_open, (value, password));
+        } on Object {
+          // Whatever breaks while opening, the file cannot be used: the dialog
+          // must not stay busy.
+          backup = null;
+        }
         return backup == null
             ? const Err(ValidationFailure({'password': 'Contraseña incorrecta o archivo dañado'}))
             : Ok(backup);

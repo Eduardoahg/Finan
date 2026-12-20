@@ -14,9 +14,7 @@ void main() {
   });
 
   test('the rules exclude every place in both copies', () {
-    final rules = File(
-      'android/app/src/main/res/xml/data_extraction_rules.xml',
-    ).readAsStringSync();
+    final rules = File('android/app/src/main/res/xml/data_extraction_rules.xml').readAsStringSync();
     for (final copy in ['cloud-backup', 'device-transfer']) {
       final section = RegExp('<$copy>(.*?)</$copy>', dotAll: true).firstMatch(rules)?.group(1);
       expect(section, isNotNull, reason: copy);
