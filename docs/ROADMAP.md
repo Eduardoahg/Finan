@@ -103,7 +103,7 @@ Tareas
 6. Realtime opcional como "poke" de sync.
 7. Bloqueo de app: PIN (Argon2id), biometría Android, Windows Hello opcional, auto-bloqueo, límite de intentos.
 8. Privacidad: modo ocultar saldos, `FLAG_SECURE` en Android, overlay al perder foco en Windows/Web.
-9. CSP en `web/index.html`; evaluación de SQLCipher para cifrado local en A/W; respaldo JSON cifrado.
+9. CSP en `web/index.html`; evaluación de SQLCipher para cifrado local en A/W; respaldo JSON cifrado. Hecho el 2026-12-20 en la rama `feat/hardening`: respaldo cifrado, CSP y datos fuera de la copia de Android; la base local queda sin cifrar por decisión de Eduardo.
 
 Criterios de aceptación
 - Usuario A no puede leer ni modificar filas de B (test SQL).

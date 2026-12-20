@@ -17,7 +17,7 @@ Si una decisión contradice esos documentos, se actualiza el documento primero.
 1. Trabajar por fases (`docs/ROADMAP.md`). No adelantar funcionalidades de fases futuras.
 2. **No instalar paquetes ni cambiar dependencias sin confirmación explícita del usuario.**
 3. Antes de declarar algo terminado: `dart run build_runner build`, `flutter analyze` (0 issues) y `flutter test` en verde. Reportar la salida real.
-4. Cada fase termina compilando en las 3 plataformas: `flutter build apk --debug`, `flutter build windows --debug`, `flutter build web`.
+4. Cada fase termina compilando en las 3 plataformas: `flutter build apk --debug`, `flutter build windows --debug`, `flutter build web --no-web-resources-cdn` (la CSP de `web/index.html` no permite el CDN).
 5. Cambios de esquema Drift: subir `schemaVersion`, escribir migración y test de migración. Nunca editar una migración ya publicada.
 6. Commits pequeños con Conventional Commits. No hacer commit de `env/*.json`, `.env` ni claves.
 
