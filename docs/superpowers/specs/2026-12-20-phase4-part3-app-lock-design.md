@@ -1,6 +1,6 @@
 # Fase 4, parte 3: bloqueo de la app y privacidad
 
-Estado: pendiente de aprobación. Nada instalado ni programado.
+Estado: aprobado por Eduardo el 2026-12-20, con los dos paquetes nuevos. En construcción en la rama `feat/app-lock`.
 
 ## Para qué
 Que quien coja el teléfono o se siente en la PC no vea las finanzas con solo abrir Finan. A Eduardo no le preocupa nadie en concreto: quiere una protección normal en Android, Windows y Web.
