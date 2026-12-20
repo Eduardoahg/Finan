@@ -2,7 +2,7 @@
 ; Build: iscc /DAppVersion=0.0.6 /DRuntimeDir="<...>\x64\Microsoft.VC145.CRT" windows\installer\finan.iss
 ;
 ; Installs for the current user, without administrator rights. The user's data
-; lives in another folder (%APPDATA%\com.finanapp\Finan): neither updating nor
+; lives in another folder (%APPDATA%\com.finanapp\finan_app): neither updating nor
 ; uninstalling touches it.
 
 #ifndef AppVersion
