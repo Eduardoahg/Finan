@@ -7,7 +7,12 @@
     <!-- Optional unlock with fingerprint or face. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Finan data stays out of system backups (older Android) and of the
+         backup and phone transfer of Android 12 and later. -->
     <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="Finan"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
