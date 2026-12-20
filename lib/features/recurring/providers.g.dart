@@ -8,6 +8,54 @@ part of 'providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// Notices show on the lock screen of the device: no amounts there while they
+/// are hidden or Finan asks for a PIN.
+
+@ProviderFor(hideNoticeAmounts)
+final hideNoticeAmountsProvider = HideNoticeAmountsProvider._();
+
+/// Notices show on the lock screen of the device: no amounts there while they
+/// are hidden or Finan asks for a PIN.
+
+final class HideNoticeAmountsProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Notices show on the lock screen of the device: no amounts there while they
+  /// are hidden or Finan asks for a PIN.
+  HideNoticeAmountsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'hideNoticeAmountsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$hideNoticeAmountsHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return hideNoticeAmounts(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$hideNoticeAmountsHash() => r'1119f276e8a7c21172b115061408ac8aa1f25914';
 
 @ProviderFor(recurringRepository)
 final recurringRepositoryProvider = RecurringRepositoryProvider._();
@@ -55,7 +103,7 @@ final class RecurringRepositoryProvider
 }
 
 String _$recurringRepositoryHash() =>
-    r'bdf4e6d5f0f84a3f7c0420f0118dfd6e36f24a99';
+    r'57edab5399b3b047411571b6c479c5ba29798e19';
 
 /// OS notification plugin. Null by default (tests, Web, Linux, macOS);
 /// `bootstrap` overrides it with [createSystemNotificationPlugin] on Android

@@ -11,6 +11,7 @@ import '../../core/privacy/privacy_mode.dart';
 import '../../core/utils/clock.dart';
 import '../../core/utils/id_generator.dart';
 import '../../l10n/app_localizations.dart';
+import '../app_lock/providers.dart';
 import '../auth/domain/auth_state.dart';
 import '../auth/providers.dart';
 import '../counterparties/providers.dart';
@@ -27,6 +28,12 @@ import 'presentation/notice_texts_l10n.dart';
 
 part 'providers.g.dart';
 
+/// Notices show on the lock screen of the device: no amounts there while they
+/// are hidden or Finan asks for a PIN.
+@Riverpod(keepAlive: true)
+bool hideNoticeAmounts(Ref ref) =>
+    ref.watch(privacyModeProvider) || ref.watch(appLockProvider).enabled;
+
 @Riverpod(keepAlive: true)
 RecurringRepository recurringRepository(Ref ref) {
   final db = ref.watch(appDatabaseProvider);
@@ -42,13 +49,13 @@ RecurringRepository recurringRepository(Ref ref) {
     noticeHub: ref.watch(noticeHubProvider),
     // Read lazily so privacy mode is current at each sync.
     noticeEnvironment: () => NoticeEnvironment(
-      privacyMode: ref.read(privacyModeProvider),
+      privacyMode: ref.read(hideNoticeAmountsProvider),
       texts: L10nNoticeTexts(lookupAppLocalizations(const Locale('es'))),
       formatter: const MoneyFormatter(),
     ),
   );
   // Notices already scheduled may carry amounts; rebuild when privacy flips.
-  ref.listen(privacyModeProvider, (_, _) => repo.syncNotices());
+  ref.listen(hideNoticeAmountsProvider, (_, _) => repo.syncNotices());
   return repo;
 }
 

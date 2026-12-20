@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/privacy/device_privacy.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
@@ -124,6 +125,17 @@ class SecurityPage extends ConsumerWidget {
             onChanged: (on) => _update(context, ref, (r) => r.copyWith(hideOnBlur: on)),
           ),
       ],
+      if (ref.watch(canBlockScreenshotsProvider).value ?? false)
+        SwitchListTile(
+          key: const ValueKey('security-screenshots'),
+          secondary: const Icon(Icons.screenshot_outlined),
+          title: Text(l10n.securityBlockScreenshots),
+          value: ref.watch(blockScreenshotsProvider),
+          onChanged: (on) async {
+            final done = await ref.read(blockScreenshotsProvider.notifier).set(on: on);
+            if (!done && context.mounted) showMessage(context, l10n.securityNotChanged);
+          },
+        ),
     ];
 
     return Scaffold(

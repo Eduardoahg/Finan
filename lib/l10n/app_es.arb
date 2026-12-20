@@ -1140,6 +1140,7 @@
   "securityHideOnBlur": "Ocultar al cambiar de ventana",
   "securityHideOnBlurHelp": "Tapa Finan mientras usas otra ventana",
   "securityBlockScreenshots": "Impedir capturas de pantalla",
+  "securityNotChanged": "No pudimos cambiarlo. Intenta de nuevo.",
   "securityLimits": "El PIN protege la pantalla. No cifra los archivos guardados en este dispositivo.",
   "securityNoRecovery": "Esta versión no tiene cuenta: si olvidas el PIN, no podrás recuperarlo.",
   "moreLocalOnly": "Tus datos se guardan solo en este dispositivo."

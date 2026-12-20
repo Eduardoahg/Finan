@@ -9,16 +9,16 @@ part of 'privacy_mode.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 /// When true, every amount rendered through `AmountText` is masked.
-/// In-memory for now; persisted with the security settings in Phase 4.
+/// Remembered on this device.
 
 @ProviderFor(PrivacyMode)
 final privacyModeProvider = PrivacyModeProvider._();
 
 /// When true, every amount rendered through `AmountText` is masked.
-/// In-memory for now; persisted with the security settings in Phase 4.
+/// Remembered on this device.
 final class PrivacyModeProvider extends $NotifierProvider<PrivacyMode, bool> {
   /// When true, every amount rendered through `AmountText` is masked.
-  /// In-memory for now; persisted with the security settings in Phase 4.
+  /// Remembered on this device.
   PrivacyModeProvider._()
     : super(
         from: null,
@@ -39,17 +39,14 @@ final class PrivacyModeProvider extends $NotifierProvider<PrivacyMode, bool> {
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<bool>(value));
   }
 }
 
-String _$privacyModeHash() => r'417b3cf30427154040c45a950252d6f41ec3b4a6';
+String _$privacyModeHash() => r'2f42d0ba8f142bb67eb5281b1582d6f354ff2e2c';
 
 /// When true, every amount rendered through `AmountText` is masked.
-/// In-memory for now; persisted with the security settings in Phase 4.
+/// Remembered on this device.
 
 abstract class _$PrivacyMode extends $Notifier<bool> {
   bool build();
@@ -58,13 +55,7 @@ abstract class _$PrivacyMode extends $Notifier<bool> {
   WhenComplete runBuild() {
     final ref = this.ref as $Ref<bool, bool>;
     final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
-              Object?,
-              Object?
-            >;
+        ref.element as $ClassProviderElement<AnyNotifier<bool, bool>, bool, Object?, Object?>;
     return element.handleCreate(ref, build);
   }
 }

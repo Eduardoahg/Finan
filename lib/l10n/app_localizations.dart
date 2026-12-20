@@ -6152,6 +6152,12 @@ abstract class AppLocalizations {
   /// **'Impedir capturas de pantalla'**
   String get securityBlockScreenshots;
 
+  /// No description provided for @securityNotChanged.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos cambiarlo. Intenta de nuevo.'**
+  String get securityNotChanged;
+
   /// No description provided for @securityLimits.
   ///
   /// In es, this message translates to:

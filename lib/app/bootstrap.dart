@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/logging/app_logger.dart';
+import '../core/privacy/device_privacy.dart';
 import '../core/supabase/cloud_start.dart';
 import '../core/supabase/secure_session_storage.dart';
 import '../core/supabase/supabase_bootstrap.dart';
@@ -30,13 +31,19 @@ Future<void> bootstrap() async {
   ErrorWidget.builder = (details) => const _FriendlyErrorWidget();
 
   Future<CloudStart> start() => initSupabase(SupabaseConfig.fromEnvironment);
-  final lock = await SecureLockStore(FlutterSecureKeyValueStore()).read();
+  final store = FlutterSecureKeyValueStore();
+  final lock = await SecureLockStore(store).read();
+  final privacy = await DevicePrivacyStore(store).read();
+  if (privacy.contains(PrivacyFlag.blockScreenshots)) {
+    await const ScreenshotGuard().setBlocked(blocked: true);
+  }
   runApp(
     AppStart(
       initial: await start(),
       retry: start,
       overrides: [
         initialLockProvider.overrideWithValue(lock),
+        initialPrivacyProvider.overrideWithValue(privacy),
         systemNotificationPluginProvider.overrideWithValue(createSystemNotificationPlugin()),
       ],
     ),

@@ -3,20 +3,42 @@ package com.finanapp.finan_app
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+// A FragmentActivity because the fingerprint dialog needs one.
+class MainActivity : FlutterFragmentActivity() {
     private var apkInstaller: ApkInstaller? = null
+    private var privacy: MethodChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         apkInstaller = ApkInstaller(this, flutterEngine.dartExecutor.binaryMessenger)
+        privacy = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finan/privacy").apply {
+            setMethodCallHandler { call, result ->
+                // Before Android 13 screenshots are always blocked, see onCreate.
+                val optional = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                when (call.method) {
+                    "canBlockScreenshots" -> result.success(optional)
+                    "setBlockScreenshots" -> {
+                        if (optional) {
+                            val flag = WindowManager.LayoutParams.FLAG_SECURE
+                            if (call.arguments == true) window.addFlags(flag) else window.clearFlags(flag)
+                        }
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         apkInstaller?.dispose()
         apkInstaller = null
+        privacy?.setMethodCallHandler(null)
+        privacy = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

@@ -1,38 +1,12 @@
 import 'dart:convert';
 
-import 'package:finan_app/core/supabase/secure_session_storage.dart';
 import 'package:finan_app/features/app_lock/data/argon2_pin_hasher.dart';
 import 'package:finan_app/features/app_lock/data/secure_lock_store.dart';
 import 'package:finan_app/features/app_lock/domain/lock_record.dart';
 import 'package:finan_app/features/app_lock/domain/lock_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _MemoryStore implements KeyValueStore {
-  final values = <String, String>{};
-  bool broken = false;
-
-  void _check() {
-    if (broken) throw StateError('keystore');
-  }
-
-  @override
-  Future<String?> read(String key) async {
-    _check();
-    return values[key];
-  }
-
-  @override
-  Future<void> write(String key, String value) async {
-    _check();
-    values[key] = value;
-  }
-
-  @override
-  Future<void> delete(String key) async {
-    _check();
-    values.remove(key);
-  }
-}
+import '../../../core/supabase/memory_key_value_store.dart';
 
 void main() {
   // Small cost: the real one is measured on devices.
@@ -60,9 +34,9 @@ void main() {
   });
 
   group('SecureLockStore', () {
-    late _MemoryStore memory;
+    late MemoryKeyValueStore memory;
     late SecureLockStore store;
-    setUp(() => store = SecureLockStore(memory = _MemoryStore()));
+    setUp(() => store = SecureLockStore(memory = MemoryKeyValueStore()));
 
     test('nothing stored is no lock', () async => expect(await store.read(), isA<NoLock>()));
 

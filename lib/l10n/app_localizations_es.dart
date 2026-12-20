@@ -3462,6 +3462,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get securityBlockScreenshots => 'Impedir capturas de pantalla';
 
   @override
+  String get securityNotChanged => 'No pudimos cambiarlo. Intenta de nuevo.';
+
+  @override
   String get securityLimits =>
       'El PIN protege la pantalla. No cifra los archivos guardados en este dispositivo.';
 

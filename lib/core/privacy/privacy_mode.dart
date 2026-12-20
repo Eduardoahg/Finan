@@ -1,13 +1,20 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import 'device_privacy.dart';
 
 part 'privacy_mode.g.dart';
 
 /// When true, every amount rendered through `AmountText` is masked.
-/// In-memory for now; persisted with the security settings in Phase 4.
+/// Remembered on this device.
 @Riverpod(keepAlive: true)
 class PrivacyMode extends _$PrivacyMode {
   @override
-  bool build() => false;
+  bool build() => ref.watch(initialPrivacyProvider).contains(PrivacyFlag.hideAmounts);
 
-  void toggle() => state = !state;
+  void toggle() {
+    state = !state;
+    unawaited(ref.read(devicePrivacyStoreProvider).write(PrivacyFlag.hideAmounts, on: state));
+  }
 }
