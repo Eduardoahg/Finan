@@ -7,6 +7,9 @@ const int kBackupSchemaVersion = 6;
 /// Largest backup or CSV file the app will read (bytes).
 const int kMaxImportBytes = 20 * 1024 * 1024;
 
+/// Largest encrypted backup the app will read: base64 adds a third.
+const int kMaxEncryptedBackupBytes = 28 * 1024 * 1024;
+
 /// Counts for one table after (or before, in a dry run) an import.
 class TableImportCounts {
   int inserted = 0;
