@@ -9,6 +9,7 @@ import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/deterministic_ids.dart';
+import '../../../core/utils/generated_stamp.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../counterparties/domain/counterparty.dart';
 import '../../transactions/data/drift_transaction_repository.dart';
@@ -324,7 +325,7 @@ class DriftRecurringRepository implements RecurringRepository {
   @override
   Future<Result<String>> post(String ruleId, String dueOn, {TransactionDraft? edited}) =>
       _guardSync('recurring.post', () async {
-        final outcome = await _tryPost(ruleId, dueOn, edited: edited);
+        final outcome = await _tryPost(ruleId, dueOn, edited: edited, byUser: true);
         return switch (outcome) {
           _Posted(:final id) => Ok(id),
           _AlreadyDone() => const Ok(''),
@@ -337,7 +338,7 @@ class DriftRecurringRepository implements RecurringRepository {
 
   @override
   Future<Result<void>> skip(String ruleId, String dueOn) => _guardSync('recurring.skip', () async {
-    final done = await _resolveWithoutPosting(ruleId, dueOn, 'skipped');
+    final done = await _resolveWithoutPosting(ruleId, dueOn, 'skipped', byUser: true);
     return done ? const Ok(null) : const Err(_outOfOrder);
   });
 
@@ -345,7 +346,15 @@ class DriftRecurringRepository implements RecurringRepository {
   /// rule and close the inbox item. A UNIQUE violation on the occurrence
   /// index means it already exists (even if deleted): advance without
   /// inserting.
-  Future<_Outcome> _tryPost(String ruleId, String dueOn, {TransactionDraft? edited}) async {
+  ///
+  /// Without [byUser] (the generator) what is written loses to anything the
+  /// user did on another device: see [GeneratedStamp].
+  Future<_Outcome> _tryPost(
+    String ruleId,
+    String dueOn, {
+    TransactionDraft? edited,
+    required bool byUser,
+  }) async {
     try {
       return await _db.transaction<_Outcome>(() async {
         final rule = await getById(ruleId);
@@ -380,16 +389,21 @@ class DriftRecurringRepository implements RecurringRepository {
                   _db.transactions,
                 )..where((t) => t.id.equals(existingId))).getSingleOrNull() !=
                 null) {
-          await _advance(rule, dueOn, 'posted');
+          await _advance(rule, dueOn, 'posted', byUser: byUser);
           return const _AlreadyDone();
         }
 
-        final saved = await _txs.writeInCurrentTransaction(draft);
+        final saved = await _txs.writeInCurrentTransaction(
+          draft,
+          generatedStamp: byUser
+              ? null
+              : GeneratedStamp.of(dueOn: dueOn, sourceUpdatedAt: await _ruleUpdatedAt(ruleId)),
+        );
         switch (saved) {
           case Err(:final failure):
             throw _Rollback(failure);
           case Ok(:final value):
-            await _advance(rule, dueOn, 'posted');
+            await _advance(rule, dueOn, 'posted', byUser: byUser);
             return _Posted(value);
         }
       });
@@ -401,7 +415,7 @@ class DriftRecurringRepository implements RecurringRepository {
       return _Failed(failure);
     } on Object catch (error) {
       if (!_isUniqueViolation(error)) rethrow;
-      await _resolveWithoutPosting(ruleId, dueOn, 'posted');
+      await _resolveWithoutPosting(ruleId, dueOn, 'posted', byUser: byUser);
       return const _AlreadyDone();
     }
   }
@@ -411,18 +425,22 @@ class DriftRecurringRepository implements RecurringRepository {
   /// stale inbox item is closed. Returns false, writing nothing, when
   /// [dueOn] is later than the rule's next occurrence: occurrences resolve
   /// in chronological order.
-  Future<bool> _resolveWithoutPosting(String ruleId, String dueOn, String resolution) =>
-      _db.transaction(() async {
-        final rule = await getById(ruleId);
-        final head = rule?.nextDueOn;
-        if (rule != null && head != null && dueOn.compareTo(head) > 0) return false;
-        if (rule != null && head == dueOn) {
-          await _advance(rule, dueOn, resolution);
-        } else {
-          await _closeNotice(ruleId, dueOn, resolution);
-        }
-        return true;
-      });
+  Future<bool> _resolveWithoutPosting(
+    String ruleId,
+    String dueOn,
+    String resolution, {
+    required bool byUser,
+  }) => _db.transaction(() async {
+    final rule = await getById(ruleId);
+    final head = rule?.nextDueOn;
+    if (rule != null && head != null && dueOn.compareTo(head) > 0) return false;
+    if (rule != null && head == dueOn) {
+      await _advance(rule, dueOn, resolution, byUser: byUser);
+    } else {
+      await _closeNotice(ruleId, dueOn, resolution);
+    }
+    return true;
+  });
 
   /// After a calendar edit, closes open items whose date is no longer an
   /// occurrence of the rule.
@@ -437,14 +455,29 @@ class DriftRecurringRepository implements RecurringRepository {
     }
   }
 
-  Future<void> _advance(RecurringRule rule, String dueOn, String resolution) async {
+  Future<int> _ruleUpdatedAt(String id) async =>
+      (await (_db.select(_db.recurringRules)..where((r) => r.id.equals(id))).getSingle()).updatedAt;
+
+  Future<void> _advance(
+    RecurringRule rule,
+    String dueOn,
+    String resolution, {
+    required bool byUser,
+  }) async {
     final next = Schedule.firstAfter(rule.schedule, dueOn);
+    final int stamp;
+    if (byUser) {
+      stamp = _clock.nowUtcMs();
+    } else {
+      stamp = GeneratedStamp.after(await _ruleUpdatedAt(rule.id));
+      _clock.observe(stamp);
+    }
     await (_db.update(_db.recurringRules)..where((r) => r.id.equals(rule.id))).write(
       RecurringRulesCompanion(
         occurrenceCount: Value(rule.occurrenceCount + 1),
         nextDueOn: Value(next),
         status: next == null ? const Value('ended') : const Value.absent(),
-        updatedAt: Value(_clock.nowUtcMs()),
+        updatedAt: Value(stamp),
         syncState: const Value(1),
       ),
     );
@@ -614,7 +647,7 @@ class DriftRecurringRepository implements RecurringRepository {
       final open = await _openNotice(id, dueOn);
       if (open?.reason == PendingReason.paused.name) break;
 
-      final outcome = await _tryPost(id, dueOn);
+      final outcome = await _tryPost(id, dueOn, byUser: false);
       switch (outcome) {
         case _Posted():
           posted++;
@@ -674,7 +707,9 @@ class DriftRecurringRepository implements RecurringRepository {
     var count = 0;
     for (final item in open) {
       if (!NoticePolicy.isExpired(item.enteredOn, now)) continue;
-      if (await _resolveWithoutPosting(item.ruleId, item.dueOn, 'expired')) count++;
+      if (await _resolveWithoutPosting(item.ruleId, item.dueOn, 'expired', byUser: false)) {
+        count++;
+      }
     }
     return count;
   }

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
+import '../../../core/db/category_ids.dart';
 import '../../../core/utils/id_generator.dart';
 
 /// The category that holds loan interest and fees: an expense category when
@@ -30,7 +31,7 @@ abstract final class InterestCategory {
   static Future<String> findOrCreate(AppDatabase db, IdGenerator ids, String kind, int now) async {
     final existing = await find(db, kind);
     if (existing != null) return existing;
-    final id = ids.next();
+    final id = await appCategoryId(db, [kind, name]) ?? ids.next();
     await db
         .into(db.categories)
         .insert(

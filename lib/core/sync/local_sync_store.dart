@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
+import '../utils/deterministic_ids.dart';
+import '../utils/generated_stamp.dart';
 import 'pending_row.dart';
 import 'sync_remote.dart';
 import 'sync_tables.dart';
@@ -303,6 +305,72 @@ class LocalSyncStore {
       updates: {i},
     );
   }
+
+  /// Settles what an automatic card plan posting left behind when the user
+  /// had decided otherwise on another device. The rows of the user are never
+  /// touched; the automatic payment of an installment becomes a tombstone when
+  /// - the installment also has a payment made by hand, or
+  /// - the user undid its posting, or
+  /// - its loan or the installment itself was deleted;
+  ///
+  /// and so does every transaction of an automatic payment that is deleted or
+  /// does not name it. Each stamp is one past the row's own, so every device
+  /// writes the same. Returns how many rows changed.
+  Future<int> voidSupersededAutoPayments() => db.transaction(() async {
+    final p = db.loanPayments;
+    final i = db.loanInstallments;
+    final l = db.loans;
+    final rows = await (db.select(p).join([
+      innerJoin(i, i.id.equalsExp(p.installmentId)),
+      innerJoin(l, l.id.equalsExp(p.loanId)),
+    ])..where(l.cardAccountId.isNotNull() & p.kind.equals('installment'))).get();
+    bool isAuto(LoanPaymentRow row) =>
+        row.id == DeterministicIds.installmentPayment(row.installmentId!);
+    final paidByHand = {
+      for (final r in rows)
+        if (r.readTable(p) case final row when row.deletedAt == null && !isAuto(row))
+          row.installmentId!,
+    };
+    var changed = 0;
+    for (final r in rows) {
+      final payment = r.readTable(p);
+      if (!isAuto(payment)) continue;
+      final installment = r.readTable(i);
+      var live = payment.deletedAt == null;
+      if (live &&
+          (paidByHand.contains(installment.id) ||
+              installment.autoPostSkipped ||
+              installment.deletedAt != null ||
+              r.readTable(l).deletedAt != null)) {
+        final stamp = GeneratedStamp.after(payment.updatedAt);
+        await tombstone(p.actualTableName, payment.id, stamp, syncState: 1);
+        live = false;
+        changed++;
+      }
+      final named = {
+        payment.principalTxId,
+        payment.interestTxId,
+        payment.insuranceTxId,
+        payment.feeTxId,
+      };
+      final orphanIds = [
+        for (final part in InstallmentPart.values)
+          if (DeterministicIds.installmentPaymentTx(installment.id, part) case final id
+              when !live || !named.contains(id))
+            id,
+      ];
+      if (orphanIds.isEmpty) continue;
+      final orphans = await (db.select(
+        db.transactions,
+      )..where((t) => t.id.isIn(orphanIds) & t.deletedAt.isNull())).get();
+      for (final tx in orphans) {
+        final stamp = GeneratedStamp.after(tx.updatedAt);
+        await tombstone(db.transactions.actualTableName, tx.id, stamp, syncState: 1);
+        changed++;
+      }
+    }
+    return changed;
+  });
 
   // ---- cursors and metadata ----
 

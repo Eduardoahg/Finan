@@ -269,8 +269,12 @@ class DriftTransactionRepository implements TransactionRepository {
   /// Normalizes and writes [input] without opening a DB transaction or
   /// guarding storage errors: the caller must already be inside
   /// `_db.transaction`. Returns the saved id.
-  Future<Result<String>> writeInCurrentTransaction(TransactionDraft input) =>
-      _write(_normalize(input));
+  ///
+  /// [generatedStamp] marks a row the app writes by itself: it is its
+  /// `updatedAt` (see `GeneratedStamp`), and the rate, taken from the stored
+  /// ones, is not stored again.
+  Future<Result<String>> writeInCurrentTransaction(TransactionDraft input, {int? generatedStamp}) =>
+      _write(_normalize(input), generatedStamp: generatedStamp);
 
   Future<Result<TransactionEntry>> _loadOrFail(String id) async {
     final entry = await getById(id);
@@ -296,7 +300,7 @@ class DriftTransactionRepository implements TransactionRepository {
   }
 
   /// Must run inside a DB transaction. Returns the saved id.
-  Future<Result<String>> _write(TransactionDraft d) async {
+  Future<Result<String>> _write(TransactionDraft d, {int? generatedStamp}) async {
     final settings = await _db.select(_db.userSettings).getSingle();
     final baseCurrency = settings.baseCurrency;
 
@@ -339,6 +343,7 @@ class DriftTransactionRepository implements TransactionRepository {
     }
 
     final now = _clock.nowUtcMs();
+    if (generatedStamp != null) _clock.observe(generatedStamp);
     final companion = TransactionsCompanion(
       kind: Value(d.kind.name),
       status: Value(d.status.name),
@@ -363,7 +368,7 @@ class DriftTransactionRepository implements TransactionRepository {
       recurringRuleId: Value(d.recurringRuleId),
       recurringDueOn: Value(d.recurringDueOn),
       loanId: Value(d.loanId),
-      updatedAt: Value(now),
+      updatedAt: Value(generatedStamp ?? now),
       syncState: const Value(1),
     );
 
@@ -411,7 +416,7 @@ class DriftTransactionRepository implements TransactionRepository {
     }
 
     await _replaceTags(id, d.tags, now);
-    if (currency != base && d.origin != TransactionOrigin.recurring) {
+    if (currency != base && generatedStamp == null && d.origin != TransactionOrigin.recurring) {
       await _rememberRate(currency.code, base.code, rate, d.occurredAt, now);
     }
     return Ok(id);

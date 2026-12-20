@@ -60,6 +60,10 @@ class Clock {
   /// Device clock in UTC ms, without the skew.
   int deviceUtcMs() => DateTime.now().toUtc().millisecondsSinceEpoch;
 
+  /// Notes a stamp written without this clock (see `GeneratedStamp`): later
+  /// stamps stay above it, and it is not changed itself.
+  void observe(int stampMs) => skew?.restore(highWaterMs: stampMs);
+
   int nowUtcMs() => skew?.stamp(deviceUtcMs()) ?? deviceUtcMs();
 }
 

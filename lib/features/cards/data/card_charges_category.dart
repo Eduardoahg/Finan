@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
+import '../../../core/db/category_ids.dart';
 import '../../../core/utils/id_generator.dart';
 
 /// Root expense category that holds the interest and charges of credit-card
@@ -31,7 +32,7 @@ abstract final class CardChargesCategory {
   static Future<String> findOrCreate(AppDatabase db, IdGenerator ids, int now) async {
     final existing = await find(db);
     if (existing != null) return existing;
-    final id = ids.next();
+    final id = await appCategoryId(db, [_kind, name]) ?? ids.next();
     await db
         .into(db.categories)
         .insert(

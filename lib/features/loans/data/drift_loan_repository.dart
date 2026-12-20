@@ -12,6 +12,7 @@ import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/deterministic_ids.dart';
+import '../../../core/utils/generated_stamp.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../cards/data/card_charges_category.dart';
 import '../../counterparties/domain/counterparty.dart';
@@ -68,6 +69,13 @@ const _unreasonableAccountAmount = ValidationFailure({
 
 /// Transaction ids written by one payment.
 typedef _TxIds = ({String? principal, String? interest, String? insurance, String? fee});
+
+/// A payment the app posts by itself: the installment it pays and the stamp of
+/// its new rows (see [GeneratedStamp]).
+typedef _Generated = ({String installmentId, int stamp});
+
+/// What [DriftLoanRepository._postNextCardInstallment] did.
+enum _AutoPost { posted, settled, nothing }
 
 /// Thrown inside a DB transaction to roll it back; never leaves this file.
 class _Rollback implements Exception {
@@ -541,6 +549,31 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     int extraFeeMinor = 0,
     int? accountAmountMinor,
     int? fxRateE8,
+  }) => _payInstallment(
+    loanId,
+    parts: parts,
+    paidOn: paidOn,
+    extraPrincipalMinor: extraPrincipalMinor,
+    extraMode: extraMode,
+    extraFeeMinor: extraFeeMinor,
+    accountAmountMinor: accountAmountMinor,
+    fxRateE8: fxRateE8,
+    byUser: true,
+  );
+
+  /// Without [byUser] (the automatic posting of card plans) the payment and
+  /// its transactions get ids derived from the installment, and every stamp
+  /// loses to what the user did on another device (see [GeneratedStamp]).
+  Future<Result<String>> _payInstallment(
+    String loanId, {
+    required SplitParts parts,
+    required String paidOn,
+    int extraPrincipalMinor = 0,
+    ExtraPaymentMode extraMode = ExtraPaymentMode.reduceTerm,
+    int extraFeeMinor = 0,
+    int? accountAmountMinor,
+    int? fxRateE8,
+    required bool byUser,
   }) => _run('loan.payInstallment', () async {
     final c = await _paymentContext(loanId, paidOn, accountAmountMinor);
     if (!_hasInstallments(c.row)) throw const _Rollback(_noInstallment);
@@ -601,7 +634,26 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     }
 
     final now = _clock.nowUtcMs();
-    final txIds = await _writePaymentTxs(c, parts, paidOn, instAccount, fxRateE8, now);
+    final generated = byUser
+        ? null
+        : (
+            installmentId: inst.id,
+            stamp: GeneratedStamp.of(dueOn: inst.dueOn, sourceUpdatedAt: c.row.updatedAt),
+          );
+    final instStamp = byUser ? now : GeneratedStamp.after(inst.updatedAt);
+    final loanStamp = byUser ? now : GeneratedStamp.after(c.row.updatedAt);
+    _clock
+      ..observe(instStamp)
+      ..observe(loanStamp);
+    final txIds = await _writePaymentTxs(
+      c,
+      parts,
+      paidOn,
+      instAccount,
+      fxRateE8,
+      now,
+      generated: generated,
+    );
     final paymentId = await _insertPayment(
       c.row.id,
       LoanPaymentKind.installment,
@@ -610,11 +662,13 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       txIds,
       now,
       installmentId: inst.id,
+      generated: generated,
+      loanStamp: loanStamp,
     );
     final paid = inst.paidMinor + total;
     await _updateInstallment(
       inst.id,
-      now,
+      instStamp,
       paidMinor: paid,
       // Paying it by hand (again) puts a row the user had undone back in the
       // automatic posting.
@@ -637,7 +691,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         now: now + 1,
       );
     }
-    await _syncPaidStatus(c.row.id, now);
+    await _syncPaidStatus(c.row.id, loanStamp);
     return paymentId;
   });
 
@@ -1268,6 +1322,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     for (final row in loans) {
       final loan = await _loadLoan(row.id);
       if (loan == null) continue;
+      final loanStamp = GeneratedStamp.after(row.updatedAt);
       // Tombstoned rows (a shortened schedule) are not part of it: a seq that
       // comes back revives its own row below.
       final all = await (_db.select(
@@ -1307,7 +1362,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
           intervalDays: loan.intervalDays,
         );
         final id = DeterministicIds.installment(row.id, r.seq);
-        if (tombstoned.containsKey(r.seq)) {
+        if (tombstoned[r.seq] case final old?) {
+          final stamp = GeneratedStamp.after(old.updatedAt);
+          _clock.observe(stamp);
           // The (loan, seq) index also covers tombstones: revive the row.
           await (_db.update(_db.loanInstallments)..where((i) => i.id.equals(id))).write(
             LoanInstallmentsCompanion(
@@ -1320,7 +1377,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
               status: const Value('due'),
               autoPostSkipped: const Value(false),
               deletedAt: const Value(null),
-              updatedAt: Value(now),
+              updatedAt: Value(stamp),
               syncState: const Value(1),
             ),
           );
@@ -1331,7 +1388,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
                 LoanInstallmentsCompanion.insert(
                   id: id,
                   createdAt: now,
-                  updatedAt: now,
+                  updatedAt: GeneratedStamp.of(dueOn: r.dueOn, sourceUpdatedAt: row.updatedAt),
                   loanId: row.id,
                   seq: r.seq,
                   dueOn: r.dueOn,
@@ -1344,7 +1401,10 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         created++;
         createdHere++;
       }
-      if (createdHere > 0) await _touchLoan(row.id, now);
+      if (createdHere > 0) {
+        _clock.observe(loanStamp);
+        await _touchLoan(row.id, loanStamp);
+      }
     }
     return created;
   });
@@ -1364,8 +1424,10 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     var posted = 0;
     for (final loanId in loanIds) {
       // In seq order: a row that cannot be posted holds back the later ones.
-      while (await _postNextCardInstallment(loanId, today)) {
-        posted++;
+      while (true) {
+        final done = await _postNextCardInstallment(loanId, today);
+        if (done == _AutoPost.nothing) break;
+        if (done == _AutoPost.posted) posted++;
       }
     }
     return posted;
@@ -1374,14 +1436,18 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
   /// Posts the oldest open installment of [loanId] when it is `due`, owed in
   /// full, not skipped by the user and due on or before [today]. The row is
   /// re-read inside the transaction, so two concurrent callers post it once.
-  Future<bool> _postNextCardInstallment(String loanId, String today) async {
+  ///
+  /// The payment's id comes from the installment. If it already exists (it
+  /// arrived from another device) nothing is posted: a live one is counted on
+  /// the installment, a deleted one means the user undid it.
+  Future<_AutoPost> _postNextCardInstallment(String loanId, String today) async {
     try {
-      return await _db.transaction<bool>(() async {
+      return await _db.transaction<_AutoPost>(() async {
         final loan = await (_db.select(
           _db.loans,
         )..where((l) => l.id.equals(loanId) & l.deletedAt.isNull())).getSingleOrNull();
         if (loan == null || loan.status != LoanStatus.active.name || loan.cardAccountId == null) {
-          return false;
+          return _AutoPost.nothing;
         }
         final inst = await _oldestOpen(loanId);
         if (inst == null ||
@@ -1389,9 +1455,27 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
             inst.paidMinor != 0 ||
             inst.autoPostSkipped ||
             inst.dueOn.compareTo(today) > 0) {
-          return false;
+          return _AutoPost.nothing;
         }
-        final result = await payInstallment(
+        final known =
+            await (_db.select(_db.loanPayments)
+                  ..where((p) => p.id.equals(DeterministicIds.installmentPayment(inst.id))))
+                .getSingleOrNull();
+        if (known != null) {
+          final applied = known.principalMinor + known.interestMinor + known.insuranceMinor;
+          if (known.deletedAt != null || applied <= 0) return _AutoPost.nothing;
+          final stamp = GeneratedStamp.after(inst.updatedAt);
+          _clock.observe(stamp);
+          await _updateInstallment(
+            inst.id,
+            stamp,
+            paidMinor: applied,
+            status: _statusFor(applied, _total(inst)),
+          );
+          await _syncPaidStatus(loanId, GeneratedStamp.after(loan.updatedAt));
+          return _AutoPost.settled;
+        }
+        final result = await _payInstallment(
           loanId,
           parts: (
             feeMinor: 0,
@@ -1400,13 +1484,14 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
             principalMinor: inst.principalMinor,
           ),
           paidOn: inst.dueOn,
+          byUser: false,
         );
-        return result is Ok<String>;
+        return result is Ok<String> ? _AutoPost.posted : _AutoPost.nothing;
       });
     } on Object catch (e, st) {
       // One failing plan (e.g. a missing rate) must not stop the others.
       AppLogger.error('card plan auto-post failed', e, st);
-      return false;
+      return _AutoPost.nothing;
     }
   }
 
@@ -1550,8 +1635,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     String paidOn,
     int? accountAmountMinor,
     int? fxRateE8,
-    int now,
-  ) async {
+    int now, {
+    _Generated? generated,
+  }) async {
     final row = c.row;
     final payable = row.direction == LoanDirection.payable.name;
     final cross = accountAmountMinor != null;
@@ -1594,10 +1680,16 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     final day = LocalDates.parse(paidOn);
     final at = DateTime(day.year, day.month, day.day, 12);
 
+    String? idOf(InstallmentPart part) => generated == null
+        ? null
+        : DeterministicIds.installmentPaymentTx(generated.installmentId, part);
+
     String? principalId;
     if (parts.principalMinor > 0) {
       principalId = await _writeTx(
+        generatedStamp: generated?.stamp,
         TransactionDraft(
+          id: idOf(InstallmentPart.principal),
           kind: TransactionKind.transfer,
           accountId: payable ? c.payment.id : row.accountId,
           toAccountId: payable ? row.accountId : c.payment.id,
@@ -1612,14 +1704,17 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     }
 
     String? categoryId;
-    Future<String?> charge(int amountMinor) async {
+    final categoryStamp = generated?.stamp ?? now;
+    Future<String?> charge(int amountMinor, InstallmentPart part) async {
       if (amountMinor <= 0) return null;
       final kind = payable ? TransactionKind.expense : TransactionKind.income;
       categoryId ??= row.cardAccountId != null
-          ? await CardChargesCategory.findOrCreate(_db, _ids, now)
-          : await InterestCategory.findOrCreate(_db, _ids, kind.name, now);
+          ? await CardChargesCategory.findOrCreate(_db, _ids, categoryStamp)
+          : await InterestCategory.findOrCreate(_db, _ids, kind.name, categoryStamp);
       return _writeTx(
+        generatedStamp: generated?.stamp,
         TransactionDraft(
+          id: idOf(part),
           kind: kind,
           accountId: c.payment.id,
           amountMinor: amountMinor,
@@ -1632,24 +1727,26 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       );
     }
 
-    final interestId = await charge(acct.interestMinor);
+    final interestId = await charge(acct.interestMinor, InstallmentPart.interest);
     // Insurance only exists on payable loans (an expense in "Seguros").
     String? insuranceId;
     if (acct.insuranceMinor > 0) {
       insuranceId = await _writeTx(
+        generatedStamp: generated?.stamp,
         TransactionDraft(
+          id: idOf(InstallmentPart.insurance),
           kind: TransactionKind.expense,
           accountId: c.payment.id,
           amountMinor: acct.insuranceMinor,
           fxRateE8: payRate,
-          categoryId: await InsuranceCategory.findOrCreate(_db, _ids, now),
+          categoryId: await InsuranceCategory.findOrCreate(_db, _ids, categoryStamp),
           occurredAt: at,
           description: row.name,
           loanId: row.id,
         ),
       );
     }
-    final feeId = await charge(acct.feeMinor);
+    final feeId = await charge(acct.feeMinor, InstallmentPart.fee);
     return (principal: principalId, interest: interestId, insurance: insuranceId, fee: feeId);
   }
 
@@ -1661,15 +1758,19 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     _TxIds txIds,
     int now, {
     String? installmentId,
+    _Generated? generated,
+    int? loanStamp,
   }) async {
-    final id = _ids.next();
+    final id = generated == null
+        ? _ids.next()
+        : DeterministicIds.installmentPayment(generated.installmentId);
     await _db
         .into(_db.loanPayments)
         .insert(
           LoanPaymentsCompanion.insert(
             id: id,
             createdAt: now,
-            updatedAt: now,
+            updatedAt: generated?.stamp ?? now,
             loanId: loanId,
             installmentId: Value(installmentId),
             paidOn: paidOn,
@@ -1684,7 +1785,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
             insuranceMinor: Value(parts.insuranceMinor),
           ),
         );
-    await _touchLoan(loanId, now);
+    await _touchLoan(loanId, loanStamp ?? now);
     return id;
   }
 
@@ -1696,14 +1797,24 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       );
 
   /// Most recently recorded payment that can be reverted (R29): by creation
-  /// instant, then id (UUID v7), whatever its paid date. Payments apply to
-  /// the oldest open installment in recording order, so undoing them in
-  /// reverse recording order is exact.
-  Future<LoanPaymentRow?> _lastPayment(String loanId) =>
-      (_revertible(loanId)
-            ..orderBy([(p) => OrderingTerm.desc(p.createdAt), (p) => OrderingTerm.desc(p.id)])
-            ..limit(1))
-          .getSingleOrNull();
+  /// instant, then by installment, then id, whatever its paid date (ids of
+  /// automatic payments carry no time). Payments apply to the oldest open
+  /// installment in recording order, so undoing them in reverse recording
+  /// order is exact.
+  Future<LoanPaymentRow?> _lastPayment(String loanId) async {
+    final p = _db.loanPayments;
+    final i = _db.loanInstallments;
+    final row =
+        await (_revertible(loanId).join([leftOuterJoin(i, i.id.equalsExp(p.installmentId))])
+              ..orderBy([
+                OrderingTerm.desc(p.createdAt),
+                OrderingTerm.desc(i.seq),
+                OrderingTerm.desc(p.id),
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+    return row?.readTable(p);
+  }
 
   /// Latest paid date among the revertible payments, if any.
   Future<String?> _latestPaidOn(String loanId) async =>
@@ -2292,8 +2403,8 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     );
   }
 
-  Future<String> _writeTx(TransactionDraft draft) async {
-    final saved = await _txs.writeInCurrentTransaction(draft);
+  Future<String> _writeTx(TransactionDraft draft, {int? generatedStamp}) async {
+    final saved = await _txs.writeInCurrentTransaction(draft, generatedStamp: generatedStamp);
     return switch (saved) {
       Ok(:final value) => value,
       Err(:final failure) => throw _Rollback(failure),

@@ -113,6 +113,10 @@ class SyncEngine {
           final orphans = await _store.tombstoneInstallmentsBeyondTerm(_stamp());
           if (orphans > 0) AppLogger.info('sync: $orphans installments past the term tombstoned');
         }
+        if (table == 'loan_payments') {
+          final voided = await _store.voidSupersededAutoPayments();
+          if (voided > 0) AppLogger.info('sync: $voided rows of automatic payments tombstoned');
+        }
       }
 
       await _saveHighWater();

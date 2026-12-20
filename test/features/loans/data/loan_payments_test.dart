@@ -20,11 +20,14 @@ class _FailingInterestTxs extends DriftTransactionRepository {
   _FailingInterestTxs(super.db, super.clock, super.ids, super.counterparties);
 
   @override
-  Future<Result<String>> writeInCurrentTransaction(TransactionDraft input) async {
+  Future<Result<String>> writeInCurrentTransaction(
+    TransactionDraft input, {
+    int? generatedStamp,
+  }) async {
     if (input.kind != TransactionKind.transfer) {
       return const Err(ValidationFailure({'amount': 'forced'}));
     }
-    return super.writeInCurrentTransaction(input);
+    return super.writeInCurrentTransaction(input, generatedStamp: generatedStamp);
   }
 }
 
