@@ -309,7 +309,8 @@ class LocalSyncStore {
   /// Settles what an automatic card plan posting left behind when the user
   /// had decided otherwise on another device. The rows of the user are never
   /// touched; the automatic payment of an installment becomes a tombstone when
-  /// - the installment also has a payment made by hand, or
+  /// - payments made by hand also cover the installment, so that together
+  ///   they exceed it (one that only completes it stays), or
   /// - the user undid its posting, or
   /// - its loan or the installment itself was deleted;
   ///
@@ -326,19 +327,28 @@ class LocalSyncStore {
     ])..where(l.cardAccountId.isNotNull() & p.kind.equals('installment'))).get();
     bool isAuto(LoanPaymentRow row) =>
         row.id == DeterministicIds.installmentPayment(row.installmentId!);
-    final paidByHand = {
-      for (final r in rows)
-        if (r.readTable(p) case final row when row.deletedAt == null && !isAuto(row))
-          row.installmentId!,
-    };
+    int applied(LoanPaymentRow row) => row.principalMinor + row.interestMinor + row.insuranceMinor;
+    final paidByHand = <String, int>{};
+    for (final r in rows) {
+      final row = r.readTable(p);
+      if (row.deletedAt != null || isAuto(row)) continue;
+      paidByHand.update(
+        row.installmentId!,
+        (sum) => sum + applied(row),
+        ifAbsent: () => applied(row),
+      );
+    }
     var changed = 0;
     for (final r in rows) {
       final payment = r.readTable(p);
       if (!isAuto(payment)) continue;
       final installment = r.readTable(i);
+      final total =
+          installment.principalMinor + installment.interestMinor + installment.insuranceMinor;
+      final byHand = paidByHand[installment.id] ?? 0;
       var live = payment.deletedAt == null;
       if (live &&
-          (paidByHand.contains(installment.id) ||
+          ((byHand > 0 && byHand + applied(payment) > total) ||
               installment.autoPostSkipped ||
               installment.deletedAt != null ||
               r.readTable(l).deletedAt != null)) {

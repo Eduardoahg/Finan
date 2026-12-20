@@ -226,6 +226,37 @@ void main() {
       }
       await expectSame();
     });
+
+    test('a hand payment that completes an automatic one keeps both', () async {
+      await b().loans.postDueCardPlanInstallments(today: today);
+      // The edit made on A raised the installment before B's posting arrived.
+      await a().db.customUpdate(
+        'UPDATE loan_installments SET interest_minor = interest_minor + 700, updated_at = ?, '
+        'sync_state = 1 WHERE id = ?',
+        variables: [Variable<int>(a().clock.nowUtcMs()), Variable<String>(firstInstallment)],
+        updates: {a().db.loanInstallments},
+      );
+      await two.settle(bFirst: true);
+      await a().loans.postDueCardPlanInstallments(today: today);
+      expect((await installment(a())).status, 'partial');
+      final byHand = ok(
+        await a().loans.payInstallment(
+          loanId,
+          parts: (feeMinor: 0, insuranceMinor: 0, interestMinor: 700, principalMinor: 0),
+          paidOn: today,
+        ),
+      );
+      await two.settle();
+
+      for (final d in [a(), b()]) {
+        expect(
+          (await d.livePayments()).map((p) => p.id),
+          unorderedEquals([byHand, DeterministicIds.installmentPayment(firstInstallment)]),
+        );
+        expect((await installment(d)).status, 'paid');
+      }
+      await expectSame();
+    });
   });
 
   group('recurring', () {
