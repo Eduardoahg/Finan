@@ -105,11 +105,16 @@ void main() {
     expect(store.record!.failures, 1);
   });
 
-  test('still counts in memory when the attempt cannot be saved', () async {
-    final c = start(SavedLock(fakeRecord(failures: 4)));
+  test('does not check the PIN when the attempt cannot be saved', () async {
+    final c = start(SavedLock(fakeRecord()));
     store.failing = true;
-    await lock(c).tryPin(badPin);
-    expect(await lock(c).tryPin(goodPin), PinAttempt.waiting);
+    expect(await lock(c).tryPin(goodPin), PinAttempt.failed);
+    expect(log, ['write 1']);
+    expect(locked(c), isTrue);
+    expect(c.read(appLockProvider).checking, isFalse);
+
+    store.failing = false;
+    expect(await lock(c).tryPin(goodPin), PinAttempt.accepted);
   });
 
   test('biometrics open during a wait and reset the count, only when turned on', () async {
@@ -160,7 +165,9 @@ void main() {
 
     test('keeps the settings and clears the failures', () async {
       final c = start(
-        SavedLock(fakeRecord(failures: 7, blockedAtMs: 1).copyWith(delay: AutoLockDelay.fiveMinutes)),
+        SavedLock(
+          fakeRecord(failures: 7, blockedAtMs: 1).copyWith(delay: AutoLockDelay.fiveMinutes),
+        ),
       );
       await lock(c).setPin(badPin);
       expect(store.record!.pin, fakeHash(badPin));

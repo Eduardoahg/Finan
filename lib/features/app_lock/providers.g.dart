@@ -17,8 +17,7 @@ final initialLockProvider = InitialLockProvider._();
 /// Lock found when the app started. Overridden in `bootstrap`, so the first
 /// frame already knows whether to ask for the PIN.
 
-final class InitialLockProvider
-    extends $FunctionalProvider<StoredLock, StoredLock, StoredLock>
+final class InitialLockProvider extends $FunctionalProvider<StoredLock, StoredLock, StoredLock>
     with $Provider<StoredLock> {
   /// Lock found when the app started. Overridden in `bootstrap`, so the first
   /// frame already knows whether to ask for the PIN.
@@ -48,10 +47,7 @@ final class InitialLockProvider
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(StoredLock value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<StoredLock>(value),
-    );
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<StoredLock>(value));
   }
 }
 
@@ -60,8 +56,7 @@ String _$initialLockHash() => r'c2a6f254c32d2e9a104e14b5143d20fb3ab920f7';
 @ProviderFor(lockStore)
 final lockStoreProvider = LockStoreProvider._();
 
-final class LockStoreProvider
-    extends $FunctionalProvider<LockStore, LockStore, LockStore>
+final class LockStoreProvider extends $FunctionalProvider<LockStore, LockStore, LockStore>
     with $Provider<LockStore> {
   LockStoreProvider._()
     : super(
@@ -79,8 +74,7 @@ final class LockStoreProvider
 
   @$internal
   @override
-  $ProviderElement<LockStore> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<LockStore> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   LockStore create(Ref ref) {
@@ -89,10 +83,7 @@ final class LockStoreProvider
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(LockStore value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<LockStore>(value),
-    );
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<LockStore>(value));
   }
 }
 
@@ -101,8 +92,7 @@ String _$lockStoreHash() => r'93b0ec48b52dad1c95ccdc9b39913a782a5b648c';
 @ProviderFor(pinHasher)
 final pinHasherProvider = PinHasherProvider._();
 
-final class PinHasherProvider
-    extends $FunctionalProvider<PinHasher, PinHasher, PinHasher>
+final class PinHasherProvider extends $FunctionalProvider<PinHasher, PinHasher, PinHasher>
     with $Provider<PinHasher> {
   PinHasherProvider._()
     : super(
@@ -120,8 +110,7 @@ final class PinHasherProvider
 
   @$internal
   @override
-  $ProviderElement<PinHasher> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<PinHasher> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   PinHasher create(Ref ref) {
@@ -130,10 +119,7 @@ final class PinHasherProvider
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(PinHasher value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<PinHasher>(value),
-    );
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<PinHasher>(value));
   }
 }
 
@@ -189,8 +175,7 @@ final lockAccountIdProvider = LockAccountIdProvider._();
 /// Signed-in account, read synchronously: `authStateProvider` has no value
 /// yet in the first frame, and the app must not show through it.
 
-final class LockAccountIdProvider
-    extends $FunctionalProvider<String?, String?, String?>
+final class LockAccountIdProvider extends $FunctionalProvider<String?, String?, String?>
     with $Provider<String?> {
   /// Signed-in account, read synchronously: `authStateProvider` has no value
   /// yet in the first frame, and the app must not show through it.
@@ -210,8 +195,7 @@ final class LockAccountIdProvider
 
   @$internal
   @override
-  $ProviderElement<String?> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<String?> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   String? create(Ref ref) {
@@ -220,10 +204,7 @@ final class LockAccountIdProvider
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(String? value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<String?>(value),
-    );
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<String?>(value));
   }
 }
 
@@ -238,8 +219,7 @@ final isAppLockedProvider = IsAppLockedProvider._();
 /// Whether the app must be covered now. With cloud and nobody signed in the
 /// welcome page is the gate, so the lock waits for its account to come back.
 
-final class IsAppLockedProvider extends $FunctionalProvider<bool, bool, bool>
-    with $Provider<bool> {
+final class IsAppLockedProvider extends $FunctionalProvider<bool, bool, bool> with $Provider<bool> {
   /// Whether the app must be covered now. With cloud and nobody signed in the
   /// welcome page is the gate, so the lock waits for its account to come back.
   IsAppLockedProvider._()
@@ -258,8 +238,7 @@ final class IsAppLockedProvider extends $FunctionalProvider<bool, bool, bool>
 
   @$internal
   @override
-  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   bool create(Ref ref) {
@@ -268,10 +247,7 @@ final class IsAppLockedProvider extends $FunctionalProvider<bool, bool, bool>
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<bool>(value));
   }
 }
 
@@ -312,7 +288,7 @@ final class AppLockProvider extends $NotifierProvider<AppLock, AppLockState> {
   }
 }
 
-String _$appLockHash() => r'8f8046875a4b5bd94fbec787d3d5b0581a48206c';
+String _$appLockHash() => r'ff8e725e0cd35f2d2bab2dd7dca06dbab564691d';
 
 /// Owns the lock of this device: the stored record and whether it is closed.
 

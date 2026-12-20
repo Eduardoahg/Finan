@@ -63,6 +63,9 @@ class AppLock extends _$AppLock {
   /// Store operations run one after another, in call order.
   Future<void> _io = Future.value();
 
+  /// The system asks for the fingerprint: that is not leaving the app.
+  bool biometricPromptOpen = false;
+
   @override
   AppLockState build() {
     ref.listen(lockAccountIdProvider, (_, account) {
@@ -136,16 +139,21 @@ class AppLock extends _$AppLock {
     if (record == null) return PinAttempt.rejected;
     if (remainingWait() > Duration.zero) return PinAttempt.waiting;
 
-    // Saved first, so closing the app during the check forgives nothing.
+    // Saved first, so closing the app during the check forgives nothing. If
+    // it cannot be saved the PIN is not checked: a full disk must not give
+    // free attempts.
     final failures = record.failures + 1;
     final counted = record.copyWith(
       failures: failures,
       blockedAtMs: AttemptPolicy.waitAfter(failures) > Duration.zero ? _now : null,
     );
-    state = state.copyWith(record: counted, checking: true);
+    state = state.copyWith(checking: true);
     var accepted = false;
     try {
-      await _serial(() => _store.write(counted));
+      if (!await _serial(() => _store.write(counted))) return PinAttempt.failed;
+      // The session may have ended while saving.
+      if (state.record?.pin != counted.pin) return PinAttempt.rejected;
+      state = state.copyWith(record: counted);
       accepted = await ref.read(pinHasherProvider).verify(pin, counted.pin);
     } finally {
       state = state.copyWith(checking: false);
@@ -180,6 +188,11 @@ class AppLock extends _$AppLock {
         state.record?.copyWith(pin: hash, failures: 0, blockedAtMs: null) ??
         LockRecord(userId: account, pin: hash);
     if (!await _serial(() => _store.write(record))) return const Err(StorageFailure());
+    if (ref.read(lockAccountIdProvider) != account) {
+      // The session changed meanwhile: this PIN belongs to nobody here.
+      await clear();
+      return const Err(StorageFailure());
+    }
     state = AppLockState(record: record);
     return const Ok(null);
   }

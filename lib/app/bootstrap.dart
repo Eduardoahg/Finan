@@ -4,8 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/logging/app_logger.dart';
 import '../core/supabase/cloud_start.dart';
+import '../core/supabase/secure_session_storage.dart';
 import '../core/supabase/supabase_bootstrap.dart';
 import '../core/supabase/supabase_config.dart';
+import '../features/app_lock/data/secure_lock_store.dart';
+import '../features/app_lock/providers.dart';
 import '../features/recurring/providers.dart';
 import 'app_start.dart';
 
@@ -27,11 +30,13 @@ Future<void> bootstrap() async {
   ErrorWidget.builder = (details) => const _FriendlyErrorWidget();
 
   Future<CloudStart> start() => initSupabase(SupabaseConfig.fromEnvironment);
+  final lock = await SecureLockStore(FlutterSecureKeyValueStore()).read();
   runApp(
     AppStart(
       initial: await start(),
       retry: start,
       overrides: [
+        initialLockProvider.overrideWithValue(lock),
         systemNotificationPluginProvider.overrideWithValue(createSystemNotificationPlugin()),
       ],
     ),

@@ -23,4 +23,12 @@ abstract class AppLockState with _$AppLockState {
   bool get enabled => record != null || unreadable;
 }
 
-enum PinAttempt { accepted, rejected, waiting, busy }
+enum PinAttempt {
+  accepted,
+  rejected,
+  waiting,
+  busy,
+
+  /// The attempt could not be saved, so the PIN was not checked.
+  failed,
+}

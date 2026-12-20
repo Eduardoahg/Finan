@@ -3327,5 +3327,145 @@ class AppLocalizationsEs extends AppLocalizations {
   String get updateOpenSettings => 'Abrir ajustes';
 
   @override
+  String get lockTitle => 'Escribe tu PIN';
+
+  @override
+  String lockPinLabel(int count) {
+    return 'PIN, $count de 6 dígitos';
+  }
+
+  @override
+  String get lockBackspace => 'Borrar';
+
+  @override
+  String lockWrong(int left) {
+    String _temp0 = intl.Intl.pluralLogic(
+      left,
+      locale: localeName,
+      other: 'Te quedan $left intentos',
+      one: 'Te queda 1 intento',
+    );
+    return 'PIN incorrecto. $_temp0 antes de esperar.';
+  }
+
+  @override
+  String lockWait(String time) {
+    return 'Demasiados intentos. Prueba de nuevo en $time.';
+  }
+
+  @override
+  String get lockWrongNoCount => 'PIN incorrecto.';
+
+  @override
+  String get lockFailed =>
+      'No pudimos comprobar el PIN. Revisa que haya espacio libre e intenta de nuevo.';
+
+  @override
+  String get lockUnreadable =>
+      'No pudimos leer tu PIN en este dispositivo. Tus datos siguen guardados.';
+
+  @override
+  String get lockRetry => 'Reintentar';
+
+  @override
+  String get lockForgot => 'Olvidé mi PIN';
+
+  @override
+  String get lockBiometricsAction => 'Usar huella o rostro';
+
+  @override
+  String get lockBiometricsTitle => 'Desbloquear Finan';
+
+  @override
+  String get lockBiometricsReason => 'Usa tu huella o rostro para abrir Finan';
+
+  @override
+  String get lockBiometricsCancel => 'Usar PIN';
+
+  @override
+  String get lockCovered => 'Finan está oculta';
+
+  @override
+  String get forgotPinTitle => 'Crear otro PIN';
+
+  @override
+  String forgotPinBody(String email) {
+    return 'Te enviaremos un código a $email. Con él puedes crear otro PIN. Tus datos no se tocan.';
+  }
+
+  @override
+  String get forgotPinSend => 'Enviar código';
+
+  @override
+  String get newPinTitle => 'Elige un PIN de 6 dígitos';
+
+  @override
+  String get newPinRepeat => 'Escríbelo otra vez';
+
+  @override
+  String get newPinMismatch => 'Los PIN no coinciden. Empieza de nuevo.';
+
+  @override
+  String get newPinWeak => 'Ese PIN es muy fácil de adivinar. Elige otro.';
+
+  @override
+  String get currentPinTitle => 'Escribe tu PIN actual';
+
+  @override
+  String get securityTitle => 'Seguridad';
+
+  @override
+  String get securityMoreSubtitle => 'Bloqueo con PIN y privacidad';
+
+  @override
+  String get securityPinSwitch => 'Bloquear con PIN';
+
+  @override
+  String get securityPinSwitchHelp => 'Pide el PIN al abrir Finan en este dispositivo';
+
+  @override
+  String get securityChangePin => 'Cambiar PIN';
+
+  @override
+  String get securityBiometrics => 'Huella o rostro';
+
+  @override
+  String get securityBiometricsHelp => 'Sirve cualquier huella o rostro registrado en el teléfono';
+
+  @override
+  String get securityDelay => 'Bloquear al salir';
+
+  @override
+  String get securityDelayNow => 'Al momento';
+
+  @override
+  String securityDelayMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Después de $minutes minutos',
+      one: 'Después de 1 minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityHideOnBlur => 'Ocultar al cambiar de ventana';
+
+  @override
+  String get securityHideOnBlurHelp => 'Tapa Finan mientras usas otra ventana';
+
+  @override
+  String get securityBlockScreenshots => 'Impedir capturas de pantalla';
+
+  @override
+  String get securityLimits =>
+      'El PIN protege la pantalla. No cifra los archivos guardados en este dispositivo.';
+
+  @override
+  String get securityNoRecovery =>
+      'Esta versión no tiene cuenta: si olvidas el PIN, no podrás recuperarlo.';
+
+  @override
   String get moreLocalOnly => 'Tus datos se guardan solo en este dispositivo.';
 }

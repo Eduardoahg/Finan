@@ -5930,6 +5930,234 @@ abstract class AppLocalizations {
   /// **'Abrir ajustes'**
   String get updateOpenSettings;
 
+  /// No description provided for @lockTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe tu PIN'**
+  String get lockTitle;
+
+  /// No description provided for @lockPinLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'PIN, {count} de 6 dígitos'**
+  String lockPinLabel(int count);
+
+  /// No description provided for @lockBackspace.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrar'**
+  String get lockBackspace;
+
+  /// No description provided for @lockWrong.
+  ///
+  /// In es, this message translates to:
+  /// **'PIN incorrecto. {left, plural, =1{Te queda 1 intento} other{Te quedan {left} intentos}} antes de esperar.'**
+  String lockWrong(int left);
+
+  /// No description provided for @lockWait.
+  ///
+  /// In es, this message translates to:
+  /// **'Demasiados intentos. Prueba de nuevo en {time}.'**
+  String lockWait(String time);
+
+  /// No description provided for @lockWrongNoCount.
+  ///
+  /// In es, this message translates to:
+  /// **'PIN incorrecto.'**
+  String get lockWrongNoCount;
+
+  /// No description provided for @lockFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos comprobar el PIN. Revisa que haya espacio libre e intenta de nuevo.'**
+  String get lockFailed;
+
+  /// No description provided for @lockUnreadable.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos leer tu PIN en este dispositivo. Tus datos siguen guardados.'**
+  String get lockUnreadable;
+
+  /// No description provided for @lockRetry.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get lockRetry;
+
+  /// No description provided for @lockForgot.
+  ///
+  /// In es, this message translates to:
+  /// **'Olvidé mi PIN'**
+  String get lockForgot;
+
+  /// No description provided for @lockBiometricsAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Usar huella o rostro'**
+  String get lockBiometricsAction;
+
+  /// No description provided for @lockBiometricsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Desbloquear Finan'**
+  String get lockBiometricsTitle;
+
+  /// No description provided for @lockBiometricsReason.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa tu huella o rostro para abrir Finan'**
+  String get lockBiometricsReason;
+
+  /// No description provided for @lockBiometricsCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Usar PIN'**
+  String get lockBiometricsCancel;
+
+  /// No description provided for @lockCovered.
+  ///
+  /// In es, this message translates to:
+  /// **'Finan está oculta'**
+  String get lockCovered;
+
+  /// No description provided for @forgotPinTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear otro PIN'**
+  String get forgotPinTitle;
+
+  /// No description provided for @forgotPinBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Te enviaremos un código a {email}. Con él puedes crear otro PIN. Tus datos no se tocan.'**
+  String forgotPinBody(String email);
+
+  /// No description provided for @forgotPinSend.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar código'**
+  String get forgotPinSend;
+
+  /// No description provided for @newPinTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige un PIN de 6 dígitos'**
+  String get newPinTitle;
+
+  /// No description provided for @newPinRepeat.
+  ///
+  /// In es, this message translates to:
+  /// **'Escríbelo otra vez'**
+  String get newPinRepeat;
+
+  /// No description provided for @newPinMismatch.
+  ///
+  /// In es, this message translates to:
+  /// **'Los PIN no coinciden. Empieza de nuevo.'**
+  String get newPinMismatch;
+
+  /// No description provided for @newPinWeak.
+  ///
+  /// In es, this message translates to:
+  /// **'Ese PIN es muy fácil de adivinar. Elige otro.'**
+  String get newPinWeak;
+
+  /// No description provided for @currentPinTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe tu PIN actual'**
+  String get currentPinTitle;
+
+  /// No description provided for @securityTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguridad'**
+  String get securityTitle;
+
+  /// No description provided for @securityMoreSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Bloqueo con PIN y privacidad'**
+  String get securityMoreSubtitle;
+
+  /// No description provided for @securityPinSwitch.
+  ///
+  /// In es, this message translates to:
+  /// **'Bloquear con PIN'**
+  String get securityPinSwitch;
+
+  /// No description provided for @securityPinSwitchHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Pide el PIN al abrir Finan en este dispositivo'**
+  String get securityPinSwitchHelp;
+
+  /// No description provided for @securityChangePin.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar PIN'**
+  String get securityChangePin;
+
+  /// No description provided for @securityBiometrics.
+  ///
+  /// In es, this message translates to:
+  /// **'Huella o rostro'**
+  String get securityBiometrics;
+
+  /// No description provided for @securityBiometricsHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Sirve cualquier huella o rostro registrado en el teléfono'**
+  String get securityBiometricsHelp;
+
+  /// No description provided for @securityDelay.
+  ///
+  /// In es, this message translates to:
+  /// **'Bloquear al salir'**
+  String get securityDelay;
+
+  /// No description provided for @securityDelayNow.
+  ///
+  /// In es, this message translates to:
+  /// **'Al momento'**
+  String get securityDelayNow;
+
+  /// No description provided for @securityDelayMinutes.
+  ///
+  /// In es, this message translates to:
+  /// **'{minutes, plural, =1{Después de 1 minuto} other{Después de {minutes} minutos}}'**
+  String securityDelayMinutes(int minutes);
+
+  /// No description provided for @securityHideOnBlur.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar al cambiar de ventana'**
+  String get securityHideOnBlur;
+
+  /// No description provided for @securityHideOnBlurHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Tapa Finan mientras usas otra ventana'**
+  String get securityHideOnBlurHelp;
+
+  /// No description provided for @securityBlockScreenshots.
+  ///
+  /// In es, this message translates to:
+  /// **'Impedir capturas de pantalla'**
+  String get securityBlockScreenshots;
+
+  /// No description provided for @securityLimits.
+  ///
+  /// In es, this message translates to:
+  /// **'El PIN protege la pantalla. No cifra los archivos guardados en este dispositivo.'**
+  String get securityLimits;
+
+  /// No description provided for @securityNoRecovery.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta versión no tiene cuenta: si olvidas el PIN, no podrás recuperarlo.'**
+  String get securityNoRecovery;
+
   /// No description provided for @moreLocalOnly.
   ///
   /// In es, this message translates to:

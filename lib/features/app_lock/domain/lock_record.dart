@@ -64,22 +64,24 @@ abstract class LockRecord with _$LockRecord {
   static LockRecord? tryParse(String text) {
     try {
       final json = jsonDecode(text);
-      if (json case {
-        'v': _version,
-        'userId': final String? userId,
-        'pin': {
-          'salt': final String salt,
-          'hash': final String hash,
-          'memoryKib': final int memoryKib,
-          'iterations': final int iterations,
-          'lanes': final int lanes,
-        },
-        'failures': final int failures,
-        'blockedAtMs': final int? blockedAtMs,
-        'biometrics': final bool biometrics,
-        'delay': final String delay,
-        'hideOnBlur': final bool hideOnBlur,
-      } when failures >= 0 && memoryKib > 0 && iterations > 0 && lanes > 0) {
+      if (json
+          case {
+            'v': _version,
+            'userId': final String? userId,
+            'pin': {
+              'salt': final String salt,
+              'hash': final String hash,
+              'memoryKib': final int memoryKib,
+              'iterations': final int iterations,
+              'lanes': final int lanes,
+            },
+            'failures': final int failures,
+            'blockedAtMs': final int? blockedAtMs,
+            'biometrics': final bool biometrics,
+            'delay': final String delay,
+            'hideOnBlur': final bool hideOnBlur,
+          }
+          when failures >= 0 && memoryKib > 0 && iterations > 0 && lanes > 0) {
         if (base64Decode(salt).isEmpty || base64Decode(hash).isEmpty) return null;
         return LockRecord(
           userId: userId,

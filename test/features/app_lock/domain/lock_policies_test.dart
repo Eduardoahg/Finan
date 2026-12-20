@@ -26,9 +26,12 @@ void main() {
 
   group('AttemptPolicy', () {
     test('waits grow from the fifth failure', () {
-      expect([for (var n = 0; n <= 10; n++) AttemptPolicy.waitAfter(n).inSeconds], [
-        0, 0, 0, 0, 0, 30, 60, 300, 900, 3600, 3600, //
-      ]);
+      expect(
+        [for (var n = 0; n <= 10; n++) AttemptPolicy.waitAfter(n).inSeconds],
+        [
+          0, 0, 0, 0, 0, 30, 60, 300, 900, 3600, 3600, //
+        ],
+      );
     });
 
     test('tells how many attempts are left before the first wait', () {
