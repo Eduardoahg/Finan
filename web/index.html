@@ -17,6 +17,14 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <!--
+    Only this site's code runs (WebAssembly included, which Flutter and the
+    database need), and it only talks to this site and Supabase. Flutter fetches
+    the characters Inter lacks, such as emoji, from fonts.gstatic.com. Build
+    with --no-web-resources-cdn so the engine is served from this site.
+  -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://fonts.gstatic.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Una app para manejar finanzas personales">
 
