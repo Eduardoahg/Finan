@@ -1,6 +1,7 @@
 import 'app_database.dart';
 import 'local_database_store.dart';
 import 'seed.dart';
+import 'wipe_tables.dart';
 
 LocalDatabaseStore createLocalDatabaseStore() => _WebLocalDatabaseStore();
 
@@ -21,11 +22,7 @@ class _WebLocalDatabaseStore implements LocalDatabaseStore {
   Future<void> delete(String name) async {
     final db = AppDatabase.open(name: name, seeder: const Seeder.none());
     try {
-      await db.transaction(() async {
-        for (final table in db.allTables) {
-          await db.delete(table).go();
-        }
-      });
+      await wipeAllTables(db);
     } finally {
       await db.close();
     }
