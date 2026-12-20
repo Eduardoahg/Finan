@@ -3,11 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/app_version.dart';
 import '../../../core/privacy/privacy_mode.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../../auth/providers.dart';
+import '../../update/presentation/update_tile.dart';
 
 class MorePage extends ConsumerWidget {
   const MorePage({super.key});
@@ -124,12 +126,15 @@ class MorePage extends ConsumerWidget {
                         value: hidden,
                         onChanged: (_) => ref.read(privacyModeProvider.notifier).toggle(),
                       ),
+                      const Divider(indent: 56),
+                      const UpdateTile(),
                     ],
                   ),
                 ),
                 const SizedBox(height: Insets.xl),
                 Text(
-                  'Finan 1.0.0 · Tus datos se guardan solo en este dispositivo.',
+                  // With an account the data is in the cloud too.
+                  cloud ? 'Finan $appVersion' : 'Finan $appVersion · ${context.l10n.moreLocalOnly}',
                   style: Theme.of(context).textTheme.bodySmall,
                   textAlign: TextAlign.center,
                 ),

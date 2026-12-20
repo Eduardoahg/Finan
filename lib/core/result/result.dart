@@ -73,3 +73,11 @@ final class AccountNotFoundFailure extends Failure {
 final class AuthFailure extends Failure {
   const AuthFailure([super.message = 'No se pudo completar la operación. Inténtalo de nuevo']);
 }
+
+/// A new version of the app could not be read or installed.
+final class UpdateFailure extends Failure {
+  const UpdateFailure([super.message = 'No se pudo actualizar. Inténtalo de nuevo']);
+
+  const UpdateFailure.rejected()
+    : super('El sistema no aceptó la actualización. Descárgala e instálala a mano');
+}

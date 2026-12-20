@@ -3276,4 +3276,56 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get startFailed =>
       'No pudimos abrir tu sesión en este dispositivo. Tus datos siguen guardados. Intenta de nuevo.';
+
+  @override
+  String get updateSearch => 'Buscar actualización';
+
+  @override
+  String updateCurrentVersion(String version) {
+    return 'Versión $version';
+  }
+
+  @override
+  String get updateSearching => 'Buscando…';
+
+  @override
+  String get updateNone => 'Ya tienes la última versión';
+
+  @override
+  String updateTitle(String version) {
+    return 'Hay una versión nueva: $version';
+  }
+
+  @override
+  String get updateNotes => 'Novedades';
+
+  @override
+  String get updateLater => 'Ahora no';
+
+  @override
+  String get updateInstall => 'Actualizar';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Descargando… $percent %';
+  }
+
+  @override
+  String get updateInstalling => 'Abriendo el instalador…';
+
+  @override
+  String get updateCancel => 'Cancelar';
+
+  @override
+  String get updateRetry => 'Reintentar';
+
+  @override
+  String get updatePermission =>
+      'Android necesita tu permiso para que Finan instale su actualización. Actívalo en los ajustes, vuelve aquí y toca Actualizar.';
+
+  @override
+  String get updateOpenSettings => 'Abrir ajustes';
+
+  @override
+  String get moreLocalOnly => 'Tus datos se guardan solo en este dispositivo.';
 }

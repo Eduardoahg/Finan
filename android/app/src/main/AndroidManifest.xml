@@ -2,6 +2,9 @@
     <!-- Reminders use inexact alarms only: no SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Updates from inside the app; the user grants it in the settings and confirms each one. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Finan"
         android:name="${applicationName}"

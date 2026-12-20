@@ -5845,6 +5845,96 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No pudimos abrir tu sesión en este dispositivo. Tus datos siguen guardados. Intenta de nuevo.'**
   String get startFailed;
+
+  /// No description provided for @updateSearch.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar actualización'**
+  String get updateSearch;
+
+  /// No description provided for @updateCurrentVersion.
+  ///
+  /// In es, this message translates to:
+  /// **'Versión {version}'**
+  String updateCurrentVersion(String version);
+
+  /// No description provided for @updateSearching.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscando…'**
+  String get updateSearching;
+
+  /// No description provided for @updateNone.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya tienes la última versión'**
+  String get updateNone;
+
+  /// No description provided for @updateTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Hay una versión nueva: {version}'**
+  String updateTitle(String version);
+
+  /// No description provided for @updateNotes.
+  ///
+  /// In es, this message translates to:
+  /// **'Novedades'**
+  String get updateNotes;
+
+  /// No description provided for @updateLater.
+  ///
+  /// In es, this message translates to:
+  /// **'Ahora no'**
+  String get updateLater;
+
+  /// No description provided for @updateInstall.
+  ///
+  /// In es, this message translates to:
+  /// **'Actualizar'**
+  String get updateInstall;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In es, this message translates to:
+  /// **'Descargando… {percent} %'**
+  String updateDownloading(int percent);
+
+  /// No description provided for @updateInstalling.
+  ///
+  /// In es, this message translates to:
+  /// **'Abriendo el instalador…'**
+  String get updateInstalling;
+
+  /// No description provided for @updateCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get updateCancel;
+
+  /// No description provided for @updateRetry.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get updateRetry;
+
+  /// No description provided for @updatePermission.
+  ///
+  /// In es, this message translates to:
+  /// **'Android necesita tu permiso para que Finan instale su actualización. Actívalo en los ajustes, vuelve aquí y toca Actualizar.'**
+  String get updatePermission;
+
+  /// No description provided for @updateOpenSettings.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir ajustes'**
+  String get updateOpenSettings;
+
+  /// No description provided for @moreLocalOnly.
+  ///
+  /// In es, this message translates to:
+  /// **'Tus datos se guardan solo en este dispositivo.'**
+  String get moreLocalOnly;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
