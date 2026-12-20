@@ -254,7 +254,7 @@ Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `tran
 
 ## 5. Supabase (Fase 4)
 
-Estado: la parte 1 (servidor y cuentas) está fusionada en main (2026-12-13). La parte 2 (sincronización) está implementada en la rama `feat/phase4-sync` y **aún no se fusiona**; la prueba manual con dos dispositivos (`docs/SUPABASE_SETUP.md` §4) está documentada, no ejecutada.
+Estado: la parte 1 (servidor y cuentas) está fusionada en main (2026-12-13). La parte 2 (sincronización) está fusionada en main (2026-12-20); la prueba manual con dos dispositivos (`docs/SUPABASE_SETUP.md` §4) está documentada, no ejecutada.
 
 ### 5.0 Proyecto y configuración
 - Proyecto Supabase "Finan", ref `qzwlixitfherrdesthan`, región `us-east-2`. El ref no es secreto.
