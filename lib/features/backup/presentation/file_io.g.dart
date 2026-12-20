@@ -30,7 +30,8 @@ final class FileIoProvider extends $FunctionalProvider<FileIo, FileIo, FileIo>
 
   @$internal
   @override
-  $ProviderElement<FileIo> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<FileIo> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   FileIo create(Ref ref) {
@@ -39,7 +40,10 @@ final class FileIoProvider extends $FunctionalProvider<FileIo, FileIo, FileIo>
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(FileIo value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<FileIo>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FileIo>(value),
+    );
   }
 }
 

@@ -13,7 +13,12 @@ part of 'providers.dart';
 final jsonBackupServiceProvider = JsonBackupServiceProvider._();
 
 final class JsonBackupServiceProvider
-    extends $FunctionalProvider<JsonBackupService, JsonBackupService, JsonBackupService>
+    extends
+        $FunctionalProvider<
+          JsonBackupService,
+          JsonBackupService,
+          JsonBackupService
+        >
     with $Provider<JsonBackupService> {
   JsonBackupServiceProvider._()
     : super(
@@ -31,8 +36,9 @@ final class JsonBackupServiceProvider
 
   @$internal
   @override
-  $ProviderElement<JsonBackupService> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<JsonBackupService> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   JsonBackupService create(Ref ref) {
@@ -94,7 +100,8 @@ String _$backupCipherHash() => r'109b0bfccf4409c60000b5a06e9958d5436212ac';
 @ProviderFor(csvService)
 final csvServiceProvider = CsvServiceProvider._();
 
-final class CsvServiceProvider extends $FunctionalProvider<CsvService, CsvService, CsvService>
+final class CsvServiceProvider
+    extends $FunctionalProvider<CsvService, CsvService, CsvService>
     with $Provider<CsvService> {
   CsvServiceProvider._()
     : super(
@@ -122,7 +129,10 @@ final class CsvServiceProvider extends $FunctionalProvider<CsvService, CsvServic
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(CsvService value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<CsvService>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CsvService>(value),
+    );
   }
 }
 
