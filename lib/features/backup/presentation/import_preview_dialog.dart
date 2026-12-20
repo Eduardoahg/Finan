@@ -25,6 +25,7 @@ class ImportPreviewDialog extends StatelessWidget {
     final rows = summary.tables.entries.where((e) => e.value.total > 0).toList();
     return AlertDialog(
       title: Text(l10n.backupPreviewTitle),
+      scrollable: true,
       content: SizedBox(
         width: 420,
         child: Column(
@@ -64,10 +65,19 @@ class ImportPreviewDialog extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(child: Text(kBackupTableLabels[e.key] ?? e.key)),
-                    Text(
-                      l10n.backupPreviewCounts(e.value.inserted, e.value.updated, e.value.skipped),
-                      style: text.bodySmall?.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                    const SizedBox(width: Insets.sm),
+                    // On a phone the counts wrap instead of overflowing.
+                    Flexible(
+                      child: Text(
+                        l10n.backupPreviewCounts(
+                          e.value.inserted,
+                          e.value.updated,
+                          e.value.skipped,
+                        ),
+                        textAlign: TextAlign.end,
+                        style: text.bodySmall?.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                   ],

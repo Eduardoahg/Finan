@@ -12,9 +12,15 @@ import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../../loans/providers.dart';
+import '../domain/backup_models.dart';
+import '../domain/encrypted_backup.dart';
 import '../providers.dart';
 import 'file_io.dart';
 import 'import_preview_dialog.dart';
+import 'let_paint.dart';
+import 'new_backup_password_dialog.dart';
+import 'open_backup_dialog.dart';
+import 'plain_backup_dialog.dart';
 
 class BackupPage extends ConsumerStatefulWidget {
   const BackupPage({super.key});
@@ -25,6 +31,7 @@ class BackupPage extends ConsumerStatefulWidget {
 
 class _BackupPageState extends ConsumerState<BackupPage> {
   bool _busy = false;
+  bool _encrypting = false;
 
   Future<void> _guard(Future<void> Function() action) async {
     setState(() => _busy = true);
@@ -33,36 +40,75 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     } on FormatException catch (e) {
       if (mounted) showMessage(context, e.message);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _encrypting = false;
+        });
+      }
+    }
+  }
+
+  /// Shows a dialog without the busy bar moving behind it.
+  Future<T> _ask<T>(Future<T> Function() dialog) async {
+    setState(() => _busy = false);
+    try {
+      return await dialog();
+    } finally {
+      if (mounted) setState(() => _busy = true);
     }
   }
 
   String get _stamp => LocalDates.format(DateTime.now());
 
-  Future<void> _exportJson() => _guard(() async {
+  Future<void> _saveBackup(String name, String text) async {
+    final saved = await ref
+        .read(fileIoProvider)
+        .saveText(name: name, extension: 'json', text: text, mimeType: MimeType.json);
+    if (mounted && saved) showMessage(context, context.l10n.backupSaved);
+  }
+
+  Future<void> _exportEncrypted() => _guard(() async {
+    final password = await _ask(() => NewBackupPasswordDialog.show(context));
+    if (password == null || !mounted) return;
+    setState(() => _encrypting = true);
+    final cipher = ref.read(backupCipherProvider);
     final json = await ref.read(jsonBackupServiceProvider).exportJson();
-    final saved = await FileIo.saveText(
-      name: 'finan-respaldo-$_stamp',
-      extension: 'json',
-      text: json,
-      mimeType: MimeType.json,
-    );
-    if (mounted && saved) showMessage(context, 'Respaldo guardado');
+    await letPaint();
+    final file = await cipher.encrypt(json, password);
+    if (!mounted) return;
+    setState(() => _encrypting = false);
+    await _saveBackup('finan-respaldo-cifrado-$_stamp', file);
+  });
+
+  Future<void> _exportPlain() => _guard(() async {
+    if (!await _ask(() => PlainBackupDialog.show(context)) || !mounted) return;
+    final json = await ref.read(jsonBackupServiceProvider).exportJson();
+    if (!mounted) return;
+    await _saveBackup('finan-respaldo-$_stamp', json);
   });
 
   Future<void> _exportCsv() => _guard(() async {
     final csv = await ref.read(csvServiceProvider).exportTransactions();
-    final saved = await FileIo.saveText(
-      name: 'finan-movimientos-$_stamp',
-      extension: 'csv',
-      text: csv,
-      mimeType: MimeType.csv,
-    );
-    if (mounted && saved) showMessage(context, 'CSV guardado');
+    final saved = await ref
+        .read(fileIoProvider)
+        .saveText(
+          name: 'finan-movimientos-$_stamp',
+          extension: 'csv',
+          text: csv,
+          mimeType: MimeType.csv,
+        );
+    if (mounted && saved) showMessage(context, context.l10n.backupCsvSaved);
   });
 
   Future<void> _importJson() => _guard(() async {
-    final text = await FileIo.pickText(['json']);
+    final file = await ref.read(fileIoProvider).pickText([
+      'json',
+    ], maxBytes: kMaxEncryptedBackupBytes);
+    if (file == null || !mounted) return;
+    final text = EncryptedBackup.looksEncrypted(file)
+        ? await _ask(() => OpenBackupDialog.show(context, file))
+        : file;
     if (text == null || !mounted) return;
     final service = ref.read(jsonBackupServiceProvider);
     final preview = await service.preview(text);
@@ -71,9 +117,11 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       case Err(:final failure):
         handleFailure(context, failure);
       case Ok(value: final summary):
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (_) => ImportPreviewDialog(summary: summary),
+        final confirmed = await _ask(
+          () => showDialog<bool>(
+            context: context,
+            builder: (_) => ImportPreviewDialog(summary: summary),
+          ),
         );
         if (confirmed != true || !mounted) return;
         final result = await service.import(text);
@@ -112,6 +160,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     Widget action(IconData icon, String title, String subtitle, VoidCallback onTap) => ListTile(
       leading: Icon(icon),
       title: Text(title),
@@ -121,7 +170,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Respaldo e importación')),
+      appBar: AppBar(title: Text(l10n.backupTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, Insets.xxl),
         children: [
@@ -130,54 +179,62 @@ class _BackupPageState extends ConsumerState<BackupPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (_busy) const LinearProgressIndicator(),
-                const SectionLabel('Exportar'),
+                if (_encrypting)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Insets.sm),
+                    child: Text(l10n.backupEncrypting, style: text.bodySmall),
+                  ),
+                SectionLabel(l10n.backupExport),
                 Card(
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: [
                       action(
+                        Icons.lock_outline,
+                        l10n.backupEncrypted,
+                        l10n.backupEncryptedHint,
+                        _exportEncrypted,
+                      ),
+                      const Divider(indent: 56),
+                      action(
                         Icons.data_object,
-                        'Respaldo completo (JSON)',
-                        'Todo: cuentas, movimientos, categorías, tasas y preferencias',
-                        _exportJson,
+                        l10n.backupPlain,
+                        l10n.backupPlainHint,
+                        _exportPlain,
                       ),
                       const Divider(indent: 56),
                       action(
                         Icons.table_view_outlined,
-                        'Movimientos (CSV)',
-                        'Para Excel u hojas de cálculo',
+                        l10n.backupCsv,
+                        l10n.backupCsvHint,
                         _exportCsv,
                       ),
                     ],
                   ),
                 ),
-                const SectionLabel('Importar'),
+                SectionLabel(l10n.backupImport),
                 Card(
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: [
                       action(
                         Icons.restore,
-                        'Restaurar respaldo (JSON)',
-                        'Verás un resumen antes de aplicar cambios',
+                        l10n.backupRestore,
+                        l10n.backupRestoreHint,
                         _importJson,
                       ),
                       const Divider(indent: 56),
                       action(
                         Icons.upload_file_outlined,
-                        'Extracto bancario (CSV)',
-                        'Asigna las columnas y revisa antes de importar',
+                        l10n.backupStatement,
+                        l10n.backupStatementHint,
                         () => context.push(Routes.csvImport),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: Insets.lg),
-                Text(
-                  'Los respaldos no están cifrados: guárdalos en un lugar seguro. '
-                  'El respaldo cifrado llegará con la sincronización.',
-                  style: text.bodySmall,
-                ),
+                Text(l10n.backupFooter, style: text.bodySmall),
               ],
             ),
           ),

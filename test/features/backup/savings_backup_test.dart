@@ -293,8 +293,7 @@ void main() {
     test('a profile on an account that is not savings', () async {
       await expectRejected(
         _edit(json, (tables) {
-          _rows(tables, 'accounts').firstWhere((a) => a['id'] == s.saving)['type'] =
-              'checking';
+          _rows(tables, 'accounts').firstWhere((a) => a['id'] == s.saving)['type'] = 'checking';
         }),
         'cuenta que no es de ahorro',
       );
@@ -433,10 +432,7 @@ void main() {
 
     test('malformed dates', () async {
       await expectRejected(
-        _edit(
-          json,
-          (tables) => _rows(tables, 'savingsRates').first['effectiveOn'] = '2026-02-30',
-        ),
+        _edit(json, (tables) => _rows(tables, 'savingsRates').first['effectiveOn'] = '2026-02-30'),
         'Fecha no válida en savingsRates',
       );
       await expectRejected(
@@ -449,10 +445,8 @@ void main() {
       );
       await expectRejected(
         _edit(json, (tables) {
-          _rows(
-            tables,
-            'savingsProfiles',
-          ).firstWhere((p) => p['startOn'] != null)['maturityOn'] = '2027-02-31';
+          _rows(tables, 'savingsProfiles').firstWhere((p) => p['startOn'] != null)['maturityOn'] =
+              '2027-02-31';
         }),
         'Fecha no válida en savingsProfiles',
       );

@@ -3474,4 +3474,102 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get moreLocalOnly => 'Tus datos se guardan solo en este dispositivo.';
+
+  @override
+  String get backupTitle => 'Respaldo e importación';
+
+  @override
+  String get backupExport => 'Exportar';
+
+  @override
+  String get backupImport => 'Importar';
+
+  @override
+  String get backupEncrypted => 'Respaldo cifrado';
+
+  @override
+  String get backupEncryptedHint => 'Todo, protegido con una contraseña';
+
+  @override
+  String get backupPlain => 'Respaldo sin cifrar (JSON)';
+
+  @override
+  String get backupPlainHint => 'Cualquiera que tenga el archivo puede leerlo';
+
+  @override
+  String get backupPlainConfirm =>
+      'Este archivo lleva todas tus cuentas y movimientos. Cualquiera que lo abra podrá leerlos.';
+
+  @override
+  String get backupPlainSave => 'Guardar sin cifrar';
+
+  @override
+  String get backupCsv => 'Movimientos (CSV)';
+
+  @override
+  String get backupCsvHint => 'Para Excel u hojas de cálculo. Sin cifrar';
+
+  @override
+  String get backupRestore => 'Restaurar respaldo';
+
+  @override
+  String get backupRestoreHint => 'Cifrado o sin cifrar. Verás un resumen antes de aplicar cambios';
+
+  @override
+  String get backupStatement => 'Extracto bancario (CSV)';
+
+  @override
+  String get backupStatementHint => 'Asigna las columnas y revisa antes de importar';
+
+  @override
+  String get backupFooter =>
+      'Guarda tus respaldos fuera de este dispositivo. Los cifrados solo se abren en Finan 0.0.9 o posterior.';
+
+  @override
+  String get backupSaved => 'Respaldo guardado';
+
+  @override
+  String get backupCsvSaved => 'CSV guardado';
+
+  @override
+  String get backupEncrypting => 'Cifrando…';
+
+  @override
+  String get backupPassword => 'Contraseña';
+
+  @override
+  String get backupPasswordRepeat => 'Repite la contraseña';
+
+  @override
+  String get backupPasswordShow => 'Mostrar contraseña';
+
+  @override
+  String get backupPasswordWarning =>
+      'Si olvidas esta contraseña, nadie podrá abrir este respaldo. Finan no la guarda.';
+
+  @override
+  String backupPasswordShort(int count) {
+    return 'Usa al menos $count caracteres';
+  }
+
+  @override
+  String get backupPasswordsDiffer => 'Las contraseñas no coinciden';
+
+  @override
+  String get backupSave => 'Guardar respaldo';
+
+  @override
+  String get backupCancel => 'Cancelar';
+
+  @override
+  String get backupOpenTitle => 'Respaldo protegido';
+
+  @override
+  String get backupOpenMessage => 'Escribe la contraseña con la que lo guardaste.';
+
+  @override
+  String get backupOpen => 'Abrir';
+
+  @override
+  String get backupOpening => 'Abriendo…';
 }

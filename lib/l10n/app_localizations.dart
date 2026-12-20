@@ -6175,6 +6175,192 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Tus datos se guardan solo en este dispositivo.'**
   String get moreLocalOnly;
+
+  /// No description provided for @backupTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Respaldo e importación'**
+  String get backupTitle;
+
+  /// No description provided for @backupExport.
+  ///
+  /// In es, this message translates to:
+  /// **'Exportar'**
+  String get backupExport;
+
+  /// No description provided for @backupImport.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar'**
+  String get backupImport;
+
+  /// No description provided for @backupEncrypted.
+  ///
+  /// In es, this message translates to:
+  /// **'Respaldo cifrado'**
+  String get backupEncrypted;
+
+  /// No description provided for @backupEncryptedHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Todo, protegido con una contraseña'**
+  String get backupEncryptedHint;
+
+  /// No description provided for @backupPlain.
+  ///
+  /// In es, this message translates to:
+  /// **'Respaldo sin cifrar (JSON)'**
+  String get backupPlain;
+
+  /// No description provided for @backupPlainHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Cualquiera que tenga el archivo puede leerlo'**
+  String get backupPlainHint;
+
+  /// No description provided for @backupPlainConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Este archivo lleva todas tus cuentas y movimientos. Cualquiera que lo abra podrá leerlos.'**
+  String get backupPlainConfirm;
+
+  /// No description provided for @backupPlainSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar sin cifrar'**
+  String get backupPlainSave;
+
+  /// No description provided for @backupCsv.
+  ///
+  /// In es, this message translates to:
+  /// **'Movimientos (CSV)'**
+  String get backupCsv;
+
+  /// No description provided for @backupCsvHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Para Excel u hojas de cálculo. Sin cifrar'**
+  String get backupCsvHint;
+
+  /// No description provided for @backupRestore.
+  ///
+  /// In es, this message translates to:
+  /// **'Restaurar respaldo'**
+  String get backupRestore;
+
+  /// No description provided for @backupRestoreHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Cifrado o sin cifrar. Verás un resumen antes de aplicar cambios'**
+  String get backupRestoreHint;
+
+  /// No description provided for @backupStatement.
+  ///
+  /// In es, this message translates to:
+  /// **'Extracto bancario (CSV)'**
+  String get backupStatement;
+
+  /// No description provided for @backupStatementHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Asigna las columnas y revisa antes de importar'**
+  String get backupStatementHint;
+
+  /// No description provided for @backupFooter.
+  ///
+  /// In es, this message translates to:
+  /// **'Guarda tus respaldos fuera de este dispositivo. Los cifrados solo se abren en Finan 0.0.9 o posterior.'**
+  String get backupFooter;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Respaldo guardado'**
+  String get backupSaved;
+
+  /// No description provided for @backupCsvSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'CSV guardado'**
+  String get backupCsvSaved;
+
+  /// No description provided for @backupEncrypting.
+  ///
+  /// In es, this message translates to:
+  /// **'Cifrando…'**
+  String get backupEncrypting;
+
+  /// No description provided for @backupPassword.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña'**
+  String get backupPassword;
+
+  /// No description provided for @backupPasswordRepeat.
+  ///
+  /// In es, this message translates to:
+  /// **'Repite la contraseña'**
+  String get backupPasswordRepeat;
+
+  /// No description provided for @backupPasswordShow.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrar contraseña'**
+  String get backupPasswordShow;
+
+  /// No description provided for @backupPasswordWarning.
+  ///
+  /// In es, this message translates to:
+  /// **'Si olvidas esta contraseña, nadie podrá abrir este respaldo. Finan no la guarda.'**
+  String get backupPasswordWarning;
+
+  /// No description provided for @backupPasswordShort.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa al menos {count} caracteres'**
+  String backupPasswordShort(int count);
+
+  /// No description provided for @backupPasswordsDiffer.
+  ///
+  /// In es, this message translates to:
+  /// **'Las contraseñas no coinciden'**
+  String get backupPasswordsDiffer;
+
+  /// No description provided for @backupSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar respaldo'**
+  String get backupSave;
+
+  /// No description provided for @backupCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get backupCancel;
+
+  /// No description provided for @backupOpenTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Respaldo protegido'**
+  String get backupOpenTitle;
+
+  /// No description provided for @backupOpenMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe la contraseña con la que lo guardaste.'**
+  String get backupOpenMessage;
+
+  /// No description provided for @backupOpen.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir'**
+  String get backupOpen;
+
+  /// No description provided for @backupOpening.
+  ///
+  /// In es, this message translates to:
+  /// **'Abriendo…'**
+  String get backupOpening;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

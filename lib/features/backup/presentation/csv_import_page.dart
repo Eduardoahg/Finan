@@ -64,7 +64,7 @@ class _CsvImportPageState extends ConsumerState<CsvImportPage> {
   Future<void> _pick() async {
     setState(() => _busy = true);
     try {
-      final text = await FileIo.pickText(['csv', 'txt']);
+      final text = await ref.read(fileIoProvider).pickText(['csv', 'txt']);
       if (text == null) return;
       switch (CsvService.parse(text)) {
         case Ok(value: final rows):

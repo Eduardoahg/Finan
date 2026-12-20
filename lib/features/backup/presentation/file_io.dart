@@ -3,14 +3,22 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/logging/app_logger.dart';
 import '../domain/backup_models.dart';
 
+part 'file_io.g.dart';
+
+@Riverpod(keepAlive: true)
+FileIo fileIo(Ref ref) => const FileIo();
+
 /// Thin wrapper over the platform file dialogs (Android, Windows, Web).
-abstract final class FileIo {
+class FileIo {
+  const FileIo();
+
   /// Asks where to save [text]. Returns false when cancelled or failed.
-  static Future<bool> saveText({
+  Future<bool> saveText({
     required String name,
     required String extension,
     required String text,
@@ -34,15 +42,15 @@ abstract final class FileIo {
   /// Lets the user pick a text file. Returns null when cancelled; throws
   /// [FormatException] for files that are too big. Non-UTF-8 text is read
   /// as Latin-1.
-  static Future<String?> pickText(List<String> extensions) async {
+  Future<String?> pickText(List<String> extensions, {int maxBytes = kMaxImportBytes}) async {
     final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: extensions);
     if (file == null) return null;
     final length = await file.length();
-    if (length != null && length > kMaxImportBytes) {
+    if (length != null && length > maxBytes) {
       throw const FormatException('El archivo es demasiado grande');
     }
     final bytes = await file.readAsBytes();
-    if (bytes.length > kMaxImportBytes) {
+    if (bytes.length > maxBytes) {
       throw const FormatException('El archivo es demasiado grande');
     }
     try {
