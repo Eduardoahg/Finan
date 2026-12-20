@@ -83,10 +83,14 @@ class Device {
 
 /// Two devices of one account over one server, with one wall clock.
 class TwoDevices {
-  TwoDevices(this._wall, {Seeder seederA = const Seeder.none()}) {
+  TwoDevices(
+    this._wall, {
+    Seeder seederA = const Seeder.none(),
+    Seeder seederB = const Seeder.none(),
+  }) {
     server = FakeSyncServer(clock: () => _wall.toUtc().millisecondsSinceEpoch);
     a = Device(server, _wall, seeder: seederA);
-    b = Device(server, _wall);
+    b = Device(server, _wall, seeder: seederB);
   }
 
   DateTime _wall;

@@ -9,6 +9,10 @@ import 'dates.dart';
 /// did on the other device, so a generated row never carries "now": its stamp
 /// depends only on what it was generated from.
 abstract final class GeneratedStamp {
+  /// For rows with the app's own defaults (seeded settings and categories,
+  /// categories it creates when it needs them): older than any edit.
+  static final int defaults = DateTime.utc(2000).millisecondsSinceEpoch;
+
   /// The moment [dueOn] (`YYYY-MM-DD`) begins in the first time zone to reach
   /// it (UTC+14), so it is in the past wherever the row is already due; or
   /// [sourceUpdatedAt], the stamp of the rule or loan it was generated from,

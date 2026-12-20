@@ -1711,13 +1711,12 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     }
 
     String? categoryId;
-    final categoryStamp = generated?.stamp ?? now;
     Future<String?> charge(int amountMinor, InstallmentPart part) async {
       if (amountMinor <= 0) return null;
       final kind = payable ? TransactionKind.expense : TransactionKind.income;
       categoryId ??= row.cardAccountId != null
-          ? await CardChargesCategory.findOrCreate(_db, _ids, categoryStamp)
-          : await InterestCategory.findOrCreate(_db, _ids, kind.name, categoryStamp);
+          ? await CardChargesCategory.findOrCreate(_db, _ids, now)
+          : await InterestCategory.findOrCreate(_db, _ids, kind.name, now);
       return _writeTx(
         generatedStamp: generated?.stamp,
         TransactionDraft(
@@ -1746,7 +1745,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
           accountId: c.payment.id,
           amountMinor: acct.insuranceMinor,
           fxRateE8: payRate,
-          categoryId: await InsuranceCategory.findOrCreate(_db, _ids, categoryStamp),
+          categoryId: await InsuranceCategory.findOrCreate(_db, _ids, now),
           occurredAt: at,
           description: row.name,
           loanId: row.id,

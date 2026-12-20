@@ -2,12 +2,14 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../utils/deterministic_ids.dart';
+import '../utils/generated_stamp.dart';
 import 'app_database.dart';
 
 /// Inserts default settings and Spanish categories on first launch.
 class Seeder {
-  /// Seeds defaults. With a [userId], the settings row gets the deterministic
-  /// id of that user so every device of the account derives the same row.
+  /// Seeds defaults. With a [userId], every row gets an id derived from that
+  /// user and a stamp older than any edit, so two devices that seed the same
+  /// account write the same rows and neither undoes a change.
   const Seeder({this.userId}) : _none = false;
 
   /// Inserts nothing (used to peek at a database without populating it).
@@ -25,16 +27,21 @@ class Seeder {
     if (_none) return;
     const uuid = Uuid();
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final stamp = userId == null ? now : GeneratedStamp.defaults;
+    final settingsId = userId == null ? uuid.v7() : DeterministicIds.userSettings(userId!);
+    // Same scope as `appCategoryId`.
+    String categoryId(List<String> path) =>
+        userId == null ? uuid.v7() : DeterministicIds.category(settingsId, path);
 
     await db.transaction(() async {
       await db
           .into(db.userSettings)
           .insert(
             UserSettingsCompanion.insert(
-              id: userId == null ? uuid.v7() : DeterministicIds.userSettings(userId!),
+              id: settingsId,
               userId: Value(userId),
               createdAt: now,
-              updatedAt: now,
+              updatedAt: stamp,
               baseCurrency: 'DOP',
               secondaryCurrencies: const Value('["USD"]'),
             ),
@@ -42,14 +49,14 @@ class Seeder {
 
       var order = 0;
       for (final entry in _expenseCategories.entries) {
-        final parentId = uuid.v7();
+        final parentId = categoryId(['expense', entry.key]);
         await db
             .into(db.categories)
             .insert(
               CategoriesCompanion.insert(
                 id: parentId,
                 createdAt: now,
-                updatedAt: now,
+                updatedAt: stamp,
                 kind: 'expense',
                 name: entry.key,
                 icon: Value(entry.value.$1),
@@ -63,9 +70,9 @@ class Seeder {
               .into(db.categories)
               .insert(
                 CategoriesCompanion.insert(
-                  id: uuid.v7(),
+                  id: categoryId(['expense', entry.key, child]),
                   createdAt: now,
-                  updatedAt: now,
+                  updatedAt: stamp,
                   parentId: Value(parentId),
                   kind: 'expense',
                   name: child,
@@ -83,9 +90,9 @@ class Seeder {
             .into(db.categories)
             .insert(
               CategoriesCompanion.insert(
-                id: uuid.v7(),
+                id: categoryId(['income', entry.$1]),
                 createdAt: now,
-                updatedAt: now,
+                updatedAt: stamp,
                 kind: 'income',
                 name: entry.$1,
                 icon: Value(entry.$2),

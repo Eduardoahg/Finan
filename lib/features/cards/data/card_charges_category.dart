@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
 import '../../../core/db/category_ids.dart';
+import '../../../core/utils/generated_stamp.dart';
 import '../../../core/utils/id_generator.dart';
 
 /// Root expense category that holds the interest and charges of credit-card
@@ -39,7 +40,7 @@ abstract final class CardChargesCategory {
           CategoriesCompanion.insert(
             id: id,
             createdAt: now,
-            updatedAt: now,
+            updatedAt: GeneratedStamp.defaults,
             kind: _kind,
             name: name,
             icon: const Value('bank'),

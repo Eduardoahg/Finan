@@ -1,4 +1,6 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:finan_app/core/db/app_database.dart';
+import 'package:finan_app/core/db/seed.dart';
 import 'package:finan_app/core/sync/sync_meta_keys.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
@@ -14,6 +16,33 @@ void main() {
 
   setUp(() => two = TwoDevices(start));
   tearDown(() => two.close());
+
+  test('two devices that seed the same new account end with one set of categories', () async {
+    const seeder = Seeder(userId: userId);
+    final both = TwoDevices(start, seederA: seeder, seederB: seeder);
+    addTearDown(both.close);
+    Future<CategoryRow> food(Device d) =>
+        (d.db.select(d.db.categories)..where((c) => c.name.equals('Comida'))).getSingle();
+    final seeded = (await both.a.db.select(both.a.db.categories).get()).length;
+    final id = (await food(both.a)).id;
+    await (both.a.db.update(both.a.db.categories)..where((c) => c.id.equals(id))).write(
+      CategoriesCompanion(
+        name: const Value('Mercado'),
+        updatedAt: Value(both.a.clock.nowUtcMs()),
+        syncState: const Value(1),
+      ),
+    );
+    // Seeded later than the rename.
+    await both.b.db.select(both.b.db.categories).get();
+
+    await both.settle();
+
+    for (final d in [both.a, both.b]) {
+      final all = await d.db.select(d.db.categories).get();
+      expect(all, hasLength(seeded));
+      expect(all.singleWhere((c) => c.id == id).name, 'Mercado');
+    }
+  });
 
   test('a child pushed before its parent waits and uploads in the next cycle', () async {
     final a = two.a;

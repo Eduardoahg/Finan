@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
 import '../../../core/db/category_ids.dart';
+import '../../../core/utils/generated_stamp.dart';
 import '../../../core/utils/id_generator.dart';
 
 /// The category that holds loan interest and fees: an expense category when
@@ -38,7 +39,7 @@ abstract final class InterestCategory {
           CategoriesCompanion.insert(
             id: id,
             createdAt: now,
-            updatedAt: now,
+            updatedAt: GeneratedStamp.defaults,
             kind: kind,
             name: name,
             icon: const Value('bank'),
