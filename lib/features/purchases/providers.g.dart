@@ -13,7 +13,12 @@ part of 'providers.dart';
 final courierRepositoryProvider = CourierRepositoryProvider._();
 
 final class CourierRepositoryProvider
-    extends $FunctionalProvider<CourierRepository, CourierRepository, CourierRepository>
+    extends
+        $FunctionalProvider<
+          CourierRepository,
+          CourierRepository,
+          CourierRepository
+        >
     with $Provider<CourierRepository> {
   CourierRepositoryProvider._()
     : super(
@@ -31,8 +36,9 @@ final class CourierRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<CourierRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<CourierRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   CourierRepository create(Ref ref) {
@@ -54,7 +60,12 @@ String _$courierRepositoryHash() => r'af15fb82b084ba88f147e9ec6b03e3b4aa02c601';
 final couriersProvider = CouriersProvider._();
 
 final class CouriersProvider
-    extends $FunctionalProvider<AsyncValue<List<Courier>>, List<Courier>, Stream<List<Courier>>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Courier>>,
+          List<Courier>,
+          Stream<List<Courier>>
+        >
     with $FutureModifier<List<Courier>>, $StreamProvider<List<Courier>> {
   CouriersProvider._()
     : super(
@@ -72,8 +83,9 @@ final class CouriersProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<Courier>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<List<Courier>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<List<Courier>> create(Ref ref) {
@@ -110,8 +122,9 @@ final class OnlinePurchaseRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<OnlinePurchaseRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<OnlinePurchaseRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   OnlinePurchaseRepository create(Ref ref) {
@@ -127,7 +140,8 @@ final class OnlinePurchaseRepositoryProvider
   }
 }
 
-String _$onlinePurchaseRepositoryHash() => r'4bacf9c2dd4261cd22c075280723d572f67d4741';
+String _$onlinePurchaseRepositoryHash() =>
+    r'4bacf9c2dd4261cd22c075280723d572f67d4741';
 
 @ProviderFor(onlinePurchases)
 final onlinePurchasesProvider = OnlinePurchasesProvider._();
@@ -139,7 +153,9 @@ final class OnlinePurchasesProvider
           List<OnlinePurchase>,
           Stream<List<OnlinePurchase>>
         >
-    with $FutureModifier<List<OnlinePurchase>>, $StreamProvider<List<OnlinePurchase>> {
+    with
+        $FutureModifier<List<OnlinePurchase>>,
+        $StreamProvider<List<OnlinePurchase>> {
   OnlinePurchasesProvider._()
     : super(
         from: null,
@@ -156,8 +172,9 @@ final class OnlinePurchasesProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<OnlinePurchase>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<List<OnlinePurchase>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<List<OnlinePurchase>> create(Ref ref) {
@@ -172,7 +189,11 @@ final onlinePurchaseProvider = OnlinePurchaseFamily._();
 
 final class OnlinePurchaseProvider
     extends
-        $FunctionalProvider<AsyncValue<OnlinePurchase?>, OnlinePurchase?, Stream<OnlinePurchase?>>
+        $FunctionalProvider<
+          AsyncValue<OnlinePurchase?>,
+          OnlinePurchase?,
+          Stream<OnlinePurchase?>
+        >
     with $FutureModifier<OnlinePurchase?>, $StreamProvider<OnlinePurchase?> {
   OnlinePurchaseProvider._({
     required OnlinePurchaseFamily super.from,
@@ -197,8 +218,9 @@ final class OnlinePurchaseProvider
 
   @$internal
   @override
-  $StreamProviderElement<OnlinePurchase?> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<OnlinePurchase?> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<OnlinePurchase?> create(Ref ref) {
@@ -230,7 +252,8 @@ final class OnlinePurchaseFamily extends $Family
         isAutoDispose: true,
       );
 
-  OnlinePurchaseProvider call(String id) => OnlinePurchaseProvider._(argument: id, from: this);
+  OnlinePurchaseProvider call(String id) =>
+      OnlinePurchaseProvider._(argument: id, from: this);
 
   @override
   String toString() => r'onlinePurchaseProvider';
@@ -246,7 +269,12 @@ final installmentPlansProvider = InstallmentPlansProvider._();
 /// link as its product.
 
 final class InstallmentPlansProvider
-    extends $FunctionalProvider<AsyncValue<List<Loan>>, List<Loan>, FutureOr<List<Loan>>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Loan>>,
+          List<Loan>,
+          FutureOr<List<Loan>>
+        >
     with $FutureModifier<List<Loan>>, $FutureProvider<List<Loan>> {
   /// Installment-purchase plans of every credit card: the ones a purchase can
   /// link as its product.

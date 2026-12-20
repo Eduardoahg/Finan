@@ -6,19 +6,26 @@ import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
 import '../../accounts/providers.dart';
 import '../../goals/providers.dart';
+import '../../loans/domain/loan_repository.dart';
 import '../../loans/providers.dart';
 import '../../savings/providers.dart';
 import '../../sync/providers.dart';
 import '../providers.dart';
 
 /// Runs the recurring-transactions generator and resyncs loan, card, goal
-/// and certificate notices on startup and every time the app returns to the foreground. Renders [child] untouched and shows no UI.
+/// and certificate notices on startup and every time the app returns to the
+/// foreground; cancels the notices of an account whose session ends. Renders
+/// [child] untouched and shows no UI.
 ///
 /// With cloud on, nothing runs until the account database is prepared and
 /// the session's first sync cycle has finished ([firstPullDoneProvider]), so
-/// the generator sees the occurrences other devices already posted.
+/// the generator sees the occurrences other devices already posted. Coming
+/// back to the foreground starts another cycle, and it waits for that one
+/// too, at most [syncWait]: without a connection it must still generate.
 class RecurringRunner extends ConsumerStatefulWidget {
   const RecurringRunner({required this.child, super.key});
+
+  static const Duration syncWait = Duration(seconds: 30);
 
   final Widget child;
 
@@ -28,6 +35,7 @@ class RecurringRunner extends ConsumerStatefulWidget {
 
 class _RecurringRunnerState extends ConsumerState<RecurringRunner> with WidgetsBindingObserver {
   bool _running = false;
+  bool _again = false;
 
   @override
   void initState() {
@@ -44,15 +52,52 @@ class _RecurringRunnerState extends ConsumerState<RecurringRunner> with WidgetsB
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _run();
+    if (state == AppLifecycleState.resumed) _runAfterSync();
   }
 
-  /// A call that arrives while a run is in flight is dropped, not queued.
+  Future<void> _runAfterSync() async {
+    // Every lifecycle observer runs first, so `SyncRunner` has started the
+    // cycle of this resume.
+    await Future<void>.value();
+    if (!mounted) return;
+    await ref
+        .read(syncSchedulerProvider)
+        ?.settled
+        .timeout(RecurringRunner.syncWait, onTimeout: () {});
+    await _run();
+  }
+
+  /// Calls that arrive while a run is in flight become one more run after
+  /// it: they may come from a sync cycle (or a session) it did not see.
   Future<void> _run() async {
-    if (_running || !mounted || !ref.read(firstPullDoneProvider)) return;
+    if (_running) {
+      _again = true;
+      return;
+    }
     _running = true;
     try {
-      final report = await ref.read(recurringRepositoryProvider).runGenerator();
+      do {
+        _again = false;
+        if (!mounted || !ref.read(firstPullDoneProvider)) return;
+        await _runOnce();
+      } while (_again);
+    } on Object catch (e, st) {
+      AppLogger.error('recurring run failed', e, st);
+    } finally {
+      _running = false;
+    }
+  }
+
+  Future<void> _runOnce() async {
+    // Taken now: the session may end while this runs, and the rest of the run
+    // must not move to the database of the next one.
+    final recurring = ref.read(recurringRepositoryProvider);
+    final loans = ref.read(loanRepositoryProvider);
+    final loanNotices = ref.read(loanNoticeSyncProvider);
+    final savingsNotices = ref.read(savingsNoticeSyncProvider);
+    final today = LocalDates.format(ref.read(clockProvider).now());
+    try {
+      final report = await recurring.runGenerator();
       AppLogger.debug(
         'recurring run: posted=${report.posted} blocked=${report.blocked} expired=${report.expired}',
       );
@@ -60,28 +105,25 @@ class _RecurringRunnerState extends ConsumerState<RecurringRunner> with WidgetsB
       AppLogger.error('recurring generator failed', e, st);
       // The generator syncs notices itself on success; do it here so the
       // hub is not held back waiting for the recurring source.
-      await ref.read(recurringRepositoryProvider).syncNotices();
+      await recurring.syncNotices();
     } finally {
-      await _topUpInterestOnly();
-      await ref.read(loanNoticeSyncProvider).sync();
-      await ref.read(savingsNoticeSyncProvider).sync();
-      _running = false;
+      await _topUpInterestOnly(loans, today);
+      await loanNotices.sync();
+      await savingsNotices.sync();
     }
   }
 
   /// Open-ended (interest-only) loans get their next installments created
   /// before the notices are built from them.
-  Future<void> _topUpInterestOnly() async {
+  Future<void> _topUpInterestOnly(LoanRepository loans, String today) async {
     try {
-      final today = LocalDates.format(ref.read(clockProvider).now());
-      await ref.read(loanRepositoryProvider).ensureInterestOnlyInstallments(today: today);
+      await loans.ensureInterestOnlyInstallments(today: today);
     } on Object catch (e, st) {
       AppLogger.error('interest-only top-up failed', e, st);
     }
     // Card plan installments that fell due post themselves from the card.
     try {
-      final today = LocalDates.format(ref.read(clockProvider).now());
-      await ref.read(loanRepositoryProvider).postDueCardPlanInstallments(today: today);
+      await loans.postDueCardPlanInstallments(today: today);
     } on Object catch (e, st) {
       AppLogger.error('card plan auto-post failed', e, st);
     }
@@ -91,6 +133,7 @@ class _RecurringRunnerState extends ConsumerState<RecurringRunner> with WidgetsB
   Widget build(BuildContext context) {
     // Any loan create/update/delete or payment changes these streams.
     ref
+      ..listen(noticeSessionEndProvider, (_, _) {})
       ..listen(firstPullDoneProvider, (previous, done) {
         if (done && previous != true) _run();
       })

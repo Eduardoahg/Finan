@@ -70,6 +70,11 @@ class SyncScheduler {
   /// outcome. Never completes if the scheduler is disposed before.
   Future<void> get firstCycleDone => _first.future;
 
+  /// Completes when the cycle under way ends, whatever its outcome; at once
+  /// when there is none. Never fails.
+  Future<void> get settled =>
+      _inFlight?.then<void>((_) {}, onError: (_) {}) ?? Future<void>.value();
+
   /// Whether a cycle is under way.
   bool get running => _inFlight != null;
 

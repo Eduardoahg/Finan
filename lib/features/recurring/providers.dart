@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
@@ -10,6 +11,8 @@ import '../../core/privacy/privacy_mode.dart';
 import '../../core/utils/clock.dart';
 import '../../core/utils/id_generator.dart';
 import '../../l10n/app_localizations.dart';
+import '../auth/domain/auth_state.dart';
+import '../auth/providers.dart';
 import '../counterparties/providers.dart';
 import '../transactions/data/drift_transaction_repository.dart';
 import 'data/drift_recurring_repository.dart';
@@ -74,9 +77,37 @@ NotificationPermissionStore notificationPermissionStore(Ref ref) =>
     NotificationPermissionStore(ref.watch(appDatabaseProvider));
 
 /// The only path to the OS scheduler: merges recurring, loan, card and
-/// savings notices.
+/// savings notices. One per session (see [noticeSessionEnd]).
 @Riverpod(keepAlive: true)
-NoticeHub noticeHub(Ref ref) => NoticeHub(ref.watch(notificationSchedulerProvider));
+NoticeHub noticeHub(Ref ref) {
+  ref.watch(sessionUserIdProvider);
+  final hub = NoticeHub(ref.watch(notificationSchedulerProvider));
+  ref.onDispose(hub.retire);
+  return hub;
+}
+
+/// Cancels the OS notices of an account as soon as its session ends
+/// (sign-out, deleted account, refused session), and at start when nobody is
+/// signed in: they name its loans, cards and rules, and would keep firing for
+/// whoever uses the device next. The next account schedules its own when
+/// `RecurringRunner` runs. Does nothing when cloud is off.
+@Riverpod(keepAlive: true)
+void noticeSessionEnd(Ref ref) {
+  if (!ref.watch(cloudEnabledProvider)) return;
+  String? owner;
+  ref.listen(authStateProvider, (_, next) {
+    final state = next.value;
+    if (state == null) return; // Not known yet.
+    final userId = state is AuthSignedIn ? state.userId : null;
+    final previous = owner;
+    owner = userId;
+    if (userId != null && (previous == null || previous == userId)) return;
+    // Already the hub of the new session: reading it retired the old one.
+    final hub = ref.read(noticeHubProvider);
+    unawaited(hub.clear());
+    if (userId == null) hub.retire();
+  }, fireImmediately: true);
+}
 
 @Riverpod(keepAlive: true)
 NotificationScheduler notificationScheduler(Ref ref) {

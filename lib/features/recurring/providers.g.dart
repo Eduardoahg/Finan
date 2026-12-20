@@ -166,19 +166,19 @@ String _$notificationPermissionStoreHash() =>
     r'782b68724f7a76bcad1e23a71e4fc44dacd0a678';
 
 /// The only path to the OS scheduler: merges recurring, loan, card and
-/// savings notices.
+/// savings notices. One per session (see [noticeSessionEnd]).
 
 @ProviderFor(noticeHub)
 final noticeHubProvider = NoticeHubProvider._();
 
 /// The only path to the OS scheduler: merges recurring, loan, card and
-/// savings notices.
+/// savings notices. One per session (see [noticeSessionEnd]).
 
 final class NoticeHubProvider
     extends $FunctionalProvider<NoticeHub, NoticeHub, NoticeHub>
     with $Provider<NoticeHub> {
   /// The only path to the OS scheduler: merges recurring, loan, card and
-  /// savings notices.
+  /// savings notices. One per session (see [noticeSessionEnd]).
   NoticeHubProvider._()
     : super(
         from: null,
@@ -212,7 +212,65 @@ final class NoticeHubProvider
   }
 }
 
-String _$noticeHubHash() => r'2a0c72dedf85474b2d71afb4e99c14ae9d6c7429';
+String _$noticeHubHash() => r'673e5cea1ddfa5ad0ab74aa7ae299fb50e438a66';
+
+/// Cancels the OS notices of an account as soon as its session ends
+/// (sign-out, deleted account, refused session), and at start when nobody is
+/// signed in: they name its loans, cards and rules, and would keep firing for
+/// whoever uses the device next. The next account schedules its own when
+/// `RecurringRunner` runs. Does nothing when cloud is off.
+
+@ProviderFor(noticeSessionEnd)
+final noticeSessionEndProvider = NoticeSessionEndProvider._();
+
+/// Cancels the OS notices of an account as soon as its session ends
+/// (sign-out, deleted account, refused session), and at start when nobody is
+/// signed in: they name its loans, cards and rules, and would keep firing for
+/// whoever uses the device next. The next account schedules its own when
+/// `RecurringRunner` runs. Does nothing when cloud is off.
+
+final class NoticeSessionEndProvider
+    extends $FunctionalProvider<void, void, void>
+    with $Provider<void> {
+  /// Cancels the OS notices of an account as soon as its session ends
+  /// (sign-out, deleted account, refused session), and at start when nobody is
+  /// signed in: they name its loans, cards and rules, and would keep firing for
+  /// whoever uses the device next. The next account schedules its own when
+  /// `RecurringRunner` runs. Does nothing when cloud is off.
+  NoticeSessionEndProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'noticeSessionEndProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$noticeSessionEndHash();
+
+  @$internal
+  @override
+  $ProviderElement<void> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  void create(Ref ref) {
+    return noticeSessionEnd(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void>(value),
+    );
+  }
+}
+
+String _$noticeSessionEndHash() => r'9c5424bafa38484b8f7747dee8b4332ca3b5c5df';
 
 @ProviderFor(notificationScheduler)
 final notificationSchedulerProvider = NotificationSchedulerProvider._();

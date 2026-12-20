@@ -54,7 +54,12 @@ String _$goalRepositoryHash() => r'08489f2d5caa5be338b32a7a68558f4f776a8f00';
 final goalsProvider = GoalsProvider._();
 
 final class GoalsProvider
-    extends $FunctionalProvider<AsyncValue<List<Goal>>, List<Goal>, Stream<List<Goal>>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Goal>>,
+          List<Goal>,
+          Stream<List<Goal>>
+        >
     with $FutureModifier<List<Goal>>, $StreamProvider<List<Goal>> {
   GoalsProvider._()
     : super(
@@ -86,16 +91,19 @@ String _$goalsHash() => r'de29cd5e4e6f1c3b530ca3870ed4d38e546ca374';
 @ProviderFor(goal)
 final goalProvider = GoalFamily._();
 
-final class GoalProvider extends $FunctionalProvider<AsyncValue<Goal?>, Goal?, Stream<Goal?>>
+final class GoalProvider
+    extends $FunctionalProvider<AsyncValue<Goal?>, Goal?, Stream<Goal?>>
     with $FutureModifier<Goal?>, $StreamProvider<Goal?> {
-  GoalProvider._({required GoalFamily super.from, required String super.argument})
-    : super(
-        retry: null,
-        name: r'goalProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  GoalProvider._({
+    required GoalFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'goalProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$goalHash();
@@ -131,7 +139,8 @@ final class GoalProvider extends $FunctionalProvider<AsyncValue<Goal?>, Goal?, S
 
 String _$goalHash() => r'd8b9eab43cca210023ee6404700c436961d1a142';
 
-final class GoalFamily extends $Family with $FunctionalFamilyOverride<Stream<Goal?>, String> {
+final class GoalFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<Goal?>, String> {
   GoalFamily._()
     : super(
         retry: null,
@@ -157,7 +166,9 @@ final class GoalContributionsProvider
           List<GoalContribution>,
           Stream<List<GoalContribution>>
         >
-    with $FutureModifier<List<GoalContribution>>, $StreamProvider<List<GoalContribution>> {
+    with
+        $FutureModifier<List<GoalContribution>>,
+        $StreamProvider<List<GoalContribution>> {
   GoalContributionsProvider._({
     required GoalContributionsFamily super.from,
     required String super.argument,
@@ -181,8 +192,9 @@ final class GoalContributionsProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<GoalContribution>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<List<GoalContribution>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<List<GoalContribution>> create(Ref ref) {
@@ -253,8 +265,9 @@ final class UnassignedByAccountProvider
 
   @$internal
   @override
-  $StreamProviderElement<Map<String, int>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<Map<String, int>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<Map<String, int>> create(Ref ref) {
@@ -262,7 +275,8 @@ final class UnassignedByAccountProvider
   }
 }
 
-String _$unassignedByAccountHash() => r'994ae65d3e297df0813b3c0a4ff660f08cf68213';
+String _$unassignedByAccountHash() =>
+    r'994ae65d3e297df0813b3c0a4ff660f08cf68213';
 
 /// Pace of an active goal, computed here (not in `build`): the interest
 /// estimate simulates up to [GoalPace.maxMonths] months. Null while loading
@@ -281,14 +295,16 @@ final class GoalPaceProvider
   /// Pace of an active goal, computed here (not in `build`): the interest
   /// estimate simulates up to [GoalPace.maxMonths] months. Null while loading
   /// or when the goal is not active.
-  GoalPaceProvider._({required GoalPaceFamily super.from, required String super.argument})
-    : super(
-        retry: null,
-        name: r'goalPaceProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  GoalPaceProvider._({
+    required GoalPaceFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'goalPaceProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$goalPaceHash();
@@ -336,7 +352,8 @@ String _$goalPaceHash() => r'fffe46be02921f3e75a2745c5b85b83eba8d6fb3';
 /// estimate simulates up to [GoalPace.maxMonths] months. Null while loading
 /// or when the goal is not active.
 
-final class GoalPaceFamily extends $Family with $FunctionalFamilyOverride<GoalPaceView?, String> {
+final class GoalPaceFamily extends $Family
+    with $FunctionalFamilyOverride<GoalPaceView?, String> {
   GoalPaceFamily._()
     : super(
         retry: null,
@@ -350,7 +367,8 @@ final class GoalPaceFamily extends $Family with $FunctionalFamilyOverride<GoalPa
   /// estimate simulates up to [GoalPace.maxMonths] months. Null while loading
   /// or when the goal is not active.
 
-  GoalPaceProvider call(String goalId) => GoalPaceProvider._(argument: goalId, from: this);
+  GoalPaceProvider call(String goalId) =>
+      GoalPaceProvider._(argument: goalId, from: this);
 
   @override
   String toString() => r'goalPaceProvider';

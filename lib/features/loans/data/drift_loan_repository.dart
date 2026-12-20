@@ -253,9 +253,16 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
   @override
   Stream<List<LoanPayment>> watchPayments(String loanId) {
     final p = _db.loanPayments;
-    return (_db.select(p)
-          ..where((x) => x.loanId.equals(loanId) & x.deletedAt.isNull())
-          ..orderBy([(x) => OrderingTerm.asc(x.createdAt), (x) => OrderingTerm.asc(x.id)]))
+    final i = _db.loanInstallments;
+    // Same order as [_lastPayment].
+    return (_db.select(p).join([leftOuterJoin(i, i.id.equalsExp(p.installmentId))])
+          ..where(p.loanId.equals(loanId) & p.deletedAt.isNull())
+          ..orderBy([
+            OrderingTerm.asc(p.createdAt),
+            OrderingTerm.asc(i.seq),
+            OrderingTerm.asc(p.id),
+          ]))
+        .map((row) => row.readTable(p))
         .watch()
         .map(
           (rows) => [

@@ -106,7 +106,12 @@ String _$loanNoticeSyncHash() => r'6a31ed41e3d00aedfb43b8a20de7a183a36f9da5';
 final loansProvider = LoansProvider._();
 
 final class LoansProvider
-    extends $FunctionalProvider<AsyncValue<List<Loan>>, List<Loan>, Stream<List<Loan>>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Loan>>,
+          List<Loan>,
+          Stream<List<Loan>>
+        >
     with $FutureModifier<List<Loan>>, $StreamProvider<List<Loan>> {
   LoansProvider._()
     : super(
@@ -138,16 +143,19 @@ String _$loansHash() => r'd63330e2cd0953bd09610fdedcafc0f5ccb97261';
 @ProviderFor(loan)
 final loanProvider = LoanFamily._();
 
-final class LoanProvider extends $FunctionalProvider<AsyncValue<Loan?>, Loan?, Stream<Loan?>>
+final class LoanProvider
+    extends $FunctionalProvider<AsyncValue<Loan?>, Loan?, Stream<Loan?>>
     with $FutureModifier<Loan?>, $StreamProvider<Loan?> {
-  LoanProvider._({required LoanFamily super.from, required String super.argument})
-    : super(
-        retry: null,
-        name: r'loanProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  LoanProvider._({
+    required LoanFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'loanProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$loanHash();
@@ -183,7 +191,8 @@ final class LoanProvider extends $FunctionalProvider<AsyncValue<Loan?>, Loan?, S
 
 String _$loanHash() => r'354eebad13d5070060707a13fcdd84607586528a';
 
-final class LoanFamily extends $Family with $FunctionalFamilyOverride<Stream<Loan?>, String> {
+final class LoanFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<Loan?>, String> {
   LoanFamily._()
     : super(
         retry: null,
@@ -209,18 +218,25 @@ final cardPlansProvider = CardPlansFamily._();
 /// show inside that card, never in the Loans list.
 
 final class CardPlansProvider
-    extends $FunctionalProvider<AsyncValue<List<Loan>>, List<Loan>, Stream<List<Loan>>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Loan>>,
+          List<Loan>,
+          Stream<List<Loan>>
+        >
     with $FutureModifier<List<Loan>>, $StreamProvider<List<Loan>> {
   /// Card plans (any status) collected by the card [cardAccountId]; they only
   /// show inside that card, never in the Loans list.
-  CardPlansProvider._({required CardPlansFamily super.from, required String super.argument})
-    : super(
-        retry: null,
-        name: r'cardPlansProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  CardPlansProvider._({
+    required CardPlansFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'cardPlansProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$cardPlansHash();
@@ -290,7 +306,9 @@ final class LoanInstallmentsProvider
           List<LoanInstallment>,
           Stream<List<LoanInstallment>>
         >
-    with $FutureModifier<List<LoanInstallment>>, $StreamProvider<List<LoanInstallment>> {
+    with
+        $FutureModifier<List<LoanInstallment>>,
+        $StreamProvider<List<LoanInstallment>> {
   LoanInstallmentsProvider._({
     required LoanInstallmentsFamily super.from,
     required String super.argument,
@@ -314,8 +332,9 @@ final class LoanInstallmentsProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<LoanInstallment>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<List<LoanInstallment>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<List<LoanInstallment>> create(Ref ref) {
@@ -364,15 +383,19 @@ final class LoanPaymentsProvider
           List<LoanPayment>,
           Stream<List<LoanPayment>>
         >
-    with $FutureModifier<List<LoanPayment>>, $StreamProvider<List<LoanPayment>> {
-  LoanPaymentsProvider._({required LoanPaymentsFamily super.from, required String super.argument})
-    : super(
-        retry: null,
-        name: r'loanPaymentsProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+    with
+        $FutureModifier<List<LoanPayment>>,
+        $StreamProvider<List<LoanPayment>> {
+  LoanPaymentsProvider._({
+    required LoanPaymentsFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'loanPaymentsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$loanPaymentsHash();
@@ -386,8 +409,9 @@ final class LoanPaymentsProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<LoanPayment>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<List<LoanPayment>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<List<LoanPayment>> create(Ref ref) {
@@ -419,7 +443,8 @@ final class LoanPaymentsFamily extends $Family
         isAutoDispose: true,
       );
 
-  LoanPaymentsProvider call(String loanId) => LoanPaymentsProvider._(argument: loanId, from: this);
+  LoanPaymentsProvider call(String loanId) =>
+      LoanPaymentsProvider._(argument: loanId, from: this);
 
   @override
   String toString() => r'loanPaymentsProvider';
@@ -454,8 +479,9 @@ final class OpenInstallmentsProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<(Loan, LoanInstallment)>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<List<(Loan, LoanInstallment)>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<List<(Loan, LoanInstallment)>> create(Ref ref) {
@@ -479,7 +505,9 @@ final class RecordedInstallmentPartsProvider
           Map<String, SplitParts>,
           Stream<Map<String, SplitParts>>
         >
-    with $FutureModifier<Map<String, SplitParts>>, $StreamProvider<Map<String, SplitParts>> {
+    with
+        $FutureModifier<Map<String, SplitParts>>,
+        $StreamProvider<Map<String, SplitParts>> {
   /// Σ parts of the installment payments of every loan, by installment id.
   RecordedInstallmentPartsProvider._()
     : super(
@@ -497,8 +525,9 @@ final class RecordedInstallmentPartsProvider
 
   @$internal
   @override
-  $StreamProviderElement<Map<String, SplitParts>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<Map<String, SplitParts>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<Map<String, SplitParts>> create(Ref ref) {
@@ -506,7 +535,8 @@ final class RecordedInstallmentPartsProvider
   }
 }
 
-String _$recordedInstallmentPartsHash() => r'ded0e37726c4d97297e57ca6cc10a0106ea65442';
+String _$recordedInstallmentPartsHash() =>
+    r'ded0e37726c4d97297e57ca6cc10a0106ea65442';
 
 /// Due alerts for Inicio, relative to the clock's today.
 
@@ -516,7 +546,12 @@ final loanDueAlertsProvider = LoanDueAlertsProvider._();
 /// Due alerts for Inicio, relative to the clock's today.
 
 final class LoanDueAlertsProvider
-    extends $FunctionalProvider<List<LoanDueAlert>, List<LoanDueAlert>, List<LoanDueAlert>>
+    extends
+        $FunctionalProvider<
+          List<LoanDueAlert>,
+          List<LoanDueAlert>,
+          List<LoanDueAlert>
+        >
     with $Provider<List<LoanDueAlert>> {
   /// Due alerts for Inicio, relative to the clock's today.
   LoanDueAlertsProvider._()
@@ -535,8 +570,9 @@ final class LoanDueAlertsProvider
 
   @$internal
   @override
-  $ProviderElement<List<LoanDueAlert>> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<List<LoanDueAlert>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   List<LoanDueAlert> create(Ref ref) {
@@ -562,7 +598,12 @@ final loanPaymentContextProvider = LoanPaymentContextFamily._();
 /// Data of the payment sheets; null while loading or without payment account.
 
 final class LoanPaymentContextProvider
-    extends $FunctionalProvider<LoanPaymentContext?, LoanPaymentContext?, LoanPaymentContext?>
+    extends
+        $FunctionalProvider<
+          LoanPaymentContext?,
+          LoanPaymentContext?,
+          LoanPaymentContext?
+        >
     with $Provider<LoanPaymentContext?> {
   /// Data of the payment sheets; null while loading or without payment account.
   LoanPaymentContextProvider._({
@@ -588,8 +629,9 @@ final class LoanPaymentContextProvider
 
   @$internal
   @override
-  $ProviderElement<LoanPaymentContext?> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<LoanPaymentContext?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   LoanPaymentContext? create(Ref ref) {
@@ -616,7 +658,8 @@ final class LoanPaymentContextProvider
   }
 }
 
-String _$loanPaymentContextHash() => r'832f2d1cad057396d395a3b14e44c51bd010e5f4';
+String _$loanPaymentContextHash() =>
+    r'832f2d1cad057396d395a3b14e44c51bd010e5f4';
 
 /// Data of the payment sheets; null while loading or without payment account.
 
@@ -672,8 +715,9 @@ final class CommittedByAccountProvider
 
   @$internal
   @override
-  $StreamProviderElement<Map<String, int>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<Map<String, int>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<Map<String, int>> create(Ref ref) {
@@ -681,7 +725,8 @@ final class CommittedByAccountProvider
   }
 }
 
-String _$committedByAccountHash() => r'372b0a23bec2a8646ac2e62e5e6e04b3278f063d';
+String _$committedByAccountHash() =>
+    r'372b0a23bec2a8646ac2e62e5e6e04b3278f063d';
 
 @ProviderFor(loanRateChanges)
 final loanRateChangesProvider = LoanRateChangesFamily._();
@@ -693,7 +738,9 @@ final class LoanRateChangesProvider
           List<LoanRateChange>,
           Stream<List<LoanRateChange>>
         >
-    with $FutureModifier<List<LoanRateChange>>, $StreamProvider<List<LoanRateChange>> {
+    with
+        $FutureModifier<List<LoanRateChange>>,
+        $StreamProvider<List<LoanRateChange>> {
   LoanRateChangesProvider._({
     required LoanRateChangesFamily super.from,
     required String super.argument,
@@ -717,8 +764,9 @@ final class LoanRateChangesProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<LoanRateChange>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<List<LoanRateChange>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<List<LoanRateChange>> create(Ref ref) {
@@ -799,8 +847,9 @@ final class ChargedLateFeesProvider
 
   @$internal
   @override
-  $StreamProviderElement<Map<String, int>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<Map<String, int>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<Map<String, int>> create(Ref ref) {
@@ -855,7 +904,9 @@ final class LoanInsurancesProvider
           List<LoanInsurance>,
           Stream<List<LoanInsurance>>
         >
-    with $FutureModifier<List<LoanInsurance>>, $StreamProvider<List<LoanInsurance>> {
+    with
+        $FutureModifier<List<LoanInsurance>>,
+        $StreamProvider<List<LoanInsurance>> {
   LoanInsurancesProvider._({
     required LoanInsurancesFamily super.from,
     required String super.argument,
@@ -879,8 +930,9 @@ final class LoanInsurancesProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<LoanInsurance>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<List<LoanInsurance>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<List<LoanInsurance>> create(Ref ref) {
@@ -929,7 +981,9 @@ final class LoanGuaranteesProvider
           List<LoanGuarantee>,
           Stream<List<LoanGuarantee>>
         >
-    with $FutureModifier<List<LoanGuarantee>>, $StreamProvider<List<LoanGuarantee>> {
+    with
+        $FutureModifier<List<LoanGuarantee>>,
+        $StreamProvider<List<LoanGuarantee>> {
   LoanGuaranteesProvider._({
     required LoanGuaranteesFamily super.from,
     required String super.argument,
@@ -953,8 +1007,9 @@ final class LoanGuaranteesProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<LoanGuarantee>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<List<LoanGuarantee>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<List<LoanGuarantee>> create(Ref ref) {
@@ -1055,7 +1110,8 @@ final class GuaranteeLoanNamesProvider
   }
 }
 
-String _$guaranteeLoanNamesHash() => r'8059db4d02c824eeb58bd3328d26bdc705bb94a5';
+String _$guaranteeLoanNamesHash() =>
+    r'8059db4d02c824eeb58bd3328d26bdc705bb94a5';
 
 /// Names of the active loans that pledge [accountId], for its detail page.
 

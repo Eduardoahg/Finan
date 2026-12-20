@@ -58,17 +58,24 @@ final cardCycleProvider = CardCycleFamily._();
 /// Cycle of one credit card; null without a statement day.
 
 final class CardCycleProvider
-    extends $FunctionalProvider<AsyncValue<CardCycleView?>, CardCycleView?, Stream<CardCycleView?>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<CardCycleView?>,
+          CardCycleView?,
+          Stream<CardCycleView?>
+        >
     with $FutureModifier<CardCycleView?>, $StreamProvider<CardCycleView?> {
   /// Cycle of one credit card; null without a statement day.
-  CardCycleProvider._({required CardCycleFamily super.from, required String super.argument})
-    : super(
-        retry: null,
-        name: r'cardCycleProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  CardCycleProvider._({
+    required CardCycleFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'cardCycleProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$cardCycleHash();
@@ -82,8 +89,9 @@ final class CardCycleProvider
 
   @$internal
   @override
-  $StreamProviderElement<CardCycleView?> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<CardCycleView?> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<CardCycleView?> create(Ref ref) {
@@ -119,7 +127,8 @@ final class CardCycleFamily extends $Family
 
   /// Cycle of one credit card; null without a statement day.
 
-  CardCycleProvider call(String accountId) => CardCycleProvider._(argument: accountId, from: this);
+  CardCycleProvider call(String accountId) =>
+      CardCycleProvider._(argument: accountId, from: this);
 
   @override
   String toString() => r'cardCycleProvider';
@@ -164,7 +173,8 @@ final class CardChargesCategoryProvider
   }
 }
 
-String _$cardChargesCategoryHash() => r'f075be37b7ff9d8994c01c9832bdff3b78aa44a4';
+String _$cardChargesCategoryHash() =>
+    r'f075be37b7ff9d8994c01c9832bdff3b78aa44a4';
 
 /// Cycles of every credit card with a statement day, by account id.
 
@@ -180,7 +190,9 @@ final class CardCyclesProvider
           Map<String, CardCycleView>,
           Stream<Map<String, CardCycleView>>
         >
-    with $FutureModifier<Map<String, CardCycleView>>, $StreamProvider<Map<String, CardCycleView>> {
+    with
+        $FutureModifier<Map<String, CardCycleView>>,
+        $StreamProvider<Map<String, CardCycleView>> {
   /// Cycles of every credit card with a statement day, by account id.
   CardCyclesProvider._()
     : super(
@@ -198,8 +210,9 @@ final class CardCyclesProvider
 
   @$internal
   @override
-  $StreamProviderElement<Map<String, CardCycleView>> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<Map<String, CardCycleView>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
   Stream<Map<String, CardCycleView>> create(Ref ref) {

@@ -289,7 +289,7 @@ void main() {
         await two.settle();
         two.at(DateTime(2040, 12, 12, 9));
         await a().db.customUpdate(
-          "UPDATE recurring_rules SET amount_minor = 2500, updated_at = ?, sync_state = 1",
+          'UPDATE recurring_rules SET amount_minor = 2500, updated_at = ?, sync_state = 1',
           variables: [Variable<int>(a().clock.nowUtcMs())],
           updates: {a().db.recurringRules},
         );
@@ -334,7 +334,7 @@ void main() {
   for (final bFirst in [false, true]) {
     test('an interest-only top-up never undoes a loan edit (B first: $bFirst)', () async {
       await addAccount(a().db, 'acc');
-      final draft = LoanDraft(
+      const draft = LoanDraft(
         name: 'Redito',
         direction: LoanDirection.payable,
         currencyCode: 'DOP',
