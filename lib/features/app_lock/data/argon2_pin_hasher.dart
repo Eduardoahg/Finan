@@ -9,7 +9,9 @@ import '../domain/pin_hasher.dart';
 
 /// Argon2id in pure Dart, outside the UI isolate (on Web there is only one).
 class Argon2PinHasher implements PinHasher {
-  const Argon2PinHasher({this.memoryKib = 19456, this.iterations = 2});
+  /// The cost keeps a check under a second in a browser, where it blocks the
+  /// page. A bigger one would not protect six digits: the waits do.
+  const Argon2PinHasher({this.memoryKib = 8192, this.iterations = 2});
 
   final int memoryKib;
   final int iterations;

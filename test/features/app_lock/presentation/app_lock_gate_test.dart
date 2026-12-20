@@ -108,6 +108,15 @@ void main() {
     expect(lockScreen, findsOneWidget);
   });
 
+  lockTest('a screen reader finds every key on its own', (tester, h) async {
+    final semantics = tester.ensureSemantics();
+    await h.mount(SavedLock(fakeRecord().copyWith(biometrics: true)));
+    for (final label in ['PIN, 0 de 6 dígitos', 'Usar huella o rostro', 'Borrar', '7']) {
+      expect(find.semantics.byLabel(label), findsOne, reason: label);
+    }
+    semantics.dispose();
+  });
+
   lockTest('accepts the keyboard digits and backspace', (tester, h) async {
     await h.mount(SavedLock(fakeRecord()));
     Future<void> key(LogicalKeyboardKey k) async {

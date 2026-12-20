@@ -104,6 +104,7 @@ class _PinPadState extends State<PinPad> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Semantics(
+            container: true,
             label: l10n.lockPinLabel(_pin.length),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -174,7 +175,12 @@ class _Key extends StatelessWidget {
     return ExcludeFocus(
       child: Padding(
         padding: const EdgeInsets.all(Insets.xs),
-        child: tooltip == null ? button : Semantics(label: tooltip, child: button),
+        // Merged, so the name belongs to its own button.
+        child: tooltip == null
+            ? button
+            : MergeSemantics(
+                child: Semantics(label: tooltip, child: button),
+              ),
       ),
     );
   }
