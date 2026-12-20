@@ -35,7 +35,7 @@ class UpdateDialog extends ConsumerStatefulWidget {
 
 class _UpdateDialogState extends ConsumerState<UpdateDialog> {
   _Step _step = _Step.offer;
-  double _progress = 0;
+  int _percent = 0;
   String _error = '';
   Completer<void>? _cancel;
 
@@ -61,7 +61,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
     final cancel = _cancel = Completer<void>();
     setState(() {
       _step = _Step.working;
-      _progress = 0;
+      _percent = 0;
     });
     if (!await repo.canInstall()) {
       if (mounted) setState(() => _step = _Step.permission);
@@ -71,11 +71,8 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
     final result = await repo.install(
       widget.info,
       cancel: cancel.future,
-      onProgress: (value) {
-        // One rebuild per visible percent.
-        if (mounted && (value * 100).floor() != (_progress * 100).floor()) {
-          setState(() => _progress = value);
-        }
+      onProgress: (percent) {
+        if (mounted) setState(() => _percent = percent);
       },
     );
     if (!mounted) return;
@@ -97,7 +94,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
     final l10n = context.l10n;
     final notes = widget.info.notes.trim();
     final working = _step == _Step.working;
-    final downloading = working && _progress < 1;
+    final downloading = working && _percent < 100;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -125,13 +122,9 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      LinearProgressIndicator(value: _progress),
+                      LinearProgressIndicator(value: _percent / 100),
                       const SizedBox(height: Insets.sm),
-                      Text(
-                        downloading
-                            ? l10n.updateDownloading((_progress * 100).floor())
-                            : l10n.updateInstalling,
-                      ),
+                      Text(downloading ? l10n.updateDownloading(_percent) : l10n.updateInstalling),
                     ],
                   ),
                 ),

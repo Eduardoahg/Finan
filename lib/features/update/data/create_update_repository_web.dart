@@ -59,7 +59,7 @@ class _WebUpdateRepository implements UpdateRepository {
   @override
   Future<Result<InstallOutcome>> install(
     UpdateInfo info, {
-    void Function(double progress)? onProgress,
+    void Function(int percent)? onProgress,
     Future<void>? cancel,
   }) async {
     _reload();

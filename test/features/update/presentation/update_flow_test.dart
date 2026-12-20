@@ -88,9 +88,9 @@ void main() {
 
   testWidgets('a redirect under the notice does not take it away', (tester) async {
     final h = await open(tester);
-    ProviderScope.containerOf(
-      tester.element(find.byType(FinanApp)),
-    ).read(routerProvider).go(Routes.more);
+    ProviderScope.containerOf(tester.element(find.byType(FinanApp)))
+        .read(routerProvider)
+        .go(Routes.more);
     await tester.pumpAndSettle();
     expect(title, findsOneWidget);
     await tester.tap(find.text('Ahora no'));
@@ -161,10 +161,10 @@ void main() {
     await tester.tap(find.text('Actualizar'));
     await tester.pump();
     await tester.pump();
-    repo.onProgress!(0.42);
+    repo.onProgress!(42);
     await tester.pump();
     expect(find.text('Descargando… 42 %'), findsOneWidget);
-    repo.onProgress!(1);
+    repo.onProgress!(100);
     await tester.pump();
     expect(find.text('Abriendo el instalador…'), findsOneWidget);
 

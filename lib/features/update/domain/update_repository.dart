@@ -19,11 +19,11 @@ abstract interface class UpdateRepository {
 
   Future<void> openPermissionSettings();
 
-  /// Downloads [info] and hands it to the system. [onProgress] goes from 0 to
-  /// 1; completing [cancel] stops the download.
+  /// Downloads [info] and hands it to the system. [onProgress] gets each new
+  /// whole percent, up to 100; completing [cancel] stops the download.
   Future<Result<InstallOutcome>> install(
     UpdateInfo info, {
-    void Function(double progress)? onProgress,
+    void Function(int percent)? onProgress,
     Future<void>? cancel,
   });
 }

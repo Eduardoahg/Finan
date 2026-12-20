@@ -13,7 +13,12 @@ part of 'providers.dart';
 final updateRepositoryProvider = UpdateRepositoryProvider._();
 
 final class UpdateRepositoryProvider
-    extends $FunctionalProvider<UpdateRepository, UpdateRepository, UpdateRepository>
+    extends
+        $FunctionalProvider<
+          UpdateRepository,
+          UpdateRepository,
+          UpdateRepository
+        >
     with $Provider<UpdateRepository> {
   UpdateRepositoryProvider._()
     : super(
@@ -54,7 +59,12 @@ String _$updateRepositoryHash() => r'b209d3c9d8859269e3768a4cf41c7dcfea0eddd6';
 final updateSnoozeStoreProvider = UpdateSnoozeStoreProvider._();
 
 final class UpdateSnoozeStoreProvider
-    extends $FunctionalProvider<UpdateSnoozeStore, UpdateSnoozeStore, UpdateSnoozeStore>
+    extends
+        $FunctionalProvider<
+          UpdateSnoozeStore,
+          UpdateSnoozeStore,
+          UpdateSnoozeStore
+        >
     with $Provider<UpdateSnoozeStore> {
   UpdateSnoozeStoreProvider._()
     : super(
@@ -72,8 +82,9 @@ final class UpdateSnoozeStoreProvider
 
   @$internal
   @override
-  $ProviderElement<UpdateSnoozeStore> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<UpdateSnoozeStore> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   UpdateSnoozeStore create(Ref ref) {
@@ -98,7 +109,8 @@ final autoUpdateCheckProvider = AutoUpdateCheckProvider._();
 
 /// Whether the app looks for updates by itself: only builds people install.
 
-final class AutoUpdateCheckProvider extends $FunctionalProvider<bool, bool, bool>
+final class AutoUpdateCheckProvider
+    extends $FunctionalProvider<bool, bool, bool>
     with $Provider<bool> {
   /// Whether the app looks for updates by itself: only builds people install.
   AutoUpdateCheckProvider._()
@@ -117,7 +129,8 @@ final class AutoUpdateCheckProvider extends $FunctionalProvider<bool, bool, bool
 
   @$internal
   @override
-  $ProviderElement<bool> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   bool create(Ref ref) {
@@ -126,7 +139,10 @@ final class AutoUpdateCheckProvider extends $FunctionalProvider<bool, bool, bool
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(bool value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<bool>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
   }
 }
 

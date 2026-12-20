@@ -115,12 +115,13 @@ void main() {
 
   test('downloads through the redirect, reports progress and installs', () async {
     final info = await newer();
-    final progress = <double>[];
+    final progress = <int>[];
     final result = await repo.install(info, onProgress: progress.add);
     expect(result.valueOrNull, InstallOutcome.started);
     expect(await File(installer.installed.single).readAsBytes(), bytes);
     expect(installer.installed.single, endsWith('finan-0.0.6.apk'));
-    expect(progress.last, 1);
+    expect(progress.last, 100);
+    expect(progress.toSet(), hasLength(progress.length));
   });
 
   test('never installs a file of another size', () async {

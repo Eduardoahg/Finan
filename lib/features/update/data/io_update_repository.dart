@@ -74,7 +74,7 @@ class IoUpdateRepository implements UpdateRepository {
   @override
   Future<Result<InstallOutcome>> install(
     UpdateInfo info, {
-    void Function(double progress)? onProgress,
+    void Function(int percent)? onProgress,
     Future<void>? cancel,
   }) => _guard('update install', () async {
     final remote = info.file;
@@ -106,7 +106,7 @@ class IoUpdateRepository implements UpdateRepository {
     Uri url,
     File file,
     int size,
-    void Function(double progress)? onProgress,
+    void Function(int percent)? onProgress,
     Future<void>? cancel,
   ) async {
     final client = _client();
@@ -126,12 +126,14 @@ class IoUpdateRepository implements UpdateRepository {
       _requireOk(response);
       out = await file.open(mode: FileMode.writeOnly);
       var received = 0;
+      var percent = 0;
       await for (final chunk in response.timeout(_idleTimeout)) {
         if (cancelled) return false;
         received += chunk.length;
         if (received > size) throw const FormatException('installer too big');
         await out.writeFrom(chunk);
-        onProgress?.call(received / size);
+        final now = received * 100 ~/ size;
+        if (now > percent) onProgress?.call(percent = now);
       }
       if (cancelled) return false;
       if (received != size) throw const FormatException('installer incomplete');

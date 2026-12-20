@@ -21,7 +21,7 @@ class FakeUpdateRepository implements UpdateRepository {
 
   /// Download under way, controlled by the test.
   late Completer<Result<InstallOutcome>> download;
-  void Function(double progress)? onProgress;
+  void Function(int percent)? onProgress;
 
   @override
   Future<Result<UpdateInfo?>> check() async {
@@ -38,7 +38,7 @@ class FakeUpdateRepository implements UpdateRepository {
   @override
   Future<Result<InstallOutcome>> install(
     UpdateInfo info, {
-    void Function(double progress)? onProgress,
+    void Function(int percent)? onProgress,
     Future<void>? cancel,
   }) {
     installs++;
