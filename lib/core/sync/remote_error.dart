@@ -14,6 +14,11 @@ enum RemoteErrorClass {
   network,
 }
 
+/// SQLSTATE of a foreign-key violation: the parent row is not on the server.
+/// The row itself is fine, so the engine keeps it pending until its parent is
+/// there (created mid-cycle, or refused and fixed later).
+const String missingParentCode = '23503';
+
 /// Classifies a PostgREST or SQLSTATE [code]. Only row-level classes are
 /// permanent; every unknown code is retryable, so a transient failure can
 /// never park a row as rejected.

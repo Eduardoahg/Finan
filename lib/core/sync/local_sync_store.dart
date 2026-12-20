@@ -284,7 +284,9 @@ class LocalSyncStore {
     [toId, fromId],
   );
 
-  /// Tombstones live installments whose `seq` is past their loan's term.
+  /// Tombstones live installments whose `seq` is past their loan's term. The
+  /// new stamp always passes the row's own (it may come from a clock that
+  /// ran ahead); otherwise the server would return the live row every time.
   /// Returns how many rows changed.
   Future<int> tombstoneInstallmentsBeyondTerm(int stamp) {
     final i = db.loanInstallments;
@@ -292,7 +294,8 @@ class LocalSyncStore {
     final inst = i.actualTableName;
     final term = l.termCount.name;
     return db.customUpdate(
-      'UPDATE $inst SET ${i.deletedAt.name} = ?, ${i.updatedAt.name} = ?, ${i.syncState.name} = 1 '
+      'UPDATE $inst SET ${i.deletedAt.name} = ?, '
+      '${i.updatedAt.name} = MAX(?, ${i.updatedAt.name} + 1), ${i.syncState.name} = 1 '
       'WHERE ${i.deletedAt.name} IS NULL AND ${i.seq.name} > ('
       'SELECT l.$term FROM ${l.actualTableName} l '
       'WHERE l.${l.id.name} = $inst.${i.loanId.name} AND l.$term IS NOT NULL)',

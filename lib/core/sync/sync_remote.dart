@@ -51,8 +51,10 @@ final class PushDuplicateKey extends PushRowResult {
   const PushDuplicateKey(super.id);
 }
 
-/// The server refused the row for good (CHECK, foreign key, RLS or another
-/// 4xx). [code] is the SQLSTATE or PostgREST code; it never carries row data.
+/// The server refused the row (CHECK, foreign key, RLS or another 4xx).
+/// [code] is the SQLSTATE or PostgREST code; it never carries row data. The
+/// refusal is for good except for a missing parent (`missingParentCode`),
+/// which the engine retries.
 final class PushRejected extends PushRowResult {
   const PushRejected(super.id, this.code);
 

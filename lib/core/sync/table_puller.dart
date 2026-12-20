@@ -23,6 +23,7 @@ class TablePuller {
     required this._store,
     required this._remote,
     required this._applier,
+    this._onPageStored,
     this.pageSize = 500,
   });
 
@@ -34,6 +35,9 @@ class TablePuller {
   final SyncRemote _remote;
   final RemoteRowApplier _applier;
   final int pageSize;
+
+  /// Runs at the end of each page's transaction.
+  final Future<void> Function()? _onPageStored;
 
   /// Pulls [table] to the end. Returns how many server rows were written and
   /// how many are still held for a missing parent.
@@ -100,6 +104,7 @@ class TablePuller {
           await _store.writeCursor(table, next);
           committed = next;
         }
+        await _onPageStored?.call();
       });
 
       if (page.isNotEmpty) since = positions.last;

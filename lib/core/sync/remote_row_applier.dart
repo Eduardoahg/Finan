@@ -6,13 +6,17 @@ import 'local_sync_store.dart';
 /// wins). Call it inside a transaction with `PRAGMA defer_foreign_keys = ON`:
 /// a re-key moves children and parent in two statements.
 class RemoteRowApplier {
-  RemoteRowApplier(this._store, this._stamp, {this.userId});
+  RemoteRowApplier(this._store, this._stamp, {this.userId, this.onStampSeen});
 
   final LocalSyncStore _store;
 
   /// Account this database belongs to. Rows of another account (a session
   /// that changed under the engine) are never written; null skips the check.
   final String? userId;
+
+  /// Gets the `updated_at` of every server row received, so later local
+  /// stamps stay above it.
+  final void Function(int updatedAt)? onStampSeen;
 
   /// Whether [row] carries a `user_id` of another account.
   bool isForeign(LocalRow row) {
@@ -24,8 +28,8 @@ class RemoteRowApplier {
   final int Function() _stamp;
 
   /// Stores [incoming] (a local-shaped server row) with `sync_state = 0`.
-  /// Returns false when the local row is pending with a newer `updated_at`
-  /// and is kept to be pushed again.
+  /// Returns false when the local row has an edit the server does not hold
+  /// (pending or rejected) with a newer `updated_at`: it is kept as it is.
   ///
   /// A local row with another id that holds a natural key of [incoming]
   /// loses: if it is pending (never settled with the server), its synced
@@ -45,10 +49,11 @@ class RemoteRowApplier {
       AppLogger.warning('sync: a $table row of another account was skipped');
       return false;
     }
+    onStampSeen?.call(incoming['updated_at']! as int);
     final id = incoming['id']! as String;
     final existing = await _store.byId(table, id);
     if (existing != null &&
-        existing['sync_state'] == 1 &&
+        existing['sync_state'] != 0 &&
         (existing['updated_at']! as int) > (incoming['updated_at']! as int)) {
       return false;
     }

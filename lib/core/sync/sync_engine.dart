@@ -3,6 +3,7 @@ import '../logging/app_logger.dart';
 import '../utils/clock.dart';
 import 'local_sync_store.dart';
 import 'pending_row.dart';
+import 'remote_error.dart';
 import 'remote_row_applier.dart';
 import 'row_codec.dart';
 import 'sync_meta_keys.dart';
@@ -30,8 +31,21 @@ class SyncEngine {
        _remote = remote,
        _skew = skew ?? ClockSkew(),
        _store = LocalSyncStore(db) {
-    _applier = RemoteRowApplier(_store, _stamp, userId: _userId);
-    _puller = TablePuller(db: db, store: _store, remote: remote, applier: _applier);
+    _applier = RemoteRowApplier(
+      _store,
+      _stamp,
+      userId: _userId,
+      // A local edit must outrank every version this device has seen, even
+      // one stamped by a device whose clock ran ahead.
+      onStampSeen: (stamp) => _skew.restore(highWaterMs: stamp),
+    );
+    _puller = TablePuller(
+      db: db,
+      store: _store,
+      remote: remote,
+      applier: _applier,
+      onPageStored: _saveHighWater,
+    );
   }
 
   static const pushBatchSize = 200;
@@ -148,6 +162,9 @@ class SyncEngine {
             case PushAccepted():
               await _store.settlePushed(table, result.id, readUpdatedAt, 0);
               tally.pushed++;
+            case PushRejected(code: missingParentCode):
+              // Still pending: it uploads once its parent is on the server.
+              AppLogger.info('sync push: a $table row waits for its parent');
             case PushRejected(:final code):
               await _store.settlePushed(table, result.id, readUpdatedAt, 2);
               tally.rejected++;
@@ -177,6 +194,7 @@ class SyncEngine {
       await _db.customStatement('PRAGMA defer_foreign_keys = ON');
       if ((await _store.blockedRows(table, [incoming])).isNotEmpty) return;
       await _applier.apply(table, incoming);
+      await _saveHighWater();
     });
     AppLogger.info('sync: stale write in $table replaced by the server row');
   }
@@ -196,7 +214,9 @@ class SyncEngine {
       final applied = await _db.transaction(() async {
         await _db.customStatement('PRAGMA defer_foreign_keys = ON');
         if ((await _store.blockedRows(table, [incoming])).isNotEmpty) return false;
-        return _applier.apply(table, incoming);
+        final stored = await _applier.apply(table, incoming);
+        await _saveHighWater();
+        return stored;
       });
       AppLogger.info('sync: duplicate key in $table resolved for the server row: $applied');
       return applied;
