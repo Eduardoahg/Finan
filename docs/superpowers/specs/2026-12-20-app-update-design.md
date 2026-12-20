@@ -11,7 +11,7 @@ Aprobado por el usuario el 2026-12-19 (diseño corto) y arrancado el 2026-12-20.
 - Web: compara con el `version.json` que publica `flutter build web` y recarga la página.
 
 ## De dónde sale
-- Repositorio público `Eduardoahg/Finan-descargas`: solo instaladores y notas (el del código es privado).
+- Repositorio público `Eduardoahg/Finan`, el mismo del código. La 0.0.6 usaba `Finan-descargas`, cuando el del código era privado.
 - Cada release `vX.Y.Z` lleva `finan-update.json` (lo crea `tool/make_update_manifest.dart`), el APK y, cuando exista, el instalador de Windows. La app lee `releases/latest/download/finan-update.json`; una pre-release no cuenta como "latest".
 
 ```json

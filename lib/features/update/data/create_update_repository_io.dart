@@ -9,7 +9,7 @@ import 'io_update_repository.dart';
 import 'platform_installers.dart';
 
 UpdateRepository createUpdateRepository(ReleaseVersion current) => IoUpdateRepository(
-  base: Uri.parse('https://github.com/Eduardoahg/Finan-descargas/releases'),
+  base: Uri.parse('https://github.com/Eduardoahg/Finan/releases'),
   current: current,
   target: Platform.isAndroid ? UpdateTarget.android : UpdateTarget.windows,
   installer: Platform.isAndroid ? const AndroidInstaller() : const WindowsInstaller(),
