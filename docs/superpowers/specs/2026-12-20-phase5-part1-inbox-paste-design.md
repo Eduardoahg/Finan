@@ -1,6 +1,6 @@
 # Fase 5, parte 1: bandeja de revisión, pegar alerta y lector — diseño
 
-Escrito el 2026-12-20. Pendiente de aprobación del usuario.
+Escrito y aprobado por el usuario el 2026-12-20.
 
 ## Para qué
 
