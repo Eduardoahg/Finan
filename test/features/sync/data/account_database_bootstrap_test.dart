@@ -323,6 +323,22 @@ void main() {
     return remote.rows('categories').keys.toSet();
   }
 
+  test('a download says when unadopted local data stays aside', () async {
+    await serverWithData();
+    await createLegacy();
+    Matcher ready({required bool hidden}) =>
+        isA<SetupReady>().having((s) => s.hiddenLocalData, 'hiddenLocalData', hidden);
+    expect(await bootstrap().prepare(_user), ready(hidden: true));
+    expect(registry.adopted, isNull);
+    // Only at that moment.
+    expect(await bootstrap().prepare(_user), ready(hidden: false));
+
+    // Adopted by someone: nothing to say.
+    await store.delete(accountDb);
+    registry.adopted = 'user-2';
+    expect(await bootstrap().prepare(_user), ready(hidden: false));
+  });
+
   test('an account database that already has data is ready without the network', () async {
     final db = open(accountDb, const Seeder(userId: _user));
     await db.select(db.userSettings).get();

@@ -5840,6 +5840,12 @@ abstract class AppLocalizations {
   /// **'Reintentar'**
   String get setupRetry;
 
+  /// No description provided for @setupHiddenLocalData.
+  ///
+  /// In es, this message translates to:
+  /// **'Este dispositivo guarda datos de antes de tener cuenta. No se mezclaron con los de esta cuenta y siguen aquí.'**
+  String get setupHiddenLocalData;
+
   /// No description provided for @startFailed.
   ///
   /// In es, this message translates to:

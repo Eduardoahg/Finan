@@ -186,9 +186,19 @@ class AccountDatabaseBootstrap {
       }
       await (db.delete(db.appMeta)..where((m) => m.key.equals(SyncMetaKeys.firstPullPending))).go();
       AppLogger.info('account setup: account downloaded');
-      return const SetupReady();
+      return SetupReady(hiddenLocalData: await _hasUnadoptedLegacy());
     } finally {
       await _openDatabases.close(name, db);
+    }
+  }
+
+  /// Only decides whether to tell the user: a failure says nothing.
+  Future<bool> _hasUnadoptedLegacy() async {
+    try {
+      return await _registry.legacyAdoptedBy() == null && await _store.hasData(legacyDatabaseName);
+    } on Object catch (e, stack) {
+      AppLogger.error('looking for unadopted local data failed', e, stack);
+      return false;
     }
   }
 

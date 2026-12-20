@@ -71,6 +71,18 @@ void main() {
     await h.dispose();
   });
 
+  testWidgets('a download that left older local data aside says so on home', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final done = Completer<SetupOutcome>();
+    await _mount(tester, h, () => done.future);
+    done.complete(const SetupReady(hiddenLocalData: true));
+    await tester.pumpAndSettle();
+    expect(find.byType(DashboardPage), findsOneWidget);
+    expect(find.textContaining('datos de antes de tener cuenta'), findsOneWidget);
+    await h.dispose();
+  });
+
   testWidgets('no connection shows the message and retry tries again', (tester) async {
     final h = LoanUiHarness(tester);
     await h.start();

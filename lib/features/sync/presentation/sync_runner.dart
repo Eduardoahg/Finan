@@ -1,12 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/app.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/providers.dart';
+import '../domain/setup_outcome.dart';
 import '../providers.dart';
 
 /// Keeps the session's [syncSchedulerProvider] alive and tells it when the
 /// app is in the foreground; also keeps the deleted-account cleanup
-/// listening. Renders [child] untouched and shows no UI.
+/// listening and says once when a download left older local data aside.
+/// Renders [child] untouched and shows no UI.
 class SyncRunner extends ConsumerStatefulWidget {
   const SyncRunner({required this.child, super.key});
 
@@ -44,6 +48,12 @@ class _SyncRunnerState extends ConsumerState<SyncRunner> {
     if (ref.watch(cloudEnabledProvider)) {
       ref
         ..listen(syncSchedulerProvider, (_, _) {})
+        ..listen(currentAccountSetupProvider, (previous, setup) {
+          if (setup?.value case SetupReady(hiddenLocalData: true)
+              when previous?.value is! SetupReady) {
+            showRootMessage(lookupAppLocalizations(const Locale('es')).setupHiddenLocalData);
+          }
+        })
         ..listen(accountGoneCleanupProvider, (_, _) {});
     }
     return widget.child;

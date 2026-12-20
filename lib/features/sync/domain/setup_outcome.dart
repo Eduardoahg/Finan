@@ -7,7 +7,11 @@ sealed class SetupOutcome {
 /// The account database is complete: adopted, seeded, downloaded or already
 /// on the device.
 final class SetupReady extends SetupOutcome {
-  const SetupReady();
+  const SetupReady({this.hiddenLocalData = false});
+
+  /// The account was just downloaded onto a device that also holds data from
+  /// before accounts, which nobody adopted: it stays there, out of sight.
+  final bool hiddenLocalData;
 }
 
 /// The first sign-in of this account on this device needs the server (to

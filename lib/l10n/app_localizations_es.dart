@@ -3273,6 +3273,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get setupRetry => 'Reintentar';
 
   @override
+  String get setupHiddenLocalData =>
+      'Este dispositivo guarda datos de antes de tener cuenta. No se mezclaron con los de esta cuenta y siguen aquí.';
+
+  @override
   String get startFailed =>
       'No pudimos abrir tu sesión en este dispositivo. Tus datos siguen guardados. Intenta de nuevo.';
 }
