@@ -49,6 +49,7 @@ void main() {
     final due = DateTime(2041, 1, 20, 9);
     late String loanId;
     late String firstInstallment;
+    late LoanDraft draft;
 
     /// An installment purchase on a card, created on A and synced to B. Its
     /// first installment falls due before [today].
@@ -70,26 +71,24 @@ void main() {
       final category = (await a().db.select(a().db.categories).get()).firstWhere(
         (c) => c.kind == 'expense',
       );
-      final loan = ok(
-        await a().loans.create(
-          LoanDraft(
-            name: 'Plan',
-            direction: LoanDirection.payable,
-            currencyCode: 'DOP',
-            principalMinor: 120000,
-            interestRateBp: 2400,
-            interestMethod: InterestMethod.french,
-            termCount: 6,
-            frequency: LoanFrequency.monthly,
-            startOn: '2040-12-01',
-            paymentAccountId: card.id,
-            cardAccountId: card.id,
-            cardPlanKind: CardPlanKind.installmentPurchase,
-            purchaseCategoryId: category.id,
-          ),
-        ),
+      draft = LoanDraft(
+        name: 'Plan',
+        direction: LoanDirection.payable,
+        currencyCode: 'DOP',
+        principalMinor: 120000,
+        interestRateBp: 2400,
+        interestMethod: InterestMethod.french,
+        termCount: 6,
+        frequency: LoanFrequency.monthly,
+        startOn: '2040-12-01',
+        paymentAccountId: card.id,
+        cardAccountId: card.id,
+        cardPlanKind: CardPlanKind.installmentPurchase,
+        purchaseCategoryId: category.id,
       );
+      final loan = ok(await a().loans.create(draft));
       loanId = loan.id;
+      draft = draft.copyWith(id: loanId);
       firstInstallment = DeterministicIds.installment(loanId, 1);
       await two.settle();
       two.at(due);
@@ -257,6 +256,179 @@ void main() {
       }
       await expectSame();
     });
+
+    /// The user undoes the last payment on [d] and then changes the term.
+    Future<void> undoAndEdit(Device d, DateTime at, {required int termCount}) async {
+      two.at(at);
+      ok(await d.loans.deleteLastPayment(loanId));
+      two.at(at.add(const Duration(minutes: 1)));
+      ok(await d.loans.update(draft.copyWith(termCount: termCount)));
+    }
+
+    test('a plan edited after undoing its payment keeps posting by itself', () async {
+      await a().loans.postDueCardPlanInstallments(today: today);
+      await undoAndEdit(a(), due.add(const Duration(minutes: 5)), termCount: 4);
+      expect(await a().loans.postDueCardPlanInstallments(today: today), 1);
+      // Undone and edited once more.
+      await undoAndEdit(a(), due.add(const Duration(minutes: 10)), termCount: 3);
+
+      two.at(DateTime(2041, 5, 20, 9));
+      expect(await a().loans.postDueCardPlanInstallments(today: '2041-05-20'), 3);
+
+      expect(await a().livePayments(), hasLength(3));
+      expect((await a().balances()).values, everyElement(lessThanOrEqualTo(0)));
+      final loan = await (a().db.select(a().db.loans)).getSingle();
+      expect(loan.status, 'paid');
+      await two.settle();
+      expect(await b().loans.postDueCardPlanInstallments(today: '2041-05-20'), 0);
+      await expectSame();
+    });
+
+    for (final bFirst in [false, true]) {
+      for (final bKnowsPayment in [false, true]) {
+        test('undone and edited on A while B has the old state: posted once with the new terms '
+            '(B first: $bFirst, B knows the payment: $bKnowsPayment)', () async {
+          await a().loans.postDueCardPlanInstallments(today: today);
+          if (bKnowsPayment) await two.settle();
+          await undoAndEdit(a(), due.add(const Duration(minutes: 5)), termCount: 4);
+          await b().loans.postDueCardPlanInstallments(today: today);
+
+          await two.settle(bFirst: bFirst);
+          await b().loans.postDueCardPlanInstallments(today: today);
+          await a().loans.postDueCardPlanInstallments(today: today);
+          await two.settle(bFirst: bFirst);
+
+          for (final d in [a(), b()]) {
+            final row = await installment(d);
+            final payment = (await d.livePayments()).single;
+            expect(payment.principalMinor, row.principalMinor);
+            expect(payment.interestMinor, row.interestMinor);
+            expect(row.status, 'paid');
+            expect(await d.liveTransactions(), hasLength(3));
+            expect(await d.loans.postDueCardPlanInstallments(today: today), 0);
+          }
+          await expectSame();
+        });
+      }
+    }
+
+    for (final bFirst in [false, true]) {
+      test('after an undo and an edit, paid by hand on A and automatically on B: '
+          'the hand payment stays (B first: $bFirst)', () async {
+        await a().loans.postDueCardPlanInstallments(today: today);
+        await undoAndEdit(a(), due.add(const Duration(minutes: 5)), termCount: 4);
+        await two.settle();
+        final row = await installment(a());
+        final byHand = ok(
+          await a().loans.payInstallment(
+            loanId,
+            parts: (
+              feeMinor: 0,
+              insuranceMinor: 0,
+              interestMinor: row.interestMinor,
+              principalMinor: row.principalMinor,
+            ),
+            paidOn: today,
+          ),
+        );
+        final expected = await a().balances();
+        expect(await b().loans.postDueCardPlanInstallments(today: today), 1);
+
+        await two.settle(bFirst: bFirst);
+
+        for (final d in [a(), b()]) {
+          expect((await d.livePayments()).map((p) => p.id), [byHand]);
+          expect(await d.balances(), expected);
+        }
+        await expectSame();
+      });
+    }
+
+    /// [d] has not received the state of the first installment yet.
+    Future<void> forgetInstallmentState(Device d) => d.db.customUpdate(
+      "UPDATE loan_installments SET auto_post_skipped = 0, paid_minor = 0, status = 'due' "
+      'WHERE id = ?',
+      variables: [Variable<String>(firstInstallment)],
+      updates: {d.db.loanInstallments},
+    );
+
+    test('a payment undone on A is not posted on B before its installment arrives', () async {
+      await a().loans.postDueCardPlanInstallments(today: today);
+      two.at(due.add(const Duration(minutes: 5)));
+      ok(await a().loans.deleteLastPayment(loanId));
+      await two.settle();
+      await forgetInstallmentState(b());
+
+      expect(await b().loans.postDueCardPlanInstallments(today: today), 0);
+      expect(await b().livePayments(), isEmpty);
+    });
+
+    test('an automatic payment voided for a hand one is not posted again', () async {
+      final row = await installment(a());
+      final byHand = ok(
+        await a().loans.payInstallment(
+          loanId,
+          parts: (
+            feeMinor: 0,
+            insuranceMinor: 0,
+            interestMinor: row.interestMinor,
+            principalMinor: row.principalMinor,
+          ),
+          paidOn: '2041-01-18',
+        ),
+      );
+      await b().loans.postDueCardPlanInstallments(today: today);
+      // B uploads first: otherwise the server never sees its payment.
+      await two.settle(bFirst: true);
+      await forgetInstallmentState(b());
+
+      expect(await b().loans.postDueCardPlanInstallments(today: today), 0);
+      expect((await b().livePayments()).map((p) => p.id), [byHand]);
+    });
+
+    for (final bFirst in [false, true]) {
+      test('undoing the hand payment that completed an automatic one keeps the automatic one '
+          '(B first: $bFirst)', () async {
+        await b().loans.postDueCardPlanInstallments(today: today);
+        ok(await a().loans.changeRate(loanId, effectiveOn: '2040-12-01', rateBp: 3600));
+        await two.settle(bFirst: true);
+        await a().loans.postDueCardPlanInstallments(today: today);
+        await two.settle();
+        final auto = (await a().livePayments()).single;
+        final applied = auto.principalMinor + auto.interestMinor;
+        final before = await a().balances();
+        final row = await installment(a());
+        expect((row.status, row.paidMinor), ('partial', applied));
+        final rest = (
+          feeMinor: 0,
+          insuranceMinor: 0,
+          // The higher rate moved part of the principal to interest.
+          interestMinor: row.principalMinor + row.interestMinor - applied,
+          principalMinor: 0,
+        );
+        two.at(due.add(const Duration(minutes: 5)));
+        ok(await a().loans.payInstallment(loanId, parts: rest, paidOn: today));
+        await two.settle(bFirst: bFirst);
+        two.at(due.add(const Duration(minutes: 10)));
+        ok(await a().loans.deleteLastPayment(loanId));
+        await two.settle(bFirst: bFirst);
+
+        for (final d in [a(), b()]) {
+          expect((await d.livePayments()).map((p) => p.id), [auto.id]);
+          expect(await d.balances(), before);
+          final left = await installment(d);
+          expect((left.status, left.paidMinor), ('partial', applied));
+        }
+        await expectSame();
+
+        two.at(due.add(const Duration(minutes: 15)));
+        ok(await b().loans.payInstallment(loanId, parts: rest, paidOn: today));
+        await two.settle(bFirst: bFirst);
+        expect((await installment(a())).status, 'paid');
+        expect(await a().livePayments(), hasLength(2));
+        await expectSame();
+      });
+    }
   });
 
   group('recurring', () {

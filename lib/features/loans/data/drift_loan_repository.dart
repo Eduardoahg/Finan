@@ -70,9 +70,10 @@ const _unreasonableAccountAmount = ValidationFailure({
 /// Transaction ids written by one payment.
 typedef _TxIds = ({String? principal, String? interest, String? insurance, String? fee});
 
-/// A payment the app posts by itself: the installment it pays and the stamp of
-/// its new rows (see [GeneratedStamp]).
-typedef _Generated = ({String installmentId, int stamp});
+/// A payment the app posts by itself: the installment it pays, its number in
+/// the installment's series (see [DeterministicIds.installmentPayment]) and the
+/// stamp of its new rows (see [GeneratedStamp]).
+typedef _Generated = ({String installmentId, int n, int stamp});
 
 /// What [DriftLoanRepository._postNextCardInstallment] did.
 enum _AutoPost { posted, settled, nothing }
@@ -569,8 +570,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
   );
 
   /// Without [byUser] (the automatic posting of card plans) the payment and
-  /// its transactions get ids derived from the installment, and every stamp
-  /// loses to what the user did on another device (see [GeneratedStamp]).
+  /// its transactions get ids derived from the installment and [autoPaymentN],
+  /// and every stamp loses to what the user did on another device (see
+  /// [GeneratedStamp]).
   Future<Result<String>> _payInstallment(
     String loanId, {
     required SplitParts parts,
@@ -581,6 +583,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     int? accountAmountMinor,
     int? fxRateE8,
     required bool byUser,
+    int autoPaymentN = 0,
   }) => _run('loan.payInstallment', () async {
     final c = await _paymentContext(loanId, paidOn, accountAmountMinor);
     if (!_hasInstallments(c.row)) throw const _Rollback(_noInstallment);
@@ -645,6 +648,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         ? null
         : (
             installmentId: inst.id,
+            n: autoPaymentN,
             stamp: GeneratedStamp.of(dueOn: inst.dueOn, sourceUpdatedAt: c.row.updatedAt),
           );
     final instStamp = byUser ? now : GeneratedStamp.after(inst.updatedAt);
@@ -1446,7 +1450,9 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
   ///
   /// The payment's id comes from the installment. If it already exists (it
   /// arrived from another device) nothing is posted: a live one is counted on
-  /// the installment, a deleted one means the user undid it.
+  /// the installment, a deleted one means the user undid it. Only an edit of
+  /// the plan made after that lets the next id of the series be posted (see
+  /// [_releaseAutoPayments]).
   Future<_AutoPost> _postNextCardInstallment(String loanId, String today) async {
     try {
       return await _db.transaction<_AutoPost>(() async {
@@ -1464,10 +1470,8 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
             inst.dueOn.compareTo(today) > 0) {
           return _AutoPost.nothing;
         }
-        final known =
-            await (_db.select(_db.loanPayments)
-                  ..where((p) => p.id.equals(DeterministicIds.installmentPayment(inst.id))))
-                .getSingleOrNull();
+        final series = await _autoPayments(inst.id);
+        final known = series.where((p) => !_isReleased(p)).firstOrNull;
         if (known != null) {
           final applied = known.principalMinor + known.interestMinor + known.insuranceMinor;
           if (known.deletedAt != null || applied <= 0) return _AutoPost.nothing;
@@ -1492,6 +1496,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
           ),
           paidOn: inst.dueOn,
           byUser: false,
+          autoPaymentN: series.length,
         );
         return result is Ok<String> ? _AutoPost.posted : _AutoPost.nothing;
       });
@@ -1499,6 +1504,52 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       // One failing plan (e.g. a missing rate) must not stop the others.
       AppLogger.error('card plan auto-post failed', e, st);
       return _AutoPost.nothing;
+    }
+  }
+
+  /// Automatic payments of [installmentId], deleted ones included, in series
+  /// order.
+  Future<List<LoanPaymentRow>> _autoPayments(String installmentId) async {
+    final out = <LoanPaymentRow>[];
+    while (true) {
+      final id = DeterministicIds.installmentPayment(installmentId, out.length);
+      final row = await (_db.select(
+        _db.loanPayments,
+      )..where((p) => p.id.equals(id))).getSingleOrNull();
+      if (row == null) return out;
+      out.add(row);
+    }
+  }
+
+  /// Whether [p] no longer holds back the automatic posting of its
+  /// installment: deleted, and without its transactions since
+  /// [_releaseAutoPayments].
+  static bool _isReleased(LoanPaymentRow p) =>
+      p.deletedAt != null &&
+      p.principalTxId == null &&
+      p.interestTxId == null &&
+      p.insuranceTxId == null &&
+      p.feeTxId == null;
+
+  /// Lets the app post [installmentId] again after the user edited the plan:
+  /// its deleted automatic payments stop naming their (deleted) transactions.
+  ///
+  /// The mark is on the payment, with the stamp of the edit, so it travels
+  /// with it: a device that only got the deletion, whatever its copy of the
+  /// installment says, never posts over what the user undid.
+  Future<void> _releaseAutoPayments(String installmentId, int now) async {
+    for (final p in await _autoPayments(installmentId)) {
+      if (p.deletedAt == null || _isReleased(p)) continue;
+      await (_db.update(_db.loanPayments)..where((x) => x.id.equals(p.id))).write(
+        LoanPaymentsCompanion(
+          principalTxId: const Value(null),
+          interestTxId: const Value(null),
+          insuranceTxId: const Value(null),
+          feeTxId: const Value(null),
+          updatedAt: Value(now),
+          syncState: const Value(1),
+        ),
+      );
     }
   }
 
@@ -1689,7 +1740,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
 
     String? idOf(InstallmentPart part) => generated == null
         ? null
-        : DeterministicIds.installmentPaymentTx(generated.installmentId, part);
+        : DeterministicIds.installmentPaymentTx(generated.installmentId, part, generated.n);
 
     String? principalId;
     if (parts.principalMinor > 0) {
@@ -1769,7 +1820,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
   }) async {
     final id = generated == null
         ? _ids.next()
-        : DeterministicIds.installmentPayment(generated.installmentId);
+        : DeterministicIds.installmentPayment(generated.installmentId, generated.n);
     await _db
         .into(_db.loanPayments)
         .insert(
@@ -2524,6 +2575,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
             syncState: const Value(1),
           ),
         );
+        if (p.draft.cardAccountId != null) await _releaseAutoPayments(id, now);
         continue;
       }
       await _db

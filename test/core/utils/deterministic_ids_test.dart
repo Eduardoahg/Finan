@@ -20,6 +20,18 @@ void main() {
     expect(Uuid.isValidUUID(fromString: retired), isTrue);
   });
 
+  test('automatic payments of one installment form a series of different ids', () {
+    const part = InstallmentPart.principal;
+    final ids = {
+      for (var n = 0; n < 3; n++) ...[
+        DeterministicIds.installmentPayment('I1', n),
+        DeterministicIds.installmentPaymentTx('I1', part, n),
+      ],
+    };
+    expect(ids, hasLength(6));
+    expect(DeterministicIds.installmentPayment('I1', 0), DeterministicIds.installmentPayment('I1'));
+  });
+
   test('ids are UUID v5', () {
     expect(DeterministicIds.installment('L1', 1)[14], '5');
     expect(DeterministicIds.occurrence('R1', '2026-12-01')[14], '5');

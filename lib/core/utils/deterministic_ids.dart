@@ -23,13 +23,17 @@ abstract final class DeterministicIds {
       _uuid.v5(_finanNamespace, 'occurrence:$ruleId:$dueOn');
 
   /// Payment the app posts by itself for card plan installment
-  /// [installmentId].
-  static String installmentPayment(String installmentId) =>
-      _uuid.v5(_finanNamespace, 'installment-payment:$installmentId');
+  /// [installmentId]. [n] counts the earlier ones that the user undid before
+  /// editing the plan, which makes the app post it again.
+  static String installmentPayment(String installmentId, [int n = 0]) =>
+      _uuid.v5(_finanNamespace, 'installment-payment:$installmentId${n == 0 ? '' : ':$n'}');
 
   /// Transaction of [installmentPayment] for one [part] of it.
-  static String installmentPaymentTx(String installmentId, InstallmentPart part) =>
-      _uuid.v5(_finanNamespace, 'installment-payment:$installmentId:${part.name}');
+  static String installmentPaymentTx(String installmentId, InstallmentPart part, [int n = 0]) =>
+      _uuid.v5(
+        _finanNamespace,
+        'installment-payment:$installmentId:${part.name}${n == 0 ? '' : ':$n'}',
+      );
 
   /// Row [id] of a backup that belongs to nobody or to someone else,
   /// imported into account [userId].

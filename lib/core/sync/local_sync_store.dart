@@ -311,7 +311,8 @@ class LocalSyncStore {
   /// touched; the automatic payment of an installment becomes a tombstone when
   /// - payments made by hand also cover the installment, so that together
   ///   they exceed it (one that only completes it stays), or
-  /// - the user undid its posting, or
+  /// - the user undid its posting (the installment is skipped and does not
+  ///   count it; undoing only a hand payment that completed it leaves it), or
   /// - its loan or the installment itself was deleted;
   ///
   /// and so does every transaction of an automatic payment that is deleted or
@@ -325,13 +326,20 @@ class LocalSyncStore {
       innerJoin(i, i.id.equalsExp(p.installmentId)),
       innerJoin(l, l.id.equalsExp(p.loanId)),
     ])..where(l.cardAccountId.isNotNull() & p.kind.equals('installment'))).get();
-    bool isAuto(LoanPaymentRow row) =>
-        row.id == DeterministicIds.installmentPayment(row.installmentId!);
+    final paymentCount = <String, int>{};
+    for (final r in rows) {
+      paymentCount.update(r.readTable(p).installmentId!, (n) => n + 1, ifAbsent: () => 1);
+    }
+    // Number of each automatic payment in the series of its installment.
+    final autoN = <String, int>{
+      for (final MapEntry(key: installmentId, value: count) in paymentCount.entries)
+        for (var n = 0; n < count; n++) DeterministicIds.installmentPayment(installmentId, n): n,
+    };
     int applied(LoanPaymentRow row) => row.principalMinor + row.interestMinor + row.insuranceMinor;
     final paidByHand = <String, int>{};
     for (final r in rows) {
       final row = r.readTable(p);
-      if (row.deletedAt != null || isAuto(row)) continue;
+      if (row.deletedAt != null || autoN.containsKey(row.id)) continue;
       paidByHand.update(
         row.installmentId!,
         (sum) => sum + applied(row),
@@ -341,7 +349,8 @@ class LocalSyncStore {
     var changed = 0;
     for (final r in rows) {
       final payment = r.readTable(p);
-      if (!isAuto(payment)) continue;
+      final n = autoN[payment.id];
+      if (n == null) continue;
       final installment = r.readTable(i);
       final total =
           installment.principalMinor + installment.interestMinor + installment.insuranceMinor;
@@ -349,7 +358,7 @@ class LocalSyncStore {
       var live = payment.deletedAt == null;
       if (live &&
           ((byHand > 0 && byHand + applied(payment) > total) ||
-              installment.autoPostSkipped ||
+              (installment.autoPostSkipped && installment.paidMinor < applied(payment)) ||
               installment.deletedAt != null ||
               r.readTable(l).deletedAt != null)) {
         final stamp = GeneratedStamp.after(payment.updatedAt);
@@ -365,7 +374,7 @@ class LocalSyncStore {
       };
       final orphanIds = [
         for (final part in InstallmentPart.values)
-          if (DeterministicIds.installmentPaymentTx(installment.id, part) case final id
+          if (DeterministicIds.installmentPaymentTx(installment.id, part, n) case final id
               when !live || !named.contains(id))
             id,
       ];
