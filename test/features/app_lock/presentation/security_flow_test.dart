@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:finan_app/app/router.dart';
 import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/features/app_lock/domain/auto_lock_policy.dart';
@@ -144,6 +146,20 @@ void main() {
       expect(h.store.record!.biometrics, isTrue);
       await tap(tester, biometricSwitch);
       expect(h.store.record!.biometrics, isFalse);
+    });
+
+    lockTest('leaving with the fingerprint dialog open still locks', (tester, h) async {
+      h.biometrics.isAvailable = true;
+      await open(tester, h, SavedLock(fakeRecord()));
+      h.biometrics.gate = Completer();
+      await tap(tester, biometricSwitch);
+      await h.type(goodPin);
+      expect(h.biometrics.prompts, 1);
+      await h.leave(const Duration(hours: 1));
+      expect(lockScreen, findsOneWidget);
+      h.biometrics.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(lockScreen, findsOneWidget);
     });
 
     lockTest('warns that without cloud there is no recovery', (tester, h) async {

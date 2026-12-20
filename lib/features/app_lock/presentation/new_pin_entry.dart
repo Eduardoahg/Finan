@@ -57,8 +57,8 @@ class _NewPinEntryState extends State<NewPinEntry> {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: Insets.sm),
-        SizedBox(
-          height: 44,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
           child: widget.busy
               ? const Center(child: SizedBox(width: 160, child: LinearProgressIndicator()))
               : problem == null

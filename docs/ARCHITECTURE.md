@@ -392,11 +392,15 @@ Parte 1 (servidor y cuentas): puerta de entrada (Bienvenida, ver §5.5), inicio/
 - **Web**: no existe almacén seguro real en el navegador. Medidas: la sesión Supabase usa el almacenamiento por defecto del SDK (flujo PKCE por defecto del paquete, sin aceptar sesión desde la URL) y refresh tokens rotativos; las claves BYOK en Web **no se persisten en claro**: se cifran con AES-GCM usando una clave derivada (Argon2id) del PIN de la app, o se piden en cada sesión. Se documenta al usuario.
 
 ### 6.4 Bloqueo y privacidad
-- PIN de 6 dígitos: hash Argon2id + sal en secure storage; intentos limitados con retardo creciente; tras N fallos, espera obligatoria.
-- Biometría (`local_auth`) en Android como atajo al PIN; Windows Hello opcional.
-- Auto-bloqueo al pasar a segundo plano tras X segundos (configurable).
-- Android: vista previa en recientes oculta (`MainActivity.kt`): en Android 13+ se usa `setRecentsScreenshotEnabled(false)` (las capturas dentro de la app siguen permitidas); en Android 12 y anteriores se usa `FLAG_SECURE`, que además bloquea capturas y grabación. Hacerlo activable por el usuario queda para la parte 3. Web/Windows: overlay que oculta contenido al perder foco.
-- Modo privacidad: un toque oculta todos los montos (`AmountText` muestra `••••`).
+- Diseño completo: `docs/superpowers/specs/2026-12-20-phase4-part3-app-lock-design.md`. Código en `lib/features/app_lock/` y `lib/core/privacy/`.
+- PIN opcional de 6 dígitos, por cuenta y dispositivo, en un solo registro de `flutter_secure_storage`. Hash Argon2id (8 MiB, 2 pasadas, sal de 16 bytes), con sus parámetros guardados al lado. Protege la pantalla, no los archivos.
+- Cinco fallos seguidos sin espera; después 30 s, 1 min, 5 min, 15 min y 1 h. El intento se guarda antes de comprobar el PIN; si no se puede guardar, no se comprueba. Adelantar el reloj salta la espera: aceptado.
+- `AppLockGate` envuelve toda la app en el `builder` de `MaterialApp.router`. El registro se lee en `bootstrap`, antes del primer fotograma. Si no se puede leer, la app queda bloqueada.
+- PIN olvidado: código al correo de la cuenta en sesión (`requestIdentityCode` / `confirmIdentity`, que no cambian el estado de la sesión). Cerrar sesión o eliminar la cuenta borra el PIN.
+- Biometría (`local_auth`) solo en Android, como atajo al PIN. Sin Windows Hello.
+- Auto-bloqueo al salir (al momento, 1, 5 o 15 min) y, en Windows y Web, tras 5 min sin uso. En Windows y Web el contenido se tapa al perder el foco (se puede apagar).
+- Android: vista previa en recientes oculta siempre (`MainActivity.kt`). En Android 13+ «Impedir capturas» activa `FLAG_SECURE`; en versiones anteriores siempre está activo.
+- Modo privacidad: un toque oculta todos los montos (`AmountText` muestra `••••`) y se recuerda por dispositivo. Con él o con el PIN activos, los avisos del sistema van sin montos.
 - Cifrado en reposo de la DB local (SQLCipher en A/W) se evaluará en Fase 4; requiere cambiar a `sqlcipher_flutter_libs`. En Web no aplica de forma nativa.
 
 ### 6.5 Superficie Web

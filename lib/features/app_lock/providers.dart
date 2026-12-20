@@ -68,9 +68,6 @@ class AppLock extends _$AppLock {
   /// Store operations run one after another, in call order.
   Future<void> _io = Future.value();
 
-  /// The system asks for the fingerprint: that is not leaving the app.
-  bool biometricPromptOpen = false;
-
   @override
   AppLockState build() {
     ref.listen(lockAccountIdProvider, (_, account) {

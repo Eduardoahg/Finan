@@ -206,6 +206,16 @@ void main() {
       await tester.pumpAndSettle();
     }, variant: windows);
 
+    lockTest('a mouse move after the computer slept locks', (tester, h) async {
+      await h.mount(SavedLock(fakeRecord()));
+      await h.type(goodPin);
+      // Asleep: time passes and no timer runs.
+      h.clock.time = h.clock.time.add(const Duration(hours: 1));
+      await tester.tapAt(const Offset(250, 5));
+      await tester.pumpAndSettle();
+      expect(lockScreen, findsOneWidget);
+    }, variant: windows);
+
     lockTest('locks after five minutes without use', (tester, h) async {
       await h.mount(SavedLock(fakeRecord()));
       await h.type(goodPin);

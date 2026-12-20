@@ -96,9 +96,9 @@ class _PinCheckState extends ConsumerState<PinCheck> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Fixed height: the pad must not jump under the finger.
-        SizedBox(
-          height: 44,
+        // Room kept for the message: the pad must not jump under the finger.
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
           child: lock.checking
               ? const Center(child: SizedBox(width: 160, child: LinearProgressIndicator()))
               : message == null

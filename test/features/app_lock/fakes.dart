@@ -74,6 +74,9 @@ class FakeBiometrics implements BiometricAuth {
   bool accepts = false;
   int prompts = 0;
 
+  /// When set, the system dialog stays open until it completes.
+  Completer<void>? gate;
+
   @override
   Future<bool> available() async => isAvailable;
 
@@ -84,6 +87,7 @@ class FakeBiometrics implements BiometricAuth {
     required String cancelLabel,
   }) async {
     prompts++;
+    await gate?.future;
     return accepts;
   }
 }

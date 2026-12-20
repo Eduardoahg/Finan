@@ -98,7 +98,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
   }
 
   void _onLeave() {
-    if (_leftAtMs != null || !_armed || _lock.biometricPromptOpen) return;
+    if (_leftAtMs != null || !_armed) return;
     final record = ref.read(appLockProvider).record;
     final delay = (record?.delay ?? AutoLockDelay.immediately).duration;
     _leftAtMs = _now;
@@ -126,11 +126,26 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
   }
 
   bool _onKey(KeyEvent _) {
-    _lastUseMs = _now;
+    _onUse();
     return false;
   }
 
-  void _onPointer(PointerEvent _) => _lastUseMs = _now;
+  void _onPointer(PointerEvent _) => _onUse();
+
+  void _onUse() {
+    final now = _now;
+    // Timers stop while the computer sleeps: the first use after it must not
+    // hide the time that passed.
+    final counting = isWindowedPlatform && _leftAtMs == null && _armed;
+    if (counting && _idlePassed(now)) {
+      _lock.lock();
+    } else {
+      _lastUseMs = now;
+    }
+  }
+
+  bool _idlePassed(int now) =>
+      AutoLockPolicy.shouldLock(leftAtMs: _lastUseMs, nowMs: now, after: AutoLockPolicy.idle);
 
   /// Starts counting the time without keyboard or mouse from now.
   void _startIdle() {
@@ -143,7 +158,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
   void _checkIdle() {
     if (!_armed) return;
     final now = _now;
-    if (AutoLockPolicy.shouldLock(leftAtMs: _lastUseMs, nowMs: now, after: AutoLockPolicy.idle)) {
+    if (_idlePassed(now)) {
       _lock.lock();
       return;
     }
