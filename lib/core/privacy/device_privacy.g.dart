@@ -16,7 +16,12 @@ final initialPrivacyProvider = InitialPrivacyProvider._();
 /// Choices found when the app started. Overridden in `bootstrap`.
 
 final class InitialPrivacyProvider
-    extends $FunctionalProvider<Set<PrivacyFlag>, Set<PrivacyFlag>, Set<PrivacyFlag>>
+    extends
+        $FunctionalProvider<
+          Set<PrivacyFlag>,
+          Set<PrivacyFlag>,
+          Set<PrivacyFlag>
+        >
     with $Provider<Set<PrivacyFlag>> {
   /// Choices found when the app started. Overridden in `bootstrap`.
   InitialPrivacyProvider._()
@@ -58,7 +63,12 @@ String _$initialPrivacyHash() => r'c2ee7c5261395a91cb095fa087d1060ea719d5db';
 final devicePrivacyStoreProvider = DevicePrivacyStoreProvider._();
 
 final class DevicePrivacyStoreProvider
-    extends $FunctionalProvider<DevicePrivacyStore, DevicePrivacyStore, DevicePrivacyStore>
+    extends
+        $FunctionalProvider<
+          DevicePrivacyStore,
+          DevicePrivacyStore,
+          DevicePrivacyStore
+        >
     with $Provider<DevicePrivacyStore> {
   DevicePrivacyStoreProvider._()
     : super(
@@ -76,8 +86,9 @@ final class DevicePrivacyStoreProvider
 
   @$internal
   @override
-  $ProviderElement<DevicePrivacyStore> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<DevicePrivacyStore> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   DevicePrivacyStore create(Ref ref) {
@@ -93,7 +104,8 @@ final class DevicePrivacyStoreProvider
   }
 }
 
-String _$devicePrivacyStoreHash() => r'b1b2caf91f7304499c3c2dd8e72a02754c684298';
+String _$devicePrivacyStoreHash() =>
+    r'b1b2caf91f7304499c3c2dd8e72a02754c684298';
 
 @ProviderFor(canBlockScreenshots)
 final canBlockScreenshotsProvider = CanBlockScreenshotsProvider._();
@@ -126,12 +138,14 @@ final class CanBlockScreenshotsProvider
   }
 }
 
-String _$canBlockScreenshotsHash() => r'56b078ec4b61bc21f8e3dbdff7ad34b6f64bd304';
+String _$canBlockScreenshotsHash() =>
+    r'56b078ec4b61bc21f8e3dbdff7ad34b6f64bd304';
 
 @ProviderFor(BlockScreenshots)
 final blockScreenshotsProvider = BlockScreenshotsProvider._();
 
-final class BlockScreenshotsProvider extends $NotifierProvider<BlockScreenshots, bool> {
+final class BlockScreenshotsProvider
+    extends $NotifierProvider<BlockScreenshots, bool> {
   BlockScreenshotsProvider._()
     : super(
         from: null,
@@ -152,7 +166,10 @@ final class BlockScreenshotsProvider extends $NotifierProvider<BlockScreenshots,
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(bool value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<bool>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
   }
 }
 
@@ -165,7 +182,13 @@ abstract class _$BlockScreenshots extends $Notifier<bool> {
   WhenComplete runBuild() {
     final ref = this.ref as $Ref<bool, bool>;
     final element =
-        ref.element as $ClassProviderElement<AnyNotifier<bool, bool>, bool, Object?, Object?>;
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
     return element.handleCreate(ref, build);
   }
 }

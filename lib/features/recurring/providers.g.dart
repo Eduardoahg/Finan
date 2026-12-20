@@ -55,7 +55,7 @@ final class HideNoticeAmountsProvider
   }
 }
 
-String _$hideNoticeAmountsHash() => r'1119f276e8a7c21172b115061408ac8aa1f25914';
+String _$hideNoticeAmountsHash() => r'e98288fca2ebf400077f1e521025ea437c225328';
 
 @ProviderFor(recurringRepository)
 final recurringRepositoryProvider = RecurringRepositoryProvider._();
