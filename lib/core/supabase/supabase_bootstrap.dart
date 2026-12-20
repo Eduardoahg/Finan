@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../logging/app_logger.dart';
+import 'cloud_start.dart';
 import 'secure_session_storage.dart';
 import 'supabase_config.dart';
 
@@ -15,25 +16,43 @@ FlutterAuthClientOptions buildAuthOptions({required bool isWeb, LocalStorage? st
       localStorage: isWeb ? null : storage,
     );
 
-/// Initializes Supabase only when [config] is complete. Returns `true` when
-/// cloud features are available.
+/// Initializes Supabase only when [config] is complete.
 ///
-/// Any failure or timeout (including a stored session the server rejects) is
-/// logged without data and leaves the app in local-only mode.
-Future<bool> initSupabase(SupabaseConfig config) async {
-  if (!config.isConfigured) return false;
+/// It never needs the server: the stored session is read from the device and
+/// refreshed later, in the background, so without a connection the result is
+/// [CloudStart.ready] and the user stays signed in. A failure or timeout means
+/// the device itself failed (its storage); it is logged without data. Can be
+/// called again after a failure.
+Future<CloudStart> initSupabase(SupabaseConfig config, {LocalStorage? storage}) async {
+  if (!config.isConfigured) return CloudStart.off;
   try {
+    await _disposeFailedStart();
     await Supabase.initialize(
       url: config.url,
       publishableKey: config.anonKey,
       authOptions: buildAuthOptions(
         isWeb: kIsWeb,
-        storage: SecureSessionStorage(FlutterSecureKeyValueStore()),
+        storage: storage ?? SecureSessionStorage(FlutterSecureKeyValueStore()),
       ),
     ).timeout(const Duration(seconds: 10));
-    return true;
+    _startFailed = false;
+    return CloudStart.ready;
   } on Object {
-    AppLogger.warning('Supabase init failed; continuing in local mode');
-    return false;
+    _startFailed = true;
+    AppLogger.warning('Supabase init failed');
+    return CloudStart.failed;
+  }
+}
+
+bool _startFailed = false;
+
+/// A failed start leaves the SDK marked as initialized, and it would skip the
+/// next one without restoring the session.
+Future<void> _disposeFailedStart() async {
+  if (!_startFailed) return;
+  try {
+    await Supabase.instance.dispose();
+  } on Object {
+    // It failed before creating anything.
   }
 }

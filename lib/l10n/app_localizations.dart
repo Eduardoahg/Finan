@@ -5839,6 +5839,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Reintentar'**
   String get setupRetry;
+
+  /// No description provided for @startFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos abrir tu sesión en este dispositivo. Tus datos siguen guardados. Intenta de nuevo.'**
+  String get startFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

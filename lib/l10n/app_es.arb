@@ -1079,5 +1079,6 @@
   "setupDownloading": "Bajando tus datos…",
   "setupNeedsConnection": "Necesitas conexión para la primera vez con esta cuenta",
   "setupFailed": "No pudimos preparar tus datos en este dispositivo. Intenta de nuevo.",
-  "setupRetry": "Reintentar"
+  "setupRetry": "Reintentar",
+  "startFailed": "No pudimos abrir tu sesión en este dispositivo. Tus datos siguen guardados. Intenta de nuevo."
 }

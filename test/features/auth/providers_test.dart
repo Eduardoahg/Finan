@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finan_app/core/supabase/cloud_start.dart';
 import 'package:finan_app/core/supabase/supabase_bootstrap.dart';
 import 'package:finan_app/core/supabase/supabase_config.dart';
 import 'package:finan_app/features/auth/data/auth_gateway.dart';
@@ -64,9 +65,9 @@ ProviderContainer _container(List<Object?> events) {
 }
 
 void main() {
-  test('initSupabase returns false and does nothing when not configured', () async {
-    expect(await initSupabase(const SupabaseConfig(url: '', anonKey: '')), isFalse);
-    expect(await initSupabase(const SupabaseConfig(url: 'http://x', anonKey: 'k')), isFalse);
+  test('initSupabase is off and does nothing when not configured', () async {
+    expect(await initSupabase(const SupabaseConfig(url: '', anonKey: '')), CloudStart.off);
+    expect(await initSupabase(const SupabaseConfig(url: 'http://x', anonKey: 'k')), CloudStart.off);
   });
 
   test('authRepositoryProvider throws StateError when cloud is disabled', () {

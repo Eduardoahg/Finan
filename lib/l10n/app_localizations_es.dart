@@ -3271,4 +3271,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get setupRetry => 'Reintentar';
+
+  @override
+  String get startFailed =>
+      'No pudimos abrir tu sesión en este dispositivo. Tus datos siguen guardados. Intenta de nuevo.';
 }

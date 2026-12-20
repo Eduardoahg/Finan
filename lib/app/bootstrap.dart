@@ -1,14 +1,13 @@
 import 'dart:ui';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/logging/app_logger.dart';
+import '../core/supabase/cloud_start.dart';
 import '../core/supabase/supabase_bootstrap.dart';
 import '../core/supabase/supabase_config.dart';
-import '../features/auth/providers.dart';
 import '../features/recurring/providers.dart';
-import 'app.dart';
+import 'app_start.dart';
 
 /// Installs global error handlers and starts the app.
 ///
@@ -27,15 +26,14 @@ Future<void> bootstrap() async {
   };
   ErrorWidget.builder = (details) => const _FriendlyErrorWidget();
 
-  final cloudEnabled = await initSupabase(SupabaseConfig.fromEnvironment);
-
+  Future<CloudStart> start() => initSupabase(SupabaseConfig.fromEnvironment);
   runApp(
-    ProviderScope(
+    AppStart(
+      initial: await start(),
+      retry: start,
       overrides: [
-        cloudEnabledProvider.overrideWithValue(cloudEnabled),
         systemNotificationPluginProvider.overrideWithValue(createSystemNotificationPlugin()),
       ],
-      child: const FinanApp(),
     ),
   );
 }
