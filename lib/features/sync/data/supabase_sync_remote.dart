@@ -101,6 +101,9 @@ class SupabaseSyncRemote implements SyncRemote {
         final stored = await _upsert(table, [row]);
         results.add(stored.contains(id) ? PushAccepted(id) : PushStale(id));
       } on PostgrestException catch (e) {
+        // A session that ended meanwhile makes RLS refuse the row: that says
+        // nothing about the row.
+        _checkSession();
         results.add(switch (classifyRemoteError(e.code)) {
           RemoteErrorClass.duplicateKey => PushDuplicateKey(id),
           RemoteErrorClass.rejected => PushRejected(id, e.code ?? 'unknown'),
