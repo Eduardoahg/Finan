@@ -1,7 +1,9 @@
 package com.finanapp.finan_app
 
 import android.app.Notification
+import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import java.util.concurrent.ExecutorService
@@ -20,6 +22,19 @@ class NotificationCaptureService : NotificationListenerService() {
         // Pending writes still finish; no new ones are taken.
         io.shutdown()
         super.onDestroy()
+    }
+
+    override fun onListenerDisconnected() {
+        // Android can unbind the listener (memory pressure, app update) and
+        // does not always bind it again by itself.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try {
+                requestRebind(ComponentName(this, NotificationCaptureService::class.java))
+            } catch (e: Exception) {
+                // Nothing to do; no log, keep the service quiet.
+            }
+        }
+        super.onListenerDisconnected()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
