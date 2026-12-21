@@ -18,6 +18,7 @@ import '../domain/transaction_entry.dart';
 import '../providers.dart';
 import 'transaction_detail_panel.dart';
 import 'transaction_filter_sheet.dart';
+import 'transaction_shortcuts.dart';
 import 'transaction_tile.dart';
 import 'transactions_table.dart';
 
@@ -163,6 +164,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                 final header = [
                   if (!table) ...[const MonthSummaryCard(), const SizedBox(height: Insets.lg)],
                   searchRow,
+                  const TransactionShortcuts(),
                   const ActiveFilterChips(),
                   if (filtering && visible.isNotEmpty)
                     Padding(

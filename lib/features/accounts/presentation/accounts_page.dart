@@ -11,6 +11,7 @@ import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
 import '../domain/account.dart';
 import '../providers.dart';
+import 'account_shortcuts.dart';
 import 'account_visuals.dart';
 
 class AccountsPage extends ConsumerStatefulWidget {
@@ -91,6 +92,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const AccountShortcuts(),
                     for (final type in AccountType.values)
                       if (groups[type] case final items?) ...[
                         SectionLabel(type.groupLabel),
