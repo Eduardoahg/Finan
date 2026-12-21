@@ -3717,6 +3717,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get inboxNotifGiveAccess => 'Dar acceso';
 
   @override
+  String get inboxNotifRestrictedHint =>
+      'Si Android dice «Ajuste restringido»: abre la información de la app, toca ⋮ y elige «Permitir ajustes restringidos». Luego vuelve y da el acceso.';
+
+  @override
+  String get inboxNotifOpenAppInfo => 'Abrir información de la app';
+
+  @override
   String get inboxNotifApps => 'Apps que Finan escucha';
 
   @override
@@ -3736,6 +3743,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String inboxNotifUnreadable(String source) {
     return 'No la entendí · $source';
   }
+
+  @override
+  String get inboxNotifUnreadableNoSource => 'No la entendí';
 
   @override
   String get inboxNotifFillByHand => 'Llenar a mano';

@@ -28,6 +28,9 @@ abstract interface class NotificationCapture {
   bool get supported;
   Future<CaptureStatus> status();
   Future<void> openAccessSettings();
+
+  /// Android's App info screen (where «Permitir ajustes restringidos» lives).
+  Future<void> openAppInfo();
   Future<List<LaunchableApp>> listLaunchableApps();
   Future<void> setConfig({required bool enabled, required Set<String> packages});
 

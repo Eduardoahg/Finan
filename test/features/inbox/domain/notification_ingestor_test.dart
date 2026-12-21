@@ -53,6 +53,8 @@ class FakeNotificationCapture implements NotificationCapture {
   @override
   Future<void> openAccessSettings() async {}
   @override
+  Future<void> openAppInfo() async {}
+  @override
   Future<List<LaunchableApp>> listLaunchableApps() async => const [];
   @override
   Future<void> setConfig({required bool enabled, required Set<String> packages}) async {}
@@ -68,9 +70,7 @@ class _FlakyInbox implements InboxRepository {
 
   @override
   Future<Result<NotificationOutcome>> addFromNotification(CapturedNotification n) =>
-      n.id == failId
-      ? Future.value(const Err(NotFoundFailure()))
-      : _inner.addFromNotification(n);
+      n.id == failId ? Future.value(const Err(NotFoundFailure())) : _inner.addFromNotification(n);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

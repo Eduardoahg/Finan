@@ -61,7 +61,10 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
     showMessage(
       context,
       l10n.inboxNotifTurnedOff,
-      action: SnackBarAction(label: l10n.inboxNotifOpenAndroid, onPressed: _capture.openAccessSettings),
+      action: SnackBarAction(
+        label: l10n.inboxNotifOpenAndroid,
+        onPressed: _capture.openAccessSettings,
+      ),
     );
   }
 
@@ -142,6 +145,12 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
                         FilledButton(
                           onPressed: _capture.openAccessSettings,
                           child: Text(l10n.inboxNotifGiveAccess),
+                        ),
+                        const SizedBox(height: Insets.sm),
+                        Text(l10n.inboxNotifRestrictedHint, style: text.bodySmall),
+                        TextButton(
+                          onPressed: _capture.openAppInfo,
+                          child: Text(l10n.inboxNotifOpenAppInfo),
                         ),
                       ],
                       const SizedBox(height: Insets.xl),

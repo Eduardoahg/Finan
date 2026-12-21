@@ -25,6 +25,7 @@ class FakeNotificationCapture implements NotificationCapture {
   int statusCalls = 0;
   int clearCalls = 0;
   int openCalls = 0;
+  int appInfoCalls = 0;
   final configs = <({bool enabled, Set<String> packages})>[];
 
   @override
@@ -35,6 +36,9 @@ class FakeNotificationCapture implements NotificationCapture {
 
   @override
   Future<void> openAccessSettings() async => openCalls++;
+
+  @override
+  Future<void> openAppInfo() async => appInfoCalls++;
 
   @override
   Future<List<LaunchableApp>> listLaunchableApps() async {

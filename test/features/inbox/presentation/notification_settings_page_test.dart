@@ -39,6 +39,10 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Dar acceso'));
     await tester.pumpAndSettle();
     expect(fake.openCalls, 1);
+    expect(find.textContaining('Permitir ajustes restringidos'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Abrir información de la app'));
+    await tester.pumpAndSettle();
+    expect(fake.appInfoCalls, 1);
     expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
   });
 

@@ -110,7 +110,11 @@ class PendingItemTile extends ConsumerWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.help_outline),
-              title: Text(l10n.inboxNotifUnreadable(item.sourceLabel ?? '')),
+              title: Text(
+                (item.sourceLabel ?? '').trim().isEmpty
+                    ? l10n.inboxNotifUnreadableNoSource
+                    : l10n.inboxNotifUnreadable(item.sourceLabel!),
+              ),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

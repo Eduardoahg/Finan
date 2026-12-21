@@ -6590,6 +6590,18 @@ abstract class AppLocalizations {
   /// **'Dar acceso'**
   String get inboxNotifGiveAccess;
 
+  /// No description provided for @inboxNotifRestrictedHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Si Android dice «Ajuste restringido»: abre la información de la app, toca ⋮ y elige «Permitir ajustes restringidos». Luego vuelve y da el acceso.'**
+  String get inboxNotifRestrictedHint;
+
+  /// No description provided for @inboxNotifOpenAppInfo.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir información de la app'**
+  String get inboxNotifOpenAppInfo;
+
   /// No description provided for @inboxNotifApps.
   ///
   /// In es, this message translates to:
@@ -6625,6 +6637,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No la entendí · {source}'**
   String inboxNotifUnreadable(String source);
+
+  /// No description provided for @inboxNotifUnreadableNoSource.
+  ///
+  /// In es, this message translates to:
+  /// **'No la entendí'**
+  String get inboxNotifUnreadableNoSource;
 
   /// No description provided for @inboxNotifFillByHand.
   ///

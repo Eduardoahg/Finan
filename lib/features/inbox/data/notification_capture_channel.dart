@@ -44,6 +44,9 @@ class MethodChannelNotificationCapture implements NotificationCapture {
   Future<void> openAccessSettings() => _call<void>('openAccessSettings');
 
   @override
+  Future<void> openAppInfo() => _call<void>('openAppInfo');
+
+  @override
   Future<List<LaunchableApp>> listLaunchableApps() async {
     final raw = await _call<List<Object?>>('listLaunchableApps');
     if (raw == null) return const [];
