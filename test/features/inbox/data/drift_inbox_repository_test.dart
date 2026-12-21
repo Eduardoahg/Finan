@@ -10,6 +10,7 @@ import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/counterparties/data/drift_counterparty_repository.dart';
 import 'package:finan_app/features/inbox/data/drift_inbox_repository.dart';
+import 'package:finan_app/features/inbox/domain/captured_notification.dart';
 import 'package:finan_app/features/inbox/domain/inbox_repository.dart';
 import 'package:finan_app/features/inbox/domain/pending_item.dart';
 import 'package:finan_app/features/settings/data/drift_settings_repository.dart';
@@ -256,5 +257,140 @@ void main() {
     expect(item.draft, isNull);
     expect(item.rawText, 'x');
     expect(item.issues, [PendingIssue.unreadable]);
+  });
+
+  group('notifications', () {
+    final posted = DateTime(2026, 12, 19, 10).millisecondsSinceEpoch;
+
+    CapturedNotification notif(
+      String text, {
+      String id = 'n1',
+      String key = 'k1',
+      int? at,
+      String label = 'Popular',
+    }) => CapturedNotification(
+      id: id,
+      packageName: 'do.popular',
+      appLabel: label,
+      postedAtMs: at ?? posted,
+      notificationKey: key,
+      text: text,
+    );
+
+    Future<NotificationOutcome> add(CapturedNotification n) async =>
+        (await inbox.addFromNotification(n) as Ok<NotificationOutcome>).value;
+
+    const readable = 'Consumo RD\$649.98 terminada en 1111 el 19/12/2026 en HELADOS';
+
+    test(
+      'a readable notification becomes a draft with notification source and no transaction',
+      () async {
+        final out = await add(notif(readable));
+        expect(out, isA<NotificationAdded>());
+        final item = (await inbox.watchPending().first).single;
+        expect(item.source, PendingSource.notification);
+        expect(item.rawText, isNull);
+        expect(item.draft, isNotNull);
+        expect(await txRows(), isEmpty);
+      },
+    );
+
+    test('no date in the text uses the notification date', () async {
+      await add(notif('Consumo RD\$100.00 terminada en 0423'));
+      final item = (await inbox.watchPending().first).single;
+      expect(item.draft!.occurredOn, '2026-12-19');
+    });
+
+    test('unreadable text with a money hint is kept with its text', () async {
+      const text = 'Consumo aprobado por 649.98 en HELADOS';
+      final out = await add(notif(text));
+      expect(out, isA<NotificationUnreadable>());
+      final item = (await inbox.watchPending().first).single;
+      expect(item.rawText, text);
+      expect(item.sourceLabel, 'Popular');
+      expect(item.issues, [PendingIssue.unreadable]);
+    });
+
+    test('text without a money hint is ignored', () async {
+      final out = await add(notif('Tu app tiene una nueva version'));
+      expect(out, isA<NotificationIgnored>());
+      expect(await db.select(db.pendingItems).get(), isEmpty);
+    });
+
+    test('a verification code is ignored even if it reaches Dart', () async {
+      final out = await add(notif('Su codigo de verificacion es 123456 para su compra'));
+      expect(out, isA<NotificationIgnored>());
+      expect(await db.select(db.pendingItems).get(), isEmpty);
+    });
+
+    test('the same notification twice is already seen', () async {
+      await add(notif(readable));
+      expect(await add(notif(readable)), isA<NotificationAlreadySeen>());
+      expect(await db.select(db.pendingItems).get(), hasLength(1));
+    });
+
+    test('a repost with another post time and the same text adds nothing', () async {
+      await add(notif(readable));
+      final out = await add(notif(readable, at: posted + 60000));
+      expect(out, isA<NotificationAlreadySeen>());
+      expect(await db.select(db.pendingItems).get(), hasLength(1));
+    });
+
+    test('long numbers are masked before storing', () async {
+      await add(notif('Consumo aprobado por 649.98 con tarjeta 4111111111111111'));
+      final row = await db.select(db.pendingItems).getSingle();
+      expect(row.rawText, isNot(contains('4111111111111111')));
+    });
+
+    test('approving an unreadable item needs the form and clears its text', () async {
+      await add(notif('Consumo aprobado por 649.98 en HELADOS'));
+      final id = (await db.select(db.pendingItems).getSingle()).id;
+      final r = await inbox.approve(id);
+      expect((r as Err<String>).failure, isA<ValidationFailure>());
+      final edited = TransactionDraft(
+        kind: TransactionKind.expense,
+        accountId: cardId,
+        amountMinor: 64998,
+        occurredAt: DateTime(2026, 12, 19, 12),
+      );
+      expect(await inbox.approve(id, edited: edited), isA<Ok<String>>());
+      final row = await db.select(db.pendingItems).getSingle();
+      expect(row.rawText, isNull);
+      expect(row.status, 'approved');
+      final tx = (await txRows()).single;
+      expect(tx.externalRef, 'notification|$id');
+      expect(tx.origin, 'paste');
+    });
+
+    test('approving a readable notification uses a notification external ref', () async {
+      await add(notif(readable));
+      final id = (await db.select(db.pendingItems).getSingle()).id;
+      expect(await inbox.approve(id), isA<Ok<String>>());
+      expect((await txRows()).single.externalRef, 'notification|$id');
+    });
+
+    test('rejecting an unreadable item clears its text', () async {
+      await add(notif('Consumo aprobado por 649.98 en HELADOS'));
+      final id = (await db.select(db.pendingItems).getSingle()).id;
+      expect(await inbox.reject(id), isA<Ok<void>>());
+      final row = await db.select(db.pendingItems).getSingle();
+      expect(row.rawText, isNull);
+      expect(row.status, 'rejected');
+    });
+
+    test('fromMap needs every field with its type', () {
+      final ok = {
+        'id': 'a',
+        'packageName': 'p',
+        'appLabel': 'l',
+        'postedAtMs': 5,
+        'notificationKey': 'k',
+        'text': 't',
+      };
+      expect(CapturedNotification.fromMap(ok)?.postedAtMs, 5);
+      expect(CapturedNotification.fromMap({...ok, 'postedAtMs': '5'}), isNull);
+      expect(CapturedNotification.fromMap({...ok, 'extra': 1}), isNull);
+      expect(CapturedNotification.fromMap({...ok}..remove('text')), isNull);
+    });
   });
 }

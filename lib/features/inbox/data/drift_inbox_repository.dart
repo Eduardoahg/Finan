@@ -14,10 +14,13 @@ import '../../accounts/domain/account_repository.dart';
 import '../../settings/domain/app_settings.dart';
 import '../../transactions/domain/transaction_entry.dart';
 import '../../transactions/domain/transaction_repository.dart';
+import '../domain/captured_notification.dart';
 import '../domain/draft_builder.dart';
 import '../domain/inbox_repository.dart';
+import '../domain/notification_text_filter.dart';
 import '../domain/pending_draft.dart';
 import '../domain/pending_item.dart';
+import '../domain/read_alert.dart';
 import '../domain/readers/alert_reader.dart';
 
 class DriftInboxRepository implements InboxRepository {
@@ -99,12 +102,28 @@ class DriftInboxRepository implements InboxRepository {
     );
     if (await _pendingWithRef(refHash)) return const Ok(AlreadyPasted());
 
-    final accounts = await _activeAccounts();
-    var draft = DraftBuilder.build(
+    final id = await _insertDraft(
       alert,
-      accounts: accounts,
+      refHash: refHash,
+      source: PendingSource.paste,
       todayIso: LocalDates.format(_clock.now()),
+      createdAtMs: _clock.nowUtcMs(),
     );
+    return id == null ? const Ok(AlreadyPasted()) : Ok(Added(id));
+  });
+
+  /// Builds the draft for [alert] and stores it. Null when the same text
+  /// is already pending (the partial unique index caught a race).
+  Future<String?> _insertDraft(
+    ReadAlert alert, {
+    required String refHash,
+    required PendingSource source,
+    required String todayIso,
+    required int createdAtMs,
+    String? sourceLabel,
+  }) async {
+    final accounts = await _activeAccounts();
+    var draft = DraftBuilder.build(alert, accounts: accounts, todayIso: todayIso);
     final dedupe = await _hash(
       '${draft.accountId}|${draft.occurredOn}|${draft.amountMinor}|${draft.currencyCode}|${draft.kind.name}',
     );
@@ -117,22 +136,114 @@ class DriftInboxRepository implements InboxRepository {
           .insert(
             PendingItemsCompanion.insert(
               id: id,
-              source: PendingSource.paste.name,
+              source: source.name,
               payloadJson: PendingDraftCodec.encode(draft),
               confidenceBp: draft.confidenceBp,
               dedupeHash: dedupe,
               sourceRefHash: Value(refHash),
-              createdAt: _clock.nowUtcMs(),
+              createdAt: createdAtMs,
+              sourceLabel: Value(sourceLabel),
             ),
           );
     } on Object catch (e) {
       // Same text pasted concurrently: the partial unique index caught it.
       // Matched on the message so it also works on Web (no dart:ffi there).
-      if (e.toString().contains('UNIQUE constraint failed')) return const Ok(AlreadyPasted());
+      if (e.toString().contains('UNIQUE constraint failed')) return null;
       rethrow;
     }
-    return Ok(Added(id));
-  });
+    return id;
+  }
+
+  // --------------------------------------------------------- notifications
+
+  static const _labelMax = 60;
+
+  @override
+  Future<Result<NotificationOutcome>> addFromNotification(CapturedNotification n) =>
+      guardStorage('inbox.notification', () async {
+        final messageHash = await _hash('${n.packageName}|${n.notificationKey}|${n.postedAtMs}');
+        if (await _messageSeen(messageHash)) return const Ok(NotificationAlreadySeen());
+
+        final text = NotificationTextFilter.prepare(n.text);
+        if (NotificationTextFilter.looksLikeVerificationCode(text)) {
+          await _markSeen(messageHash);
+          return const Ok(NotificationIgnored());
+        }
+
+        final base = (await _settings.get()).baseCurrency;
+        final alert = AlertReaders.read(text, baseCurrency: base);
+        if (alert == null && !NotificationTextFilter.hasMoneyHint(text)) {
+          return const Ok(NotificationIgnored());
+        }
+
+        final refHash = await _hash(
+          AlertReaders.normalize(text).replaceAll(RegExp(r'\s+'), ' ').trim().toLowerCase(),
+        );
+        final postedAt = DateTime.fromMillisecondsSinceEpoch(n.postedAtMs);
+        final label = String.fromCharCodes(n.appLabel.runes.take(_labelMax));
+
+        return _db.transaction<Result<NotificationOutcome>>(() async {
+          if (await _pendingWithRef(refHash)) {
+            await _markSeen(messageHash);
+            return const Ok(NotificationAlreadySeen());
+          }
+          final String? id;
+          if (alert != null) {
+            id = await _insertDraft(
+              alert,
+              refHash: refHash,
+              source: PendingSource.notification,
+              todayIso: LocalDates.format(postedAt),
+              createdAtMs: n.postedAtMs,
+              sourceLabel: label,
+            );
+          } else {
+            id = await _insertUnreadable(text, refHash, label, n.postedAtMs);
+          }
+          await _markSeen(messageHash);
+          if (id == null) return const Ok(NotificationAlreadySeen());
+          return Ok(alert != null ? NotificationAdded(id) : NotificationUnreadable(id));
+        });
+      });
+
+  Future<String?> _insertUnreadable(String text, String refHash, String label, int at) async {
+    final id = _ids.next();
+    try {
+      await _db
+          .into(_db.pendingItems)
+          .insert(
+            PendingItemsCompanion.insert(
+              id: id,
+              source: PendingSource.notification.name,
+              payloadJson: '',
+              confidenceBp: 0,
+              dedupeHash: refHash,
+              sourceRefHash: Value(refHash),
+              createdAt: at,
+              rawText: Value(text),
+              sourceLabel: Value(label),
+            ),
+          );
+    } on Object catch (e) {
+      if (e.toString().contains('UNIQUE constraint failed')) return null;
+      rethrow;
+    }
+    return id;
+  }
+
+  Future<bool> _messageSeen(String hash) async =>
+      await (_db.select(_db.processedMessages)
+            ..where((m) => m.messageIdHash.equals(hash))
+            ..limit(1))
+          .getSingleOrNull() !=
+      null;
+
+  Future<void> _markSeen(String hash) => _db
+      .into(_db.processedMessages)
+      .insert(
+        ProcessedMessagesCompanion.insert(messageIdHash: hash, processedAt: _clock.nowUtcMs()),
+        mode: InsertMode.insertOrIgnore,
+      );
 
   Future<bool> _pendingWithRef(String refHash) async {
     final row =
@@ -187,24 +298,43 @@ class DriftInboxRepository implements InboxRepository {
     if (row.status != PendingStatus.pending.name) {
       return const Err(ValidationFailure({'status': 'Este movimiento ya se revisó'}));
     }
-    final draft = PendingDraftCodec.decode(row.payloadJson);
-    final issues = DraftBuilder.issuesOf(
-      draft,
-      accounts: await _activeAccounts(),
-      baseCurrency: (await _settings.get()).baseCurrency,
-    );
-    // The form validates whatever the user fixed; only declined and damaged
-    // items can never become a movement.
-    final blocking = edited == null
-        ? issues.where((i) => i != PendingIssue.possibleDuplicate)
-        : issues.where((i) => i == PendingIssue.declined || i == PendingIssue.damaged);
-    if (draft == null || blocking.isNotEmpty) {
-      return const Err(ValidationFailure({'pending': 'Revisa este movimiento antes de aprobarlo'}));
+    final unreadable = row.rawText != null;
+    if (unreadable && edited == null) {
+      return const Err(ValidationFailure({'pending': 'Llena este movimiento antes de aprobarlo'}));
     }
-
-    final tx = edited != null
-        ? edited.copyWith(id: null, origin: TransactionOrigin.paste, externalRef: 'paste|$id')
-        : DraftBuilder.toTransactionDraft(draft, pendingId: id);
+    final source = PendingSource.values.byName(row.source);
+    final TransactionDraft tx;
+    if (unreadable) {
+      tx = edited!.copyWith(
+        id: null,
+        origin: TransactionOrigin.paste,
+        externalRef: '${source.name}|$id',
+      );
+    } else {
+      final draft = PendingDraftCodec.decode(row.payloadJson);
+      final issues = DraftBuilder.issuesOf(
+        draft,
+        accounts: await _activeAccounts(),
+        baseCurrency: (await _settings.get()).baseCurrency,
+      );
+      // The form validates whatever the user fixed; only declined and damaged
+      // items can never become a movement.
+      final blocking = edited == null
+          ? issues.where((i) => i != PendingIssue.possibleDuplicate)
+          : issues.where((i) => i == PendingIssue.declined || i == PendingIssue.damaged);
+      if (draft == null || blocking.isNotEmpty) {
+        return const Err(
+          ValidationFailure({'pending': 'Revisa este movimiento antes de aprobarlo'}),
+        );
+      }
+      tx = edited != null
+          ? edited.copyWith(
+              id: null,
+              origin: TransactionOrigin.paste,
+              externalRef: '${source.name}|$id',
+            )
+          : DraftBuilder.toTransactionDraft(draft, pendingId: id, source: source);
+    }
 
     return _db.transaction<Result<String>>(() async {
       final saved = await _transactions.save(tx);
@@ -220,6 +350,7 @@ class DriftInboxRepository implements InboxRepository {
                   status: Value(PendingStatus.approved.name),
                   transactionId: Value(value.id),
                   decidedAt: Value(_clock.nowUtcMs()),
+                  rawText: const Value(null),
                 ),
               );
           // Undo the movement if the item changed meanwhile.
@@ -250,6 +381,7 @@ class DriftInboxRepository implements InboxRepository {
           PendingItemsCompanion(
             status: Value(PendingStatus.rejected.name),
             decidedAt: Value(_clock.nowUtcMs()),
+            rawText: const Value(null),
           ),
         );
     return n == 1 ? const Ok(null) : const Err(NotFoundFailure());

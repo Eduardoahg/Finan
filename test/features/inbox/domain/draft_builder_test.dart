@@ -135,6 +135,16 @@ void main() {
       expect(t.externalRef, 'paste|p1');
     });
 
+    test('notification source changes the external ref', () {
+      final t = DraftBuilder.toTransactionDraft(
+        _build(_alert, [card]),
+        pendingId: 'p1',
+        source: PendingSource.notification,
+      );
+      expect(t.externalRef, 'notification|p1');
+      expect(t.origin, TransactionOrigin.paste);
+    });
+
     test('income', () {
       final t = DraftBuilder.toTransactionDraft(
         _build(_alert.copyWith(kind: AlertKind.income), [card]),

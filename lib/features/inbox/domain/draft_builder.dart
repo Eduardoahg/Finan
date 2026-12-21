@@ -77,7 +77,11 @@ abstract final class DraftBuilder {
 
   /// The ledger movement [draft] proposes. `accountId` is empty when the
   /// draft has none (the form asks for it).
-  static TransactionDraft toTransactionDraft(PendingDraft draft, {required String pendingId}) {
+  static TransactionDraft toTransactionDraft(
+    PendingDraft draft, {
+    required String pendingId,
+    PendingSource source = PendingSource.paste,
+  }) {
     final parts = draft.occurredOn.split('-').map(int.parse).toList();
     return TransactionDraft(
       kind: switch (draft.kind) {
@@ -91,7 +95,7 @@ abstract final class DraftBuilder {
       toAccountId: draft.kind == AlertKind.withdrawal ? draft.toAccountId : null,
       description: draft.description,
       origin: TransactionOrigin.paste,
-      externalRef: 'paste|$pendingId',
+      externalRef: '${source.name}|$pendingId',
     );
   }
 }
