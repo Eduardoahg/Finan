@@ -4,7 +4,10 @@ import '../../core/db/database_provider.dart';
 import '../../core/utils/clock.dart';
 import '../../core/utils/id_generator.dart';
 import '../accounts/providers.dart';
+import '../auth/providers.dart';
 import '../settings/providers.dart';
+import '../sync/domain/setup_outcome.dart';
+import '../sync/providers.dart';
 import '../transactions/providers.dart';
 import 'data/drift_inbox_repository.dart';
 import 'data/notification_capture_channel.dart';
@@ -38,3 +41,14 @@ NotificationCapture notificationCapture(Ref ref) => MethodChannelNotificationCap
 @riverpod
 NotificationIngestor notificationIngestor(Ref ref) =>
     NotificationIngestor(ref.watch(notificationCaptureProvider), ref.watch(inboxRepositoryProvider));
+
+/// True while the local database can be opened: always with cloud off, and
+/// with cloud on once a session exists and its account database is prepared.
+/// Does not wait for the first cloud pull: draining only writes locally.
+@riverpod
+bool notificationDrainReady(Ref ref) {
+  if (!ref.watch(cloudEnabledProvider)) return true;
+  final userId = ref.watch(sessionUserIdProvider);
+  if (userId == null) return false;
+  return ref.watch(accountSetupProvider(userId)).value is SetupReady;
+}

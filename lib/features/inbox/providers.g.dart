@@ -220,3 +220,56 @@ final class NotificationIngestorProvider
 
 String _$notificationIngestorHash() =>
     r'57239658d0864ae7a6078104909b45a0dfa2e7fe';
+
+/// True while the local database can be opened: always with cloud off, and
+/// with cloud on once a session exists and its account database is prepared.
+/// Does not wait for the first cloud pull: draining only writes locally.
+
+@ProviderFor(notificationDrainReady)
+final notificationDrainReadyProvider = NotificationDrainReadyProvider._();
+
+/// True while the local database can be opened: always with cloud off, and
+/// with cloud on once a session exists and its account database is prepared.
+/// Does not wait for the first cloud pull: draining only writes locally.
+
+final class NotificationDrainReadyProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// True while the local database can be opened: always with cloud off, and
+  /// with cloud on once a session exists and its account database is prepared.
+  /// Does not wait for the first cloud pull: draining only writes locally.
+  NotificationDrainReadyProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'notificationDrainReadyProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$notificationDrainReadyHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return notificationDrainReady(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$notificationDrainReadyHash() =>
+    r'9db03ee2c8340492480f967ad573147661af0234';

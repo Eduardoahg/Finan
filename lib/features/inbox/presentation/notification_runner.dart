@@ -5,7 +5,7 @@ import '../../../core/logging/app_logger.dart';
 import '../providers.dart';
 
 /// Drains captured Android notifications into the review inbox on the first
-/// frame and every time the app returns to the foreground. Renders [child]
+/// frame (once the local database is ready) and every time the app returns to the foreground. Renders [child]
 /// untouched and shows no UI. Inert off Android.
 class NotificationRunner extends ConsumerStatefulWidget {
   const NotificationRunner({required this.child, super.key});
@@ -48,7 +48,7 @@ class _NotificationRunnerState extends ConsumerState<NotificationRunner>
     try {
       do {
         _again = false;
-        if (!mounted) return;
+        if (!mounted || !ref.read(notificationDrainReadyProvider)) return;
         final ingestor = ref.read(notificationIngestorProvider);
         final n = await ingestor.run();
         if (n > 0) AppLogger.debug('notifications drained: $n');
@@ -61,5 +61,11 @@ class _NotificationRunnerState extends ConsumerState<NotificationRunner>
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    // Drain as soon as the account database becomes available (login, setup).
+    ref.listen(notificationDrainReadyProvider, (previous, ready) {
+      if (ready && previous != true) _run();
+    });
+    return widget.child;
+  }
 }
