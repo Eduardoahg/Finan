@@ -118,7 +118,7 @@ Criterios de aceptación
 
 Tareas
 1. Tablas locales `pending_items` y `processed_messages`; bandeja "Pendientes de revisión" (aprobar, editar, descartar, aprobar en lote).
-2. Entrada manual: pegar texto de alerta bancaria y subir extracto CSV.
+2. Entrada manual: pegar texto de alerta bancaria y subir extracto CSV. El CSV ya existe desde la Fase 2 (asistente de mapeo, vista previa con duplicados) y se queda así: no pasa por la bandeja (decisión del usuario, 2026-12-20). Parte 1 (bandeja + pegar + lectores general y Banco Popular): `docs/superpowers/specs/2026-12-20-phase5-part1-inbox-paste-design.md`.
 3. Parsers locales deterministas por banco con fixtures sintéticos y límites de tamaño.
 4. Conexión opcional de Gmail (`gmail.readonly`, PKCE, lista blanca de remitentes, sin persistir cuerpos).
 5. Capa IA agnóstica: `GeminiProvider` y `OpenAiCompatibleProvider`, clave BYOK cifrada, consentimiento, redacción de datos sensibles, rate limit.
