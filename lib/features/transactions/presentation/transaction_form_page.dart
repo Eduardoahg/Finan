@@ -42,6 +42,7 @@ class TransactionFormPage extends ConsumerWidget {
     this.initialToAccountId,
     this.prefill,
     this.onSubmitDraft,
+    this.header,
   });
 
   final String? transactionId;
@@ -57,6 +58,9 @@ class TransactionFormPage extends ConsumerWidget {
   /// Replaces the default save: the form hands the validated draft to the
   /// caller and, on success, pops with that draft.
   final Future<Result<Object?>> Function(TransactionDraft draft)? onSubmitDraft;
+
+  /// Shown above the fields of a new movement (e.g. the text being typed in).
+  final Widget? header;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,6 +78,7 @@ class TransactionFormPage extends ConsumerWidget {
         initialToAccountId: initialToAccountId,
         prefill: prefill,
         onSubmitDraft: onSubmitDraft,
+        header: header,
         baseCurrency: settings.baseCurrency,
         accounts: [for (final a in accounts) a.account],
       );
@@ -124,9 +129,11 @@ class _TransactionForm extends ConsumerStatefulWidget {
     this.initialToAccountId,
     this.prefill,
     this.onSubmitDraft,
+    this.header,
   });
 
   final String? initialToAccountId;
+  final Widget? header;
 
   final TransactionDraft? prefill;
   final Future<Result<Object?>> Function(TransactionDraft draft)? onSubmitDraft;
@@ -476,6 +483,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.header != null) ...[
+                  widget.header!,
+                  const SizedBox(height: Insets.lg),
+                ],
                 if (!_isAdjustment)
                   SegmentedButton<TransactionKind>(
                     segments: [

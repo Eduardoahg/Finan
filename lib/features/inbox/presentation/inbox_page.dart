@@ -62,6 +62,10 @@ class _InboxPageState extends ConsumerState<InboxPage> {
     if (!mounted) return;
     final l10n = context.l10n;
     if (r is! Ok) return showMessage(context, l10n.inboxError);
+    // Discarding an unreadable item wipes its text: nothing to restore.
+    if (item.issues.contains(PendingIssue.unreadable)) {
+      return showMessage(context, l10n.inboxDiscarded);
+    }
     showMessage(
       context,
       l10n.inboxDiscarded,
@@ -88,7 +92,17 @@ class _InboxPageState extends ConsumerState<InboxPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.inboxTitle)),
+      appBar: AppBar(
+        title: Text(l10n.inboxTitle),
+        actions: [
+          if (ref.watch(notificationCaptureProvider).supported)
+            IconButton(
+              tooltip: l10n.inboxNotifEntry,
+              icon: const Icon(Icons.notifications_active_outlined),
+              onPressed: () => context.push(Routes.inboxNotifications),
+            ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'inbox-paste',
         onPressed: () => context.push(Routes.pasteAlert),

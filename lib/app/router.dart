@@ -25,6 +25,7 @@ import '../features/goals/presentation/goal_form_page.dart';
 import '../features/goals/presentation/goals_page.dart';
 import '../features/inbox/domain/pending_item.dart';
 import '../features/inbox/presentation/inbox_page.dart';
+import '../features/inbox/presentation/notification_settings_page.dart';
 import '../features/inbox/presentation/paste_alert_page.dart';
 import '../features/inbox/presentation/pending_edit_page.dart';
 import '../features/income_sources/presentation/income_source_form_page.dart';
@@ -105,6 +106,7 @@ abstract final class Routes {
   static const backup = '/more/backup';
   static const inbox = '/more/inbox';
   static const pasteAlert = '/more/inbox/paste';
+  static const inboxNotifications = '/more/inbox/notifications';
   static String editPending(String id) => '/more/inbox/$id/edit';
   static const csvImport = '/more/backup/csv';
   static const recurring = '/more/recurring';
@@ -453,11 +455,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                         builder: (context, state) => const PasteAlertPage(),
                       ),
                       GoRoute(
+                        path: 'notifications',
+                        builder: (context, state) => const NotificationSettingsPage(),
+                      ),
+                      GoRoute(
                         path: ':id/edit',
                         // The item travels in `extra`; a web reload loses it.
                         redirect: (context, state) =>
                             state.extra is PendingItem &&
-                                (state.extra! as PendingItem).draft != null
+                                ((state.extra! as PendingItem).draft != null ||
+                                    (state.extra! as PendingItem).rawText != null)
                             ? null
                             : Routes.inbox,
                         builder: (context, state) =>

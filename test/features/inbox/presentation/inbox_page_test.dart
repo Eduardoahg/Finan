@@ -1,18 +1,23 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:finan_app/app/app.dart';
 import 'package:finan_app/core/db/app_database.dart';
 import 'package:finan_app/core/db/database_provider.dart';
+import 'package:finan_app/core/privacy/privacy_mode.dart';
 import 'package:finan_app/core/utils/clock.dart';
+import 'package:finan_app/core/utils/dates.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/core/widgets/amount_text.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
+import 'package:finan_app/features/inbox/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'fake_notification_capture.dart';
 
 class _Clock extends Clock {
   @override
@@ -41,7 +46,7 @@ void main() {
     return value as T;
   }
 
-  Future<AppDatabase> pumpApp(WidgetTester tester) async {
+  Future<AppDatabase> pumpApp(WidgetTester tester, {FakeNotificationCapture? capture}) async {
     final db = AppDatabase(NativeDatabase.memory());
     final clock = _Clock();
     await query(
@@ -66,6 +71,7 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(clock),
+          if (capture != null) notificationCaptureProvider.overrideWithValue(capture),
         ],
         child: const FinanApp(),
       ),
@@ -229,6 +235,100 @@ void main() {
     expect(tester.takeException(), isNull);
     final row = await query(tester, () => db.select(db.pendingItems).getSingle());
     expect(row.status, 'pending');
+    await dispose(tester, db);
+  });
+
+  Future<void> insertUnreadable(WidgetTester tester, AppDatabase db) => query(
+    tester,
+    () => db
+        .into(db.pendingItems)
+        .insert(
+          PendingItemsCompanion.insert(
+            id: 'unread',
+            source: 'notification',
+            payloadJson: '',
+            confidenceBp: 0,
+            dedupeHash: 'u',
+            sourceRefHash: const Value('u'),
+            createdAt: DateTime(2026, 12, 19, 15, 41).toUtc().millisecondsSinceEpoch,
+            rawText: const Value('Consumo aprobado por 649.98 en HELADOS DEMO'),
+            sourceLabel: const Value('Popular'),
+          ),
+        ),
+  );
+
+  testWidgets('the inbox hides the notifications entry when unsupported', (tester) async {
+    final db = await pumpApp(tester, capture: FakeNotificationCapture(supported: false));
+    await openInbox(tester);
+    expect(find.byTooltip('Leer notificaciones'), findsNothing);
+    await dispose(tester, db);
+  });
+
+  testWidgets('the inbox opens the notification settings when supported', (tester) async {
+    final db = await pumpApp(tester, capture: FakeNotificationCapture());
+    await openInbox(tester);
+    await tester.tap(find.byTooltip('Leer notificaciones'));
+    await tester.pumpAndSettle();
+    expect(find.text('Apps que Finan escucha'), findsOneWidget);
+    await dispose(tester, db);
+  });
+
+  testWidgets('an unreadable item shows its text, fill by hand and discard, and no undo', (
+    tester,
+  ) async {
+    final db = await pumpApp(tester, capture: FakeNotificationCapture());
+    await insertUnreadable(tester, db);
+    await openInbox(tester);
+
+    expect(find.text('No la entendí · Popular'), findsOneWidget);
+    expect(find.textContaining('Consumo aprobado por 649.98'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Llenar a mano'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Aprobar'), findsNothing);
+    expect(find.text('Aprobar listos (1)'), findsNothing);
+
+    await tapVisible(tester, find.widgetWithText(TextButton, 'Descartar'));
+    expect(find.text('Descartado'), findsOneWidget);
+    expect(find.text('Deshacer'), findsNothing);
+    final row = await query(tester, () => db.select(db.pendingItems).getSingle());
+    expect(row.status, 'rejected');
+    expect(row.rawText, isNull);
+    await dispose(tester, db);
+  });
+
+  testWidgets('privacy mode hides the unreadable text', (tester) async {
+    final db = await pumpApp(tester, capture: FakeNotificationCapture());
+    await insertUnreadable(tester, db);
+    final container = ProviderScope.containerOf(tester.element(find.byType(FinanApp)));
+    container.read(privacyModeProvider.notifier).toggle();
+    await openInbox(tester);
+
+    expect(find.textContaining('Consumo aprobado'), findsNothing);
+    expect(find.text('Texto oculto'), findsOneWidget);
+    await dispose(tester, db);
+  });
+
+  testWidgets('fill by hand opens the form with the notification date and the text on top', (
+    tester,
+  ) async {
+    final db = await pumpApp(tester, capture: FakeNotificationCapture());
+    await insertUnreadable(tester, db);
+    await openInbox(tester);
+    await tapVisible(tester, find.widgetWithText(TextButton, 'Llenar a mano'));
+
+    expect(find.text('Nuevo movimiento'), findsOneWidget);
+    expect(find.textContaining('Consumo aprobado por 649.98'), findsOneWidget);
+    expect(find.text(LocalDates.short(DateTime(2026, 12, 19))), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Monto'), '649.98');
+    await tapVisible(tester, find.widgetWithText(FilledButton, 'Guardar'));
+    final tx = (await query(tester, () => db.select(db.transactions).get())).single;
+    expect(tx.amountMinor, 64998);
+    expect(tx.externalRef, 'notification|unread');
+    expect(tx.origin, 'paste');
+    expect(tx.occurredOn, '2026-12-19');
+    final row = await query(tester, () => db.select(db.pendingItems).getSingle());
+    expect(row.status, 'approved');
+    expect(row.rawText, isNull);
     await dispose(tester, db);
   });
 }

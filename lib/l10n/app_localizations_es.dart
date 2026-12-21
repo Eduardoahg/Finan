@@ -3692,6 +3692,61 @@ class AppLocalizationsEs extends AppLocalizations {
   String get inboxError => 'No se pudo completar. Intenta de nuevo.';
 
   @override
+  String get inboxNotifEntry => 'Leer notificaciones';
+
+  @override
+  String get inboxNotifIntro =>
+      'Finan leerá solo las notificaciones de las apps que elijas. Lo que encuentre irá a Pendientes; nada se registra sin tu aprobación.';
+
+  @override
+  String get inboxNotifSwitch => 'Leer notificaciones del banco';
+
+  @override
+  String get inboxNotifSwitchNeedsAccess => 'Da acceso primero';
+
+  @override
+  String get inboxNotifSwitchNeedsApp => 'Marca al menos una app';
+
+  @override
+  String get inboxNotifAccessGranted => 'Acceso del sistema: dado';
+
+  @override
+  String get inboxNotifAccessMissing => 'Acceso del sistema: falta';
+
+  @override
+  String get inboxNotifGiveAccess => 'Dar acceso';
+
+  @override
+  String get inboxNotifApps => 'Apps que Finan escucha';
+
+  @override
+  String get inboxNotifSearch => 'Buscar app';
+
+  @override
+  String get inboxNotifNoMatch => 'Ninguna app coincide';
+
+  @override
+  String get inboxNotifOpenAndroid => 'Abrir ajustes de Android';
+
+  @override
+  String get inboxNotifTurnedOff =>
+      'Apagado. Para quitar el acceso, hazlo en los ajustes de Android.';
+
+  @override
+  String inboxNotifUnreadable(String source) {
+    return 'No la entendí · $source';
+  }
+
+  @override
+  String get inboxNotifFillByHand => 'Llenar a mano';
+
+  @override
+  String get inboxNotifHidden => 'Texto oculto';
+
+  @override
+  String get inboxNotifFormHeader => 'Texto de la notificación';
+
+  @override
   String get moreTitle => 'Más';
 
   @override

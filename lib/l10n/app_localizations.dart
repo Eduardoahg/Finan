@@ -6542,6 +6542,108 @@ abstract class AppLocalizations {
   /// **'No se pudo completar. Intenta de nuevo.'**
   String get inboxError;
 
+  /// No description provided for @inboxNotifEntry.
+  ///
+  /// In es, this message translates to:
+  /// **'Leer notificaciones'**
+  String get inboxNotifEntry;
+
+  /// No description provided for @inboxNotifIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Finan leerá solo las notificaciones de las apps que elijas. Lo que encuentre irá a Pendientes; nada se registra sin tu aprobación.'**
+  String get inboxNotifIntro;
+
+  /// No description provided for @inboxNotifSwitch.
+  ///
+  /// In es, this message translates to:
+  /// **'Leer notificaciones del banco'**
+  String get inboxNotifSwitch;
+
+  /// No description provided for @inboxNotifSwitchNeedsAccess.
+  ///
+  /// In es, this message translates to:
+  /// **'Da acceso primero'**
+  String get inboxNotifSwitchNeedsAccess;
+
+  /// No description provided for @inboxNotifSwitchNeedsApp.
+  ///
+  /// In es, this message translates to:
+  /// **'Marca al menos una app'**
+  String get inboxNotifSwitchNeedsApp;
+
+  /// No description provided for @inboxNotifAccessGranted.
+  ///
+  /// In es, this message translates to:
+  /// **'Acceso del sistema: dado'**
+  String get inboxNotifAccessGranted;
+
+  /// No description provided for @inboxNotifAccessMissing.
+  ///
+  /// In es, this message translates to:
+  /// **'Acceso del sistema: falta'**
+  String get inboxNotifAccessMissing;
+
+  /// No description provided for @inboxNotifGiveAccess.
+  ///
+  /// In es, this message translates to:
+  /// **'Dar acceso'**
+  String get inboxNotifGiveAccess;
+
+  /// No description provided for @inboxNotifApps.
+  ///
+  /// In es, this message translates to:
+  /// **'Apps que Finan escucha'**
+  String get inboxNotifApps;
+
+  /// No description provided for @inboxNotifSearch.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar app'**
+  String get inboxNotifSearch;
+
+  /// No description provided for @inboxNotifNoMatch.
+  ///
+  /// In es, this message translates to:
+  /// **'Ninguna app coincide'**
+  String get inboxNotifNoMatch;
+
+  /// No description provided for @inboxNotifOpenAndroid.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir ajustes de Android'**
+  String get inboxNotifOpenAndroid;
+
+  /// No description provided for @inboxNotifTurnedOff.
+  ///
+  /// In es, this message translates to:
+  /// **'Apagado. Para quitar el acceso, hazlo en los ajustes de Android.'**
+  String get inboxNotifTurnedOff;
+
+  /// No description provided for @inboxNotifUnreadable.
+  ///
+  /// In es, this message translates to:
+  /// **'No la entendí · {source}'**
+  String inboxNotifUnreadable(String source);
+
+  /// No description provided for @inboxNotifFillByHand.
+  ///
+  /// In es, this message translates to:
+  /// **'Llenar a mano'**
+  String get inboxNotifFillByHand;
+
+  /// No description provided for @inboxNotifHidden.
+  ///
+  /// In es, this message translates to:
+  /// **'Texto oculto'**
+  String get inboxNotifHidden;
+
+  /// No description provided for @inboxNotifFormHeader.
+  ///
+  /// In es, this message translates to:
+  /// **'Texto de la notificación'**
+  String get inboxNotifFormHeader;
+
   /// No description provided for @moreTitle.
   ///
   /// In es, this message translates to:

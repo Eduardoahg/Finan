@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/privacy/privacy_mode.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -8,7 +10,7 @@ import '../domain/pending_item.dart';
 import '../domain/read_alert.dart';
 
 /// One review-inbox item: what was read, its state and its actions.
-class PendingItemTile extends StatelessWidget {
+class PendingItemTile extends ConsumerWidget {
   const PendingItemTile({
     super.key,
     required this.item,
@@ -33,8 +35,9 @@ class PendingItemTile extends StatelessWidget {
   bool get _closedForEdit => item.draft == null || item.issues.contains(PendingIssue.declined);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    if (item.issues.contains(PendingIssue.unreadable)) return _unreadableCard(context, ref);
     final colors = context.finanColors;
     final draft = item.draft;
     final state = item.issues.isEmpty ? l10n.inboxReady : _issueLabel(context, item.issues.first);
@@ -80,6 +83,52 @@ class PendingItemTile extends StatelessWidget {
                 if (!_closedForEdit && canApprove)
                   TextButton(onPressed: onApprove, child: Text(l10n.inboxApprove)),
                 if (!_closedForEdit) TextButton(onPressed: onEdit, child: Text(l10n.inboxEdit)),
+                TextButton(onPressed: onDiscard, child: Text(l10n.inboxDiscard)),
+                const SizedBox(width: Insets.sm),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// A notification that could not be parsed: its text, to fill by hand or
+  /// discard (there is no undo: discarding wipes the text).
+  Widget _unreadableCard(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final hidden = ref.watch(privacyModeProvider);
+    final at = item.createdAt;
+    String two(int n) => n.toString().padLeft(2, '0');
+    final when = '${two(at.day)}/${two(at.month)}/${at.year} ${two(at.hour)}:${two(at.minute)}';
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: Insets.xs),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.help_outline),
+              title: Text(l10n.inboxNotifUnreadable(item.sourceLabel ?? '')),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(when),
+                  Text(
+                    hidden ? l10n.inboxNotifHidden : item.rawText ?? '',
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+              isThreeLine: true,
+            ),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: Insets.xs,
+              children: [
+                TextButton(onPressed: onEdit, child: Text(l10n.inboxNotifFillByHand)),
                 TextButton(onPressed: onDiscard, child: Text(l10n.inboxDiscard)),
                 const SizedBox(width: Insets.sm),
               ],
