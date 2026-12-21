@@ -16,8 +16,8 @@
 - Dinero en `int` + `Money`; nada de `double`. Textos nuevos en `lib/l10n/app_es.arb`. Tokens de `lib/core/theme/`. Montos con `AmountText`.
 - Nada de texto de notificaciones, montos, paquetes ni nombres de apps en `AppLogger` ni en `android.util.Log`.
 - El texto de una notificación es no confiable: recorte a **2 000** caracteres, regex acotadas sin cuantificadores anidados.
-- OTP: se descarta si contiene (sin tildes, sin importar mayúsculas, como palabra) `codigo|clave|otp|token|contrasena|pin|verificacion`.
-- Enmascarado: toda secuencia de **8 o más** dígitos (con separadores sueltos de un espacio o guion) se reemplaza por `••••` + últimos 4 dígitos.
+- OTP: se descarta si contiene (sin tildes, sin importar mayúsculas, como palabra) `codigo|clave|otp|token|contrasena|pin|verificacion|code|passcode|password`.
+- Enmascarado: toda secuencia de **8 o más** dígitos (con separadores sueltos de espacio, guion, punto o barra `[ \-./]`; las fechas como 17/12/2026 también se enmascaran, aceptado por el usuario 2026-12-21) se reemplaza por `••••` + últimos 4 dígitos.
 - Pista de dinero (sin tildes, minúsculas): `$` o las palabras `rd|dop|usd|pesos?|dolares?|monto|consumo|compra|debito|credito|transferencia|deposito|retiro`.
 - Cola nativa: máx. **200** entradas y **30 días**; se borran las más viejas.
 - `schemaVersion` 8 → 9 con `dart run drift_dev make-migrations`. Nunca editar migraciones publicadas.

@@ -486,7 +486,7 @@ Resúmenes mensuales, detección de "fugas" (suscripciones olvidadas, gastos hor
 ### 7.7 Notificaciones de Android (parte 2, opcional, apagada por defecto)
 Diseño completo: `docs/superpowers/specs/2026-12-21-phase5-part2-android-notifications-design.md`.
 - **Servicio nativo**: `NotificationListenerService` (Kotlin). Lee solo las apps elegidas por el usuario (sin `QUERY_ALL_PACKAGES`; sin `READ_SMS`: los SMS llegan como notificación de la app de mensajes). Ignora `ongoing`, resúmenes de grupo y las de Finan.
-- **Filtros y privacidad**: descarta códigos de verificación (OTP), enmascara secuencias de 8+ dígitos dejando los últimos 4, recorta a 2 000 caracteres. Nada de texto, montos ni nombres de apps en logs.
+- **Filtros y privacidad**: descarta códigos de verificación (OTP), enmascara secuencias de 8+ dígitos (separadores espacio, guion, punto o barra; incluye fechas como 17/12/2026) dejando los últimos 4, recorta a 2 000 caracteres. Nada de texto, montos ni nombres de apps en logs.
 - **Cola**: archivo privado de la app, tope 200 entradas y 30 días. Preferencias en `SharedPreferences` privadas.
 - **Canal** `finan/notifications`: `status`, `openAccessSettings`, `listLaunchableApps`, `setConfig`, `drain`, `ack`, `clear`. `ack` solo después de guardar en la base.
 - **Dart**: al iniciar y al volver a primer plano, `drain` → deduplicar por `processed_messages` → `AlertReaders.read` → borrador (`source = notification`) o «No la entendí» (`raw_text`, `PendingIssue.unreadable`, solo descartable o llenar a mano) o ignorar si no hay pista de dinero. Nunca crea transacciones: solo aprobar las crea.

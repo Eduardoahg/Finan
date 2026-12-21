@@ -75,8 +75,8 @@ Apps que Finan escucha
 - `onNotificationPosted`: si el interruptor está apagado o la app no está en la lista, retorna sin leer nada más.
 - Ignora notificaciones `ongoing`, resúmenes de grupo (`FLAG_GROUP_SUMMARY`) y las de la propia Finan.
 - Toma `title`, `text` y `bigText`, los une y recorta a **2 000 caracteres**.
-- **Descarta siempre** las que parecen códigos de verificación: palabras «código», «clave», «OTP», «token», «contraseña», «PIN», «verificación» (sin importar mayúsculas ni tildes). Así nunca se guarda un OTP.
-- **Enmascara** cualquier secuencia de 8 o más dígitos dejando los últimos 4 (números de cuenta o tarjeta completos).
+- **Descarta siempre** las que parecen códigos de verificación: palabras «código», «clave», «OTP», «token», «contraseña», «PIN», «verificación», «code», «passcode», «password» (sin importar mayúsculas ni tildes). Así nunca se guarda un OTP.
+- **Enmascara** cualquier secuencia de 8 o más dígitos, con separadores sueltos de espacio, guion, punto o barra (`[ \-./]`), dejando los últimos 4 (números de cuenta o tarjeta completos). Las fechas como 17/12/2026 o 17.12.2026 también se enmascaran (aceptado por el usuario, 2026-12-21).
 - Guarda en la cola: id local, paquete, nombre visible de la app, `postTime` (ms UTC), clave de la notificación y el texto.
 - **Cola**: archivo privado de la app (almacenamiento interno, otras apps no lo leen). Tope 200 entradas y 30 días; al pasarse, se borran las más viejas.
 - La lista de apps y el interruptor viven en `SharedPreferences` privadas; Dart los escribe por el canal.
