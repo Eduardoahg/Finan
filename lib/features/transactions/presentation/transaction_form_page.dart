@@ -74,7 +74,10 @@ class TransactionFormPage extends ConsumerWidget {
       return _TransactionForm(
         initial: null,
         initialKind: prefill?.kind ?? initialKind ?? TransactionKind.expense,
-        initialAccountId: prefill?.accountId ?? initialAccountId,
+        // A prefill without an account ('') leaves the form's first-account default.
+        initialAccountId: (prefill?.accountId.isNotEmpty ?? false)
+            ? prefill!.accountId
+            : initialAccountId,
         initialToAccountId: initialToAccountId,
         prefill: prefill,
         onSubmitDraft: onSubmitDraft,
