@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -44,6 +45,7 @@ class NotificationsChannel(context: Context, messenger: BinaryMessenger) :
         when (call.method) {
             "status" -> result.success(status())
             "openAccessSettings" -> openAccessSettings(result)
+            "openAppInfo" -> openAppInfo(result)
             "listLaunchableApps" -> background(result) { listLaunchableApps() }
             "setConfig" -> setConfig(call, result)
             "drain" -> background(result) { NotificationQueue.read(context).map { it.toMap() } }
@@ -71,7 +73,8 @@ class NotificationsChannel(context: Context, messenger: BinaryMessenger) :
                 }
                 main.post {
                     answer.fold(
-                        onSuccess = { result.success(it) },
+                        // Unit (from side-effect-only work) is not a codec type: send null.
+                        onSuccess = { result.success(if (it is Unit) null else it) },
                         // No message: it could carry queue content.
                         onFailure = { result.error("failed", null, null) },
                     )
@@ -105,6 +108,20 @@ class NotificationsChannel(context: Context, messenger: BinaryMessenger) :
         try {
             val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+            result.success(null)
+        } catch (e: Exception) {
+            result.error("unavailable", null, null)
+        }
+    }
+
+    /** App info screen, where Android 13+ keeps «Permitir ajustes restringidos». */
+    private fun openAppInfo(result: MethodChannel.Result) {
+        try {
+            val intent = Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", context.packageName, null),
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
             result.success(null)
         } catch (e: Exception) {
