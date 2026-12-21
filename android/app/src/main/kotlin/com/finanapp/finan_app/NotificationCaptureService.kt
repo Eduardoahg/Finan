@@ -47,7 +47,11 @@ class NotificationCaptureService : NotificationListenerService() {
         try {
             io.execute {
                 try {
-                    NotificationQueue.append(this, entry)
+                    // Same lock as the queue: if the user turned capture off
+                    // meanwhile, the clear that follows can't miss this entry.
+                    synchronized(NotificationQueue) {
+                        if (prefs.getBoolean(KEY_ENABLED, false)) NotificationQueue.append(this, entry)
+                    }
                 } catch (e: Exception) {
                     // Dropped on purpose: no log, it could reveal the content.
                 }
