@@ -928,4 +928,34 @@ void main() {
       await db.close();
     });
   });
+  group('v8', () {
+    test('migration from v7 to v8 keeps transactions and creates empty inbox tables', () async {
+      final schema = await verifier.schemaAt(7);
+      schema.rawDatabase
+        ..execute(_insertAccount)
+        ..execute(_insertTx('t1'));
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 8);
+
+      final tx = await db.customSelect('SELECT id, amount_minor FROM transactions').getSingle();
+      expect(tx.read<String>('id'), 't1');
+      expect(tx.read<int>('amount_minor'), 500);
+      expect(await db.customSelect('SELECT * FROM pending_items').get(), isEmpty);
+      expect(await db.customSelect('SELECT * FROM processed_messages').get(), isEmpty);
+      await db.close();
+    });
+
+    test('only one pending item per source_ref_hash', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      String insert(String id, String status) =>
+          'INSERT INTO pending_items (id, source, payload_json, confidence_bp, '
+          "dedupe_hash, source_ref_hash, status, created_at) VALUES ('$id', 'paste', "
+          "'{}', 5000, 'd', 'ref', '$status', 1)";
+      await db.customStatement(insert('p1', 'approved'));
+      await db.customStatement(insert('p2', 'pending'));
+      await expectLater(db.customStatement(insert('p3', 'pending')), throwsA(anything));
+      await db.close();
+    });
+  });
 }

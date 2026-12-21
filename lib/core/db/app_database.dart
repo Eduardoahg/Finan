@@ -40,6 +40,8 @@ part 'app_database.g.dart';
     Couriers,
     OnlinePurchases,
     CardStatementNotes,
+    PendingItems,
+    ProcessedMessages,
   ],
   include: {'indexes.drift'},
 )
@@ -130,7 +132,7 @@ class AppDatabase extends _$AppDatabase {
   });
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -248,6 +250,12 @@ class AppDatabase extends _$AppDatabase {
       from6To7: (m, schema) async {
         await m.createTable(schema.syncCursors);
         await _rekeyInstallments();
+      },
+      from7To8: (m, schema) async {
+        await m.createTable(schema.pendingItems);
+        await m.createTable(schema.processedMessages);
+        await m.createIndex(schema.idxPendingStatusCreated);
+        await m.createIndex(schema.idxPendingSourceRef);
       },
     ),
     beforeOpen: (details) async {

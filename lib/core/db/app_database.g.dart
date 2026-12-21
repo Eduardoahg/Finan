@@ -15071,6 +15071,644 @@ class CardStatementNotesCompanion
   }
 }
 
+class $PendingItemsTable extends PendingItems
+    with TableInfo<$PendingItemsTable, PendingItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PendingItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    check: () => source.isIn(const ['email', 'paste', 'csv', 'ai']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
+    'payloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
+    'payload_json',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(payloadJson.length).isSmallerOrEqualValue(4096),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _confidenceBpMeta = const VerificationMeta(
+    'confidenceBp',
+  );
+  @override
+  late final GeneratedColumn<int> confidenceBp = GeneratedColumn<int>(
+    'confidence_bp',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(confidenceBp).isBetweenValues(0, 10000),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dedupeHashMeta = const VerificationMeta(
+    'dedupeHash',
+  );
+  @override
+  late final GeneratedColumn<String> dedupeHash = GeneratedColumn<String>(
+    'dedupe_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceRefHashMeta = const VerificationMeta(
+    'sourceRefHash',
+  );
+  @override
+  late final GeneratedColumn<String> sourceRefHash = GeneratedColumn<String>(
+    'source_ref_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    check: () => status.isIn(const ['pending', 'approved', 'rejected']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pending'),
+  );
+  static const VerificationMeta _transactionIdMeta = const VerificationMeta(
+    'transactionId',
+  );
+  @override
+  late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
+    'transaction_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES transactions (id)',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _decidedAtMeta = const VerificationMeta(
+    'decidedAt',
+  );
+  @override
+  late final GeneratedColumn<int> decidedAt = GeneratedColumn<int>(
+    'decided_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    source,
+    payloadJson,
+    confidenceBp,
+    dedupeHash,
+    sourceRefHash,
+    status,
+    transactionId,
+    createdAt,
+    decidedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pending_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PendingItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('payload_json')) {
+      context.handle(
+        _payloadJsonMeta,
+        payloadJson.isAcceptableOrUnknown(
+          data['payload_json']!,
+          _payloadJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadJsonMeta);
+    }
+    if (data.containsKey('confidence_bp')) {
+      context.handle(
+        _confidenceBpMeta,
+        confidenceBp.isAcceptableOrUnknown(
+          data['confidence_bp']!,
+          _confidenceBpMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_confidenceBpMeta);
+    }
+    if (data.containsKey('dedupe_hash')) {
+      context.handle(
+        _dedupeHashMeta,
+        dedupeHash.isAcceptableOrUnknown(data['dedupe_hash']!, _dedupeHashMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dedupeHashMeta);
+    }
+    if (data.containsKey('source_ref_hash')) {
+      context.handle(
+        _sourceRefHashMeta,
+        sourceRefHash.isAcceptableOrUnknown(
+          data['source_ref_hash']!,
+          _sourceRefHashMeta,
+        ),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+        _transactionIdMeta,
+        transactionId.isAcceptableOrUnknown(
+          data['transaction_id']!,
+          _transactionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('decided_at')) {
+      context.handle(
+        _decidedAtMeta,
+        decidedAt.isAcceptableOrUnknown(data['decided_at']!, _decidedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PendingItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PendingItemRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      )!,
+      confidenceBp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}confidence_bp'],
+      )!,
+      dedupeHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dedupe_hash'],
+      )!,
+      sourceRefHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_ref_hash'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      transactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transaction_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      decidedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}decided_at'],
+      ),
+    );
+  }
+
+  @override
+  $PendingItemsTable createAlias(String alias) {
+    return $PendingItemsTable(attachedDatabase, alias);
+  }
+}
+
+class PendingItemRow extends DataClass implements Insertable<PendingItemRow> {
+  final String id;
+  final String source;
+  final String payloadJson;
+  final int confidenceBp;
+  final String dedupeHash;
+  final String? sourceRefHash;
+  final String status;
+  final String? transactionId;
+  final int createdAt;
+  final int? decidedAt;
+  const PendingItemRow({
+    required this.id,
+    required this.source,
+    required this.payloadJson,
+    required this.confidenceBp,
+    required this.dedupeHash,
+    this.sourceRefHash,
+    required this.status,
+    this.transactionId,
+    required this.createdAt,
+    this.decidedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['source'] = Variable<String>(source);
+    map['payload_json'] = Variable<String>(payloadJson);
+    map['confidence_bp'] = Variable<int>(confidenceBp);
+    map['dedupe_hash'] = Variable<String>(dedupeHash);
+    if (!nullToAbsent || sourceRefHash != null) {
+      map['source_ref_hash'] = Variable<String>(sourceRefHash);
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || transactionId != null) {
+      map['transaction_id'] = Variable<String>(transactionId);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    if (!nullToAbsent || decidedAt != null) {
+      map['decided_at'] = Variable<int>(decidedAt);
+    }
+    return map;
+  }
+
+  PendingItemsCompanion toCompanion(bool nullToAbsent) {
+    return PendingItemsCompanion(
+      id: Value(id),
+      source: Value(source),
+      payloadJson: Value(payloadJson),
+      confidenceBp: Value(confidenceBp),
+      dedupeHash: Value(dedupeHash),
+      sourceRefHash: sourceRefHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceRefHash),
+      status: Value(status),
+      transactionId: transactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transactionId),
+      createdAt: Value(createdAt),
+      decidedAt: decidedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(decidedAt),
+    );
+  }
+
+  factory PendingItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PendingItemRow(
+      id: serializer.fromJson<String>(json['id']),
+      source: serializer.fromJson<String>(json['source']),
+      payloadJson: serializer.fromJson<String>(json['payloadJson']),
+      confidenceBp: serializer.fromJson<int>(json['confidenceBp']),
+      dedupeHash: serializer.fromJson<String>(json['dedupeHash']),
+      sourceRefHash: serializer.fromJson<String?>(json['sourceRefHash']),
+      status: serializer.fromJson<String>(json['status']),
+      transactionId: serializer.fromJson<String?>(json['transactionId']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      decidedAt: serializer.fromJson<int?>(json['decidedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'source': serializer.toJson<String>(source),
+      'payloadJson': serializer.toJson<String>(payloadJson),
+      'confidenceBp': serializer.toJson<int>(confidenceBp),
+      'dedupeHash': serializer.toJson<String>(dedupeHash),
+      'sourceRefHash': serializer.toJson<String?>(sourceRefHash),
+      'status': serializer.toJson<String>(status),
+      'transactionId': serializer.toJson<String?>(transactionId),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'decidedAt': serializer.toJson<int?>(decidedAt),
+    };
+  }
+
+  PendingItemRow copyWith({
+    String? id,
+    String? source,
+    String? payloadJson,
+    int? confidenceBp,
+    String? dedupeHash,
+    Value<String?> sourceRefHash = const Value.absent(),
+    String? status,
+    Value<String?> transactionId = const Value.absent(),
+    int? createdAt,
+    Value<int?> decidedAt = const Value.absent(),
+  }) => PendingItemRow(
+    id: id ?? this.id,
+    source: source ?? this.source,
+    payloadJson: payloadJson ?? this.payloadJson,
+    confidenceBp: confidenceBp ?? this.confidenceBp,
+    dedupeHash: dedupeHash ?? this.dedupeHash,
+    sourceRefHash: sourceRefHash.present
+        ? sourceRefHash.value
+        : this.sourceRefHash,
+    status: status ?? this.status,
+    transactionId: transactionId.present
+        ? transactionId.value
+        : this.transactionId,
+    createdAt: createdAt ?? this.createdAt,
+    decidedAt: decidedAt.present ? decidedAt.value : this.decidedAt,
+  );
+  PendingItemRow copyWithCompanion(PendingItemsCompanion data) {
+    return PendingItemRow(
+      id: data.id.present ? data.id.value : this.id,
+      source: data.source.present ? data.source.value : this.source,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
+      confidenceBp: data.confidenceBp.present
+          ? data.confidenceBp.value
+          : this.confidenceBp,
+      dedupeHash: data.dedupeHash.present
+          ? data.dedupeHash.value
+          : this.dedupeHash,
+      sourceRefHash: data.sourceRefHash.present
+          ? data.sourceRefHash.value
+          : this.sourceRefHash,
+      status: data.status.present ? data.status.value : this.status,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      decidedAt: data.decidedAt.present ? data.decidedAt.value : this.decidedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingItemRow(')
+          ..write('id: $id, ')
+          ..write('source: $source, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('confidenceBp: $confidenceBp, ')
+          ..write('dedupeHash: $dedupeHash, ')
+          ..write('sourceRefHash: $sourceRefHash, ')
+          ..write('status: $status, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('decidedAt: $decidedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    source,
+    payloadJson,
+    confidenceBp,
+    dedupeHash,
+    sourceRefHash,
+    status,
+    transactionId,
+    createdAt,
+    decidedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PendingItemRow &&
+          other.id == this.id &&
+          other.source == this.source &&
+          other.payloadJson == this.payloadJson &&
+          other.confidenceBp == this.confidenceBp &&
+          other.dedupeHash == this.dedupeHash &&
+          other.sourceRefHash == this.sourceRefHash &&
+          other.status == this.status &&
+          other.transactionId == this.transactionId &&
+          other.createdAt == this.createdAt &&
+          other.decidedAt == this.decidedAt);
+}
+
+class PendingItemsCompanion extends UpdateCompanion<PendingItemRow> {
+  final Value<String> id;
+  final Value<String> source;
+  final Value<String> payloadJson;
+  final Value<int> confidenceBp;
+  final Value<String> dedupeHash;
+  final Value<String?> sourceRefHash;
+  final Value<String> status;
+  final Value<String?> transactionId;
+  final Value<int> createdAt;
+  final Value<int?> decidedAt;
+  final Value<int> rowid;
+  const PendingItemsCompanion({
+    this.id = const Value.absent(),
+    this.source = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    this.confidenceBp = const Value.absent(),
+    this.dedupeHash = const Value.absent(),
+    this.sourceRefHash = const Value.absent(),
+    this.status = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.decidedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PendingItemsCompanion.insert({
+    required String id,
+    required String source,
+    required String payloadJson,
+    required int confidenceBp,
+    required String dedupeHash,
+    this.sourceRefHash = const Value.absent(),
+    this.status = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    required int createdAt,
+    this.decidedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       source = Value(source),
+       payloadJson = Value(payloadJson),
+       confidenceBp = Value(confidenceBp),
+       dedupeHash = Value(dedupeHash),
+       createdAt = Value(createdAt);
+  static Insertable<PendingItemRow> custom({
+    Expression<String>? id,
+    Expression<String>? source,
+    Expression<String>? payloadJson,
+    Expression<int>? confidenceBp,
+    Expression<String>? dedupeHash,
+    Expression<String>? sourceRefHash,
+    Expression<String>? status,
+    Expression<String>? transactionId,
+    Expression<int>? createdAt,
+    Expression<int>? decidedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (source != null) 'source': source,
+      if (payloadJson != null) 'payload_json': payloadJson,
+      if (confidenceBp != null) 'confidence_bp': confidenceBp,
+      if (dedupeHash != null) 'dedupe_hash': dedupeHash,
+      if (sourceRefHash != null) 'source_ref_hash': sourceRefHash,
+      if (status != null) 'status': status,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (decidedAt != null) 'decided_at': decidedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PendingItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? source,
+    Value<String>? payloadJson,
+    Value<int>? confidenceBp,
+    Value<String>? dedupeHash,
+    Value<String?>? sourceRefHash,
+    Value<String>? status,
+    Value<String?>? transactionId,
+    Value<int>? createdAt,
+    Value<int?>? decidedAt,
+    Value<int>? rowid,
+  }) {
+    return PendingItemsCompanion(
+      id: id ?? this.id,
+      source: source ?? this.source,
+      payloadJson: payloadJson ?? this.payloadJson,
+      confidenceBp: confidenceBp ?? this.confidenceBp,
+      dedupeHash: dedupeHash ?? this.dedupeHash,
+      sourceRefHash: sourceRefHash ?? this.sourceRefHash,
+      status: status ?? this.status,
+      transactionId: transactionId ?? this.transactionId,
+      createdAt: createdAt ?? this.createdAt,
+      decidedAt: decidedAt ?? this.decidedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
+    if (confidenceBp.present) {
+      map['confidence_bp'] = Variable<int>(confidenceBp.value);
+    }
+    if (dedupeHash.present) {
+      map['dedupe_hash'] = Variable<String>(dedupeHash.value);
+    }
+    if (sourceRefHash.present) {
+      map['source_ref_hash'] = Variable<String>(sourceRefHash.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<String>(transactionId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (decidedAt.present) {
+      map['decided_at'] = Variable<int>(decidedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('source: $source, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('confidenceBp: $confidenceBp, ')
+          ..write('dedupeHash: $dedupeHash, ')
+          ..write('sourceRefHash: $sourceRefHash, ')
+          ..write('status: $status, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('decidedAt: $decidedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $UserSettingsTable extends UserSettings
     with TableInfo<$UserSettingsTable, UserSettingsRow> {
   @override
@@ -23350,6 +23988,238 @@ class LoanInsurancesCompanion extends UpdateCompanion<LoanInsuranceRow> {
   }
 }
 
+class $ProcessedMessagesTable extends ProcessedMessages
+    with TableInfo<$ProcessedMessagesTable, ProcessedMessageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProcessedMessagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _messageIdHashMeta = const VerificationMeta(
+    'messageIdHash',
+  );
+  @override
+  late final GeneratedColumn<String> messageIdHash = GeneratedColumn<String>(
+    'message_id_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _processedAtMeta = const VerificationMeta(
+    'processedAt',
+  );
+  @override
+  late final GeneratedColumn<int> processedAt = GeneratedColumn<int>(
+    'processed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [messageIdHash, processedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'processed_messages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProcessedMessageRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('message_id_hash')) {
+      context.handle(
+        _messageIdHashMeta,
+        messageIdHash.isAcceptableOrUnknown(
+          data['message_id_hash']!,
+          _messageIdHashMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_messageIdHashMeta);
+    }
+    if (data.containsKey('processed_at')) {
+      context.handle(
+        _processedAtMeta,
+        processedAt.isAcceptableOrUnknown(
+          data['processed_at']!,
+          _processedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_processedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {messageIdHash};
+  @override
+  ProcessedMessageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProcessedMessageRow(
+      messageIdHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}message_id_hash'],
+      )!,
+      processedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}processed_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ProcessedMessagesTable createAlias(String alias) {
+    return $ProcessedMessagesTable(attachedDatabase, alias);
+  }
+}
+
+class ProcessedMessageRow extends DataClass
+    implements Insertable<ProcessedMessageRow> {
+  final String messageIdHash;
+  final int processedAt;
+  const ProcessedMessageRow({
+    required this.messageIdHash,
+    required this.processedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['message_id_hash'] = Variable<String>(messageIdHash);
+    map['processed_at'] = Variable<int>(processedAt);
+    return map;
+  }
+
+  ProcessedMessagesCompanion toCompanion(bool nullToAbsent) {
+    return ProcessedMessagesCompanion(
+      messageIdHash: Value(messageIdHash),
+      processedAt: Value(processedAt),
+    );
+  }
+
+  factory ProcessedMessageRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProcessedMessageRow(
+      messageIdHash: serializer.fromJson<String>(json['messageIdHash']),
+      processedAt: serializer.fromJson<int>(json['processedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'messageIdHash': serializer.toJson<String>(messageIdHash),
+      'processedAt': serializer.toJson<int>(processedAt),
+    };
+  }
+
+  ProcessedMessageRow copyWith({String? messageIdHash, int? processedAt}) =>
+      ProcessedMessageRow(
+        messageIdHash: messageIdHash ?? this.messageIdHash,
+        processedAt: processedAt ?? this.processedAt,
+      );
+  ProcessedMessageRow copyWithCompanion(ProcessedMessagesCompanion data) {
+    return ProcessedMessageRow(
+      messageIdHash: data.messageIdHash.present
+          ? data.messageIdHash.value
+          : this.messageIdHash,
+      processedAt: data.processedAt.present
+          ? data.processedAt.value
+          : this.processedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProcessedMessageRow(')
+          ..write('messageIdHash: $messageIdHash, ')
+          ..write('processedAt: $processedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(messageIdHash, processedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProcessedMessageRow &&
+          other.messageIdHash == this.messageIdHash &&
+          other.processedAt == this.processedAt);
+}
+
+class ProcessedMessagesCompanion extends UpdateCompanion<ProcessedMessageRow> {
+  final Value<String> messageIdHash;
+  final Value<int> processedAt;
+  final Value<int> rowid;
+  const ProcessedMessagesCompanion({
+    this.messageIdHash = const Value.absent(),
+    this.processedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProcessedMessagesCompanion.insert({
+    required String messageIdHash,
+    required int processedAt,
+    this.rowid = const Value.absent(),
+  }) : messageIdHash = Value(messageIdHash),
+       processedAt = Value(processedAt);
+  static Insertable<ProcessedMessageRow> custom({
+    Expression<String>? messageIdHash,
+    Expression<int>? processedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (messageIdHash != null) 'message_id_hash': messageIdHash,
+      if (processedAt != null) 'processed_at': processedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProcessedMessagesCompanion copyWith({
+    Value<String>? messageIdHash,
+    Value<int>? processedAt,
+    Value<int>? rowid,
+  }) {
+    return ProcessedMessagesCompanion(
+      messageIdHash: messageIdHash ?? this.messageIdHash,
+      processedAt: processedAt ?? this.processedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (messageIdHash.present) {
+      map['message_id_hash'] = Variable<String>(messageIdHash.value);
+    }
+    if (processedAt.present) {
+      map['processed_at'] = Variable<int>(processedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProcessedMessagesCompanion(')
+          ..write('messageIdHash: $messageIdHash, ')
+          ..write('processedAt: $processedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -23408,6 +24278,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_card_statement_note',
     'CREATE UNIQUE INDEX idx_card_statement_note ON card_statement_notes (account_id, statement_on) WHERE deleted_at IS NULL',
   );
+  late final $PendingItemsTable pendingItems = $PendingItemsTable(this);
+  late final Index idxPendingSourceRef = Index(
+    'idx_pending_source_ref',
+    'CREATE UNIQUE INDEX idx_pending_source_ref ON pending_items (source_ref_hash) WHERE status = \'pending\' AND source_ref_hash IS NOT NULL',
+  );
   late final $UserSettingsTable userSettings = $UserSettingsTable(this);
   late final $TagsTable tags = $TagsTable(this);
   late final $TransactionTagsTable transactionTags = $TransactionTagsTable(
@@ -23424,6 +24299,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $LoanPaymentsTable loanPayments = $LoanPaymentsTable(this);
   late final $LoanInsurancesTable loanInsurances = $LoanInsurancesTable(this);
+  late final $ProcessedMessagesTable processedMessages =
+      $ProcessedMessagesTable(this);
   late final Index idxAccountsType = Index(
     'idx_accounts_type',
     'CREATE INDEX idx_accounts_type ON accounts (type)',
@@ -23504,6 +24381,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_goal_contributions_goal',
     'CREATE INDEX idx_goal_contributions_goal ON goal_contributions (goal_id)',
   );
+  late final Index idxPendingStatusCreated = Index(
+    'idx_pending_status_created',
+    'CREATE INDEX idx_pending_status_created ON pending_items (status, created_at)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -23532,6 +24413,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxTxPurchaseRole,
     cardStatementNotes,
     idxCardStatementNote,
+    pendingItems,
+    idxPendingSourceRef,
     userSettings,
     tags,
     transactionTags,
@@ -23543,6 +24426,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     loanInstallments,
     loanPayments,
     loanInsurances,
+    processedMessages,
     idxAccountsType,
     idxCategoriesKind,
     idxTxAccountDate,
@@ -23563,6 +24447,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxLoanGuaranteesAccount,
     idxGoalsAccount,
     idxGoalContributionsGoal,
+    idxPendingStatusCreated,
   ];
 }
 
@@ -33171,6 +34056,24 @@ final class $$TransactionsTableReferences
     );
   }
 
+  static MultiTypedResultKey<$PendingItemsTable, List<PendingItemRow>>
+  _pendingItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pendingItems,
+    aliasName: 'transactions__id__pending_items__transaction_id',
+  );
+
+  $$PendingItemsTableProcessedTableManager get pendingItemsRefs {
+    final manager = $$PendingItemsTableTableManager(
+      $_db,
+      $_db.pendingItems,
+    ).filter((f) => f.transactionId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_pendingItemsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$TransactionTagsTable, List<TransactionTagRow>>
   _transactionTagsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.transactionTags,
@@ -33580,6 +34483,31 @@ class $$TransactionsTableFilterComposer
           }) => $$GoalContributionsTableFilterComposer(
             $db: $db,
             $table: $db.goalContributions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> pendingItemsRefs(
+    Expression<bool> Function($$PendingItemsTableFilterComposer f) f,
+  ) {
+    final $$PendingItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pendingItems,
+      getReferencedColumn: (t) => t.transactionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PendingItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.pendingItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -34320,6 +35248,31 @@ class $$TransactionsTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> pendingItemsRefs<T extends Object>(
+    Expression<T> Function($$PendingItemsTableAnnotationComposer a) f,
+  ) {
+    final $$PendingItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pendingItems,
+      getReferencedColumn: (t) => t.transactionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PendingItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pendingItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> transactionTagsRefs<T extends Object>(
     Expression<T> Function($$TransactionTagsTableAnnotationComposer a) f,
   ) {
@@ -34468,6 +35421,7 @@ class $$TransactionsTableTableManager
             bool loanId,
             bool onlinePurchaseId,
             bool goalContributionsRefs,
+            bool pendingItemsRefs,
             bool transactionTagsRefs,
             bool principalPayments,
             bool interestPayments,
@@ -34648,6 +35602,7 @@ class $$TransactionsTableTableManager
                 loanId = false,
                 onlinePurchaseId = false,
                 goalContributionsRefs = false,
+                pendingItemsRefs = false,
                 transactionTagsRefs = false,
                 principalPayments = false,
                 interestPayments = false,
@@ -34658,6 +35613,7 @@ class $$TransactionsTableTableManager
                   db: db,
                   explicitlyWatchedTables: [
                     if (goalContributionsRefs) db.goalContributions,
+                    if (pendingItemsRefs) db.pendingItems,
                     if (transactionTagsRefs) db.transactionTags,
                     if (principalPayments) db.loanPayments,
                     if (interestPayments) db.loanPayments,
@@ -34778,6 +35734,26 @@ class $$TransactionsTableTableManager
                                 table,
                                 p0,
                               ).goalContributionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'transaction_id',
+                          typedResults: items,
+                        ),
+                      if (pendingItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TransactionRow,
+                          $TransactionsTable,
+                          PendingItemRow,
+                          $PendingItemsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TransactionsTableReferences
+                              ._pendingItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TransactionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pendingItemsRefs,
                           currentColumn: 'id',
                           referencedColumn: 'transaction_id',
                           typedResults: items,
@@ -34911,6 +35887,7 @@ typedef $$TransactionsTableProcessedTableManager =
         bool loanId,
         bool onlinePurchaseId,
         bool goalContributionsRefs,
+        bool pendingItemsRefs,
         bool transactionTagsRefs,
         bool principalPayments,
         bool interestPayments,
@@ -36834,6 +37811,425 @@ typedef $$CardStatementNotesTableProcessedTableManager =
       (CardStatementNoteRow, $$CardStatementNotesTableReferences),
       CardStatementNoteRow,
       PrefetchHooks Function({bool accountId})
+    >;
+typedef $$PendingItemsTableCreateCompanionBuilder =
+    PendingItemsCompanion Function({
+      required String id,
+      required String source,
+      required String payloadJson,
+      required int confidenceBp,
+      required String dedupeHash,
+      Value<String?> sourceRefHash,
+      Value<String> status,
+      Value<String?> transactionId,
+      required int createdAt,
+      Value<int?> decidedAt,
+      Value<int> rowid,
+    });
+typedef $$PendingItemsTableUpdateCompanionBuilder =
+    PendingItemsCompanion Function({
+      Value<String> id,
+      Value<String> source,
+      Value<String> payloadJson,
+      Value<int> confidenceBp,
+      Value<String> dedupeHash,
+      Value<String?> sourceRefHash,
+      Value<String> status,
+      Value<String?> transactionId,
+      Value<int> createdAt,
+      Value<int?> decidedAt,
+      Value<int> rowid,
+    });
+
+final class $$PendingItemsTableReferences
+    extends BaseReferences<_$AppDatabase, $PendingItemsTable, PendingItemRow> {
+  $$PendingItemsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $TransactionsTable _transactionIdTable(_$AppDatabase db) => db
+      .transactions
+      .createAlias('pending_items__transaction_id__transactions__id');
+
+  $$TransactionsTableProcessedTableManager? get transactionId {
+    final $_column = $_itemColumn<String>('transaction_id');
+    if ($_column == null) return null;
+    final manager = $$TransactionsTableTableManager(
+      $_db,
+      $_db.transactions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_transactionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PendingItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $PendingItemsTable> {
+  $$PendingItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get confidenceBp => $composableBuilder(
+    column: $table.confidenceBp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dedupeHash => $composableBuilder(
+    column: $table.dedupeHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceRefHash => $composableBuilder(
+    column: $table.sourceRefHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get decidedAt => $composableBuilder(
+    column: $table.decidedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TransactionsTableFilterComposer get transactionId {
+    final $$TransactionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.transactionId,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableFilterComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PendingItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PendingItemsTable> {
+  $$PendingItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get confidenceBp => $composableBuilder(
+    column: $table.confidenceBp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dedupeHash => $composableBuilder(
+    column: $table.dedupeHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceRefHash => $composableBuilder(
+    column: $table.sourceRefHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get decidedAt => $composableBuilder(
+    column: $table.decidedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TransactionsTableOrderingComposer get transactionId {
+    final $$TransactionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.transactionId,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PendingItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PendingItemsTable> {
+  $$PendingItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get confidenceBp => $composableBuilder(
+    column: $table.confidenceBp,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dedupeHash => $composableBuilder(
+    column: $table.dedupeHash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceRefHash => $composableBuilder(
+    column: $table.sourceRefHash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get decidedAt =>
+      $composableBuilder(column: $table.decidedAt, builder: (column) => column);
+
+  $$TransactionsTableAnnotationComposer get transactionId {
+    final $$TransactionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.transactionId,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PendingItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PendingItemsTable,
+          PendingItemRow,
+          $$PendingItemsTableFilterComposer,
+          $$PendingItemsTableOrderingComposer,
+          $$PendingItemsTableAnnotationComposer,
+          $$PendingItemsTableCreateCompanionBuilder,
+          $$PendingItemsTableUpdateCompanionBuilder,
+          (PendingItemRow, $$PendingItemsTableReferences),
+          PendingItemRow,
+          PrefetchHooks Function({bool transactionId})
+        > {
+  $$PendingItemsTableTableManager(_$AppDatabase db, $PendingItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PendingItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PendingItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PendingItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> payloadJson = const Value.absent(),
+                Value<int> confidenceBp = const Value.absent(),
+                Value<String> dedupeHash = const Value.absent(),
+                Value<String?> sourceRefHash = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> transactionId = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int?> decidedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PendingItemsCompanion(
+                id: id,
+                source: source,
+                payloadJson: payloadJson,
+                confidenceBp: confidenceBp,
+                dedupeHash: dedupeHash,
+                sourceRefHash: sourceRefHash,
+                status: status,
+                transactionId: transactionId,
+                createdAt: createdAt,
+                decidedAt: decidedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String source,
+                required String payloadJson,
+                required int confidenceBp,
+                required String dedupeHash,
+                Value<String?> sourceRefHash = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> transactionId = const Value.absent(),
+                required int createdAt,
+                Value<int?> decidedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PendingItemsCompanion.insert(
+                id: id,
+                source: source,
+                payloadJson: payloadJson,
+                confidenceBp: confidenceBp,
+                dedupeHash: dedupeHash,
+                sourceRefHash: sourceRefHash,
+                status: status,
+                transactionId: transactionId,
+                createdAt: createdAt,
+                decidedAt: decidedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PendingItemsTable, PendingItemRow>(table),
+                  $$PendingItemsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({transactionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (transactionId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.transactionId,
+                        referencedTable: $$PendingItemsTableReferences
+                            ._transactionIdTable(db),
+                        referencedColumn: $$PendingItemsTableReferences
+                            ._transactionIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PendingItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PendingItemsTable,
+      PendingItemRow,
+      $$PendingItemsTableFilterComposer,
+      $$PendingItemsTableOrderingComposer,
+      $$PendingItemsTableAnnotationComposer,
+      $$PendingItemsTableCreateCompanionBuilder,
+      $$PendingItemsTableUpdateCompanionBuilder,
+      (PendingItemRow, $$PendingItemsTableReferences),
+      PendingItemRow,
+      PrefetchHooks Function({bool transactionId})
     >;
 typedef $$UserSettingsTableCreateCompanionBuilder =
     UserSettingsCompanion Function({
@@ -42395,6 +43791,177 @@ typedef $$LoanInsurancesTableProcessedTableManager =
       LoanInsuranceRow,
       PrefetchHooks Function({bool loanId})
     >;
+typedef $$ProcessedMessagesTableCreateCompanionBuilder =
+    ProcessedMessagesCompanion Function({
+      required String messageIdHash,
+      required int processedAt,
+      Value<int> rowid,
+    });
+typedef $$ProcessedMessagesTableUpdateCompanionBuilder =
+    ProcessedMessagesCompanion Function({
+      Value<String> messageIdHash,
+      Value<int> processedAt,
+      Value<int> rowid,
+    });
+
+class $$ProcessedMessagesTableFilterComposer
+    extends Composer<_$AppDatabase, $ProcessedMessagesTable> {
+  $$ProcessedMessagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get messageIdHash => $composableBuilder(
+    column: $table.messageIdHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get processedAt => $composableBuilder(
+    column: $table.processedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ProcessedMessagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProcessedMessagesTable> {
+  $$ProcessedMessagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get messageIdHash => $composableBuilder(
+    column: $table.messageIdHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get processedAt => $composableBuilder(
+    column: $table.processedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ProcessedMessagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProcessedMessagesTable> {
+  $$ProcessedMessagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get messageIdHash => $composableBuilder(
+    column: $table.messageIdHash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get processedAt => $composableBuilder(
+    column: $table.processedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$ProcessedMessagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProcessedMessagesTable,
+          ProcessedMessageRow,
+          $$ProcessedMessagesTableFilterComposer,
+          $$ProcessedMessagesTableOrderingComposer,
+          $$ProcessedMessagesTableAnnotationComposer,
+          $$ProcessedMessagesTableCreateCompanionBuilder,
+          $$ProcessedMessagesTableUpdateCompanionBuilder,
+          (
+            ProcessedMessageRow,
+            BaseReferences<
+              _$AppDatabase,
+              $ProcessedMessagesTable,
+              ProcessedMessageRow
+            >,
+          ),
+          ProcessedMessageRow,
+          PrefetchHooks Function()
+        > {
+  $$ProcessedMessagesTableTableManager(
+    _$AppDatabase db,
+    $ProcessedMessagesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProcessedMessagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProcessedMessagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProcessedMessagesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> messageIdHash = const Value.absent(),
+                Value<int> processedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProcessedMessagesCompanion(
+                messageIdHash: messageIdHash,
+                processedAt: processedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String messageIdHash,
+                required int processedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ProcessedMessagesCompanion.insert(
+                messageIdHash: messageIdHash,
+                processedAt: processedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProcessedMessagesTable, ProcessedMessageRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ProcessedMessagesTable,
+                    ProcessedMessageRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ProcessedMessagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProcessedMessagesTable,
+      ProcessedMessageRow,
+      $$ProcessedMessagesTableFilterComposer,
+      $$ProcessedMessagesTableOrderingComposer,
+      $$ProcessedMessagesTableAnnotationComposer,
+      $$ProcessedMessagesTableCreateCompanionBuilder,
+      $$ProcessedMessagesTableUpdateCompanionBuilder,
+      (
+        ProcessedMessageRow,
+        BaseReferences<
+          _$AppDatabase,
+          $ProcessedMessagesTable,
+          ProcessedMessageRow
+        >,
+      ),
+      ProcessedMessageRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -42429,6 +43996,8 @@ class $AppDatabaseManager {
       $$LoanGuaranteesTableTableManager(_db, _db.loanGuarantees);
   $$CardStatementNotesTableTableManager get cardStatementNotes =>
       $$CardStatementNotesTableTableManager(_db, _db.cardStatementNotes);
+  $$PendingItemsTableTableManager get pendingItems =>
+      $$PendingItemsTableTableManager(_db, _db.pendingItems);
   $$UserSettingsTableTableManager get userSettings =>
       $$UserSettingsTableTableManager(_db, _db.userSettings);
   $$TagsTableTableManager get tags => $$TagsTableTableManager(_db, _db.tags);
@@ -42453,4 +44022,6 @@ class $AppDatabaseManager {
       $$LoanPaymentsTableTableManager(_db, _db.loanPayments);
   $$LoanInsurancesTableTableManager get loanInsurances =>
       $$LoanInsurancesTableTableManager(_db, _db.loanInsurances);
+  $$ProcessedMessagesTableTableManager get processedMessages =>
+      $$ProcessedMessagesTableTableManager(_db, _db.processedMessages);
 }

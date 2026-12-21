@@ -732,3 +732,37 @@ class SyncCursors extends Table {
   @override
   Set<Column<Object>> get primaryKey => {syncedTable};
 }
+
+/// Local-only (never synced) review inbox: drafts read from pasted alerts
+/// (later e-mail and AI) waiting for the user to approve or discard them.
+/// The pasted text itself is never stored.
+@DataClassName('PendingItemRow')
+@TableIndex(name: 'idx_pending_status_created', columns: {#status, #createdAt})
+class PendingItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get source => text().check(source.isIn(const ['email', 'paste', 'csv', 'ai']))();
+  TextColumn get payloadJson => text().check(payloadJson.length.isSmallerOrEqualValue(4096))();
+  IntColumn get confidenceBp => integer().check(confidenceBp.isBetweenValues(0, 10000))();
+  TextColumn get dedupeHash => text()();
+  TextColumn get sourceRefHash => text().nullable()();
+  TextColumn get status => text()
+      .withDefault(const Constant('pending'))
+      .check(status.isIn(const ['pending', 'approved', 'rejected']))();
+  TextColumn get transactionId => text().nullable().references(Transactions, #id)();
+  IntColumn get createdAt => integer()();
+  IntColumn get decidedAt => integer().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Local-only: hashes of e-mails already read, so none is processed twice.
+/// Never stores the body.
+@DataClassName('ProcessedMessageRow')
+class ProcessedMessages extends Table {
+  TextColumn get messageIdHash => text()();
+  IntColumn get processedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {messageIdHash};
+}

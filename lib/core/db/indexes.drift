@@ -9,3 +9,4 @@ CREATE UNIQUE INDEX idx_loan_rate_change_day ON loan_rate_changes (loan_id, effe
 CREATE UNIQUE INDEX idx_loan_guarantee_account ON loan_guarantees (loan_id, account_id) WHERE deleted_at IS NULL;
 CREATE UNIQUE INDEX idx_tx_purchase_role ON transactions (online_purchase_id, purchase_role) WHERE deleted_at IS NULL AND online_purchase_id IS NOT NULL;
 CREATE UNIQUE INDEX idx_card_statement_note ON card_statement_notes (account_id, statement_on) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX idx_pending_source_ref ON pending_items (source_ref_hash) WHERE status = 'pending' AND source_ref_hash IS NOT NULL;

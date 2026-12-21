@@ -33,7 +33,13 @@ const syncTables = [
 ];
 
 /// Drift tables that never leave the device.
-const localOnlyTables = {'recurring_pending_notices', 'app_meta', 'sync_cursors'};
+const localOnlyTables = {
+  'recurring_pending_notices',
+  'app_meta',
+  'sync_cursors',
+  'pending_items',
+  'processed_messages',
+};
 
 /// Sync tables with foreign keys to other rows: they need an owner trigger.
 const ownerTables = [
