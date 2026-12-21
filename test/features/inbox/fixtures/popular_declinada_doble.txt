@@ -1,0 +1,30 @@
+Estimado (a) JUAN PEREZ
+
+Gracias por utilizar su VISA GOLD DOBLE SALDO, terminada en 1111.
+
+Le informamos que su transacción ha sido declinada debido a que su
+tarjeta no tiene número de PIN asignado.
+
+A continuación el detalle de su transacción:
+
+Monto	 Fecha	Comercio	 Estatus	
+RD$5,000.00	 31/10/2026	CAJERO DEMO SUR	 No posee PIN
+asignado	
+
+...
+
+Estimado (a) JUAN PEREZ
+
+Gracias por utilizar su VISA GOLD DOBLE SALDO, terminada en 1111 .
+
+A continuación el detalle de su transacción:
+
+Monto	 Fecha	 Comercio	 Estatus	Razón	
+RD$5,000.00	 31/10/2026	CAJERO DEMO SUR	 Declinada
+Tarjeta no Posee Pin	
+
+En caso de requerir mayor información, puede comunicarse con nosotros
+llamando al 809­-000­-0000.
+
+Atentamente,
+Banco Popular Dominicano

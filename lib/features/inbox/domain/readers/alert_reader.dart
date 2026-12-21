@@ -1,5 +1,6 @@
 import '../read_alert.dart';
 import 'general_reader.dart';
+import 'popular_reader.dart';
 
 /// Reads one bank alert format. Returns null when the text is not that
 /// format (or carries no usable amount).
@@ -24,7 +25,7 @@ abstract final class AlertReaders {
 
   static ReadAlert? read(String text, {required String baseCurrency}) {
     final clean = normalize(text);
-    final readers = <AlertReader>[GeneralReader(baseCurrency: baseCurrency)];
+    final readers = <AlertReader>[const PopularReader(), GeneralReader(baseCurrency: baseCurrency)];
     for (final reader in readers) {
       final alert = reader.read(clean);
       if (alert != null) return alert;
