@@ -124,3 +124,99 @@ final class PendingCountProvider
 }
 
 String _$pendingCountHash() => r'8136754a3d9b25949743a4548548b39b520de40f';
+
+@ProviderFor(notificationCapture)
+final notificationCaptureProvider = NotificationCaptureProvider._();
+
+final class NotificationCaptureProvider
+    extends
+        $FunctionalProvider<
+          NotificationCapture,
+          NotificationCapture,
+          NotificationCapture
+        >
+    with $Provider<NotificationCapture> {
+  NotificationCaptureProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'notificationCaptureProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$notificationCaptureHash();
+
+  @$internal
+  @override
+  $ProviderElement<NotificationCapture> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  NotificationCapture create(Ref ref) {
+    return notificationCapture(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(NotificationCapture value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<NotificationCapture>(value),
+    );
+  }
+}
+
+String _$notificationCaptureHash() =>
+    r'5a5274061ce0883243a15cb0ed54f0eac0dde45b';
+
+@ProviderFor(notificationIngestor)
+final notificationIngestorProvider = NotificationIngestorProvider._();
+
+final class NotificationIngestorProvider
+    extends
+        $FunctionalProvider<
+          NotificationIngestor,
+          NotificationIngestor,
+          NotificationIngestor
+        >
+    with $Provider<NotificationIngestor> {
+  NotificationIngestorProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'notificationIngestorProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$notificationIngestorHash();
+
+  @$internal
+  @override
+  $ProviderElement<NotificationIngestor> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  NotificationIngestor create(Ref ref) {
+    return notificationIngestor(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(NotificationIngestor value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<NotificationIngestor>(value),
+    );
+  }
+}
+
+String _$notificationIngestorHash() =>
+    r'57239658d0864ae7a6078104909b45a0dfa2e7fe';

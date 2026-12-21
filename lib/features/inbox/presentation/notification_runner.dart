@@ -1,0 +1,65 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/logging/app_logger.dart';
+import '../providers.dart';
+
+/// Drains captured Android notifications into the review inbox on the first
+/// frame and every time the app returns to the foreground. Renders [child]
+/// untouched and shows no UI. Inert off Android.
+class NotificationRunner extends ConsumerStatefulWidget {
+  const NotificationRunner({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  ConsumerState<NotificationRunner> createState() => _NotificationRunnerState();
+}
+
+class _NotificationRunnerState extends ConsumerState<NotificationRunner>
+    with WidgetsBindingObserver {
+  bool _running = false;
+  bool _again = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _run());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _run();
+  }
+
+  Future<void> _run() async {
+    if (_running) {
+      _again = true;
+      return;
+    }
+    _running = true;
+    try {
+      do {
+        _again = false;
+        if (!mounted) return;
+        final ingestor = ref.read(notificationIngestorProvider);
+        final n = await ingestor.run();
+        if (n > 0) AppLogger.debug('notifications drained: $n');
+      } while (_again);
+    } on Object catch (e, st) {
+      AppLogger.error('notification drain failed', e, st);
+    } finally {
+      _running = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
