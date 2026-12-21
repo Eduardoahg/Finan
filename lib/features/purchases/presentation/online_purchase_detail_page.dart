@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/navigation/pop_or_go.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -67,7 +67,7 @@ class OnlinePurchaseDetailPage extends ConsumerWidget {
     if (!context.mounted) return;
     switch (result) {
       case Ok():
-        context.go(Routes.purchases);
+        context.popOrGo(Routes.purchases);
       case Err(:final failure):
         handleFailure(context, failure);
     }

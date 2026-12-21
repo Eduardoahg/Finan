@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/decimal_parser.dart';
 import '../../../core/money/fx_converter.dart';
+import '../../../core/navigation/pop_or_go.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/clock.dart';
@@ -164,7 +164,7 @@ class _CalculatorFormState extends ConsumerState<_CalculatorForm> {
     setState(() => _saving = false);
     switch (result) {
       case Ok():
-        context.go(Routes.purchases);
+        context.popOrGo(Routes.purchases);
       case Err(:final failure):
         handleFailure(context, failure);
     }
