@@ -273,3 +273,65 @@ final class NotificationDrainReadyProvider
 
 String _$notificationDrainReadyHash() =>
     r'9db03ee2c8340492480f967ad573147661af0234';
+
+/// Turns capture off and empties the native queue as soon as a session ends
+/// (sign-out, deleted account, refused session) or changes owner, and at start
+/// when nobody is signed in. The switch, the chosen apps and the queue are
+/// device-wide: left alone they would keep collecting bank text nobody can see
+/// and hand it to the next account. Does nothing when cloud is off or capture
+/// is unsupported.
+
+@ProviderFor(notificationSessionEnd)
+final notificationSessionEndProvider = NotificationSessionEndProvider._();
+
+/// Turns capture off and empties the native queue as soon as a session ends
+/// (sign-out, deleted account, refused session) or changes owner, and at start
+/// when nobody is signed in. The switch, the chosen apps and the queue are
+/// device-wide: left alone they would keep collecting bank text nobody can see
+/// and hand it to the next account. Does nothing when cloud is off or capture
+/// is unsupported.
+
+final class NotificationSessionEndProvider
+    extends $FunctionalProvider<void, void, void>
+    with $Provider<void> {
+  /// Turns capture off and empties the native queue as soon as a session ends
+  /// (sign-out, deleted account, refused session) or changes owner, and at start
+  /// when nobody is signed in. The switch, the chosen apps and the queue are
+  /// device-wide: left alone they would keep collecting bank text nobody can see
+  /// and hand it to the next account. Does nothing when cloud is off or capture
+  /// is unsupported.
+  NotificationSessionEndProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'notificationSessionEndProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$notificationSessionEndHash();
+
+  @$internal
+  @override
+  $ProviderElement<void> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  void create(Ref ref) {
+    return notificationSessionEnd(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void>(value),
+    );
+  }
+}
+
+String _$notificationSessionEndHash() =>
+    r'dc528e4ec87b2bc27fe867d1c4747a896fadff20';

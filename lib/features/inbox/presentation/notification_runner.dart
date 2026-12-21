@@ -52,6 +52,9 @@ class _NotificationRunnerState extends ConsumerState<NotificationRunner>
         final ingestor = ref.read(notificationIngestorProvider);
         final n = await ingestor.run();
         if (n > 0) AppLogger.debug('notifications drained: $n');
+        // Undecided unreadable text must not outlive its 30 days even when
+        // the inbox is never opened. Cheap: two indexed deletes.
+        await ref.read(inboxRepositoryProvider).purgeDecided();
       } while (_again);
     } on Object catch (e, st) {
       AppLogger.error('notification drain failed', e, st);
@@ -63,6 +66,7 @@ class _NotificationRunnerState extends ConsumerState<NotificationRunner>
   @override
   Widget build(BuildContext context) {
     // Drain as soon as the account database becomes available (login, setup).
+    ref.listen(notificationSessionEndProvider, (_, _) {});
     ref.listen(notificationDrainReadyProvider, (previous, ready) {
       if (ready && previous != true) _run();
     });
