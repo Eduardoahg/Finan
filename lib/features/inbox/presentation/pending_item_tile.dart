@@ -105,6 +105,7 @@ class PendingItemTile extends StatelessWidget {
       PendingIssue.possibleDuplicate => l10n.inboxPossibleDuplicate,
       PendingIssue.declined => l10n.inboxDeclined,
       PendingIssue.damaged => l10n.inboxDamaged,
+      PendingIssue.unreadable => l10n.inboxUnreadable,
     };
   }
 }

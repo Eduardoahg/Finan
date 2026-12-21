@@ -740,7 +740,8 @@ class SyncCursors extends Table {
 @TableIndex(name: 'idx_pending_status_created', columns: {#status, #createdAt})
 class PendingItems extends Table {
   TextColumn get id => text()();
-  TextColumn get source => text().check(source.isIn(const ['email', 'paste', 'csv', 'ai']))();
+  TextColumn get source =>
+      text().check(source.isIn(const ['email', 'paste', 'csv', 'ai', 'notification']))();
   TextColumn get payloadJson => text().check(payloadJson.length.isSmallerOrEqualValue(4096))();
   IntColumn get confidenceBp => integer().check(confidenceBp.isBetweenValues(0, 10000))();
   TextColumn get dedupeHash => text()();
@@ -751,6 +752,13 @@ class PendingItems extends Table {
   TextColumn get transactionId => text().nullable().references(Transactions, #id)();
   IntColumn get createdAt => integer()();
   IntColumn get decidedAt => integer().nullable()();
+
+  /// Text of a notification that could not be read (shown for manual review).
+  TextColumn get rawText => text().nullable().check(rawText.length.isSmallerOrEqualValue(2000))();
+
+  /// Short label of the app that produced the item (e.g. the bank app name).
+  TextColumn get sourceLabel =>
+      text().nullable().check(sourceLabel.length.isSmallerOrEqualValue(60))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

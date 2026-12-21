@@ -1,6 +1,6 @@
 // dart format width=80
 // ignore_for_file: unused_local_variable, unused_import
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:finan_app/core/db/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +9,7 @@ import 'generated/schema.dart';
 
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v8.dart' as v8;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -36,6 +37,44 @@ void main() {
       });
     }
   });
+
+  test(
+    'v8 to v9 keeps pending items and accepts notification source',
+    () async {
+      final schema = await verifier.schemaAt(8);
+      final oldDb = v8.DatabaseAtV8(schema.newConnection());
+      await oldDb.customStatement(
+        'INSERT INTO pending_items (id, source, payload_json, confidence_bp, '
+        "dedupe_hash, created_at) VALUES ('p1', 'paste', '{}', 100, 'h', 5)",
+      );
+      await oldDb.close();
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 9);
+      final rows = await db.customSelect('SELECT * FROM pending_items').get();
+      expect(rows, hasLength(1));
+      expect(rows.single.read<String>('id'), 'p1');
+      expect(rows.single.read<String>('source'), 'paste');
+      expect(rows.single.read<String?>('raw_text'), isNull);
+      expect(rows.single.read<String?>('source_label'), isNull);
+      await db.customStatement(
+        'INSERT INTO pending_items (id, source, payload_json, confidence_bp, '
+        'dedupe_hash, created_at, raw_text, source_label) VALUES '
+        "('p2', 'notification', '', 0, 'h2', 6, 'x', 'Banco')",
+      );
+      final idx = await db
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'pending_items'",
+          )
+          .get();
+      final names = idx.map((r) => r.read<String>('name')).toSet();
+      expect(
+        names,
+        containsAll({'idx_pending_status_created', 'idx_pending_source_ref'}),
+      );
+      await db.close();
+    },
+  );
 
   // The following template shows how to write tests ensuring your migrations
   // preserve existing data.

@@ -1196,6 +1196,7 @@
   "inboxPossibleDuplicate": "Posible duplicado",
   "inboxDeclined": "Declinada: no se registra",
   "inboxDamaged": "Dañado",
+  "inboxUnreadable": "No se pudo leer",
   "inboxNoAmount": "No encontramos un monto en este texto",
   "inboxAlreadyPasted": "Ya pegaste esta alerta",
   "inboxApprovedCount": "{count, plural, =1{1 aprobado} other{{count} aprobados}}",

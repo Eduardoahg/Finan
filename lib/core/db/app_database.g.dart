@@ -15092,7 +15092,8 @@ class $PendingItemsTable extends PendingItems
     'source',
     aliasedName,
     false,
-    check: () => source.isIn(const ['email', 'paste', 'csv', 'ai']),
+    check: () =>
+        source.isIn(const ['email', 'paste', 'csv', 'ai', 'notification']),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
@@ -15189,6 +15190,30 @@ class $PendingItemsTable extends PendingItems
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _rawTextMeta = const VerificationMeta(
+    'rawText',
+  );
+  @override
+  late final GeneratedColumn<String> rawText = GeneratedColumn<String>(
+    'raw_text',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(rawText.length).isSmallerOrEqualValue(2000),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceLabelMeta = const VerificationMeta(
+    'sourceLabel',
+  );
+  @override
+  late final GeneratedColumn<String> sourceLabel = GeneratedColumn<String>(
+    'source_label',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(sourceLabel.length).isSmallerOrEqualValue(60),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -15201,6 +15226,8 @@ class $PendingItemsTable extends PendingItems
     transactionId,
     createdAt,
     decidedAt,
+    rawText,
+    sourceLabel,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -15295,6 +15322,21 @@ class $PendingItemsTable extends PendingItems
         decidedAt.isAcceptableOrUnknown(data['decided_at']!, _decidedAtMeta),
       );
     }
+    if (data.containsKey('raw_text')) {
+      context.handle(
+        _rawTextMeta,
+        rawText.isAcceptableOrUnknown(data['raw_text']!, _rawTextMeta),
+      );
+    }
+    if (data.containsKey('source_label')) {
+      context.handle(
+        _sourceLabelMeta,
+        sourceLabel.isAcceptableOrUnknown(
+          data['source_label']!,
+          _sourceLabelMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -15344,6 +15386,14 @@ class $PendingItemsTable extends PendingItems
         DriftSqlType.int,
         data['${effectivePrefix}decided_at'],
       ),
+      rawText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}raw_text'],
+      ),
+      sourceLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_label'],
+      ),
     );
   }
 
@@ -15364,6 +15414,12 @@ class PendingItemRow extends DataClass implements Insertable<PendingItemRow> {
   final String? transactionId;
   final int createdAt;
   final int? decidedAt;
+
+  /// Text of a notification that could not be read (shown for manual review).
+  final String? rawText;
+
+  /// Short label of the app that produced the item (e.g. the bank app name).
+  final String? sourceLabel;
   const PendingItemRow({
     required this.id,
     required this.source,
@@ -15375,6 +15431,8 @@ class PendingItemRow extends DataClass implements Insertable<PendingItemRow> {
     this.transactionId,
     required this.createdAt,
     this.decidedAt,
+    this.rawText,
+    this.sourceLabel,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -15394,6 +15452,12 @@ class PendingItemRow extends DataClass implements Insertable<PendingItemRow> {
     map['created_at'] = Variable<int>(createdAt);
     if (!nullToAbsent || decidedAt != null) {
       map['decided_at'] = Variable<int>(decidedAt);
+    }
+    if (!nullToAbsent || rawText != null) {
+      map['raw_text'] = Variable<String>(rawText);
+    }
+    if (!nullToAbsent || sourceLabel != null) {
+      map['source_label'] = Variable<String>(sourceLabel);
     }
     return map;
   }
@@ -15416,6 +15480,12 @@ class PendingItemRow extends DataClass implements Insertable<PendingItemRow> {
       decidedAt: decidedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(decidedAt),
+      rawText: rawText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rawText),
+      sourceLabel: sourceLabel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceLabel),
     );
   }
 
@@ -15435,6 +15505,8 @@ class PendingItemRow extends DataClass implements Insertable<PendingItemRow> {
       transactionId: serializer.fromJson<String?>(json['transactionId']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       decidedAt: serializer.fromJson<int?>(json['decidedAt']),
+      rawText: serializer.fromJson<String?>(json['rawText']),
+      sourceLabel: serializer.fromJson<String?>(json['sourceLabel']),
     );
   }
   @override
@@ -15451,6 +15523,8 @@ class PendingItemRow extends DataClass implements Insertable<PendingItemRow> {
       'transactionId': serializer.toJson<String?>(transactionId),
       'createdAt': serializer.toJson<int>(createdAt),
       'decidedAt': serializer.toJson<int?>(decidedAt),
+      'rawText': serializer.toJson<String?>(rawText),
+      'sourceLabel': serializer.toJson<String?>(sourceLabel),
     };
   }
 
@@ -15465,6 +15539,8 @@ class PendingItemRow extends DataClass implements Insertable<PendingItemRow> {
     Value<String?> transactionId = const Value.absent(),
     int? createdAt,
     Value<int?> decidedAt = const Value.absent(),
+    Value<String?> rawText = const Value.absent(),
+    Value<String?> sourceLabel = const Value.absent(),
   }) => PendingItemRow(
     id: id ?? this.id,
     source: source ?? this.source,
@@ -15480,6 +15556,8 @@ class PendingItemRow extends DataClass implements Insertable<PendingItemRow> {
         : this.transactionId,
     createdAt: createdAt ?? this.createdAt,
     decidedAt: decidedAt.present ? decidedAt.value : this.decidedAt,
+    rawText: rawText.present ? rawText.value : this.rawText,
+    sourceLabel: sourceLabel.present ? sourceLabel.value : this.sourceLabel,
   );
   PendingItemRow copyWithCompanion(PendingItemsCompanion data) {
     return PendingItemRow(
@@ -15503,6 +15581,10 @@ class PendingItemRow extends DataClass implements Insertable<PendingItemRow> {
           : this.transactionId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       decidedAt: data.decidedAt.present ? data.decidedAt.value : this.decidedAt,
+      rawText: data.rawText.present ? data.rawText.value : this.rawText,
+      sourceLabel: data.sourceLabel.present
+          ? data.sourceLabel.value
+          : this.sourceLabel,
     );
   }
 
@@ -15518,7 +15600,9 @@ class PendingItemRow extends DataClass implements Insertable<PendingItemRow> {
           ..write('status: $status, ')
           ..write('transactionId: $transactionId, ')
           ..write('createdAt: $createdAt, ')
-          ..write('decidedAt: $decidedAt')
+          ..write('decidedAt: $decidedAt, ')
+          ..write('rawText: $rawText, ')
+          ..write('sourceLabel: $sourceLabel')
           ..write(')'))
         .toString();
   }
@@ -15535,6 +15619,8 @@ class PendingItemRow extends DataClass implements Insertable<PendingItemRow> {
     transactionId,
     createdAt,
     decidedAt,
+    rawText,
+    sourceLabel,
   );
   @override
   bool operator ==(Object other) =>
@@ -15549,7 +15635,9 @@ class PendingItemRow extends DataClass implements Insertable<PendingItemRow> {
           other.status == this.status &&
           other.transactionId == this.transactionId &&
           other.createdAt == this.createdAt &&
-          other.decidedAt == this.decidedAt);
+          other.decidedAt == this.decidedAt &&
+          other.rawText == this.rawText &&
+          other.sourceLabel == this.sourceLabel);
 }
 
 class PendingItemsCompanion extends UpdateCompanion<PendingItemRow> {
@@ -15563,6 +15651,8 @@ class PendingItemsCompanion extends UpdateCompanion<PendingItemRow> {
   final Value<String?> transactionId;
   final Value<int> createdAt;
   final Value<int?> decidedAt;
+  final Value<String?> rawText;
+  final Value<String?> sourceLabel;
   final Value<int> rowid;
   const PendingItemsCompanion({
     this.id = const Value.absent(),
@@ -15575,6 +15665,8 @@ class PendingItemsCompanion extends UpdateCompanion<PendingItemRow> {
     this.transactionId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.decidedAt = const Value.absent(),
+    this.rawText = const Value.absent(),
+    this.sourceLabel = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PendingItemsCompanion.insert({
@@ -15588,6 +15680,8 @@ class PendingItemsCompanion extends UpdateCompanion<PendingItemRow> {
     this.transactionId = const Value.absent(),
     required int createdAt,
     this.decidedAt = const Value.absent(),
+    this.rawText = const Value.absent(),
+    this.sourceLabel = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        source = Value(source),
@@ -15606,6 +15700,8 @@ class PendingItemsCompanion extends UpdateCompanion<PendingItemRow> {
     Expression<String>? transactionId,
     Expression<int>? createdAt,
     Expression<int>? decidedAt,
+    Expression<String>? rawText,
+    Expression<String>? sourceLabel,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -15619,6 +15715,8 @@ class PendingItemsCompanion extends UpdateCompanion<PendingItemRow> {
       if (transactionId != null) 'transaction_id': transactionId,
       if (createdAt != null) 'created_at': createdAt,
       if (decidedAt != null) 'decided_at': decidedAt,
+      if (rawText != null) 'raw_text': rawText,
+      if (sourceLabel != null) 'source_label': sourceLabel,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -15634,6 +15732,8 @@ class PendingItemsCompanion extends UpdateCompanion<PendingItemRow> {
     Value<String?>? transactionId,
     Value<int>? createdAt,
     Value<int?>? decidedAt,
+    Value<String?>? rawText,
+    Value<String?>? sourceLabel,
     Value<int>? rowid,
   }) {
     return PendingItemsCompanion(
@@ -15647,6 +15747,8 @@ class PendingItemsCompanion extends UpdateCompanion<PendingItemRow> {
       transactionId: transactionId ?? this.transactionId,
       createdAt: createdAt ?? this.createdAt,
       decidedAt: decidedAt ?? this.decidedAt,
+      rawText: rawText ?? this.rawText,
+      sourceLabel: sourceLabel ?? this.sourceLabel,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -15684,6 +15786,12 @@ class PendingItemsCompanion extends UpdateCompanion<PendingItemRow> {
     if (decidedAt.present) {
       map['decided_at'] = Variable<int>(decidedAt.value);
     }
+    if (rawText.present) {
+      map['raw_text'] = Variable<String>(rawText.value);
+    }
+    if (sourceLabel.present) {
+      map['source_label'] = Variable<String>(sourceLabel.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -15703,6 +15811,8 @@ class PendingItemsCompanion extends UpdateCompanion<PendingItemRow> {
           ..write('transactionId: $transactionId, ')
           ..write('createdAt: $createdAt, ')
           ..write('decidedAt: $decidedAt, ')
+          ..write('rawText: $rawText, ')
+          ..write('sourceLabel: $sourceLabel, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -37824,6 +37934,8 @@ typedef $$PendingItemsTableCreateCompanionBuilder =
       Value<String?> transactionId,
       required int createdAt,
       Value<int?> decidedAt,
+      Value<String?> rawText,
+      Value<String?> sourceLabel,
       Value<int> rowid,
     });
 typedef $$PendingItemsTableUpdateCompanionBuilder =
@@ -37838,6 +37950,8 @@ typedef $$PendingItemsTableUpdateCompanionBuilder =
       Value<String?> transactionId,
       Value<int> createdAt,
       Value<int?> decidedAt,
+      Value<String?> rawText,
+      Value<String?> sourceLabel,
       Value<int> rowid,
     });
 
@@ -37915,6 +38029,16 @@ class $$PendingItemsTableFilterComposer
 
   ColumnFilters<int> get decidedAt => $composableBuilder(
     column: $table.decidedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rawText => $composableBuilder(
+    column: $table.rawText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceLabel => $composableBuilder(
+    column: $table.sourceLabel,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -37996,6 +38120,16 @@ class $$PendingItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get rawText => $composableBuilder(
+    column: $table.rawText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceLabel => $composableBuilder(
+    column: $table.sourceLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$TransactionsTableOrderingComposer get transactionId {
     final $$TransactionsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -38064,6 +38198,14 @@ class $$PendingItemsTableAnnotationComposer
   GeneratedColumn<int> get decidedAt =>
       $composableBuilder(column: $table.decidedAt, builder: (column) => column);
 
+  GeneratedColumn<String> get rawText =>
+      $composableBuilder(column: $table.rawText, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceLabel => $composableBuilder(
+    column: $table.sourceLabel,
+    builder: (column) => column,
+  );
+
   $$TransactionsTableAnnotationComposer get transactionId {
     final $$TransactionsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -38126,6 +38268,8 @@ class $$PendingItemsTableTableManager
                 Value<String?> transactionId = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int?> decidedAt = const Value.absent(),
+                Value<String?> rawText = const Value.absent(),
+                Value<String?> sourceLabel = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PendingItemsCompanion(
                 id: id,
@@ -38138,6 +38282,8 @@ class $$PendingItemsTableTableManager
                 transactionId: transactionId,
                 createdAt: createdAt,
                 decidedAt: decidedAt,
+                rawText: rawText,
+                sourceLabel: sourceLabel,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -38152,6 +38298,8 @@ class $$PendingItemsTableTableManager
                 Value<String?> transactionId = const Value.absent(),
                 required int createdAt,
                 Value<int?> decidedAt = const Value.absent(),
+                Value<String?> rawText = const Value.absent(),
+                Value<String?> sourceLabel = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PendingItemsCompanion.insert(
                 id: id,
@@ -38164,6 +38312,8 @@ class $$PendingItemsTableTableManager
                 transactionId: transactionId,
                 createdAt: createdAt,
                 decidedAt: decidedAt,
+                rawText: rawText,
+                sourceLabel: sourceLabel,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -65,14 +65,19 @@ class DriftInboxRepository implements InboxRepository {
       .map((row) => row.read<int>('n'));
 
   PendingItem _toItem(PendingItemRow row, List<Account> accounts, String base) {
-    final draft = PendingDraftCodec.decode(row.payloadJson);
+    final raw = row.rawText;
+    final draft = raw != null ? null : PendingDraftCodec.decode(row.payloadJson);
     return PendingItem(
       id: row.id,
       source: PendingSource.values.byName(row.source),
       draft: draft,
       status: PendingStatus.values.byName(row.status),
       createdAt: DateTime.fromMillisecondsSinceEpoch(row.createdAt, isUtc: true).toLocal(),
-      issues: DraftBuilder.issuesOf(draft, accounts: accounts, baseCurrency: base),
+      issues: raw != null
+          ? const [PendingIssue.unreadable]
+          : DraftBuilder.issuesOf(draft, accounts: accounts, baseCurrency: base),
+      rawText: raw,
+      sourceLabel: row.sourceLabel,
     );
   }
 

@@ -132,7 +132,7 @@ class AppDatabase extends _$AppDatabase {
   });
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -256,6 +256,16 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(schema.processedMessages);
         await m.createIndex(schema.idxPendingStatusCreated);
         await m.createIndex(schema.idxPendingSourceRef);
+      },
+      from8To9: (m, schema) async {
+        // Widens the source CHECK and adds raw_text / source_label. The rebuild
+        // recreates the table's indexes (verified by the migration test).
+        await m.alterTable(
+          TableMigration(
+            schema.pendingItems,
+            newColumns: [schema.pendingItems.rawText, schema.pendingItems.sourceLabel],
+          ),
+        );
       },
     ),
     beforeOpen: (details) async {

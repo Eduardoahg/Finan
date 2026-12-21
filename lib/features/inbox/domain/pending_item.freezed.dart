@@ -16,7 +16,9 @@ T _$identity<T>(T value) => value;
 mixin _$PendingItem {
 
  String get id; PendingSource get source;/// Null when the stored payload failed validation.
- PendingDraft? get draft; PendingStatus get status; DateTime get createdAt; List<PendingIssue> get issues;
+ PendingDraft? get draft; PendingStatus get status; DateTime get createdAt; List<PendingIssue> get issues;/// Original text when it could not be read (notifications only).
+ String? get rawText;/// Short label of the app that produced the item.
+ String? get sourceLabel;
 /// Create a copy of PendingItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,20 +30,20 @@ $PendingItemCopyWith<PendingItem> get copyWith => _$PendingItemCopyWithImpl<Pend
 @override
 bool operator ==(Object other) {
   final _this = this as PendingItem;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PendingItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.draft, _this.draft) || other.draft == _this.draft)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&const DeepCollectionEquality().equals(other.issues, _this.issues));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PendingItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.draft, _this.draft) || other.draft == _this.draft)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&const DeepCollectionEquality().equals(other.issues, _this.issues)&&(identical(other.rawText, _this.rawText) || other.rawText == _this.rawText)&&(identical(other.sourceLabel, _this.sourceLabel) || other.sourceLabel == _this.sourceLabel));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PendingItem;
-  return Object.hash(runtimeType,_this.id,_this.source,_this.draft,_this.status,_this.createdAt,const DeepCollectionEquality().hash(_this.issues));
+  return Object.hash(runtimeType,_this.id,_this.source,_this.draft,_this.status,_this.createdAt,const DeepCollectionEquality().hash(_this.issues),_this.rawText,_this.sourceLabel);
 }
 
 @override
 String toString() {
   final _this = this as PendingItem;
-  return 'PendingItem(id: ${_this.id}, source: ${_this.source}, draft: ${_this.draft}, status: ${_this.status}, createdAt: ${_this.createdAt}, issues: ${_this.issues})';
+  return 'PendingItem(id: ${_this.id}, source: ${_this.source}, draft: ${_this.draft}, status: ${_this.status}, createdAt: ${_this.createdAt}, issues: ${_this.issues}, rawText: ${_this.rawText}, sourceLabel: ${_this.sourceLabel})';
 }
 
 
@@ -52,7 +54,7 @@ abstract mixin class $PendingItemCopyWith<$Res>  {
   factory $PendingItemCopyWith(PendingItem value, $Res Function(PendingItem) _then) = _$PendingItemCopyWithImpl;
 @useResult
 $Res call({
- String id, PendingSource source, PendingDraft? draft, PendingStatus status, DateTime createdAt, List<PendingIssue> issues
+ String id, PendingSource source, PendingDraft? draft, PendingStatus status, DateTime createdAt, List<PendingIssue> issues, String? rawText, String? sourceLabel
 });
 
 
@@ -69,7 +71,7 @@ class _$PendingItemCopyWithImpl<$Res>
 
 /// Create a copy of PendingItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? source = null,Object? draft = freezed,Object? status = null,Object? createdAt = null,Object? issues = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? source = null,Object? draft = freezed,Object? status = null,Object? createdAt = null,Object? issues = null,Object? rawText = freezed,Object? sourceLabel = freezed,}) {
   return _then(PendingItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
@@ -77,7 +79,9 @@ as PendingSource,draft: freezed == draft ? _self.draft : draft // ignore: cast_n
 as PendingDraft?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as PendingStatus,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,issues: null == issues ? _self.issues : issues // ignore: cast_nullable_to_non_nullable
-as List<PendingIssue>,
+as List<PendingIssue>,rawText: freezed == rawText ? _self.rawText : rawText // ignore: cast_nullable_to_non_nullable
+as String?,sourceLabel: freezed == sourceLabel ? _self.sourceLabel : sourceLabel // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 /// Create a copy of PendingItem
@@ -174,10 +178,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  PendingSource source,  PendingDraft? draft,  PendingStatus status,  DateTime createdAt,  List<PendingIssue> issues)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  PendingSource source,  PendingDraft? draft,  PendingStatus status,  DateTime createdAt,  List<PendingIssue> issues,  String? rawText,  String? sourceLabel)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PendingItem() when $default != null:
-return $default(_that.id,_that.source,_that.draft,_that.status,_that.createdAt,_that.issues);case _:
+return $default(_that.id,_that.source,_that.draft,_that.status,_that.createdAt,_that.issues,_that.rawText,_that.sourceLabel);case _:
   return orElse();
 
 }
@@ -195,10 +199,10 @@ return $default(_that.id,_that.source,_that.draft,_that.status,_that.createdAt,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  PendingSource source,  PendingDraft? draft,  PendingStatus status,  DateTime createdAt,  List<PendingIssue> issues)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  PendingSource source,  PendingDraft? draft,  PendingStatus status,  DateTime createdAt,  List<PendingIssue> issues,  String? rawText,  String? sourceLabel)  $default,) {final _that = this;
 switch (_that) {
 case _PendingItem():
-return $default(_that.id,_that.source,_that.draft,_that.status,_that.createdAt,_that.issues);case _:
+return $default(_that.id,_that.source,_that.draft,_that.status,_that.createdAt,_that.issues,_that.rawText,_that.sourceLabel);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -215,10 +219,10 @@ return $default(_that.id,_that.source,_that.draft,_that.status,_that.createdAt,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  PendingSource source,  PendingDraft? draft,  PendingStatus status,  DateTime createdAt,  List<PendingIssue> issues)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  PendingSource source,  PendingDraft? draft,  PendingStatus status,  DateTime createdAt,  List<PendingIssue> issues,  String? rawText,  String? sourceLabel)?  $default,) {final _that = this;
 switch (_that) {
 case _PendingItem() when $default != null:
-return $default(_that.id,_that.source,_that.draft,_that.status,_that.createdAt,_that.issues);case _:
+return $default(_that.id,_that.source,_that.draft,_that.status,_that.createdAt,_that.issues,_that.rawText,_that.sourceLabel);case _:
   return null;
 
 }
@@ -230,7 +234,7 @@ return $default(_that.id,_that.source,_that.draft,_that.status,_that.createdAt,_
 
 
 class _PendingItem extends PendingItem {
-  const _PendingItem({required this.id, required this.source, this.draft, required this.status, required this.createdAt, required  List<PendingIssue> issues}): _issues = issues,super._();
+  const _PendingItem({required this.id, required this.source, this.draft, required this.status, required this.createdAt, required  List<PendingIssue> issues, this.rawText, this.sourceLabel}): _issues = issues,super._();
   
 
 @override final  String id;
@@ -246,6 +250,10 @@ class _PendingItem extends PendingItem {
   return EqualUnmodifiableListView(_issues);
 }
 
+/// Original text when it could not be read (notifications only).
+@override final  String? rawText;
+/// Short label of the app that produced the item.
+@override final  String? sourceLabel;
 
 /// Create a copy of PendingItem
 /// with the given fields replaced by the non-null parameter values.
@@ -257,18 +265,18 @@ _$PendingItemCopyWith<_PendingItem> get copyWith => __$PendingItemCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PendingItem&&(identical(other.id, id) || other.id == id)&&(identical(other.source, source) || other.source == source)&&(identical(other.draft, draft) || other.draft == draft)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&const DeepCollectionEquality().equals(other.issues, _issues));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PendingItem&&(identical(other.id, id) || other.id == id)&&(identical(other.source, source) || other.source == source)&&(identical(other.draft, draft) || other.draft == draft)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&const DeepCollectionEquality().equals(other.issues, _issues)&&(identical(other.rawText, rawText) || other.rawText == rawText)&&(identical(other.sourceLabel, sourceLabel) || other.sourceLabel == sourceLabel));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,source,draft,status,createdAt,const DeepCollectionEquality().hash(_issues));
+    return Object.hash(runtimeType,id,source,draft,status,createdAt,const DeepCollectionEquality().hash(_issues),rawText,sourceLabel);
 }
 
 @override
 String toString() {
-    return 'PendingItem(id: $id, source: $source, draft: $draft, status: $status, createdAt: $createdAt, issues: $issues)';
+    return 'PendingItem(id: $id, source: $source, draft: $draft, status: $status, createdAt: $createdAt, issues: $issues, rawText: $rawText, sourceLabel: $sourceLabel)';
 }
 
 
@@ -279,7 +287,7 @@ abstract mixin class _$PendingItemCopyWith<$Res> implements $PendingItemCopyWith
   factory _$PendingItemCopyWith(_PendingItem value, $Res Function(_PendingItem) _then) = __$PendingItemCopyWithImpl;
 @override @useResult
 $Res call({
- String id, PendingSource source, PendingDraft? draft, PendingStatus status, DateTime createdAt, List<PendingIssue> issues
+ String id, PendingSource source, PendingDraft? draft, PendingStatus status, DateTime createdAt, List<PendingIssue> issues, String? rawText, String? sourceLabel
 });
 
 
@@ -296,7 +304,7 @@ class __$PendingItemCopyWithImpl<$Res>
 
 /// Create a copy of PendingItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? source = null,Object? draft = freezed,Object? status = null,Object? createdAt = null,Object? issues = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? source = null,Object? draft = freezed,Object? status = null,Object? createdAt = null,Object? issues = null,Object? rawText = freezed,Object? sourceLabel = freezed,}) {
   return _then(_PendingItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
@@ -304,7 +312,9 @@ as PendingSource,draft: freezed == draft ? _self.draft : draft // ignore: cast_n
 as PendingDraft?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as PendingStatus,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,issues: null == issues ? _self._issues : issues // ignore: cast_nullable_to_non_nullable
-as List<PendingIssue>,
+as List<PendingIssue>,rawText: freezed == rawText ? _self.rawText : rawText // ignore: cast_nullable_to_non_nullable
+as String?,sourceLabel: freezed == sourceLabel ? _self.sourceLabel : sourceLabel // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

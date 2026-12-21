@@ -236,4 +236,25 @@ void main() {
     expect(await inbox.approve('bad'), isA<Err<String>>());
     expect(await inbox.reject('bad'), isA<Ok<void>>());
   });
+
+  test('an item with raw text is unreadable', () async {
+    await db
+        .into(db.pendingItems)
+        .insert(
+          PendingItemsCompanion.insert(
+            id: 'raw',
+            source: 'notification',
+            payloadJson: '',
+            confidenceBp: 0,
+            dedupeHash: 'h',
+            createdAt: 1,
+            rawText: const Value('x'),
+          ),
+        );
+    final item = (await inbox.watchPending().first).single;
+    expect(item.source, PendingSource.notification);
+    expect(item.draft, isNull);
+    expect(item.rawText, 'x');
+    expect(item.issues, [PendingIssue.unreadable]);
+  });
 }

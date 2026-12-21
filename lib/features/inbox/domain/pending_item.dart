@@ -4,7 +4,7 @@ import 'pending_draft.dart';
 
 part 'pending_item.freezed.dart';
 
-enum PendingSource { email, paste, csv, ai }
+enum PendingSource { email, paste, csv, ai, notification }
 
 enum PendingStatus { pending, approved, rejected }
 
@@ -17,6 +17,9 @@ enum PendingIssue {
   possibleDuplicate,
   declined,
   damaged,
+
+  /// A notification whose text could not be parsed; only discardable.
+  unreadable,
 }
 
 /// One item of the review inbox.
@@ -31,6 +34,12 @@ abstract class PendingItem with _$PendingItem {
     required PendingStatus status,
     required DateTime createdAt,
     required List<PendingIssue> issues,
+
+    /// Original text when it could not be read (notifications only).
+    String? rawText,
+
+    /// Short label of the app that produced the item.
+    String? sourceLabel,
   }) = _PendingItem;
 
   const PendingItem._();

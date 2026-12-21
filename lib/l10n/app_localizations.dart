@@ -6470,6 +6470,12 @@ abstract class AppLocalizations {
   /// **'Dañado'**
   String get inboxDamaged;
 
+  /// No description provided for @inboxUnreadable.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo leer'**
+  String get inboxUnreadable;
+
   /// No description provided for @inboxNoAmount.
   ///
   /// In es, this message translates to:

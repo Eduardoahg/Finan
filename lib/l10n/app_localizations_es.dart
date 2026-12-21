@@ -3639,6 +3639,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get inboxDamaged => 'Dañado';
 
   @override
+  String get inboxUnreadable => 'No se pudo leer';
+
+  @override
   String get inboxNoAmount => 'No encontramos un monto en este texto';
 
   @override
