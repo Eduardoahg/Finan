@@ -44,7 +44,9 @@ import '../features/recurring/presentation/recurring_rules_page.dart';
 import '../features/recurring/presentation/upcoming_page.dart';
 import '../features/reports/presentation/reports_page.dart';
 import '../features/settings/presentation/more_page.dart';
+import '../features/settings/presentation/other_options_page.dart';
 import '../features/settings/presentation/preferences_page.dart';
+import '../features/settings/presentation/settings_page.dart';
 import '../features/sync/domain/setup_outcome.dart';
 import '../features/sync/presentation/account_setup_page.dart';
 import '../features/sync/providers.dart';
@@ -83,6 +85,8 @@ abstract final class Routes {
       '/accounts/$cardId/plans/$loanId/edit';
 
   static const more = '/more';
+  static const otherOptions = '/more/options';
+  static const settings = '/more/settings';
   static const categories = '/more/categories';
   static const incomeSources = '/more/income-sources';
   static const newIncomeSource = '/more/income-sources/new';
@@ -317,6 +321,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: Routes.more,
                 builder: (context, state) => const MorePage(),
                 routes: [
+                  GoRoute(path: 'options', builder: (context, state) => const OtherOptionsPage()),
+                  GoRoute(path: 'settings', builder: (context, state) => const SettingsPage()),
                   GoRoute(path: 'categories', builder: (context, state) => const CategoriesPage()),
                   if (cloud)
                     GoRoute(path: 'account', builder: (context, state) => const AccountPage()),

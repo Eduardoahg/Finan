@@ -116,6 +116,8 @@ void main() {
     await _mount(tester, h.f, FakeAuthRepository(), cloud: false);
     await tester.tap(find.text('Más'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Configuración'));
+    await tester.pumpAndSettle();
     expect(find.text('Cuenta'), findsNothing);
     await h.dispose();
 
@@ -123,6 +125,8 @@ void main() {
     await h2.start();
     await _mount(tester, h2.f, FakeAuthRepository(initial: _signedInAna));
     await tester.tap(find.text('Más'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Configuración'));
     await tester.pumpAndSettle();
     expect(find.text('Cuenta'), findsOneWidget);
     await h2.dispose();

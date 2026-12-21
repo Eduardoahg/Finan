@@ -77,6 +77,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Más'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Configuración'));
+    await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Respaldo').first);
     await tester.pumpAndSettle();
     return h;

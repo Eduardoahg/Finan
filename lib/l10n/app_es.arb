@@ -1208,5 +1208,22 @@
   "inboxEmptyTitle": "No tienes movimientos por revisar",
   "inboxEmptyMessage": "Pega la alerta de tu banco y Finan la convierte en un movimiento para que la revises.",
   "inboxNoDescription": "Sin descripción",
-  "inboxError": "No se pudo completar. Intenta de nuevo."
+  "inboxError": "No se pudo completar. Intenta de nuevo.",
+  "moreTitle": "Más",
+  "moreOtherOptions": "Otras opciones",
+  "moreOtherOptionsSubtitle": "Categorías, recurrentes, préstamos, metas y más",
+  "moreSettings": "Configuración",
+  "moreSettingsSubtitle": "Cuenta, seguridad, preferencias y respaldo",
+  "categoriesTitle": "Categorías",
+  "categoriesMoreSubtitle": "Gastos e ingresos, con subcategorías",
+  "incomeSourcesTitle": "Fuentes de ingreso",
+  "incomeSourcesMoreSubtitle": "Salario, alquileres, freelance y más",
+  "preferencesTitle": "Preferencias",
+  "preferencesMoreSubtitle": "Moneda base, monedas y tema",
+  "exchangeRatesTitle": "Tasas de cambio",
+  "exchangeRatesMoreSubtitle": "Historial y tasas actuales",
+  "backupMoreSubtitle": "JSON, CSV y extractos bancarios",
+  "privacyModeSubtitle": "Modo privacidad",
+  "shortcutsLabel": "Accesos directos",
+  "shortcutInbox": "Pendientes"
 }

@@ -140,6 +140,8 @@ void main() {
     final h = await open(tester, auto: false);
     await tester.tap(find.text('Más'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Configuración'));
+    await tester.pumpAndSettle();
     expect(find.text('Versión $appVersion'), findsOneWidget);
 
     repo.found = const Ok(null);

@@ -6535,6 +6535,108 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No se pudo completar. Intenta de nuevo.'**
   String get inboxError;
+
+  /// No description provided for @moreTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Más'**
+  String get moreTitle;
+
+  /// No description provided for @moreOtherOptions.
+  ///
+  /// In es, this message translates to:
+  /// **'Otras opciones'**
+  String get moreOtherOptions;
+
+  /// No description provided for @moreOtherOptionsSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Categorías, recurrentes, préstamos, metas y más'**
+  String get moreOtherOptionsSubtitle;
+
+  /// No description provided for @moreSettings.
+  ///
+  /// In es, this message translates to:
+  /// **'Configuración'**
+  String get moreSettings;
+
+  /// No description provided for @moreSettingsSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta, seguridad, preferencias y respaldo'**
+  String get moreSettingsSubtitle;
+
+  /// No description provided for @categoriesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Categorías'**
+  String get categoriesTitle;
+
+  /// No description provided for @categoriesMoreSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Gastos e ingresos, con subcategorías'**
+  String get categoriesMoreSubtitle;
+
+  /// No description provided for @incomeSourcesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuentes de ingreso'**
+  String get incomeSourcesTitle;
+
+  /// No description provided for @incomeSourcesMoreSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Salario, alquileres, freelance y más'**
+  String get incomeSourcesMoreSubtitle;
+
+  /// No description provided for @preferencesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Preferencias'**
+  String get preferencesTitle;
+
+  /// No description provided for @preferencesMoreSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Moneda base, monedas y tema'**
+  String get preferencesMoreSubtitle;
+
+  /// No description provided for @exchangeRatesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasas de cambio'**
+  String get exchangeRatesTitle;
+
+  /// No description provided for @exchangeRatesMoreSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Historial y tasas actuales'**
+  String get exchangeRatesMoreSubtitle;
+
+  /// No description provided for @backupMoreSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'JSON, CSV y extractos bancarios'**
+  String get backupMoreSubtitle;
+
+  /// No description provided for @privacyModeSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo privacidad'**
+  String get privacyModeSubtitle;
+
+  /// No description provided for @shortcutsLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Accesos directos'**
+  String get shortcutsLabel;
+
+  /// No description provided for @shortcutInbox.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendientes'**
+  String get shortcutInbox;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

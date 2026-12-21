@@ -56,6 +56,8 @@ void main() {
   Future<void> openRules(WidgetTester tester) async {
     await tester.tap(find.text('Más'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Otras opciones'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Recurrencias'));
     await tester.pumpAndSettle();
   }

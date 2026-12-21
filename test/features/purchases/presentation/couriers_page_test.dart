@@ -42,6 +42,8 @@ void main() {
   Future<void> openPurchases(WidgetTester tester) async {
     await tester.tap(find.text('Más'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Otras opciones'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Compras en línea'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('purchases-settings')));

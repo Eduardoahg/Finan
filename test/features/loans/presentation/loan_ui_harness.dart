@@ -58,6 +58,8 @@ class LoanUiHarness {
   Future<void> openLoans() async {
     await tester.tap(find.text('Más'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Otras opciones'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Préstamos'));
     await tester.pumpAndSettle();
   }

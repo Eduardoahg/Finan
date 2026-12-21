@@ -3687,4 +3687,55 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get inboxError => 'No se pudo completar. Intenta de nuevo.';
+
+  @override
+  String get moreTitle => 'Más';
+
+  @override
+  String get moreOtherOptions => 'Otras opciones';
+
+  @override
+  String get moreOtherOptionsSubtitle => 'Categorías, recurrentes, préstamos, metas y más';
+
+  @override
+  String get moreSettings => 'Configuración';
+
+  @override
+  String get moreSettingsSubtitle => 'Cuenta, seguridad, preferencias y respaldo';
+
+  @override
+  String get categoriesTitle => 'Categorías';
+
+  @override
+  String get categoriesMoreSubtitle => 'Gastos e ingresos, con subcategorías';
+
+  @override
+  String get incomeSourcesTitle => 'Fuentes de ingreso';
+
+  @override
+  String get incomeSourcesMoreSubtitle => 'Salario, alquileres, freelance y más';
+
+  @override
+  String get preferencesTitle => 'Preferencias';
+
+  @override
+  String get preferencesMoreSubtitle => 'Moneda base, monedas y tema';
+
+  @override
+  String get exchangeRatesTitle => 'Tasas de cambio';
+
+  @override
+  String get exchangeRatesMoreSubtitle => 'Historial y tasas actuales';
+
+  @override
+  String get backupMoreSubtitle => 'JSON, CSV y extractos bancarios';
+
+  @override
+  String get privacyModeSubtitle => 'Modo privacidad';
+
+  @override
+  String get shortcutsLabel => 'Accesos directos';
+
+  @override
+  String get shortcutInbox => 'Pendientes';
 }

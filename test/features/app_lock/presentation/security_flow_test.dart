@@ -84,6 +84,7 @@ void main() {
       await h.mount(stored);
       if (stored is SavedLock) await h.type(goodPin);
       await tap(tester, find.text('Más'));
+      await tap(tester, find.text('Configuración'));
       await tap(tester, find.text('Seguridad'));
     }
 
@@ -133,7 +134,7 @@ void main() {
     lockTest('biometrics need the device, the PIN and one good try', (tester, h) async {
       await open(tester, h, SavedLock(fakeRecord()));
       expect(biometricSwitch, findsNothing);
-      await h.go(Routes.more);
+      await h.go(Routes.settings);
       h.biometrics.isAvailable = true;
       await tap(tester, find.text('Seguridad'));
       await tap(tester, biometricSwitch);
@@ -165,6 +166,7 @@ void main() {
     lockTest('warns that without cloud there is no recovery', (tester, h) async {
       await h.mount(const NoLock(), cloud: false);
       await tap(tester, find.text('Más'));
+      await tap(tester, find.text('Configuración'));
       await tap(tester, find.text('Seguridad'));
       expect(find.textContaining('no podrás recuperarlo'), findsOneWidget);
     });
