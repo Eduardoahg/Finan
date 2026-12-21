@@ -1,0 +1,236 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:finan_app/core/db/app_database.dart';
+import 'package:finan_app/core/result/result.dart';
+import 'package:finan_app/core/utils/clock.dart';
+import 'package:finan_app/core/utils/id_generator.dart';
+import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
+import 'package:finan_app/features/accounts/domain/account.dart';
+import 'package:finan_app/features/counterparties/data/drift_counterparty_repository.dart';
+import 'package:finan_app/features/inbox/data/drift_inbox_repository.dart';
+import 'package:finan_app/features/inbox/domain/inbox_repository.dart';
+import 'package:finan_app/features/inbox/domain/pending_item.dart';
+import 'package:finan_app/features/settings/data/drift_settings_repository.dart';
+import 'package:finan_app/features/transactions/data/drift_transaction_repository.dart';
+import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _Clock extends Clock {
+  DateTime current = DateTime(2026, 12, 20, 9);
+
+  @override
+  DateTime now() => current;
+
+  @override
+  int nowUtcMs() => current.toUtc().millisecondsSinceEpoch;
+}
+
+String _fixture(String name) => File('test/features/inbox/fixtures/$name').readAsStringSync();
+
+void main() {
+  late AppDatabase db;
+  late _Clock clock;
+  late DriftTransactionRepository txs;
+  late DriftInboxRepository inbox;
+  late String cardId;
+
+  setUp(() async {
+    db = AppDatabase(NativeDatabase.memory());
+    clock = _Clock();
+    final ids = IdGenerator();
+    final accounts = DriftAccountRepository(db, clock, ids);
+    txs = DriftTransactionRepository(db, clock, ids, DriftCounterpartyRepository(db, clock, ids));
+    inbox = DriftInboxRepository(db, clock, ids, txs, accounts, DriftSettingsRepository(db, clock));
+    final saved = await accounts.save(
+      Account(
+        id: '',
+        name: 'Visa',
+        type: AccountType.creditCard,
+        currencyCode: 'DOP',
+        openingBalanceMinor: 0,
+        openingDate: DateTime(2026, 1),
+        last4: '1111',
+      ),
+    );
+    cardId = (saved as Ok<Account>).value.id;
+  });
+  tearDown(() => db.close());
+
+  Future<String> paste(String text) async {
+    final r = await inbox.addFromPaste(text);
+    return ((r as Ok<PasteOutcome>).value as Added).id;
+  }
+
+  Future<List<TransactionRow>> txRows() => db.select(db.transactions).get();
+
+  String purchase(int pesos, String day, {String extra = ''}) =>
+      'Compra $extra RD\$$pesos.00 en TIENDA tarjeta ****1111 el $day/12/2026';
+
+  test('paste creates a ready pending item and no transaction', () async {
+    await paste(_fixture('popular_consumo_tabs.txt'));
+    final items = await inbox.watchPending().first;
+    expect(items, hasLength(1));
+    expect(items.single.isReady, isTrue);
+    expect(items.single.draft!.accountId, cardId);
+    expect(items.single.source, PendingSource.paste);
+    expect(await txRows(), isEmpty);
+    expect(await inbox.watchPendingCount().first, 1);
+  });
+
+  test('the same text twice is already pasted', () async {
+    await paste(_fixture('popular_consumo_tabs.txt'));
+    final again = await inbox.addFromPaste(_fixture('popular_consumo_tabs.txt'));
+    expect((again as Ok<PasteOutcome>).value, isA<AlreadyPasted>());
+    expect(await inbox.watchPending().first, hasLength(1));
+  });
+
+  test('text without an amount creates nothing', () async {
+    final r = await inbox.addFromPaste('hola');
+    expect((r as Ok<PasteOutcome>).value, isA<NoAmount>());
+    expect(await db.select(db.pendingItems).get(), isEmpty);
+  });
+
+  test('a matching live transaction marks a possible duplicate', () async {
+    await txs.save(
+      TransactionDraft(
+        kind: TransactionKind.expense,
+        accountId: cardId,
+        amountMinor: 64998,
+        occurredAt: DateTime(2026, 12, 19, 15),
+      ),
+    );
+    await paste(_fixture('popular_consumo_tabs.txt'));
+    final item = (await inbox.watchPending().first).single;
+    expect(item.issues, [PendingIssue.possibleDuplicate]);
+  });
+
+  test('approve creates one paste transaction and closes the item', () async {
+    final id = await paste(_fixture('popular_consumo_tabs.txt'));
+    final r = await inbox.approve(id);
+    final txId = (r as Ok<String>).value;
+    final rows = await txRows();
+    expect(rows, hasLength(1));
+    expect(rows.single.id, txId);
+    expect(rows.single.origin, 'paste');
+    expect(rows.single.externalRef, 'paste|$id');
+    expect(rows.single.amountMinor, 64998);
+    final pending = await db.select(db.pendingItems).getSingle();
+    expect(pending.status, 'approved');
+    expect(pending.transactionId, txId);
+    expect(await inbox.watchPending().first, isEmpty);
+  });
+
+  test('approve twice creates one transaction', () async {
+    final id = await paste(_fixture('popular_consumo_tabs.txt'));
+    await inbox.approve(id);
+    final second = await inbox.approve(id);
+    expect((second as Err<String>).failure, isA<ValidationFailure>());
+    expect(await txRows(), hasLength(1));
+  });
+
+  test('approve with an edit keeps the edit but marks paste origin', () async {
+    final id = await paste(_fixture('popular_consumo_tabs.txt'));
+    final edited = TransactionDraft(
+      kind: TransactionKind.expense,
+      accountId: cardId,
+      amountMinor: 70000,
+      occurredAt: DateTime(2026, 12, 18, 12),
+      description: 'Helados',
+    );
+    await inbox.approve(id, edited: edited);
+    final row = (await txRows()).single;
+    expect(row.amountMinor, 70000);
+    expect(row.description, 'Helados');
+    expect(row.origin, 'paste');
+    expect(row.externalRef, 'paste|$id');
+  });
+
+  test('a failed save leaves the item pending', () async {
+    final id = await paste(_fixture('popular_consumo_tabs.txt'));
+    final edited = TransactionDraft(
+      kind: TransactionKind.expense,
+      accountId: 'ghost',
+      amountMinor: 100,
+      occurredAt: DateTime(2026, 12, 18, 12),
+    );
+    expect(await inbox.approve(id, edited: edited), isA<Err<String>>());
+    expect(await txRows(), isEmpty);
+    expect((await db.select(db.pendingItems).getSingle()).status, 'pending');
+  });
+
+  test('archived account makes item not ready', () async {
+    final id = await paste(_fixture('popular_consumo_tabs.txt'));
+    await (db.update(db.accounts)..where((a) => a.id.equals(cardId)))
+        .write(const AccountsCompanion(isArchived: Value(true)));
+    final item = (await inbox.watchPending().first).single;
+    expect(item.issues, contains(PendingIssue.missingAccount));
+    expect(await inbox.approve(id), isA<Err<String>>());
+    final batch = await inbox.approveReady();
+    expect((batch as Ok<BatchOutcome>).value.approved, 0);
+    expect(await txRows(), isEmpty);
+  });
+
+  test('approve ready skips duplicates and declined', () async {
+    await paste(purchase(100, '01'));
+    await paste(purchase(200, '02'));
+    await txs.save(
+      TransactionDraft(
+        kind: TransactionKind.expense,
+        accountId: cardId,
+        amountMinor: 30000,
+        occurredAt: DateTime(2026, 12, 3, 12),
+      ),
+    );
+    await paste(purchase(300, '03'));
+    await paste(purchase(50, '04', extra: 'declinada'));
+
+    final r = await inbox.approveReady();
+    final outcome = (r as Ok<BatchOutcome>).value;
+    expect(outcome.approved, 2);
+    expect(outcome.failed, 0);
+    expect(await inbox.watchPending().first, hasLength(2));
+    expect(await txRows(), hasLength(3));
+  });
+
+  test('reject then undo brings the item back', () async {
+    final id = await paste(_fixture('popular_consumo_tabs.txt'));
+    await inbox.reject(id);
+    expect(await inbox.watchPending().first, isEmpty);
+    await inbox.undoReject(id);
+    expect(await inbox.watchPending().first, hasLength(1));
+  });
+
+  test('purge removes only items decided more than 30 days ago', () async {
+    final oldId = await paste(purchase(100, '01'));
+    await inbox.reject(oldId);
+    clock.current = DateTime(2027, 1, 25, 9);
+    final recentId = await paste(purchase(200, '02'));
+    await inbox.reject(recentId);
+    final pendingId = await paste(purchase(300, '03'));
+
+    final r = await inbox.purgeDecided();
+    expect((r as Ok<int>).value, 1);
+    final left = (await db.select(db.pendingItems).get()).map((p) => p.id).toSet();
+    expect(left, {recentId, pendingId});
+  });
+
+  test('a damaged payload can only be discarded', () async {
+    await db.into(db.pendingItems).insert(
+      PendingItemsCompanion.insert(
+        id: 'bad',
+        source: 'paste',
+        payloadJson: '{"v":1,"cmd":"x"}',
+        confidenceBp: 0,
+        dedupeHash: 'h',
+        createdAt: 1,
+      ),
+    );
+    final item = (await inbox.watchPending().first).single;
+    expect(item.draft, isNull);
+    expect(item.issues, [PendingIssue.damaged]);
+    expect(await inbox.approve('bad'), isA<Err<String>>());
+    expect(await inbox.reject('bad'), isA<Ok<void>>());
+  });
+}
