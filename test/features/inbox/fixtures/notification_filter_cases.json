@@ -6,7 +6,7 @@
   {"text": "4111 1111 1111 1111", "otp": false, "masked": "••••1111", "moneyHint": false},
   {"text": "4111-1111-1111-1111", "otp": false, "masked": "••••1111", "moneyHint": false},
   {"text": "Cuenta 1234567", "otp": false, "masked": "Cuenta 1234567", "moneyHint": false},
-  {"text": "Fecha 17/12/2026", "otp": false, "masked": "Fecha 17/12/2026", "moneyHint": false},
+  {"text": "Fecha 17/12/2026", "otp": false, "masked": "Fecha ••••2026", "moneyHint": false},
   {"text": "Hola, ¿vienes mañana?", "otp": false, "masked": "Hola, ¿vienes mañana?", "moneyHint": false},
   {"text": "Depósito recibido", "otp": false, "masked": "Depósito recibido", "moneyHint": true},
   {"text": "USD 20.00", "otp": false, "masked": "USD 20.00", "moneyHint": true},
@@ -20,5 +20,11 @@
   {"text": "Recibiste 20 dólar", "otp": false, "masked": "Recibiste 20 dólar", "moneyHint": true},
   {"text": "Ref 12345678", "otp": false, "masked": "Ref ••••5678", "moneyHint": false},
   {"text": "Vence 17-12-2026", "otp": false, "masked": "Vence ••••2026", "moneyHint": false},
-  {"text": "123456789012345678901234567890123456789012345", "otp": false, "masked": "••••2345", "moneyHint": false}
+  {"text": "123456789012345678901234567890123456789012345", "otp": false, "masked": "••••2345", "moneyHint": false},
+  {"text": "Your code is 123456", "otp": true, "masked": "Your code is 123456", "moneyHint": false},
+  {"text": "Enter your passcode", "otp": true, "masked": "Enter your passcode", "moneyHint": false},
+  {"text": "Password reset", "otp": true, "masked": "Password reset", "moneyHint": false},
+  {"text": "Card 4111.1111.1111.1111", "otp": false, "masked": "Card ••••1111", "moneyHint": false},
+  {"text": "4111/1111/1111/1111", "otp": false, "masked": "••••1111", "moneyHint": false},
+  {"text": "Pago RD$1,234.56 y USD 20.00", "otp": false, "masked": "Pago RD$1,234.56 y USD 20.00", "moneyHint": true}
 ]

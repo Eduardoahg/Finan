@@ -2,12 +2,24 @@
 /// listener; both share `notification_filter_cases.json`.
 ///
 /// Word split is `[^a-z0-9]+` (not `\b`) on lowercased, accent-stripped text;
-/// `\d` is ASCII-only. Callers should pass [prepare]d text to
+/// `\d` is ASCII-only. Mask separators are `[ \-./]`, so dates like
+/// 17/12/2026 are masked too (accepted). Callers should pass [prepare]d text to
 /// [looksLikeVerificationCode] and [hasMoneyHint].
 abstract final class NotificationTextFilter {
   static const maxChars = 2000;
 
-  static const _otpWords = {'codigo', 'clave', 'otp', 'token', 'contrasena', 'pin', 'verificacion'};
+  static const _otpWords = {
+    'codigo',
+    'clave',
+    'otp',
+    'token',
+    'contrasena',
+    'pin',
+    'verificacion',
+    'code',
+    'passcode',
+    'password',
+  };
 
   static const _moneyWords = {
     'rd',
@@ -30,8 +42,8 @@ abstract final class NotificationTextFilter {
   static const _accents = {'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u', 'ñ': 'n'};
 
   static final _nonWord = RegExp('[^a-z0-9]+');
-  // Digit run of 8+ digits with single space/hyphen separators.
-  static final _longNumber = RegExp(r'\d(?:[ \-]?\d){7,}');
+  // Digit run of 8+ digits with single space/hyphen/dot/slash separators.
+  static final _longNumber = RegExp(r'\d(?:[ \-./]?\d){7,}');
 
   /// Lowercase and strip accents with a fixed table.
   static String _normalize(String text) {
