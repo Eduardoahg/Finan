@@ -182,7 +182,15 @@ class DriftInboxRepository implements InboxRepository {
         final postedAt = DateTime.fromMillisecondsSinceEpoch(n.postedAtMs);
         final label = String.fromCharCodes(n.appLabel.runes.take(_labelMax));
 
+        // Identity without postTime: Android re-posts an updated notification
+        // with the same key and text but a new time. Survives approve/discard.
+        final contentHash = await _hash('content|${n.packageName}|${n.notificationKey}|$refHash');
+
         return _db.transaction<Result<NotificationOutcome>>(() async {
+          if (await _messageSeen(contentHash)) {
+            await _markSeen(messageHash);
+            return const Ok(NotificationAlreadySeen());
+          }
           if (await _pendingWithRef(refHash)) {
             await _markSeen(messageHash);
             return const Ok(NotificationAlreadySeen());
@@ -201,6 +209,7 @@ class DriftInboxRepository implements InboxRepository {
             id = await _insertUnreadable(text, refHash, label, n.postedAtMs);
           }
           await _markSeen(messageHash);
+          if (id != null) await _markSeen(contentHash);
           if (id == null) return const Ok(NotificationAlreadySeen());
           return Ok(alert != null ? NotificationAdded(id) : NotificationUnreadable(id));
         });
@@ -417,6 +426,15 @@ class DriftInboxRepository implements InboxRepository {
                   p.decidedAt.isSmallerThanValue(limit),
             ))
             .go();
-    return Ok(n);
+    // Unreadable notifications nobody decided: their text goes too (spec).
+    final stale =
+        await (_db.delete(_db.pendingItems)..where(
+              (p) =>
+                  p.status.equals(PendingStatus.pending.name) &
+                  p.rawText.isNotNull() &
+                  p.createdAt.isSmallerThanValue(limit),
+            ))
+            .go();
+    return Ok(n + stale);
   });
 }

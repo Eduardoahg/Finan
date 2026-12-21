@@ -336,6 +336,36 @@ void main() {
       expect(await db.select(db.pendingItems).get(), hasLength(1));
     });
 
+    test('a repost after the item was approved or discarded adds nothing', () async {
+      await add(notif(readable));
+      final id = (await db.select(db.pendingItems).getSingle()).id;
+      expect(await inbox.approve(id), isA<Ok<String>>());
+      expect(await add(notif(readable, at: posted + 60000)), isA<NotificationAlreadySeen>());
+
+      const other = 'Consumo aprobado por 649.98 en HELADOS';
+      await add(notif(other, key: 'k2'));
+      final rows = await db.select(db.pendingItems).get();
+      final pendingId = rows.firstWhere((r) => r.status == 'pending').id;
+      await inbox.reject(pendingId);
+      expect(
+        await add(notif(other, key: 'k2', at: posted + 120000)),
+        isA<NotificationAlreadySeen>(),
+      );
+      expect(await db.select(db.pendingItems).get(), hasLength(2));
+      expect((await db.select(db.pendingItems).get()).where((r) => r.status == 'pending'), isEmpty);
+    });
+
+    test('undecided unreadable text is purged after 30 days, readable pending stays', () async {
+      await add(notif('Consumo aprobado por 649.98 en HELADOS', at: posted));
+      await add(notif(readable, key: 'k2', at: posted));
+      clock.current = DateTime.fromMillisecondsSinceEpoch(posted).add(const Duration(days: 31));
+      final r = await inbox.purgeDecided();
+      expect((r as Ok<int>).value, 1);
+      final left = await db.select(db.pendingItems).get();
+      expect(left, hasLength(1));
+      expect(left.single.rawText, isNull);
+    });
+
     test('long numbers are masked before storing', () async {
       await add(notif('Consumo aprobado por 649.98 con tarjeta 4111111111111111'));
       final row = await db.select(db.pendingItems).getSingle();
