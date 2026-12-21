@@ -390,14 +390,20 @@ class DriftInboxRepository implements InboxRepository {
   @override
   Future<Result<void>> undoReject(String id) => guardStorage('inbox.undoReject', () async {
     final n =
-        await (_db.update(
-          _db.pendingItems,
-        )..where((p) => p.id.equals(id) & p.status.equals(PendingStatus.rejected.name))).write(
-          PendingItemsCompanion(
-            status: Value(PendingStatus.pending.name),
-            decidedAt: const Value(null),
-          ),
-        );
+        // An unreadable item (empty payload) lost its text on reject, so there
+        // is nothing to bring back.
+        await (_db.update(_db.pendingItems)..where(
+              (p) =>
+                  p.id.equals(id) &
+                  p.status.equals(PendingStatus.rejected.name) &
+                  p.payloadJson.equals('').not(),
+            ))
+            .write(
+              PendingItemsCompanion(
+                status: Value(PendingStatus.pending.name),
+                decidedAt: const Value(null),
+              ),
+            );
     return n == 1 ? const Ok(null) : const Err(NotFoundFailure());
   });
 

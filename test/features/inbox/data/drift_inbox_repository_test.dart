@@ -378,6 +378,14 @@ void main() {
       expect(row.status, 'rejected');
     });
 
+    test('undoing the discard of an unreadable item is refused', () async {
+      await add(notif('Consumo aprobado por 649.98 en HELADOS'));
+      final id = (await db.select(db.pendingItems).getSingle()).id;
+      await inbox.reject(id);
+      expect(await inbox.undoReject(id), isA<Err<void>>());
+      expect((await db.select(db.pendingItems).getSingle()).status, 'rejected');
+    });
+
     test('fromMap needs every field with its type', () {
       final ok = {
         'id': 'a',
