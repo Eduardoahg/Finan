@@ -119,7 +119,9 @@ Criterios de aceptación
 Tareas
 1. Tablas locales `pending_items` y `processed_messages`; bandeja "Pendientes de revisión" (aprobar, editar, descartar, aprobar en lote).
 2. Entrada manual: pegar texto de alerta bancaria y subir extracto CSV. El CSV ya existe desde la Fase 2 (asistente de mapeo, vista previa con duplicados) y se queda así: no pasa por la bandeja (decisión del usuario, 2026-12-20). Parte 1 (bandeja + pegar + lectores general y Banco Popular): `docs/superpowers/specs/2026-12-20-phase5-part1-inbox-paste-design.md`.
+   Orden de partes: 1 = bandeja + pegar, 2 = notificaciones de Android, 3 = Gmail, 4 = IA.
 3. Parsers locales deterministas por banco con fixtures sintéticos y límites de tamaño.
+   Notificaciones de Android (incluye SMS sin `READ_SMS`), opcional y apagada por defecto: un `NotificationListenerService` lee solo las apps que el usuario elige y lo entendido va a la bandeja (parte 2). Diseño: `docs/superpowers/specs/2026-12-21-phase5-part2-android-notifications-design.md`.
 4. Conexión opcional de Gmail (`gmail.readonly`, PKCE, lista blanca de remitentes, sin persistir cuerpos).
 5. Capa IA agnóstica: `GeminiProvider` y `OpenAiCompatibleProvider`, clave BYOK cifrada, consentimiento, redacción de datos sensibles, rate limit.
 6. Defensa contra prompt injection: delimitadores con nonce, salida JSON con esquema, validador estricto en Dart, sin herramientas ni acciones.

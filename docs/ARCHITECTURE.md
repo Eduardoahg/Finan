@@ -242,7 +242,7 @@ Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `tran
 - Modo `ask` (decisión Fase 3, 2026-12-10): **no** usa `pending_items`. El generador no crea nada; las fechas vencidas se calculan desde `next_due_on` y se muestran en "Por confirmar" (Registrar / Editar / Saltar). Registrar o saltar avanza `next_due_on`. `pending_items` sigue siendo de la Fase 5 (correo, pegado, CSV, IA).
 
 **Tablas solo locales (no se sincronizan)**
-- `pending_items` (v8, bandeja de revisión, **solo local**: sin `user_id` ni columnas de sync, no va al respaldo JSON): `source` (`email|paste|csv|ai`) · `payload_json` (borrador validado, máx. 4096 bytes) · `confidence_bp` int 0–10 000 · `dedupe_hash` · `source_ref_hash` nullable (único entre `pending`) · `status` (`pending|approved|rejected`) · `transaction_id` nullable → `transactions` · `created_at` · `decided_at` nullable. Al aprobar se crea la transacción real en una sola transacción SQL. Aprobados y descartados se borran a los 30 días. Diseño: `docs/superpowers/specs/2026-12-20-phase5-part1-inbox-paste-design.md`.
+- `pending_items` (v8; v9 amplía `source` y añade `raw_text`/`source_label`, bandeja de revisión, **solo local**: sin `user_id` ni columnas de sync, no va al respaldo JSON): `source` (`email|paste|csv|ai|notification`) · `payload_json` (borrador validado, máx. 4096 bytes) · `confidence_bp` int 0–10 000 · `dedupe_hash` · `source_ref_hash` nullable (único entre `pending`) · `status` (`pending|approved|rejected`) · `transaction_id` nullable → `transactions` · `created_at` · `decided_at` nullable · `raw_text` nullable (máx. 2 000; solo notificaciones «No la entendí», se borra al decidir) · `source_label` nullable (máx. 60; nombre de la app). Al aprobar se crea la transacción real en una sola transacción SQL. Aprobados y descartados se borran a los 30 días. Diseño: `docs/superpowers/specs/2026-12-20-phase5-part1-inbox-paste-design.md`.
 - `processed_messages` (v8, solo local): `message_id_hash` (SHA-256), `processed_at`. Evita reprocesar correos; no guarda el cuerpo. Se crea vacía en la parte 1; la usa Gmail en la parte 2.
 - `app_meta`: versión de semilla, flags de migración y, de la sync, `sync.clock_skew_ms` (servidor − local), `sync.stamp_hwm_ms` (sello `updated_at` más alto visto, ver §6.2), `sync.last_success_ms` y `sync.first_pull_pending` (la primera descarga de la cuenta no terminó). `adopted_legacy` marca la base que recibió la copia de `finan` (§6.1).
 - `sync_cursors` (solo local, no se sincroniza; esquema local v7): `table_name` text PK, `cursor_us` int + `cursor_id` text (default `''`): posición keyset `(server_updated_at en µs UTC, id)` de la última fila recibida de esa tabla. Un upsert en lote sella todas las filas con el mismo `now()`, así que el `id` desempata; el pull pide primero las filas con el mismo sello e `id` mayor y luego las de sello posterior.
@@ -482,6 +482,14 @@ abstract interface class AiProvider {
 
 ### 7.6 Asistente financiero
 Resúmenes mensuales, detección de "fugas" (suscripciones olvidadas, gastos hormiga, subidas de precio) calculadas **primero localmente** con reglas; la IA (si está activa) solo redacta la explicación sobre los agregados ya calculados.
+
+### 7.7 Notificaciones de Android (parte 2, opcional, apagada por defecto)
+Diseño completo: `docs/superpowers/specs/2026-12-21-phase5-part2-android-notifications-design.md`.
+- **Servicio nativo**: `NotificationListenerService` (Kotlin). Lee solo las apps elegidas por el usuario (sin `QUERY_ALL_PACKAGES`; sin `READ_SMS`: los SMS llegan como notificación de la app de mensajes). Ignora `ongoing`, resúmenes de grupo y las de Finan.
+- **Filtros y privacidad**: descarta códigos de verificación (OTP), enmascara secuencias de 8+ dígitos dejando los últimos 4, recorta a 2 000 caracteres. Nada de texto, montos ni nombres de apps en logs.
+- **Cola**: archivo privado de la app, tope 200 entradas y 30 días. Preferencias en `SharedPreferences` privadas.
+- **Canal** `finan/notifications`: `status`, `openAccessSettings`, `listLaunchableApps`, `setConfig`, `drain`, `ack`, `clear`. `ack` solo después de guardar en la base.
+- **Dart**: al iniciar y al volver a primer plano, `drain` → deduplicar por `processed_messages` → `AlertReaders.read` → borrador (`source = notification`) o «No la entendí» (`raw_text`, `PendingIssue.unreadable`, solo descartable o llenar a mano) o ignorar si no hay pista de dinero. Nunca crea transacciones: solo aprobar las crea.
 
 ---
 
