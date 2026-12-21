@@ -1,5 +1,9 @@
 /// Filters for untrusted notification text. Mirrored 1:1 by the Kotlin
 /// listener; both share `notification_filter_cases.json`.
+///
+/// Word split is `[^a-z0-9]+` (not `\b`) on lowercased, accent-stripped text;
+/// `\d` is ASCII-only. Callers should pass [prepare]d text to
+/// [looksLikeVerificationCode] and [hasMoneyHint].
 abstract final class NotificationTextFilter {
   static const maxChars = 2000;
 
@@ -27,13 +31,15 @@ abstract final class NotificationTextFilter {
 
   static final _nonWord = RegExp('[^a-z0-9]+');
   // Digit run of 8+ digits with single space/hyphen separators.
-  static final _longNumber = RegExp(r'\d(?:[ \-]?\d){7,40}');
+  static final _longNumber = RegExp(r'\d(?:[ \-]?\d){7,}');
 
   /// Lowercase and strip accents with a fixed table.
   static String _normalize(String text) {
     final lower = text.toLowerCase();
     final out = StringBuffer();
     for (final rune in lower.runes) {
+      // Drop combining marks U+0300–U+036F (decomposed accents).
+      if (rune >= 0x300 && rune <= 0x36f) continue;
       final ch = String.fromCharCode(rune);
       out.write(_accents[ch] ?? ch);
     }

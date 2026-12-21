@@ -14,5 +14,11 @@
   {"text": "Verificación de TOKEN enviada", "otp": true, "masked": "Verificación de TOKEN enviada", "moneyHint": false},
   {"text": "Tu contraseña cambió", "otp": true, "masked": "Tu contraseña cambió", "moneyHint": false},
   {"text": "Compraste pinturas", "otp": false, "masked": "Compraste pinturas", "moneyHint": false},
-  {"text": "Retiro de 2 dólares", "otp": false, "masked": "Retiro de 2 dólares", "moneyHint": true}
+  {"text": "Retiro de 2 dólares", "otp": false, "masked": "Retiro de 2 dólares", "moneyHint": true},
+  {"text": "Tu co\u0301digo es 1234", "otp": true, "masked": "Tu co\u0301digo es 1234", "moneyHint": false},
+  {"text": "CÓDIGO 5678", "otp": true, "masked": "CÓDIGO 5678", "moneyHint": false},
+  {"text": "Recibiste 20 dólar", "otp": false, "masked": "Recibiste 20 dólar", "moneyHint": true},
+  {"text": "Ref 12345678", "otp": false, "masked": "Ref ••••5678", "moneyHint": false},
+  {"text": "Vence 17-12-2026", "otp": false, "masked": "Vence ••••2026", "moneyHint": false},
+  {"text": "123456789012345678901234567890123456789012345", "otp": false, "masked": "••••2345", "moneyHint": false}
 ]
