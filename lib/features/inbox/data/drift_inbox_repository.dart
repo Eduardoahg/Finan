@@ -52,9 +52,7 @@ class DriftInboxRepository implements InboxRepository {
       .asyncMap((rows) async {
         final accounts = await _activeAccounts();
         final base = (await _settings.get()).baseCurrency;
-        return [
-          for (final row in rows) _toItem(_db.pendingItems.map(row.data), accounts, base),
-        ];
+        return [for (final row in rows) _toItem(_db.pendingItems.map(row.data), accounts, base)];
       });
 
   @override
@@ -109,17 +107,19 @@ class DriftInboxRepository implements InboxRepository {
 
     final id = _ids.next();
     try {
-      await _db.into(_db.pendingItems).insert(
-        PendingItemsCompanion.insert(
-          id: id,
-          source: PendingSource.paste.name,
-          payloadJson: PendingDraftCodec.encode(draft),
-          confidenceBp: draft.confidenceBp,
-          dedupeHash: dedupe,
-          sourceRefHash: Value(refHash),
-          createdAt: _clock.nowUtcMs(),
-        ),
-      );
+      await _db
+          .into(_db.pendingItems)
+          .insert(
+            PendingItemsCompanion.insert(
+              id: id,
+              source: PendingSource.paste.name,
+              payloadJson: PendingDraftCodec.encode(draft),
+              confidenceBp: draft.confidenceBp,
+              dedupeHash: dedupe,
+              sourceRefHash: Value(refHash),
+              createdAt: _clock.nowUtcMs(),
+            ),
+          );
     } on Object catch (e) {
       // Same text pasted concurrently: the partial unique index caught it.
       // Matched on the message so it also works on Web (no dart:ffi there).
@@ -130,33 +130,36 @@ class DriftInboxRepository implements InboxRepository {
   });
 
   Future<bool> _pendingWithRef(String refHash) async {
-    final row = await (_db.select(_db.pendingItems)
-          ..where((p) => p.sourceRefHash.equals(refHash) & p.status.equals('pending'))
-          ..limit(1))
-        .getSingleOrNull();
+    final row =
+        await (_db.select(_db.pendingItems)
+              ..where((p) => p.sourceRefHash.equals(refHash) & p.status.equals('pending'))
+              ..limit(1))
+            .getSingleOrNull();
     return row != null;
   }
 
   Future<bool> _looksDuplicated(PendingDraft draft, String dedupe) async {
-    final pending = await (_db.select(_db.pendingItems)
-          ..where((p) => p.dedupeHash.equals(dedupe) & p.status.equals('pending'))
-          ..limit(1))
-        .getSingleOrNull();
+    final pending =
+        await (_db.select(_db.pendingItems)
+              ..where((p) => p.dedupeHash.equals(dedupe) & p.status.equals('pending'))
+              ..limit(1))
+            .getSingleOrNull();
     if (pending != null) return true;
     final accountId = draft.accountId;
     if (accountId == null) return false;
     final kind = DraftBuilder.toTransactionDraft(draft, pendingId: '').kind;
-    final tx = await (_db.select(_db.transactions)
-          ..where(
-            (t) =>
-                t.accountId.equals(accountId) &
-                t.occurredOn.equals(draft.occurredOn) &
-                t.amountMinor.equals(draft.amountMinor) &
-                t.kind.equals(kind.name) &
-                t.deletedAt.isNull(),
-          )
-          ..limit(1))
-        .getSingleOrNull();
+    final tx =
+        await (_db.select(_db.transactions)
+              ..where(
+                (t) =>
+                    t.accountId.equals(accountId) &
+                    t.occurredOn.equals(draft.occurredOn) &
+                    t.amountMinor.equals(draft.amountMinor) &
+                    t.kind.equals(kind.name) &
+                    t.deletedAt.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
     return tx != null;
   }
 
@@ -172,7 +175,9 @@ class DriftInboxRepository implements InboxRepository {
       guardStorage('inbox.approve', () => _approve(id, edited: edited));
 
   Future<Result<String>> _approve(String id, {TransactionDraft? edited}) async {
-    final row = await (_db.select(_db.pendingItems)..where((p) => p.id.equals(id))).getSingleOrNull();
+    final row = await (_db.select(
+      _db.pendingItems,
+    )..where((p) => p.id.equals(id))).getSingleOrNull();
     if (row == null) return const Err(NotFoundFailure());
     if (row.status != PendingStatus.pending.name) {
       return const Err(ValidationFailure({'status': 'Este movimiento ya se revisó'}));
@@ -202,9 +207,10 @@ class DriftInboxRepository implements InboxRepository {
         case Err(:final failure):
           return Err(failure);
         case Ok(:final value):
-          final updated = await (_db.update(_db.pendingItems)
-                ..where((p) => p.id.equals(id) & p.status.equals(PendingStatus.pending.name)))
-              .write(
+          final updated =
+              await (_db.update(
+                _db.pendingItems,
+              )..where((p) => p.id.equals(id) & p.status.equals(PendingStatus.pending.name))).write(
                 PendingItemsCompanion(
                   status: Value(PendingStatus.approved.name),
                   transactionId: Value(value.id),
@@ -232,9 +238,10 @@ class DriftInboxRepository implements InboxRepository {
 
   @override
   Future<Result<void>> reject(String id) => guardStorage('inbox.reject', () async {
-    final n = await (_db.update(_db.pendingItems)
-          ..where((p) => p.id.equals(id) & p.status.equals(PendingStatus.pending.name)))
-        .write(
+    final n =
+        await (_db.update(
+          _db.pendingItems,
+        )..where((p) => p.id.equals(id) & p.status.equals(PendingStatus.pending.name))).write(
           PendingItemsCompanion(
             status: Value(PendingStatus.rejected.name),
             decidedAt: Value(_clock.nowUtcMs()),
@@ -245,9 +252,10 @@ class DriftInboxRepository implements InboxRepository {
 
   @override
   Future<Result<void>> undoReject(String id) => guardStorage('inbox.undoReject', () async {
-    final n = await (_db.update(_db.pendingItems)
-          ..where((p) => p.id.equals(id) & p.status.equals(PendingStatus.rejected.name)))
-        .write(
+    final n =
+        await (_db.update(
+          _db.pendingItems,
+        )..where((p) => p.id.equals(id) & p.status.equals(PendingStatus.rejected.name))).write(
           PendingItemsCompanion(
             status: Value(PendingStatus.pending.name),
             decidedAt: const Value(null),
@@ -259,13 +267,13 @@ class DriftInboxRepository implements InboxRepository {
   @override
   Future<Result<int>> purgeDecided() => guardStorage('inbox.purge', () async {
     final limit = _clock.nowUtcMs() - _retention.inMilliseconds;
-    final n = await (_db.delete(_db.pendingItems)
-          ..where(
-            (p) =>
-                p.status.isIn([PendingStatus.approved.name, PendingStatus.rejected.name]) &
-                p.decidedAt.isSmallerThanValue(limit),
-          ))
-        .go();
+    final n =
+        await (_db.delete(_db.pendingItems)..where(
+              (p) =>
+                  p.status.isIn([PendingStatus.approved.name, PendingStatus.rejected.name]) &
+                  p.decidedAt.isSmallerThanValue(limit),
+            ))
+            .go();
     return Ok(n);
   });
 }

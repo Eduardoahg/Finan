@@ -15,7 +15,11 @@ abstract final class ReaderFields {
   static String? dateOf(String text) {
     final iso = _iso.firstMatch(text);
     if (iso != null) {
-      final d = _valid(int.parse(iso.group(1)!), int.parse(iso.group(2)!), int.parse(iso.group(3)!));
+      final d = _valid(
+        int.parse(iso.group(1)!),
+        int.parse(iso.group(2)!),
+        int.parse(iso.group(3)!),
+      );
       if (d != null) return d;
     }
     final m = _dmy.firstMatch(text);

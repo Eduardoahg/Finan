@@ -6,17 +6,22 @@ import 'package:finan_app/features/inbox/domain/read_alert.dart';
 import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Account _acc(String id, AccountType type, {String? last4, String currency = 'DOP', bool archived = false}) =>
-    Account(
-      id: id,
-      name: id,
-      type: type,
-      currencyCode: currency,
-      openingBalanceMinor: 0,
-      openingDate: DateTime(2026),
-      last4: last4,
-      isArchived: archived,
-    );
+Account _acc(
+  String id,
+  AccountType type, {
+  String? last4,
+  String currency = 'DOP',
+  bool archived = false,
+}) => Account(
+  id: id,
+  name: id,
+  type: type,
+  currencyCode: currency,
+  openingBalanceMinor: 0,
+  openingDate: DateTime(2026),
+  last4: last4,
+  isArchived: archived,
+);
 
 const _alert = ReadAlert(
   kind: AlertKind.expense,

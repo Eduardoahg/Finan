@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../../auth/providers.dart';
+import '../../inbox/providers.dart';
 import '../../update/presentation/update_tile.dart';
 
 class MorePage extends ConsumerWidget {
@@ -18,6 +19,7 @@ class MorePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hidden = ref.watch(privacyModeProvider);
     final cloud = ref.watch(cloudEnabledProvider);
+    final pending = ref.watch(pendingCountProvider).value ?? 0;
     Widget tile(IconData icon, String title, String subtitle, String route) => ListTile(
       leading: Icon(icon),
       title: Text(title),
@@ -35,6 +37,22 @@ class MorePage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    leading: const Icon(Icons.inbox_outlined),
+                    title: Text(context.l10n.inboxTitle),
+                    subtitle: Text(context.l10n.inboxMoreSubtitle),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (pending > 0) Badge(label: Text('$pending')),
+                        const Icon(Icons.chevron_right),
+                      ],
+                    ),
+                    onTap: () => context.push(Routes.inbox),
+                  ),
+                ),
                 const SectionLabel('Organización'),
                 Card(
                   clipBehavior: Clip.antiAlias,

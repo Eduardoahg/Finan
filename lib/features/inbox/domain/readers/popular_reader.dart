@@ -27,7 +27,9 @@ final class PopularReader implements AlertReader {
     if (kind == null) return null;
     final isPopular = lower.contains('banco popular') || lower.contains('popularenlinea');
     final isCard = kind == AlertKind.expense || kind == AlertKind.declined;
-    if (!isPopular && !lower.contains('gracias por utilizar su') && !lower.contains('le informamos los detalles de la transacción')) {
+    if (!isPopular &&
+        !lower.contains('gracias por utilizar su') &&
+        !lower.contains('le informamos los detalles de la transacción')) {
       return null;
     }
 
@@ -36,7 +38,10 @@ final class PopularReader implements AlertReader {
     final amount = _amount.firstMatch(text.substring(header));
     if (amount == null) return null;
     final code = amount.group(1)!.toUpperCase() == 'US' ? 'USD' : 'DOP';
-    final minor = AlertAmount.parse(amount.group(2)!.replaceAll(RegExp(r'[.,]+$'), ''), Currency.of(code));
+    final minor = AlertAmount.parse(
+      amount.group(2)!.replaceAll(RegExp(r'[.,]+$'), ''),
+      Currency.of(code),
+    );
     if (minor == null) return null;
 
     final afterAmount = text.substring(header + amount.end);

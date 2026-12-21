@@ -18,7 +18,8 @@ const _draft = PendingDraft(
   possibleDuplicate: false,
 );
 
-Map<String, Object?> _json() => jsonDecode(PendingDraftCodec.encode(_draft)) as Map<String, Object?>;
+Map<String, Object?> _json() =>
+    jsonDecode(PendingDraftCodec.encode(_draft)) as Map<String, Object?>;
 
 void main() {
   test('round trip keeps every field', () {

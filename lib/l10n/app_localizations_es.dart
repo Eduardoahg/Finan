@@ -3572,4 +3572,119 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get backupOpening => 'Abriendo…';
+
+  @override
+  String get inboxTitle => 'Pendientes de revisión';
+
+  @override
+  String get inboxMoreSubtitle => 'Alertas del banco por aprobar';
+
+  @override
+  String get inboxPaste => 'Pegar alerta';
+
+  @override
+  String get inboxPasteHint =>
+      'Pega aquí el texto de la alerta de tu banco (correo, SMS o notificación).';
+
+  @override
+  String get inboxRead => 'Leer';
+
+  @override
+  String get inboxApprove => 'Aprobar';
+
+  @override
+  String get inboxEdit => 'Editar';
+
+  @override
+  String get inboxDiscard => 'Descartar';
+
+  @override
+  String inboxApproveReady(int count) {
+    return 'Aprobar listos ($count)';
+  }
+
+  @override
+  String inboxHomeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count movimientos por revisar',
+      one: '1 movimiento por revisar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inboxReady => 'Listo';
+
+  @override
+  String get inboxMissingAccount => 'Falta cuenta';
+
+  @override
+  String get inboxMissingDestination => 'Falta cuenta destino';
+
+  @override
+  String get inboxNeedsRate => 'Necesita tasa';
+
+  @override
+  String get inboxCurrencyMismatch => 'Moneda distinta de la cuenta';
+
+  @override
+  String get inboxPossibleDuplicate => 'Posible duplicado';
+
+  @override
+  String get inboxDeclined => 'Declinada: no se registra';
+
+  @override
+  String get inboxDamaged => 'Dañado';
+
+  @override
+  String get inboxNoAmount => 'No encontramos un monto en este texto';
+
+  @override
+  String get inboxAlreadyPasted => 'Ya pegaste esta alerta';
+
+  @override
+  String inboxApprovedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count aprobados',
+      one: '1 aprobado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String inboxFailedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count no se pudieron aprobar',
+      one: '1 no se pudo aprobar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inboxApproved => 'Movimiento aprobado';
+
+  @override
+  String get inboxDiscarded => 'Descartado';
+
+  @override
+  String get inboxUndo => 'Deshacer';
+
+  @override
+  String get inboxEmptyTitle => 'No tienes movimientos por revisar';
+
+  @override
+  String get inboxEmptyMessage =>
+      'Pega la alerta de tu banco y Finan la convierte en un movimiento para que la revises.';
+
+  @override
+  String get inboxNoDescription => 'Sin descripción';
+
+  @override
+  String get inboxError => 'No se pudo completar. Intenta de nuevo.';
 }

@@ -30,7 +30,10 @@ void main() {
 
   group('AlertAmount.currencyOf', () {
     test('RD\$', () => expect(AlertAmount.currencyOf('RD\$', baseCurrency: 'DOP'), 'DOP'));
-    test('RD \$ with space', () => expect(AlertAmount.currencyOf('RD \$', baseCurrency: 'USD'), 'DOP'));
+    test(
+      'RD \$ with space',
+      () => expect(AlertAmount.currencyOf('RD \$', baseCurrency: 'USD'), 'DOP'),
+    );
     test('US\$', () => expect(AlertAmount.currencyOf('US\$', baseCurrency: 'DOP'), 'USD'));
     test('peso dominicano', () {
       expect(AlertAmount.currencyOf('Peso dominicano', baseCurrency: 'USD'), 'DOP');

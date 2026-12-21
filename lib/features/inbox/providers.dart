@@ -23,7 +23,8 @@ InboxRepository inboxRepository(Ref ref) => DriftInboxRepository(
 );
 
 @riverpod
-Stream<List<PendingItem>> pendingItems(Ref ref) => ref.watch(inboxRepositoryProvider).watchPending();
+Stream<List<PendingItem>> pendingItems(Ref ref) =>
+    ref.watch(inboxRepositoryProvider).watchPending();
 
 @riverpod
 Stream<int> pendingCount(Ref ref) => ref.watch(inboxRepositoryProvider).watchPendingCount();

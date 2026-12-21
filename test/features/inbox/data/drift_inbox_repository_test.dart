@@ -162,8 +162,9 @@ void main() {
 
   test('archived account makes item not ready', () async {
     final id = await paste(_fixture('popular_consumo_tabs.txt'));
-    await (db.update(db.accounts)..where((a) => a.id.equals(cardId)))
-        .write(const AccountsCompanion(isArchived: Value(true)));
+    await (db.update(
+      db.accounts,
+    )..where((a) => a.id.equals(cardId))).write(const AccountsCompanion(isArchived: Value(true)));
     final item = (await inbox.watchPending().first).single;
     expect(item.issues, contains(PendingIssue.missingAccount));
     expect(await inbox.approve(id), isA<Err<String>>());
@@ -217,16 +218,18 @@ void main() {
   });
 
   test('a damaged payload can only be discarded', () async {
-    await db.into(db.pendingItems).insert(
-      PendingItemsCompanion.insert(
-        id: 'bad',
-        source: 'paste',
-        payloadJson: '{"v":1,"cmd":"x"}',
-        confidenceBp: 0,
-        dedupeHash: 'h',
-        createdAt: 1,
-      ),
-    );
+    await db
+        .into(db.pendingItems)
+        .insert(
+          PendingItemsCompanion.insert(
+            id: 'bad',
+            source: 'paste',
+            payloadJson: '{"v":1,"cmd":"x"}',
+            confidenceBp: 0,
+            dedupeHash: 'h',
+            createdAt: 1,
+          ),
+        );
     final item = (await inbox.watchPending().first).single;
     expect(item.draft, isNull);
     expect(item.issues, [PendingIssue.damaged]);

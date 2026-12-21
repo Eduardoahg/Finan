@@ -13,9 +13,14 @@ final class GeneralReader implements AlertReader {
   final String baseCurrency;
 
   // Patterns are flat and bounded: Dart regexes backtrack.
-  static final _before = RegExp(r'(RD\s?\$|US\s?\$|\$|\b[A-Z]{3}\b)\s{0,3}(\d[\d.,]{0,24})', caseSensitive: false);
+  static final _before = RegExp(
+    r'(RD\s?\$|US\s?\$|\$|\b[A-Z]{3}\b)\s{0,3}(\d[\d.,]{0,24})',
+    caseSensitive: false,
+  );
   static final _after = RegExp(r'(\d[\d.,]{0,24})\s{0,3}([A-Z]{3})\b');
-  static final _merchant = RegExp(r"\ben\s+([A-Z][A-Z0-9 .&'-]{1,40}?)(?=\s+(?:con|el|por)\b|[,.;]|\n|$)");
+  static final _merchant = RegExp(
+    r"\ben\s+([A-Z][A-Z0-9 .&'-]{1,40}?)(?=\s+(?:con|el|por)\b|[,.;]|\n|$)",
+  );
 
   @override
   ReadAlert? read(String text) {

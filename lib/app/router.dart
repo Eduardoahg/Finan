@@ -23,6 +23,10 @@ import '../features/exchange_rates/presentation/exchange_rates_page.dart';
 import '../features/goals/presentation/goal_detail_page.dart';
 import '../features/goals/presentation/goal_form_page.dart';
 import '../features/goals/presentation/goals_page.dart';
+import '../features/inbox/domain/pending_item.dart';
+import '../features/inbox/presentation/inbox_page.dart';
+import '../features/inbox/presentation/paste_alert_page.dart';
+import '../features/inbox/presentation/pending_edit_page.dart';
 import '../features/income_sources/presentation/income_source_form_page.dart';
 import '../features/income_sources/presentation/income_sources_page.dart';
 import '../features/loans/presentation/loan_detail_page.dart';
@@ -95,6 +99,9 @@ abstract final class Routes {
   /// First sign-in of an account on this device: prepares its database.
   static const setup = '/setup';
   static const backup = '/more/backup';
+  static const inbox = '/more/inbox';
+  static const pasteAlert = '/more/inbox/paste';
+  static String editPending(String id) => '/more/inbox/$id/edit';
   static const csvImport = '/more/backup/csv';
   static const recurring = '/more/recurring';
   static const newRecurring = '/more/recurring/new';
@@ -429,6 +436,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'exchange-rates',
                     builder: (context, state) => const ExchangeRatesPage(),
+                  ),
+                  GoRoute(
+                    path: 'inbox',
+                    builder: (context, state) => const InboxPage(),
+                    routes: [
+                      GoRoute(
+                        path: 'paste',
+                        parentNavigatorKey: _rootKey,
+                        builder: (context, state) => const PasteAlertPage(),
+                      ),
+                      GoRoute(
+                        path: ':id/edit',
+                        // The item travels in `extra`; a web reload loses it.
+                        redirect: (context, state) =>
+                            state.extra is PendingItem &&
+                                (state.extra! as PendingItem).draft != null
+                            ? null
+                            : Routes.inbox,
+                        builder: (context, state) =>
+                            PendingEditPage(item: state.extra! as PendingItem),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'backup',

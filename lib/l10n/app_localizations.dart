@@ -6361,6 +6361,180 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Abriendo…'**
   String get backupOpening;
+
+  /// No description provided for @inboxTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendientes de revisión'**
+  String get inboxTitle;
+
+  /// No description provided for @inboxMoreSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Alertas del banco por aprobar'**
+  String get inboxMoreSubtitle;
+
+  /// No description provided for @inboxPaste.
+  ///
+  /// In es, this message translates to:
+  /// **'Pegar alerta'**
+  String get inboxPaste;
+
+  /// No description provided for @inboxPasteHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Pega aquí el texto de la alerta de tu banco (correo, SMS o notificación).'**
+  String get inboxPasteHint;
+
+  /// No description provided for @inboxRead.
+  ///
+  /// In es, this message translates to:
+  /// **'Leer'**
+  String get inboxRead;
+
+  /// No description provided for @inboxApprove.
+  ///
+  /// In es, this message translates to:
+  /// **'Aprobar'**
+  String get inboxApprove;
+
+  /// No description provided for @inboxEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar'**
+  String get inboxEdit;
+
+  /// No description provided for @inboxDiscard.
+  ///
+  /// In es, this message translates to:
+  /// **'Descartar'**
+  String get inboxDiscard;
+
+  /// No description provided for @inboxApproveReady.
+  ///
+  /// In es, this message translates to:
+  /// **'Aprobar listos ({count})'**
+  String inboxApproveReady(int count);
+
+  /// No description provided for @inboxHomeCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 movimiento por revisar} other{{count} movimientos por revisar}}'**
+  String inboxHomeCount(int count);
+
+  /// No description provided for @inboxReady.
+  ///
+  /// In es, this message translates to:
+  /// **'Listo'**
+  String get inboxReady;
+
+  /// No description provided for @inboxMissingAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Falta cuenta'**
+  String get inboxMissingAccount;
+
+  /// No description provided for @inboxMissingDestination.
+  ///
+  /// In es, this message translates to:
+  /// **'Falta cuenta destino'**
+  String get inboxMissingDestination;
+
+  /// No description provided for @inboxNeedsRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Necesita tasa'**
+  String get inboxNeedsRate;
+
+  /// No description provided for @inboxCurrencyMismatch.
+  ///
+  /// In es, this message translates to:
+  /// **'Moneda distinta de la cuenta'**
+  String get inboxCurrencyMismatch;
+
+  /// No description provided for @inboxPossibleDuplicate.
+  ///
+  /// In es, this message translates to:
+  /// **'Posible duplicado'**
+  String get inboxPossibleDuplicate;
+
+  /// No description provided for @inboxDeclined.
+  ///
+  /// In es, this message translates to:
+  /// **'Declinada: no se registra'**
+  String get inboxDeclined;
+
+  /// No description provided for @inboxDamaged.
+  ///
+  /// In es, this message translates to:
+  /// **'Dañado'**
+  String get inboxDamaged;
+
+  /// No description provided for @inboxNoAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'No encontramos un monto en este texto'**
+  String get inboxNoAmount;
+
+  /// No description provided for @inboxAlreadyPasted.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya pegaste esta alerta'**
+  String get inboxAlreadyPasted;
+
+  /// No description provided for @inboxApprovedCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 aprobado} other{{count} aprobados}}'**
+  String inboxApprovedCount(int count);
+
+  /// No description provided for @inboxFailedCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 no se pudo aprobar} other{{count} no se pudieron aprobar}}'**
+  String inboxFailedCount(int count);
+
+  /// No description provided for @inboxApproved.
+  ///
+  /// In es, this message translates to:
+  /// **'Movimiento aprobado'**
+  String get inboxApproved;
+
+  /// No description provided for @inboxDiscarded.
+  ///
+  /// In es, this message translates to:
+  /// **'Descartado'**
+  String get inboxDiscarded;
+
+  /// No description provided for @inboxUndo.
+  ///
+  /// In es, this message translates to:
+  /// **'Deshacer'**
+  String get inboxUndo;
+
+  /// No description provided for @inboxEmptyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'No tienes movimientos por revisar'**
+  String get inboxEmptyTitle;
+
+  /// No description provided for @inboxEmptyMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Pega la alerta de tu banco y Finan la convierte en un movimiento para que la revises.'**
+  String get inboxEmptyMessage;
+
+  /// No description provided for @inboxNoDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin descripción'**
+  String get inboxNoDescription;
+
+  /// No description provided for @inboxError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo completar. Intenta de nuevo.'**
+  String get inboxError;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -14,6 +14,7 @@ import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/presentation/account_visuals.dart';
 import '../../accounts/providers.dart';
+import '../../inbox/presentation/inbox_home_card.dart';
 import '../../loans/domain/loan_due_alerts.dart';
 import '../../loans/presentation/loan_alerts_card.dart';
 import '../../recurring/presentation/upcoming_week_card.dart';
@@ -39,6 +40,7 @@ class DashboardPage extends ConsumerWidget {
       const _ByTypeCard(),
     ];
     final right = <Widget>[
+      const InboxHomeCard(),
       const LoanAlertsCard(),
       const _UpcomingPaymentsCard(),
       const UpcomingWeekCard(),
