@@ -10,11 +10,13 @@ import io.flutter.plugin.common.MethodChannel
 // A FragmentActivity because the fingerprint dialog needs one.
 class MainActivity : FlutterFragmentActivity() {
     private var apkInstaller: ApkInstaller? = null
+    private var notifications: NotificationsChannel? = null
     private var privacy: MethodChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         apkInstaller = ApkInstaller(this, flutterEngine.dartExecutor.binaryMessenger)
+        notifications = NotificationsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         privacy = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finan/privacy").apply {
             setMethodCallHandler { call, result ->
                 // Before Android 13 screenshots are always blocked, see onCreate.
@@ -37,6 +39,8 @@ class MainActivity : FlutterFragmentActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         apkInstaller?.dispose()
         apkInstaller = null
+        notifications?.dispose()
+        notifications = null
         privacy?.setMethodCallHandler(null)
         privacy = null
         super.cleanUpFlutterEngine(flutterEngine)
