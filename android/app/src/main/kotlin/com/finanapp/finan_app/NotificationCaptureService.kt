@@ -34,8 +34,10 @@ class NotificationCaptureService : NotificationListenerService() {
         if (notification.flags and skipFlags != 0) return
 
         val raw = joinText(notification) ?: return
+        // Check the whole joined text (bounded by clip) before the 2 000 cut,
+        // so an OTP word late in a long text is not lost.
+        if (NotificationFilter.isVerificationCode(raw)) return
         val text = NotificationFilter.prepare(raw)
-        if (NotificationFilter.isVerificationCode(text)) return
 
         val entry = QueueEntry.create(
             packageName = pkg,
@@ -85,7 +87,7 @@ class NotificationCaptureService : NotificationListenerService() {
 
     /** Visible app name, or the package when Android does not let us see it. */
     private fun appLabel(pkg: String): String = try {
-        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString().ifBlank { pkg }
     } catch (e: Exception) {
         pkg
     }
