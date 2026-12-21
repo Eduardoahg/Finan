@@ -56,7 +56,9 @@ class _InboxPageState extends ConsumerState<InboxPage> {
   }
 
   Future<void> _discard(PendingItem item) async {
-    final r = await _repo.reject(item.id);
+    // Captured now: the SnackBar can outlive this page, and `ref` with it.
+    final repo = _repo;
+    final r = await repo.reject(item.id);
     if (!mounted) return;
     final l10n = context.l10n;
     if (r is! Ok) return showMessage(context, l10n.inboxError);
@@ -65,7 +67,7 @@ class _InboxPageState extends ConsumerState<InboxPage> {
       l10n.inboxDiscarded,
       action: SnackBarAction(
         label: l10n.inboxUndo,
-        onPressed: () => _repo.undoReject(item.id).ignore(),
+        onPressed: () => repo.undoReject(item.id).ignore(),
       ),
     );
   }

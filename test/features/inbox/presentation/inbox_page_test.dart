@@ -214,4 +214,21 @@ void main() {
     expect(row.origin, 'paste');
     await dispose(tester, db);
   });
+
+  testWidgets('undo discard still works after leaving the inbox', (tester) async {
+    final db = await pumpApp(tester);
+    await openInbox(tester);
+    await pasteText(tester, _fixture('popular_consumo_tabs.txt'));
+    await tapVisible(tester, find.widgetWithText(TextButton, 'Descartar'));
+    await tester.tap(find.byTooltip('Atrás'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pendientes de revisión'), findsOneWidget);
+
+    await tester.tap(find.text('Deshacer'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final row = await query(tester, () => db.select(db.pendingItems).getSingle());
+    expect(row.status, 'pending');
+    await dispose(tester, db);
+  });
 }
