@@ -28,6 +28,7 @@ import '../features/inbox/presentation/inbox_page.dart';
 import '../features/inbox/presentation/notification_settings_page.dart';
 import '../features/inbox/presentation/paste_alert_page.dart';
 import '../features/inbox/presentation/pending_edit_page.dart';
+import '../features/inbox/providers.dart';
 import '../features/income_sources/presentation/income_source_form_page.dart';
 import '../features/income_sources/presentation/income_sources_page.dart';
 import '../features/loans/presentation/loan_detail_page.dart';
@@ -456,6 +457,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                       ),
                       GoRoute(
                         path: 'notifications',
+                        // Only Android has a listener: elsewhere go to the inbox.
+                        redirect: (context, state) =>
+                            ref.read(notificationCaptureProvider).supported ? null : Routes.inbox,
                         builder: (context, state) => const NotificationSettingsPage(),
                       ),
                       GoRoute(

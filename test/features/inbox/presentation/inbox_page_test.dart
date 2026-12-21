@@ -15,6 +15,7 @@ import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/inbox/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_notification_capture.dart';
@@ -261,6 +262,17 @@ void main() {
     final db = await pumpApp(tester, capture: FakeNotificationCapture(supported: false));
     await openInbox(tester);
     expect(find.byTooltip('Leer notificaciones'), findsNothing);
+    await dispose(tester, db);
+  });
+
+  testWidgets('the notifications route redirects to the inbox when unsupported', (tester) async {
+    final db = await pumpApp(tester, capture: FakeNotificationCapture(supported: false));
+    await openInbox(tester);
+    final context = tester.element(find.text('Pendientes de revisión').first);
+    GoRouter.of(context).go('/more/inbox/notifications');
+    await tester.pumpAndSettle();
+    expect(find.text('Apps que Finan escucha'), findsNothing);
+    expect(find.text('No tienes movimientos por revisar'), findsOneWidget);
     await dispose(tester, db);
   });
 
