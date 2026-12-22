@@ -1201,6 +1201,7 @@
   "inboxAlreadyPasted": "Ya pegaste esta alerta",
   "inboxOcrCheckNumbers": "Revisa el monto y la fecha: el lector de imágenes puede confundir números.",
   "inboxShareNoText": "No encontramos texto en lo que compartiste.",
+  "inboxOcrNoText": "No encontramos texto en la captura.",
   "inboxOcrReading": "Leyendo la captura…",
   "inboxOcrButton": "Leer de una captura",
   "inboxOcrReplaceTitle": "¿Reemplazar el texto?",

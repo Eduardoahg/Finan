@@ -97,8 +97,9 @@ void notificationSessionEnd(Ref ref) {
 }
 
 /// Forgets what was shared to Finan and not yet opened when a session ends or
-/// changes owner (and at start when nobody is signed in), so another account
-/// never sees it. Does nothing when cloud is off or sharing is unsupported.
+/// changes owner, so another account never sees it. The first known state never
+/// clears: a share made while signed out opens after sign-in.
+/// Does nothing when cloud is off or sharing is unsupported.
 @Riverpod(keepAlive: true)
 void shareSessionEnd(Ref ref) {
   if (!ref.watch(cloudEnabledProvider)) return;
@@ -109,7 +110,7 @@ void shareSessionEnd(Ref ref) {
     final userId = state is AuthSignedIn ? state.userId : null;
     final previous = owner;
     owner = userId;
-    if (userId != null && (previous == null || previous == userId)) return;
+    if (previous == null || previous == userId) return;
     final share = ref.read(shareInboxProvider);
     if (!share.supported) return;
     unawaited(share.clear());

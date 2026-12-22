@@ -98,7 +98,8 @@ class _ShareRunnerState extends ConsumerState<ShareRunner> with WidgetsBindingOb
       SharedImage() => PasteAlertArgs.sharedImage(),
     };
     final router = ref.read(routerProvider);
-    final here = router.routerDelegate.currentConfiguration.last.matchedLocation;
+    final matches = router.routerDelegate.currentConfiguration.matches;
+    final here = matches.isEmpty ? null : matches.last.matchedLocation;
     if (here == Routes.pasteAlert) {
       // `go` would rebuild the page and lose typed text: the open page takes them.
       ref.read(pasteAlertIncomingProvider.notifier).deliver(args);

@@ -3655,6 +3655,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get inboxShareNoText => 'No encontramos texto en lo que compartiste.';
 
   @override
+  String get inboxOcrNoText => 'No encontramos texto en la captura.';
+
+  @override
   String get inboxOcrReading => 'Leyendo la captura…';
 
   @override

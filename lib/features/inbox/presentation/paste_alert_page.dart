@@ -73,7 +73,7 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
     switch (args) {
       case PasteAlertTextArgs(:final text):
         if (_text.text.isEmpty) {
-          _fill(text, fromImage: false);
+          setState(() => _fill(text, fromImage: false));
         } else {
           // After the frame: a dialog can't open while the tree is building.
           WidgetsBinding.instance.addPostFrameCallback(
@@ -123,24 +123,25 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
   }
 
   /// Shows the outcome of reading an image: the text, or why there is none.
-  Future<void> _showReadResult(Result<String> r) async {
+  Future<void> _showReadResult(Result<String> r, {required bool shared}) async {
     final l10n = context.l10n;
     switch (r) {
       case Ok(:final value) when value.trim().isNotEmpty:
         await _fillAsking(value, fromImage: true);
       case Ok():
-        setState(() => _notice = l10n.inboxShareNoText);
+        setState(() => _notice = shared ? l10n.inboxShareNoText : l10n.inboxOcrNoText);
       case Err(failure: ImageTextFailure(:final reason)):
-        setState(() => _notice = _messageFor(l10n, reason));
+        setState(() => _notice = _messageFor(l10n, reason, shared: shared));
       case Err():
         setState(() => _notice = l10n.inboxError);
     }
   }
 
-  String _messageFor(AppLocalizations l10n, ImageTextError reason) => switch (reason) {
+  String _messageFor(AppLocalizations l10n, ImageTextError reason, {required bool shared}) =>
+      switch (reason) {
     ImageTextError.tooLarge => l10n.inboxOcrTooLarge,
     ImageTextError.unreadable => l10n.inboxOcrUnreadable,
-    ImageTextError.noText => l10n.inboxShareNoText,
+    ImageTextError.noText => shared ? l10n.inboxShareNoText : l10n.inboxOcrNoText,
     ImageTextError.noOcrLanguage => l10n.inboxOcrNoLanguage,
     ImageTextError.needsConnection => l10n.inboxOcrNeedsConnection,
   };
@@ -156,7 +157,7 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
     final r = await ref.read(shareInboxProvider).readSharedImage();
     if (!mounted) return;
     setState(() => _reading = false);
-    await _showReadResult(r);
+    await _showReadResult(r, shared: true);
     await _drainQueuedSharedImage();
   }
 
@@ -206,7 +207,7 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
     final r = await _reader.read(bytes);
     if (!mounted) return;
     setState(() => _reading = false);
-    await _showReadResult(r);
+    await _showReadResult(r, shared: false);
     await _drainQueuedSharedImage();
   }
 

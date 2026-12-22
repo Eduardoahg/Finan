@@ -48,10 +48,13 @@ void main() {
     expect(share.clearCalls, 1);
   });
 
-  test('nobody signed in at start forgets what was shared', () async {
+  test('nobody signed in at start keeps it, also after signing in', () async {
     start(initial: const AuthState.local());
     await settle();
-    expect(share.clearCalls, 1);
+    expect(share.clearCalls, 0);
+    auth.emit(signedIn);
+    await settle();
+    expect(share.clearCalls, 0);
   });
 
   test('staying signed in keeps it', () async {

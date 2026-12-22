@@ -215,7 +215,7 @@ void main() {
   testWidgets('each reader error shows its message', (tester) async {
     final cases = <ImageTextError, String Function(AppLocalizations)>{
       ImageTextError.unreadable: (l) => l.inboxOcrUnreadable,
-      ImageTextError.noText: (l) => l.inboxShareNoText,
+      ImageTextError.noText: (l) => l.inboxOcrNoText,
       ImageTextError.noOcrLanguage: (l) => l.inboxOcrNoLanguage,
       ImageTextError.needsConnection: (l) => l.inboxOcrNeedsConnection,
     };

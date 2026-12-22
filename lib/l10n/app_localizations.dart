@@ -6500,6 +6500,12 @@ abstract class AppLocalizations {
   /// **'No encontramos texto en lo que compartiste.'**
   String get inboxShareNoText;
 
+  /// No description provided for @inboxOcrNoText.
+  ///
+  /// In es, this message translates to:
+  /// **'No encontramos texto en la captura.'**
+  String get inboxOcrNoText;
+
   /// No description provided for @inboxOcrReading.
   ///
   /// In es, this message translates to:
