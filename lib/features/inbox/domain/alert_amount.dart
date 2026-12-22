@@ -32,6 +32,8 @@ abstract final class AlertAmount {
         return baseCurrency;
       case r'rd$':
       case 'rd':
+      case 'peso':
+      case 'pesos':
       case 'pesodominicano':
       case 'pesosdominicanos':
         return 'DOP';

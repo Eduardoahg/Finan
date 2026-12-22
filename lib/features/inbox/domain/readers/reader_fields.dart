@@ -46,13 +46,24 @@ abstract final class ReaderFields {
 
   /// Kind by keywords in lower-cased [lower]; null when none is found.
   static AlertKind? kindOf(String lower) {
-    if (lower.contains('declinad') || lower.contains('rechazad')) return AlertKind.declined;
+    if (lower.contains('declinad') ||
+        lower.contains('rechazad') ||
+        lower.contains('denegad') ||
+        lower.contains('no aprobad') ||
+        lower.contains('no fue aprobad')) {
+      return AlertKind.declined;
+    }
     if (lower.contains('retiro')) return AlertKind.withdrawal;
     if (lower.contains('depósito') ||
         lower.contains('deposito') ||
         lower.contains('crédito a su') ||
         lower.contains('credito a su') ||
-        lower.contains('recibida')) {
+        lower.contains('crédito por') ||
+        lower.contains('credito por') ||
+        lower.contains('nómina') ||
+        lower.contains('nomina') ||
+        lower.contains('has recibido') ||
+        lower.contains('recibiste')) {
       return AlertKind.income;
     }
     if (lower.contains('consumo') ||

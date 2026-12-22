@@ -18,6 +18,13 @@ final class GeneralReader implements AlertReader {
     caseSensitive: false,
   );
   static final _after = RegExp(r'(\d[\d.,]{0,24})\s{0,3}([A-Z]{3})\b');
+  static final _afterWord = RegExp(
+    r'(\d[\d.,]{0,24})\s{0,3}(pesos?|d[oó]lar(?:es)?)\b',
+    caseSensitive: false,
+  );
+
+  /// Words that mark the next amount as a balance, not the movement.
+  static final _balance = RegExp(r'balance|saldo|disponible', caseSensitive: false);
   static final _merchant = RegExp(
     r"\ben\s+([A-Z][A-Z0-9 .&'-]{1,40}?)(?=\s+(?:con|el|por)\b|[,.;]|\n|$)",
   );
@@ -34,14 +41,29 @@ final class GeneralReader implements AlertReader {
       amounts.add((minor: minor, currency: code, explicit: token.trim() != r'$'));
     }
 
+    var previousEnd = 0;
+    var sawBalance = false;
     for (final m in _before.allMatches(text)) {
       final token = m.group(1)!;
       // A three-letter word only counts in upper case (USD, not "por").
       if (token.length == 3 && token != token.toUpperCase()) continue;
+      // Only the words since the previous amount (at most 30 characters)
+      // say whether this one is a balance.
+      final from = m.start - 30 > previousEnd ? m.start - 30 : previousEnd;
+      previousEnd = m.end;
+      if (_balance.hasMatch(text.substring(from, m.start))) {
+        sawBalance = true;
+        continue;
+      }
       add(token, m.group(2)!);
     }
-    if (amounts.isEmpty) {
+    if (amounts.isEmpty && !sawBalance) {
       for (final m in _after.allMatches(text)) {
+        add(m.group(2)!, m.group(1)!);
+      }
+    }
+    if (amounts.isEmpty && !sawBalance) {
+      for (final m in _afterWord.allMatches(text)) {
         add(m.group(2)!, m.group(1)!);
       }
     }

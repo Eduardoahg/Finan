@@ -47,6 +47,61 @@ void main() {
     expect(_read('Pago USD 10.00 el 2026-11-30')!.occurredOn, '2026-11-30');
   });
 
+  test('amount followed by the word pesos is in pesos', () {
+    final r = _read(
+      'Has recibido 2,500 pesos de MARIA G. en tu cuenta de ahorro 9911 el 15/12/2026',
+    )!;
+    expect(r.kind, AlertKind.income);
+    expect(r.amountMinor, 250000);
+    expect(r.currencyCode, 'DOP');
+  });
+
+  test('amount followed by the word dólares is in dollars', () {
+    final r = _read('Compra de 40.00 dólares en TIENDA X')!;
+    expect(r.amountMinor, 4000);
+    expect(r.currencyCode, 'USD');
+  });
+
+  test('"NO aprobada" is declined, not a purchase', () {
+    final r = _read(
+      'Transacción NO aprobada en GASOLINERA DEMO por RD\$2,000.00 con su tarjeta terminada en 6060.',
+    )!;
+    expect(r.kind, AlertKind.declined);
+    expect(r.amountMinor, 200000);
+  });
+
+  test('"denegada" is declined', () {
+    expect(_read('Compra denegada por RD\$500.00')!.kind, AlertKind.declined);
+  });
+
+  test('payroll credit is income', () {
+    final r = _read('Crédito por nómina RD\$ 32,150.75 aplicado a su cuenta 0099 el 30/11/2026')!;
+    expect(r.kind, AlertKind.income);
+    expect(r.amountMinor, 3215075);
+  });
+
+  test('a card payment received is not income (it is a transfer to review)', () {
+    expect(_read('Pago de tarjeta recibido: RD\$ 10,000.00')!.kind, isNot(AlertKind.income));
+  });
+
+  test('available balance is not taken as the amount', () {
+    final r = _read(
+      'Pago de tarjeta recibido: RD\$ 10,000.00. Balance disponible: RD\$ 54,321.00. Tarjeta 7777. 01/12/2026',
+    )!;
+    expect(r.amountMinor, 1000000);
+    expect(r.confidenceBp, 8500);
+  });
+
+  test('balance before the amount is skipped too', () {
+    final r = _read('Su saldo es RD\$ 9,000.00. Consumo de RD\$ 250.00 en COLMADO DEMO')!;
+    expect(r.amountMinor, 25000);
+    expect(r.kind, AlertKind.expense);
+  });
+
+  test('a text with only a balance is not an alert', () {
+    expect(_read('Su balance disponible es RD\$ 54,321.00'), isNull);
+  });
+
   test('text without an amount', () => expect(_read('Hola, ¿cómo estás?'), isNull));
 
   test('impossible date is dropped', () {
