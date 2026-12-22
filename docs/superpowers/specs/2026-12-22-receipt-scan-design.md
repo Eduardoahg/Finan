@@ -29,9 +29,9 @@ Fecha: 2026-12-22. Estado: opción 1 (directo al formulario) aprobada por Eduard
 
 ### Leer la imagen por filas
 
-El texto plano que da hoy el lector no basta: Android agrupa por bloques y Windows separa las columnas, así que «TOTAL» y su monto salen lejos uno de otro (comprobado en Windows con una factura inventada). `ImageTextReader` gana `readLines(bytes)`, que devuelve cada línea con su caja y su inclinación. Dart une en filas las líneas que están a la misma altura (`TextRows.join`), corrigiendo la inclinación de la foto. `read` y Pegar alerta siguen igual.
+El texto plano que da hoy el lector no basta: Android agrupa por bloques y Windows separa las columnas, así que «TOTAL» y su monto salen lejos uno de otro (comprobado en Windows con una factura inventada). `ImageTextReader` gana `readLines(bytes)`, que devuelve cada línea con su caja y su inclinación. Dart une en filas las líneas que están a la misma altura (`TextRows.join`), corrigiendo la inclinación de la foto. Posiciones e inclinación van en enteros, por la regla de no usar `double` en dominio ni datos. `read` y Pegar alerta siguen igual.
 
-- Android: líneas de ML Kit (`line.boundingBox`, `line.angle`).
+- Android: líneas de ML Kit (`line.boundingBox`, y `line.angle` pasado a milésimas).
 - Windows: `OcrResult.Lines()`; sus cajas ya vienen enderezadas, inclinación 0.
 - Web: Tesseract.js con salida `blocks`; inclinación desde `baseline`.
 
@@ -40,7 +40,7 @@ En Android la decodificación cambia para fotos y capturas: respeta la orientaci
 ### Entender la factura (`ReceiptParser`, Dart puro)
 
 - **Monto:** fila con «total» o «a pagar». «Total a pagar», «total general» y similares ganan a «total» solo (propina incluida). Se ignoran subtotal, ITBIS, impuestos, descuento, propina, efectivo, recibido, cambio, devuelta y cantidad de artículos. En una fila con varios montos vale el de la derecha (columna Valor). Si la etiqueta está sola, vale la fila siguiente si solo tiene un monto.
-- **Duda, y entonces sin monto:** totales distintos del mismo rango, un total preferente ilegible, letras mezcladas con los dígitos, dígitos sueltos pegados al monto, monto negativo o ningún total.
+- **Duda, y entonces sin monto:** totales distintos del mismo rango, un total preferente ilegible, letras mezcladas con los dígitos (salvo «oo» en los centavos), dígitos sueltos pegados al monto, monto negativo o ningún total.
 - **Moneda:** la que diga la fila del total; sin símbolo o con `$` es la moneda principal. Si no coincide con la cuenta elegida, el monto no se llena y se avisa.
 - **Fecha:** primero la fila con «fecha». `D/M/A`, `D-M-A`, `D.M.AAAA`, `AAAA-MM-DD` y `21 DIC 2026`. Se ignoran vencimientos, validez del NCF y fechas futuras.
 - **Comercio:** primera fila del encabezado que parezca un nombre (no RNC, NCF, teléfono, dirección, web ni «factura»). Máximo 80 caracteres.

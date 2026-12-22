@@ -112,6 +112,13 @@ abstract final class ReceiptParser {
     return AlertAmount.currencyOf(token, baseCurrency: baseCurrency);
   }
 
+  /// `1 ,250.00`: readers often put a space before the separator.
+  static final _straySpace = RegExp(r'(?<=\d) (?=[.,] ?(?:\d|oo))');
+
+  /// `1,250.oo`: round cents read as letters. Only there; a letter anywhere
+  /// else in an amount is a doubt.
+  static final _roundCents = RegExp(r'(?<=\d[.,] ?)oo(?![a-z0-9])');
+
   /// The rightmost amount of [row], or null when it is missing or doubtful.
   static _Money? _moneyIn(String row, RegExp marks, String baseCurrency) {
     final explicit = _currencyIn(row, marks, baseCurrency);
@@ -121,6 +128,8 @@ abstract final class ReceiptParser {
         .replaceAll(marks, ' ')
         .replaceAll(RegExp(r'[._·]{2,}'), ' ')
         .replaceAll(RegExp(' +'), ' ')
+        .replaceAll(_straySpace, '')
+        .replaceAll(_roundCents, '00')
         .trimRight();
     // A round amount without cents needs its currency next to it: alone it
     // could be a count or a reference.

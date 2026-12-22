@@ -56,6 +56,9 @@ void main() {
       expect(amount(['TOTAL DOP 1250']), 125000);
       expect(amount(['TOTAL ........ 1,250.00']), 125000);
       expect(amount(['TOTAL 1, 250.00']), 125000);
+      // As the Windows reader answers.
+      expect(amount([r'TOTAL RD$ 1 ,250.oo']), 125000);
+      expect(amount([r'TOTAL RD$ 1,250. 00']), 125000);
       expect(amount(['TOTAL (ITBIS INCLUIDO) 1,250.00']), 125000);
     });
 
@@ -104,6 +107,8 @@ void main() {
         ['TOTAL 1, 259. ae'],
         ['TOTAL 1,25O.00'],
         ['TOTAL 1,e59.32'],
+        ['TOTAL 1,2oo.00'],
+        [r'TOTAL RD$ 1,256. ee'],
         ['TOTAL 19@.68'],
         ['TOTAL 1 250.00'],
         ['TOTAL -1,250.00'],
