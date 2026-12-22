@@ -10,6 +10,11 @@
 // (kMaxImageBytes): 10 MB.
 constexpr size_t kOcrMaxImageBytes = 10 * 1024 * 1024;
 
+// Largest image, in pixels, the reader decodes. Checked from the image header
+// before decoding, so a small file with huge dimensions is refused as
+// `unreadable`.
+constexpr uint64_t kOcrMaxImagePixels = 40000000;
+
 // What reading an image produced: either text, or one of the error codes of
 // the `finan/ocr` contract (`tooLarge`, `unreadable`, `noText`,
 // `noOcrLanguage`).
@@ -23,7 +28,7 @@ struct OcrOutcome {
 // Reads the text in |bytes| (PNG, JPEG, BMP, GIF, TIFF...) with the Windows
 // text recognizer (Windows.Media.Ocr). Blocks until done, so it must not run
 // on the UI thread. The calling thread must be in the multi-threaded
-// apartment. Neither the image nor the text is logged.
+// apartment. Never throws. Neither the image nor the text is logged.
 OcrOutcome ReadImageText(const std::vector<uint8_t>& bytes);
 
 #endif  // RUNNER_OCR_READER_H_

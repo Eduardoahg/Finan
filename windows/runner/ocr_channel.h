@@ -12,7 +12,7 @@
 // bytes and replies with the text, or fails with `tooLarge`, `unreadable`,
 // `noText` or `noOcrLanguage`.
 //
-// Reading runs on a worker thread. The worker posts kCompletedMessage to
+// Reading runs on one worker thread, one image at a time. The worker posts kCompletedMessage to
 // |window|, and the host window calls HandleWindowMessage from its message
 // handler, so every reply is sent on the platform thread.
 class OcrChannel {
@@ -32,6 +32,8 @@ class OcrChannel {
 
  private:
   struct State;
+
+  static void RunWorker(std::shared_ptr<State> state);
 
   std::shared_ptr<State> state_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;

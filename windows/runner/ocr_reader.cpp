@@ -59,7 +59,14 @@ SoftwareBitmap Decode(const std::vector<uint8_t>& bytes) {
   const uint32_t width = decoder.PixelWidth();
   const uint32_t height = decoder.PixelHeight();
   if (width == 0 || height == 0) return nullptr;
+  // Checked from the header, before any pixel is decoded: a small file can
+  // claim huge dimensions (decompression bomb).
+  if (static_cast<uint64_t>(width) * height > kOcrMaxImagePixels) {
+    return nullptr;
+  }
 
+  // The scale is applied by the decoder itself, so the full-size bitmap is
+  // never materialized.
   BitmapTransform transform;
   const uint32_t max_side = (std::max)(width, height);
   const uint32_t limit = OcrEngine::MaxImageDimension();
@@ -85,7 +92,9 @@ SoftwareBitmap Decode(const std::vector<uint8_t>& bytes) {
 
 }  // namespace
 
-OcrOutcome ReadImageText(const std::vector<uint8_t>& bytes) {
+namespace {
+
+OcrOutcome ReadImageTextUnguarded(const std::vector<uint8_t>& bytes) {
   if (bytes.size() > kOcrMaxImageBytes) return Error("tooLarge");
   if (bytes.empty()) return Error("unreadable");
 
@@ -123,4 +132,15 @@ OcrOutcome ReadImageText(const std::vector<uint8_t>& bytes) {
                                  [](wchar_t c) { return iswspace(c) != 0; });
   if (blank) return Error("noText");
   return OcrOutcome{std::string(), winrt::to_string(joined)};
+}
+
+}  // namespace
+
+OcrOutcome ReadImageText(const std::vector<uint8_t>& bytes) {
+  try {
+    return ReadImageTextUnguarded(bytes);
+  } catch (...) {
+    // Anything not handled above (allocation, text conversion...).
+    return Error("unreadable");
+  }
 }

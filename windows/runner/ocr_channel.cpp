@@ -4,6 +4,7 @@
 #include <winrt/base.h>
 
 #include <cstdint>
+#include <deque>
 #include <map>
 #include <mutex>
 #include <thread>
@@ -16,15 +17,19 @@
 using MethodResultPtr =
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>;
 
-// Shared by the channel (platform thread) and the worker threads. Workers
-// only touch it under |mutex|; the method results themselves are only used on
-// the platform thread.
+// Shared by the channel (platform thread) and the worker thread. The worker
+// only touches it under |mutex|; the method results themselves are only used
+// on the platform thread.
 struct OcrChannel::State {
   std::mutex mutex;
-  // Null once the channel is gone: late workers drop their outcome.
+  // Null once the channel is gone: the worker stops and drops its outcome.
   HWND window = nullptr;
   uint64_t next_id = 1;
   std::map<uint64_t, MethodResultPtr> pending;
+  // Images waiting for the worker. One worker reads them one at a time, so
+  // decodes never run in parallel.
+  std::deque<std::pair<uint64_t, std::vector<uint8_t>>> queue;
+  bool worker_running = false;
   std::vector<std::pair<uint64_t, OcrOutcome>> finished;
 };
 
@@ -40,6 +45,63 @@ void Reply(flutter::MethodResult<flutter::EncodableValue>& result,
 }
 
 }  // namespace
+
+// Reads queued images one by one until the queue is empty or the channel is
+// gone. Never lets an exception escape the thread.
+void OcrChannel::RunWorker(std::shared_ptr<State> state) {
+  bool apartment = false;
+  try {
+    winrt::init_apartment(winrt::apartment_type::multi_threaded);
+    apartment = true;
+  } catch (...) {
+  }
+  uint64_t current = 0;  // The read in progress, 0 when none.
+  try {
+    for (;;) {
+      std::pair<uint64_t, std::vector<uint8_t>> job;
+      {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        if (state->queue.empty() || state->window == nullptr) {
+          state->queue.clear();
+          state->worker_running = false;
+          break;
+        }
+        job = std::move(state->queue.front());
+        state->queue.pop_front();
+        current = job.first;
+      }
+      OcrOutcome outcome = apartment
+                               ? ReadImageText(job.second)
+                               : OcrOutcome{"unreadable", std::string()};
+      job.second = std::vector<uint8_t>();
+
+      std::lock_guard<std::mutex> lock(state->mutex);
+      if (state->window == nullptr) continue;
+      state->finished.emplace_back(job.first, std::move(outcome));
+      current = 0;
+      ::PostMessage(state->window, kCompletedMessage, 0, 0);
+    }
+  } catch (...) {
+    // Allocation failed: answer the read in progress and the queued ones as
+    // unreadable. If even that fails they stay unanswered, but the thread
+    // still ends cleanly.
+    std::lock_guard<std::mutex> lock(state->mutex);
+    state->worker_running = false;
+    try {
+      if (state->window != nullptr) {
+        const OcrOutcome failed{"unreadable", std::string()};
+        if (current != 0) state->finished.emplace_back(current, failed);
+        for (auto& queued : state->queue) {
+          state->finished.emplace_back(queued.first, failed);
+        }
+        ::PostMessage(state->window, kCompletedMessage, 0, 0);
+      }
+    } catch (...) {
+    }
+    state->queue.clear();
+  }
+  if (apartment) winrt::uninit_apartment();
+}
 
 OcrChannel::OcrChannel(flutter::BinaryMessenger* messenger, HWND window)
     : state_(std::make_shared<State>()),
@@ -71,29 +133,38 @@ OcrChannel::OcrChannel(flutter::BinaryMessenger* messenger, HWND window)
         if (!state) return;
 
         uint64_t id;
+        bool start_worker = false;
         {
           std::lock_guard<std::mutex> lock(state->mutex);
           id = state->next_id++;
           state->pending.emplace(id, std::move(result));
+          state->queue.emplace_back(id, *bytes);
+          if (!state->worker_running) {
+            state->worker_running = true;
+            start_worker = true;
+          }
         }
-        std::thread([state, id, image = *bytes]() {
-          OcrOutcome outcome{"unreadable", std::string()};
-          bool apartment = false;
-          try {
-            winrt::init_apartment(winrt::apartment_type::multi_threaded);
-            apartment = true;
-          } catch (const winrt::hresult_error&) {
+        if (!start_worker) return;
+        try {
+          std::thread(RunWorker, state).detach();
+        } catch (...) {
+          // No thread: fail every queued read, here on the platform thread.
+          std::vector<MethodResultPtr> failed;
+          {
+            std::lock_guard<std::mutex> lock(state->mutex);
+            state->worker_running = false;
+            for (auto& job : state->queue) {
+              auto it = state->pending.find(job.first);
+              if (it == state->pending.end()) continue;
+              failed.push_back(std::move(it->second));
+              state->pending.erase(it);
+            }
+            state->queue.clear();
           }
-          if (apartment) {
-            outcome = ReadImageText(image);
-            winrt::uninit_apartment();
+          for (auto& failed_result : failed) {
+            failed_result->Error("unreadable");
           }
-
-          std::lock_guard<std::mutex> lock(state->mutex);
-          if (state->window == nullptr) return;
-          state->finished.emplace_back(id, std::move(outcome));
-          ::PostMessage(state->window, kCompletedMessage, 0, 0);
-        }).detach();
+        }
       });
 }
 
@@ -104,6 +175,7 @@ OcrChannel::~OcrChannel() {
     std::lock_guard<std::mutex> lock(state_->mutex);
     state_->window = nullptr;
     state_->finished.clear();
+    state_->queue.clear();
     dropped.swap(state_->pending);
   }
   // |dropped| goes away here, on the platform thread, without replies: the
