@@ -32,12 +32,29 @@ object SharedHolder {
         generation++
     }
 
+    /**
+     * Starts receiving an image: drops whatever was pending and returns the
+     * ticket [putImage] must present. A newer share, [putText] or [clear]
+     * moves the generation on, so a late read can never bring back a share
+     * that was replaced or forgotten (for example at the end of a session).
+     */
     @Synchronized
-    fun putImage(value: SharedImage) {
+    fun beginImage(): Long {
+        text = null
+        image = null
+        imageAnnounced = true
+        generation++
+        return generation
+    }
+
+    /** Keeps the image read under [ticket]; false (and discarded) if it is stale. */
+    @Synchronized
+    fun putImage(value: SharedImage, ticket: Long): Boolean {
+        if (generation != ticket) return false
         text = null
         image = value
         imageAnnounced = false
-        generation++
+        return true
     }
 
     /** Whether Dart has something new to take. */

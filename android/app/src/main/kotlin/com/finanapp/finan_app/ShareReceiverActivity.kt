@@ -9,8 +9,12 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.OpenableColumns
 import java.io.ByteArrayOutputStream
+import java.io.Closeable
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Receives text and images shared from other apps. It has no UI: it keeps
@@ -30,19 +34,39 @@ class ShareReceiverActivity : Activity() {
             } catch (e: Exception) {
                 null
             }
+            // Reserved now, on the main thread: anything shared or cleared
+            // while the read runs makes this ticket stale.
+            val ticket = SharedHolder.beginImage()
             val app = applicationContext
             val main = Handler(Looper.getMainLooper())
+            val done = AtomicBoolean(false)
+            val stream = AtomicReference<Closeable?>(null)
+            // Hands over the outcome once: from the read, or from the deadline.
+            fun settle(image: SharedHolder.SharedImage) {
+                if (!done.compareAndSet(false, true)) return
+                SharedHolder.putImage(image, ticket)
+                openMainAndFinish()
+            }
+            val deadline = Runnable {
+                if (done.get()) return@Runnable
+                // A provider that never answers: give up first (the reader
+                // checks this after publishing its stream), then close the
+                // stream off the main thread, as closing may block too.
+                settle(SharedHolder.SharedImage(null, "unreadable"))
+                stream.get()?.let { open -> Thread { closeQuietly(open) }.start() }
+            }
             try {
+                main.postDelayed(deadline, READ_TIMEOUT_MS)
                 Thread {
-                    val image = readImage(app, uri)
+                    val image = readImage(app, uri, stream, done)
                     main.post {
-                        SharedHolder.putImage(image)
-                        openMainAndFinish()
+                        main.removeCallbacks(deadline)
+                        settle(image)
                     }
                 }.start()
             } catch (e: Throwable) {
-                SharedHolder.putImage(SharedHolder.SharedImage(null, "unreadable"))
-                openMainAndFinish()
+                main.removeCallbacks(deadline)
+                settle(SharedHolder.SharedImage(null, "unreadable"))
             }
             return
         }
@@ -90,14 +114,30 @@ class ShareReceiverActivity : Activity() {
         // Same cut as AlertReaders.maxInputChars in Dart.
         const val MAX_TEXT_CHARS = 10_000
 
+        // Longest a shared image may take to read before it counts as unreadable.
+        const val READ_TIMEOUT_MS = 15_000L
+
+        fun closeQuietly(closeable: Closeable) {
+            try {
+                closeable.close()
+            } catch (e: Exception) {
+                // Already broken: nothing to do.
+            }
+        }
+
         /** Bytes behind [uri] (at most 10 MB), or why they can't be used. Off the main thread. */
-        fun readImage(context: Context, uri: Uri?): SharedHolder.SharedImage =
+        fun readImage(
+            context: Context,
+            uri: Uri?,
+            stream: AtomicReference<Closeable?>,
+            givenUp: AtomicBoolean,
+        ): SharedHolder.SharedImage =
             try {
                 // Only content Uris: a file Uri could point inside Finan's own storage.
                 if (uri == null || uri.scheme != ContentResolver.SCHEME_CONTENT) {
                     throw OcrFailure("unreadable")
                 }
-                SharedHolder.SharedImage(readBounded(context, uri), null)
+                SharedHolder.SharedImage(readBounded(context, uri, stream, givenUp), null)
             } catch (e: OcrFailure) {
                 SharedHolder.SharedImage(null, e.code)
             } catch (e: Exception) {
@@ -110,7 +150,13 @@ class ShareReceiverActivity : Activity() {
          * Refuses more than 10 MB: by the size the provider reports, and again
          * while reading. A Uri that can't be opened is `unreadable`.
          */
-        fun readBounded(context: Context, uri: Uri): ByteArray {
+        fun readBounded(
+            context: Context,
+            uri: Uri,
+            stream: AtomicReference<Closeable?>,
+            givenUp: AtomicBoolean,
+        ): ByteArray {
+            val started = SystemClock.elapsedRealtime()
             val resolver = context.contentResolver
             try {
                 val size = resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
@@ -125,11 +171,21 @@ class ShareReceiverActivity : Activity() {
                 // Some providers don't answer queries; the bounded read below still decides.
             }
             val input = resolver.openInputStream(uri) ?: throw OcrFailure("unreadable")
-            input.use { stream ->
+            // Lets the deadline close it if the provider stops answering.
+            stream.set(input)
+            if (givenUp.get()) {
+                // The deadline passed while opening: nobody will close it for us.
+                closeQuietly(input)
+                throw OcrFailure("unreadable")
+            }
+            input.use { source ->
                 val out = ByteArrayOutputStream()
                 val buffer = ByteArray(64 * 1024)
                 while (true) {
-                    val n = stream.read(buffer)
+                    if (givenUp.get() || SystemClock.elapsedRealtime() - started > READ_TIMEOUT_MS) {
+                        throw OcrFailure("unreadable")
+                    }
+                    val n = source.read(buffer)
                     if (n < 0) break
                     out.write(buffer, 0, n)
                     if (out.size() > ImageOcr.MAX_BYTES) throw OcrFailure("tooLarge")
