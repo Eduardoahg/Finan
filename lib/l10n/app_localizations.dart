@@ -6506,6 +6506,60 @@ abstract class AppLocalizations {
   /// **'Leyendo la captura…'**
   String get inboxOcrReading;
 
+  /// No description provided for @inboxOcrButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Leer de una captura'**
+  String get inboxOcrButton;
+
+  /// No description provided for @inboxOcrReplaceTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Reemplazar el texto?'**
+  String get inboxOcrReplaceTitle;
+
+  /// No description provided for @inboxOcrReplaceBody.
+  ///
+  /// In es, this message translates to:
+  /// **'El texto que escribiste se cambiará por el de la captura.'**
+  String get inboxOcrReplaceBody;
+
+  /// No description provided for @inboxOcrReplace.
+  ///
+  /// In es, this message translates to:
+  /// **'Reemplazar'**
+  String get inboxOcrReplace;
+
+  /// No description provided for @inboxOcrReplaceCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get inboxOcrReplaceCancel;
+
+  /// No description provided for @inboxOcrTooLarge.
+  ///
+  /// In es, this message translates to:
+  /// **'La imagen es muy grande o no se puede abrir.'**
+  String get inboxOcrTooLarge;
+
+  /// No description provided for @inboxOcrUnreadable.
+  ///
+  /// In es, this message translates to:
+  /// **'La imagen es muy grande o no se puede abrir.'**
+  String get inboxOcrUnreadable;
+
+  /// No description provided for @inboxOcrNoLanguage.
+  ///
+  /// In es, this message translates to:
+  /// **'Windows no tiene un idioma con reconocimiento de texto. Agrégalo en Configuración > Hora e idioma.'**
+  String get inboxOcrNoLanguage;
+
+  /// No description provided for @inboxOcrNeedsConnection.
+  ///
+  /// In es, this message translates to:
+  /// **'Necesitas conexión la primera vez que lees una captura en la web.'**
+  String get inboxOcrNeedsConnection;
+
   /// No description provided for @inboxApprovedCount.
   ///
   /// In es, this message translates to:

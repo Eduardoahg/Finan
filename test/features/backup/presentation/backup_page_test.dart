@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_saver/file_saver.dart';
 import 'package:finan_app/app/app.dart';
@@ -9,6 +10,7 @@ import 'package:finan_app/features/backup/domain/backup_cipher.dart';
 import 'package:finan_app/features/backup/domain/backup_models.dart';
 import 'package:finan_app/features/backup/presentation/file_io.dart';
 import 'package:finan_app/features/backup/providers.dart';
+import 'package:finan_app/features/inbox/domain/image_text_reader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,6 +39,9 @@ class _FakeFiles implements FileIo {
     this.maxBytes = maxBytes;
     return toPick;
   }
+
+  @override
+  Future<Uint8List?> pickImageBytes({int maxBytes = kMaxImageBytes}) async => null;
 }
 
 /// The real one works in another isolate, which a widget test cannot wait for.

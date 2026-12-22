@@ -1,14 +1,17 @@
 import 'dart:async' show unawaited;
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../../core/navigation/pop_or_go.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
+import '../../backup/presentation/file_io.dart';
 import '../domain/image_text_reader.dart';
 import '../domain/inbox_repository.dart';
 import '../domain/readers/alert_reader.dart';
@@ -32,6 +35,7 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
   late final ImageTextReader _reader;
   var _busy = false;
   var _reading = false;
+  var _picking = false;
   var _fromImage = false;
   String? _notice;
 
@@ -40,14 +44,15 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
     super.initState();
     _reader = ref.read(imageTextReaderProvider);
     final args = widget.args;
-    if (args != null) _applyArgs(args, ask: false);
+    if (args != null) _applyArgs(args);
   }
 
   @override
   void didUpdateWidget(PasteAlertPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     final args = widget.args;
-    if (args != null && args != oldWidget.args) _applyArgs(args, ask: true);
+    // By identity: every share is its own object, even two images in a row.
+    if (args != null && !identical(args, oldWidget.args)) _applyArgs(args);
   }
 
   @override
@@ -57,13 +62,18 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
     super.dispose();
   }
 
-  /// Puts what was shared into the field. With [ask] and text already typed it
-  /// leaves the field alone, until the page asks before replacing it.
-  void _applyArgs(PasteAlertArgs args, {required bool ask}) {
-    if (ask && _text.text.isNotEmpty) return;
+  /// Puts what was shared into the field, asking first when text is typed.
+  void _applyArgs(PasteAlertArgs args) {
     switch (args) {
       case PasteAlertTextArgs(:final text):
-        _fill(text, fromImage: false);
+        if (_text.text.isEmpty) {
+          _fill(text, fromImage: false);
+        } else {
+          // After the frame: a dialog can't open while the tree is building.
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => unawaited(_fillAsking(text, fromImage: false)),
+          );
+        }
       case PasteAlertSharedImageArgs():
         // After the first frame, so the progress shows and `context` is ready.
         WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_readSharedImage()));
@@ -79,24 +89,101 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
     _notice = null;
   }
 
-  Future<void> _readSharedImage() async {
+  /// Fills the field; with text already typed it asks before replacing it.
+  Future<void> _fillAsking(String text, {required bool fromImage}) async {
     if (!mounted) return;
+    if (_text.text.isNotEmpty) {
+      final l10n = context.l10n;
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.inboxOcrReplaceTitle),
+          content: Text(l10n.inboxOcrReplaceBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.inboxOcrReplaceCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.inboxOcrReplace),
+            ),
+          ],
+        ),
+      );
+      if (replace != true || !mounted) return;
+    }
+    setState(() => _fill(text, fromImage: fromImage));
+  }
+
+  /// Shows the outcome of reading an image: the text, or why there is none.
+  Future<void> _showReadResult(Result<String> r) async {
+    final l10n = context.l10n;
+    switch (r) {
+      case Ok(:final value) when value.trim().isNotEmpty:
+        await _fillAsking(value, fromImage: true);
+      case Ok():
+        setState(() => _notice = l10n.inboxShareNoText);
+      case Err(failure: ImageTextFailure(:final reason)):
+        setState(() => _notice = _messageFor(l10n, reason));
+      case Err():
+        setState(() => _notice = l10n.inboxError);
+    }
+  }
+
+  String _messageFor(AppLocalizations l10n, ImageTextError reason) => switch (reason) {
+    ImageTextError.tooLarge => l10n.inboxOcrTooLarge,
+    ImageTextError.unreadable => l10n.inboxOcrUnreadable,
+    ImageTextError.noText => l10n.inboxShareNoText,
+    ImageTextError.noOcrLanguage => l10n.inboxOcrNoLanguage,
+    ImageTextError.needsConnection => l10n.inboxOcrNeedsConnection,
+  };
+
+  Future<void> _readSharedImage() async {
+    if (!mounted || _reading || _picking) return;
     setState(() => _reading = true);
     final r = await ref.read(shareInboxProvider).readSharedImage();
     if (!mounted) return;
+    setState(() => _reading = false);
+    await _showReadResult(r);
+  }
+
+  Future<void> _readScreenshot() async {
+    if (_reading || _picking) return;
+    final l10n = context.l10n;
+    setState(() => _picking = true);
+    final Uint8List? bytes;
+    try {
+      bytes = await ref.read(fileIoProvider).pickImageBytes();
+    } on FormatException {
+      if (!mounted) return;
+      setState(() {
+        _picking = false;
+        _notice = l10n.inboxOcrTooLarge;
+      });
+      return;
+    } on Object catch (error, stack) {
+      AppLogger.error('Picking an image failed', error, stack);
+      if (!mounted) return;
+      setState(() {
+        _picking = false;
+        _notice = l10n.inboxOcrUnreadable;
+      });
+      return;
+    }
+    if (!mounted) return;
+    if (bytes == null) {
+      setState(() => _picking = false);
+      return;
+    }
     setState(() {
-      _reading = false;
-      switch (r) {
-        case Ok(:final value) when value.trim().isNotEmpty:
-          _fill(value, fromImage: true);
-        case Ok():
-          _notice = context.l10n.inboxShareNoText;
-        case Err(failure: ImageTextFailure(reason: ImageTextError.noText)):
-          _notice = context.l10n.inboxShareNoText;
-        case Err():
-          _notice = context.l10n.inboxError;
-      }
+      _picking = false;
+      _reading = true;
     });
+    final r = await _reader.read(bytes);
+    if (!mounted) return;
+    setState(() => _reading = false);
+    await _showReadResult(r);
   }
 
   Future<void> _read() async {
@@ -152,6 +239,14 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
                 ],
                 const SizedBox(height: Insets.md),
                 FilledButton(onPressed: _busy ? null : _read, child: Text(l10n.inboxRead)),
+                if (_reader.supported) ...[
+                  const SizedBox(height: Insets.sm),
+                  OutlinedButton.icon(
+                    onPressed: _reading || _picking ? null : _readScreenshot,
+                    icon: const Icon(Icons.image_outlined),
+                    label: Text(l10n.inboxOcrButton),
+                  ),
+                ],
               ],
             ),
           ),

@@ -3658,6 +3658,35 @@ class AppLocalizationsEs extends AppLocalizations {
   String get inboxOcrReading => 'Leyendo la captura…';
 
   @override
+  String get inboxOcrButton => 'Leer de una captura';
+
+  @override
+  String get inboxOcrReplaceTitle => '¿Reemplazar el texto?';
+
+  @override
+  String get inboxOcrReplaceBody => 'El texto que escribiste se cambiará por el de la captura.';
+
+  @override
+  String get inboxOcrReplace => 'Reemplazar';
+
+  @override
+  String get inboxOcrReplaceCancel => 'Cancelar';
+
+  @override
+  String get inboxOcrTooLarge => 'La imagen es muy grande o no se puede abrir.';
+
+  @override
+  String get inboxOcrUnreadable => 'La imagen es muy grande o no se puede abrir.';
+
+  @override
+  String get inboxOcrNoLanguage =>
+      'Windows no tiene un idioma con reconocimiento de texto. Agrégalo en Configuración > Hora e idioma.';
+
+  @override
+  String get inboxOcrNeedsConnection =>
+      'Necesitas conexión la primera vez que lees una captura en la web.';
+
+  @override
   String inboxApprovedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

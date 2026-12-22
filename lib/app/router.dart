@@ -454,8 +454,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'paste',
                         parentNavigatorKey: _rootKey,
-                        builder: (context, state) =>
-                            PasteAlertPage(args: state.extra as PasteAlertArgs?),
+                        builder: (context, state) => PasteAlertPage(
+                          args: state.extra is PasteAlertArgs
+                              ? state.extra as PasteAlertArgs
+                              : null,
+                        ),
                       ),
                       GoRoute(
                         path: 'notifications',

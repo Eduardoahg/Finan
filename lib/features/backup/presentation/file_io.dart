@@ -6,6 +6,7 @@ import 'package:file_saver/file_saver.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/logging/app_logger.dart';
+import '../../inbox/domain/image_text_reader.dart' show kMaxImageBytes;
 import '../domain/backup_models.dart';
 
 part 'file_io.g.dart';
@@ -37,6 +38,25 @@ class FileIo {
       AppLogger.error('Saving file failed', error, stack);
       return false;
     }
+  }
+
+  /// Lets the user pick an image. Returns null when cancelled; throws
+  /// [FormatException] for images over [maxBytes].
+  Future<Uint8List?> pickImageBytes({int maxBytes = kMaxImageBytes}) async {
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp'],
+    );
+    if (file == null) return null;
+    final length = await file.length();
+    if (length != null && length > maxBytes) {
+      throw const FormatException('La imagen es demasiado grande');
+    }
+    final bytes = await file.readAsBytes();
+    if (bytes.length > maxBytes) {
+      throw const FormatException('La imagen es demasiado grande');
+    }
+    return bytes;
   }
 
   /// Lets the user pick a text file. Returns null when cancelled; throws
