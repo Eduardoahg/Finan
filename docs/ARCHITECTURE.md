@@ -37,8 +37,8 @@ Las versiones exactas se fijan en la Fase 1 con `flutter pub add` (última estab
 | Biometría | `local_auth` | ✔ | ✔ | — | 4 | Huella/rostro en Android; Windows Hello opcional. |
 | Nube | `supabase_flutter` | ✔ | ✔ | ✔ | 4 (parte 1: auth; parte 2: sync) | Auth por OTP de correo (tipo de flujo por defecto del paquete, PKCE; sin redirección, ver §5.5) + Postgres + Realtime. |
 | Conectividad | `connectivity_plus` | ✔ | ✔ | ✔ | 4 | Solo como pista; la verdad es el resultado de la llamada. |
-| HTTP | `http` | ✔ | ✔ | ✔ | 5 | Proveedores de IA y Gmail REST. |
-| Google OAuth | `google_sign_in` (A/Web) + loopback PKCE propio (W) | ✔ | ✔ | ✔ | 5 | Ver §7.2. |
+| HTTP | `http` | ✔ | ✔ | ✔ | 5 | Proveedores de IA. |
+| Lector de imágenes (OCR) | ML Kit Text Recognition `com.google.mlkit:text-recognition:16.0.1` (Gradle, A); `Windows.Media.Ocr` del sistema (W); Tesseract.js 7.0.0 vendido en `web/ocr/` (Web) | ✔ | ✔ | ✔ | 5 (parte 3) | Sin plugin de Flutter ni paquete de pub: canal propio `finan/ocr` en A/W, `dart:js_interop` en Web. Todo en el dispositivo, sin nube. Ver §7.2. |
 | Tests | `flutter_test`, `mocktail` | | | | 1 | DB en memoria con `NativeDatabase.memory()`. |
 | Lints | `flutter_lints` + reglas extra | | | | 1 | |
 
@@ -243,7 +243,7 @@ Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `tran
 
 **Tablas solo locales (no se sincronizan)**
 - `pending_items` (v8; v9 amplía `source` y añade `raw_text`/`source_label`, bandeja de revisión, **solo local**: sin `user_id` ni columnas de sync, no va al respaldo JSON): `source` (`email|paste|csv|ai|notification`) · `payload_json` (borrador validado, máx. 4096 bytes) · `confidence_bp` int 0–10 000 · `dedupe_hash` · `source_ref_hash` nullable (único entre `pending`) · `status` (`pending|approved|rejected`) · `transaction_id` nullable → `transactions` · `created_at` · `decided_at` nullable · `raw_text` nullable (máx. 2 000; solo notificaciones «No la entendí», se borra al decidir) · `source_label` nullable (máx. 60; nombre de la app). Al aprobar se crea la transacción real en una sola transacción SQL. Aprobados y descartados se borran a los 30 días. Diseño: `docs/superpowers/specs/2026-12-20-phase5-part1-inbox-paste-design.md`.
-- `processed_messages` (v8, solo local): `message_id_hash` (SHA-256), `processed_at`. Evita reprocesar mensajes; no guarda el cuerpo. Se crea vacía en la parte 1. La parte 2 (notificaciones) guarda ahí dos marcas por notificación: `package|key|postTime` (una misma entrega no se procesa dos veces) y `content|package|key|texto` (una re-publicación con otra hora no crea otro pendiente tras aprobar o descartar). Se conservan siempre; Gmail (parte 3) la reutilizará.
+- `processed_messages` (v8, solo local): `message_id_hash` (SHA-256), `processed_at`. Evita reprocesar mensajes; no guarda el cuerpo. Se crea vacía en la parte 1. La parte 2 (notificaciones) guarda ahí dos marcas por notificación: `package|key|postTime` (una misma entrega no se procesa dos veces) y `content|package|key|texto` (una re-publicación con otra hora no crea otro pendiente tras aprobar o descartar). Se conservan siempre.
 - `app_meta`: versión de semilla, flags de migración y, de la sync, `sync.clock_skew_ms` (servidor − local), `sync.stamp_hwm_ms` (sello `updated_at` más alto visto, ver §6.2), `sync.last_success_ms` y `sync.first_pull_pending` (la primera descarga de la cuenta no terminó). `adopted_legacy` marca la base que recibió la copia de `finan` (§6.1).
 - `sync_cursors` (solo local, no se sincroniza; esquema local v7): `table_name` text PK, `cursor_us` int + `cursor_id` text (default `''`): posición keyset `(server_updated_at en µs UTC, id)` de la última fila recibida de esa tabla. Un upsert en lote sella todas las filas con el mismo `now()`, así que el `id` desempata; el pull pide primero las filas con el mismo sello e `id` mayor y luego las de sello posterior.
 
@@ -423,7 +423,8 @@ Parte 1 (servidor y cuentas): puerta de entrada (Bienvenida, ver §5.5), inicio/
 ```
  Fuentes                  Extracción                       Validación              Destino
  ─────────                ───────────                      ──────────              ───────
- Gmail (opcional) ┐
+ Compartir (A)    ┐
+ Captura (A/W/Web)┤
  Pegar texto      ├──► 1. Parser local (regex/reglas) ──► Validador de esquema ──► pending_items
  Subir CSV        ┘       └─ si no reconoce y el usuario     (Dart, estricto)        (bandeja)
                             lo permite ─► 2. IA (BYOK) ──────────┘                       │
@@ -436,14 +437,11 @@ Parte 1 (servidor y cuentas): puerta de entrada (Bienvenida, ver §5.5), inicio/
 
 Ningún camino escribe en `transactions` sin pasar por la bandeja y una acción explícita del usuario.
 
-### 7.2 Gmail (opcional)
-- Scope único: `https://www.googleapis.com/auth/gmail.readonly`. OAuth 2.0 Authorization Code + **PKCE**, `state` aleatorio validado.
-  - Android y Web: `google_sign_in` con scope incremental.
-  - Windows: flujo loopback (`http://127.0.0.1:<puerto aleatorio>`) con PKCE y navegador del sistema.
-- Consulta acotada: `from:(<remitentes configurados por el usuario>) newer_than:<N>d`. Lista blanca de remitentes editable; nada fuera de ella se descarga.
-- Se procesa en el dispositivo; se guarda solo `message_id` hasheado y el borrador extraído. El cuerpo del correo no se persiste.
-- Refresh token en secure storage (A/W); en Web solo token de acceso en memoria.
-- **Aviso honesto de costo $0**: `gmail.readonly` es un scope *restringido* de Google. Para uso personal funciona gratis con la app OAuth en modo "Testing" (hasta 100 usuarios de prueba; los tokens caducan cada 7 días y hay que reconectar). Publicarla para el público exige verificación de Google y una auditoría de seguridad de pago. Por eso "Pegar texto / subir CSV" es el camino principal y Gmail un extra.
+### 7.2 Compartir y capturas (parte 3)
+- **Compartir (Android)**: otra app comparte texto o una imagen a Finan (`ShareReceiverActivity`, sin interfaz) y llega a «Pegar alerta» por `extra` de go_router, nunca por la URL, cuando la app ya está lista y desbloqueada.
+- **Captura (Android, Windows, Web)**: botón «Leer de una captura» en «Pegar alerta». La imagen se lee en el dispositivo (ML Kit, `Windows.Media.Ocr`, Tesseract.js) y el texto reemplaza al del campo; la persona lo revisa y toca «Leer». Nada crea un pendiente sin ese toque.
+- Ni la imagen ni el texto se guardan en base, archivos ni logs. Límite de imagen: 10 MB; el texto se recorta a 10 000 caracteres.
+- **Gmail con OAuth, descartado (2026-12-22)**: `gmail.readonly` es un scope *restringido* de Google. Gratis solo funciona con la app en modo "Testing" (hasta 100 usuarios; los tokens caducan cada 7 días y hay que reconectar), y publicarla exige verificación de Google y una auditoría de seguridad de pago. Compartir y capturas dan el mismo resultado sin cuenta de Google ni costo. Detalle y alternativas en `docs/superpowers/specs/2026-12-22-phase5-part3-share-and-screenshot-design.md`.
 
 ### 7.3 Parser local determinista
 - Interfaz `BankAlertParser { bool canParse(Source s); ParsedDraft? parse(String text); }`.

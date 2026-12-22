@@ -15,10 +15,14 @@ import '../sync/providers.dart';
 import '../transactions/providers.dart';
 import 'data/drift_inbox_repository.dart';
 import 'data/notification_capture_channel.dart';
+import 'data/unsupported_image_text_reader.dart';
+import 'data/unsupported_share_inbox.dart';
+import 'domain/image_text_reader.dart';
 import 'domain/inbox_repository.dart';
 import 'domain/notification_capture.dart';
 import 'domain/notification_ingestor.dart';
 import 'domain/pending_item.dart';
+import 'domain/share_inbox.dart';
 
 part 'providers.g.dart';
 
@@ -42,9 +46,17 @@ Stream<int> pendingCount(Ref ref) => ref.watch(inboxRepositoryProvider).watchPen
 @Riverpod(keepAlive: true)
 NotificationCapture notificationCapture(Ref ref) => MethodChannelNotificationCapture();
 
+@Riverpod(keepAlive: true)
+ImageTextReader imageTextReader(Ref ref) => UnsupportedImageTextReader();
+
+@Riverpod(keepAlive: true)
+ShareInbox shareInbox(Ref ref) => UnsupportedShareInbox();
+
 @riverpod
-NotificationIngestor notificationIngestor(Ref ref) =>
-    NotificationIngestor(ref.watch(notificationCaptureProvider), ref.watch(inboxRepositoryProvider));
+NotificationIngestor notificationIngestor(Ref ref) => NotificationIngestor(
+  ref.watch(notificationCaptureProvider),
+  ref.watch(inboxRepositoryProvider),
+);
 
 /// True while the local database can be opened: always with cloud off, and
 /// with cloud on once a session exists and its account database is prepared.

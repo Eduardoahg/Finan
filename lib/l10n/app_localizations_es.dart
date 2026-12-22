@@ -3648,6 +3648,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get inboxAlreadyPasted => 'Ya pegaste esta alerta';
 
   @override
+  String get inboxOcrCheckNumbers =>
+      'Revisa el monto y la fecha: el lector de imágenes puede confundir números.';
+
+  @override
+  String get inboxShareNoText => 'No encontramos texto en lo que compartiste.';
+
+  @override
+  String get inboxOcrReading => 'Leyendo la captura…';
+
+  @override
   String inboxApprovedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

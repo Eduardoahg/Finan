@@ -81,3 +81,13 @@ final class UpdateFailure extends Failure {
   const UpdateFailure.rejected()
     : super('El sistema no aceptó la actualización. Descárgala e instálala a mano');
 }
+
+/// Why the text of an image could not be read.
+enum ImageTextError { tooLarge, unreadable, noText, noOcrLanguage, needsConnection }
+
+/// The text of an image could not be read. [reason] picks the message to show.
+final class ImageTextFailure extends Failure {
+  const ImageTextFailure(this.reason) : super('No se pudo leer el texto de la imagen');
+
+  final ImageTextError reason;
+}

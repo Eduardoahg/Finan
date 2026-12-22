@@ -26,6 +26,7 @@ import '../features/goals/presentation/goals_page.dart';
 import '../features/inbox/domain/pending_item.dart';
 import '../features/inbox/presentation/inbox_page.dart';
 import '../features/inbox/presentation/notification_settings_page.dart';
+import '../features/inbox/presentation/paste_alert_args.dart';
 import '../features/inbox/presentation/paste_alert_page.dart';
 import '../features/inbox/presentation/pending_edit_page.dart';
 import '../features/inbox/providers.dart';
@@ -453,7 +454,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'paste',
                         parentNavigatorKey: _rootKey,
-                        builder: (context, state) => const PasteAlertPage(),
+                        builder: (context, state) =>
+                            PasteAlertPage(args: state.extra as PasteAlertArgs?),
                       ),
                       GoRoute(
                         path: 'notifications',

@@ -6488,6 +6488,24 @@ abstract class AppLocalizations {
   /// **'Ya pegaste esta alerta'**
   String get inboxAlreadyPasted;
 
+  /// No description provided for @inboxOcrCheckNumbers.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa el monto y la fecha: el lector de imágenes puede confundir números.'**
+  String get inboxOcrCheckNumbers;
+
+  /// No description provided for @inboxShareNoText.
+  ///
+  /// In es, this message translates to:
+  /// **'No encontramos texto en lo que compartiste.'**
+  String get inboxShareNoText;
+
+  /// No description provided for @inboxOcrReading.
+  ///
+  /// In es, this message translates to:
+  /// **'Leyendo la captura…'**
+  String get inboxOcrReading;
+
   /// No description provided for @inboxApprovedCount.
   ///
   /// In es, this message translates to:

@@ -13,8 +13,7 @@ part of 'providers.dart';
 final inboxRepositoryProvider = InboxRepositoryProvider._();
 
 final class InboxRepositoryProvider
-    extends
-        $FunctionalProvider<InboxRepository, InboxRepository, InboxRepository>
+    extends $FunctionalProvider<InboxRepository, InboxRepository, InboxRepository>
     with $Provider<InboxRepository> {
   InboxRepositoryProvider._()
     : super(
@@ -61,9 +60,7 @@ final class PendingItemsProvider
           List<PendingItem>,
           Stream<List<PendingItem>>
         >
-    with
-        $FutureModifier<List<PendingItem>>,
-        $StreamProvider<List<PendingItem>> {
+    with $FutureModifier<List<PendingItem>>, $StreamProvider<List<PendingItem>> {
   PendingItemsProvider._()
     : super(
         from: null,
@@ -80,9 +77,8 @@ final class PendingItemsProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<PendingItem>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  $StreamProviderElement<List<PendingItem>> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
 
   @override
   Stream<List<PendingItem>> create(Ref ref) {
@@ -95,8 +91,7 @@ String _$pendingItemsHash() => r'30147fbee2fcc8aac5f5aa62c79a8925cfcc17f6';
 @ProviderFor(pendingCount)
 final pendingCountProvider = PendingCountProvider._();
 
-final class PendingCountProvider
-    extends $FunctionalProvider<AsyncValue<int>, int, Stream<int>>
+final class PendingCountProvider extends $FunctionalProvider<AsyncValue<int>, int, Stream<int>>
     with $FutureModifier<int>, $StreamProvider<int> {
   PendingCountProvider._()
     : super(
@@ -129,12 +124,7 @@ String _$pendingCountHash() => r'8136754a3d9b25949743a4548548b39b520de40f';
 final notificationCaptureProvider = NotificationCaptureProvider._();
 
 final class NotificationCaptureProvider
-    extends
-        $FunctionalProvider<
-          NotificationCapture,
-          NotificationCapture,
-          NotificationCapture
-        >
+    extends $FunctionalProvider<NotificationCapture, NotificationCapture, NotificationCapture>
     with $Provider<NotificationCapture> {
   NotificationCaptureProvider._()
     : super(
@@ -152,9 +142,8 @@ final class NotificationCaptureProvider
 
   @$internal
   @override
-  $ProviderElement<NotificationCapture> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<NotificationCapture> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   NotificationCapture create(Ref ref) {
@@ -170,19 +159,91 @@ final class NotificationCaptureProvider
   }
 }
 
-String _$notificationCaptureHash() =>
-    r'5a5274061ce0883243a15cb0ed54f0eac0dde45b';
+String _$notificationCaptureHash() => r'5a5274061ce0883243a15cb0ed54f0eac0dde45b';
+
+@ProviderFor(imageTextReader)
+final imageTextReaderProvider = ImageTextReaderProvider._();
+
+final class ImageTextReaderProvider
+    extends $FunctionalProvider<ImageTextReader, ImageTextReader, ImageTextReader>
+    with $Provider<ImageTextReader> {
+  ImageTextReaderProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'imageTextReaderProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$imageTextReaderHash();
+
+  @$internal
+  @override
+  $ProviderElement<ImageTextReader> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ImageTextReader create(Ref ref) {
+    return imageTextReader(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ImageTextReader value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ImageTextReader>(value),
+    );
+  }
+}
+
+String _$imageTextReaderHash() => r'8420bf87e9162b579b0cad1419b9724d3a3a8c53';
+
+@ProviderFor(shareInbox)
+final shareInboxProvider = ShareInboxProvider._();
+
+final class ShareInboxProvider extends $FunctionalProvider<ShareInbox, ShareInbox, ShareInbox>
+    with $Provider<ShareInbox> {
+  ShareInboxProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'shareInboxProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$shareInboxHash();
+
+  @$internal
+  @override
+  $ProviderElement<ShareInbox> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ShareInbox create(Ref ref) {
+    return shareInbox(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ShareInbox value) {
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<ShareInbox>(value));
+  }
+}
+
+String _$shareInboxHash() => r'4747d14817f7a0bb230bcfc66c34246b6362424e';
 
 @ProviderFor(notificationIngestor)
 final notificationIngestorProvider = NotificationIngestorProvider._();
 
 final class NotificationIngestorProvider
-    extends
-        $FunctionalProvider<
-          NotificationIngestor,
-          NotificationIngestor,
-          NotificationIngestor
-        >
+    extends $FunctionalProvider<NotificationIngestor, NotificationIngestor, NotificationIngestor>
     with $Provider<NotificationIngestor> {
   NotificationIngestorProvider._()
     : super(
@@ -200,9 +261,8 @@ final class NotificationIngestorProvider
 
   @$internal
   @override
-  $ProviderElement<NotificationIngestor> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<NotificationIngestor> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   NotificationIngestor create(Ref ref) {
@@ -218,8 +278,7 @@ final class NotificationIngestorProvider
   }
 }
 
-String _$notificationIngestorHash() =>
-    r'57239658d0864ae7a6078104909b45a0dfa2e7fe';
+String _$notificationIngestorHash() => r'57239658d0864ae7a6078104909b45a0dfa2e7fe';
 
 /// True while the local database can be opened: always with cloud off, and
 /// with cloud on once a session exists and its account database is prepared.
@@ -232,8 +291,7 @@ final notificationDrainReadyProvider = NotificationDrainReadyProvider._();
 /// with cloud on once a session exists and its account database is prepared.
 /// Does not wait for the first cloud pull: draining only writes locally.
 
-final class NotificationDrainReadyProvider
-    extends $FunctionalProvider<bool, bool, bool>
+final class NotificationDrainReadyProvider extends $FunctionalProvider<bool, bool, bool>
     with $Provider<bool> {
   /// True while the local database can be opened: always with cloud off, and
   /// with cloud on once a session exists and its account database is prepared.
@@ -254,8 +312,7 @@ final class NotificationDrainReadyProvider
 
   @$internal
   @override
-  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   bool create(Ref ref) {
@@ -264,15 +321,11 @@ final class NotificationDrainReadyProvider
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<bool>(value));
   }
 }
 
-String _$notificationDrainReadyHash() =>
-    r'9db03ee2c8340492480f967ad573147661af0234';
+String _$notificationDrainReadyHash() => r'9db03ee2c8340492480f967ad573147661af0234';
 
 /// Turns capture off and empties the native queue as soon as a session ends
 /// (sign-out, deleted account, refused session) or changes owner, and at start
@@ -291,8 +344,7 @@ final notificationSessionEndProvider = NotificationSessionEndProvider._();
 /// and hand it to the next account. Does nothing when cloud is off or capture
 /// is unsupported.
 
-final class NotificationSessionEndProvider
-    extends $FunctionalProvider<void, void, void>
+final class NotificationSessionEndProvider extends $FunctionalProvider<void, void, void>
     with $Provider<void> {
   /// Turns capture off and empties the native queue as soon as a session ends
   /// (sign-out, deleted account, refused session) or changes owner, and at start
@@ -316,8 +368,7 @@ final class NotificationSessionEndProvider
 
   @$internal
   @override
-  $ProviderElement<void> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<void> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   void create(Ref ref) {
@@ -326,12 +377,8 @@ final class NotificationSessionEndProvider
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(void value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<void>(value),
-    );
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<void>(value));
   }
 }
 
-String _$notificationSessionEndHash() =>
-    r'dc528e4ec87b2bc27fe867d1c4747a896fadff20';
+String _$notificationSessionEndHash() => r'dc528e4ec87b2bc27fe867d1c4747a896fadff20';
