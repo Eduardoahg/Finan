@@ -200,7 +200,7 @@ final class ImageTextReaderProvider
   }
 }
 
-String _$imageTextReaderHash() => r'8420bf87e9162b579b0cad1419b9724d3a3a8c53';
+String _$imageTextReaderHash() => r'2bbafc10fe58f916103cb179575d1287bf4a7902';
 
 @ProviderFor(shareInbox)
 final shareInboxProvider = ShareInboxProvider._();

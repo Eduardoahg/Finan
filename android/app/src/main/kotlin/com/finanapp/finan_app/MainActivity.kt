@@ -1,5 +1,6 @@
 package com.finanapp.finan_app
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -12,11 +13,15 @@ class MainActivity : FlutterFragmentActivity() {
     private var apkInstaller: ApkInstaller? = null
     private var notifications: NotificationsChannel? = null
     private var privacy: MethodChannel? = null
+    private var share: ShareChannel? = null
+    private var ocr: OcrChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         apkInstaller = ApkInstaller(this, flutterEngine.dartExecutor.binaryMessenger)
         notifications = NotificationsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        share = ShareChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        ocr = OcrChannel(flutterEngine.dartExecutor.binaryMessenger)
         privacy = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finan/privacy").apply {
             setMethodCallHandler { call, result ->
                 // Before Android 13 screenshots are always blocked, see onCreate.
@@ -43,6 +48,10 @@ class MainActivity : FlutterFragmentActivity() {
         notifications = null
         privacy?.setMethodCallHandler(null)
         privacy = null
+        share?.dispose()
+        share = null
+        ocr?.dispose()
+        ocr = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -57,5 +66,20 @@ class MainActivity : FlutterFragmentActivity() {
             // blocks screenshots and screen recording.
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
+    }
+
+    // ShareReceiverActivity brings this activity back with something shared.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        notifyIfShared()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        notifyIfShared()
+    }
+
+    private fun notifyIfShared() {
+        if (SharedHolder.hasPending()) share?.notifyShared()
     }
 }

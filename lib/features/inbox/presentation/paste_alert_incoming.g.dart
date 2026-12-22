@@ -53,7 +53,7 @@ final class PasteAlertIncomingProvider
   }
 }
 
-String _$pasteAlertIncomingHash() => r'cab0a410315dd2890b4a7c5f03f4eea3f0c2fdfd';
+String _$pasteAlertIncomingHash() => r'a590cf3f6c23e452f8b75fafd365cda4316de220';
 
 /// Hands a share to «Pegar alerta» while it is already open. go_router builds
 /// a fresh page for `go` to the same location, which would lose what the
