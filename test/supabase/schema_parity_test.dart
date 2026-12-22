@@ -41,6 +41,9 @@ const localOnlyTables = {
   'processed_messages',
 };
 
+/// Server tables that are not synced and have no Drift table.
+const serverOnlyTables = {'bug_reports'};
+
 /// Sync tables with foreign keys to other rows: they need an owner trigger.
 const ownerTables = [
   'categories',
@@ -302,7 +305,7 @@ void main() {
     expect(syncTables, hasLength(23));
     expect(syncTables.toSet(), driftSynced);
     final created = RegExp(r'create table public\.(\w+) \(').allMatches(sql).map((m) => m.group(1));
-    expect(created.toSet(), driftSynced);
+    expect(created.toSet().difference(serverOnlyTables), driftSynced);
   });
 
   test('sync tables match drift columns', () {

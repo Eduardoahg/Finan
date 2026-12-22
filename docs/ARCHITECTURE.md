@@ -259,7 +259,7 @@ Estado: la parte 1 (servidor y cuentas) está fusionada en main (2026-12-13). La
 ### 5.0 Proyecto y configuración
 - Proyecto Supabase "Finan", ref `qzwlixitfherrdesthan`, región `us-east-2`. El ref no es secreto.
 - No hay Supabase CLI, Docker ni `psql` en la máquina de desarrollo: las migraciones de `supabase/migrations/` se aplicaron y probaron con el conector MCP de Supabase (`apply_migration`, `execute_sql`, `get_advisors`). Una migración ya aplicada nunca se edita; una corrección es una migración nueva.
-- Migraciones: `sync_functions` (`sync_guard`, `assert_same_owner`), `core_tables`, `core_tables_hardening`, `loans_tables`, `savings_cards_purchases`, `delete_my_account`, `lock_rls_auto_enable`, `server_now` (parte 2).
+- Migraciones: `sync_functions` (`sync_guard`, `assert_same_owner`), `core_tables`, `core_tables_hardening`, `loans_tables`, `savings_cards_purchases`, `delete_my_account`, `lock_rls_auto_enable`, `server_now` (parte 2), `bug_reports` (reportes anónimos, 2026-12-22; ver `docs/superpowers/specs/2026-12-22-bug-report-design.md`).
 - Versiones en el servidor (aplicadas por MCP, así que difieren de la marca de tiempo del archivo; se corresponden por nombre):
 
   | Nombre | Archivo local | Versión en el servidor |

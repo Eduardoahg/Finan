@@ -112,6 +112,10 @@ Criterios de aceptación
 
 ---
 
+## Transversal — Reportar un problema
+
+Pedido por el usuario el 2026-12-22, fuera de las fases: pantalla en Configuración para mandar un reporte anónimo (tipo, texto, versión y plataforma) a una tabla de Supabase que los clientes no pueden leer. El aviso por correo queda pendiente de una clave de servicio de correo. Diseño: `docs/superpowers/specs/2026-12-22-bug-report-design.md`.
+
 ## Fase 5 — Correo + IA híbrida con bandeja de revisión
 
 **Objetivo:** capturar movimientos automáticamente sin perder control ni seguridad.
