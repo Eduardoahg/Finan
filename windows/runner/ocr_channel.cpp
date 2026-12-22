@@ -60,7 +60,7 @@ void Reply(PendingRead& read, OcrOutcome outcome) {
         {flutter::EncodableValue("right"), flutter::EncodableValue(line.right)},
         {flutter::EncodableValue("bottom"),
          flutter::EncodableValue(line.bottom)},
-        {flutter::EncodableValue("angle"), flutter::EncodableValue(0.0)},
+        {flutter::EncodableValue("slope"), flutter::EncodableValue(0)},
     }));
   }
   read.result->Success(flutter::EncodableValue(std::move(lines)));

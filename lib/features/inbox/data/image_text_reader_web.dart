@@ -97,10 +97,10 @@ final class TesseractImageTextReader extends ImageTextReader {
         _BitmapOptions(imageOrientation: 'from-image'),
       ).toDart;
       final longer = math.max(bitmap.width, bitmap.height);
-      final scale = longer > _maxSidePx ? _maxSidePx / longer : 1.0;
+      final side = math.min(longer, _maxSidePx);
       final canvas = _document.createElement('canvas') as _Canvas
-        ..width = (bitmap.width * scale).round()
-        ..height = (bitmap.height * scale).round();
+        ..width = bitmap.width * side ~/ longer
+        ..height = bitmap.height * side ~/ longer;
       canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       bitmap.close();
       return canvas;
@@ -284,19 +284,22 @@ extension type _Line._(JSObject _) implements JSObject {
   external _Box get bbox;
   external _Box get baseline;
 
-  TextLine toTextLine() => TextLine(
-    text.trim(),
-    left: bbox.x0,
-    top: bbox.y0,
-    right: bbox.x1,
-    bottom: bbox.y1,
-    angle: math.atan2(baseline.y1 - baseline.y0, baseline.x1 - baseline.x0) * 180 / math.pi,
-  );
+  TextLine toTextLine() {
+    final run = baseline.x1 - baseline.x0;
+    return TextLine(
+      text.trim(),
+      left: bbox.x0,
+      top: bbox.y0,
+      right: bbox.x1,
+      bottom: bbox.y1,
+      slope: run <= 0 ? 0 : (baseline.y1 - baseline.y0) * 1000 ~/ run,
+    );
+  }
 }
 
 extension type _Box._(JSObject _) implements JSObject {
-  external double get x0;
-  external double get y0;
-  external double get x1;
-  external double get y1;
+  external int get x0;
+  external int get y0;
+  external int get x1;
+  external int get y1;
 }

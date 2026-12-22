@@ -13,17 +13,18 @@ class TextLine {
     required this.top,
     required this.right,
     required this.bottom,
-    this.angle = 0,
+    this.slope = 0,
   });
 
   final String text;
-  final double left;
-  final double top;
-  final double right;
-  final double bottom;
+  final int left;
+  final int top;
+  final int right;
+  final int bottom;
 
-  /// Clockwise tilt in degrees; 0 when the reader already straightened it.
-  final double angle;
+  /// How many pixels the line goes down every 1000 to the right; 0 when the
+  /// reader already straightened it.
+  final int slope;
 }
 
 /// Reads the text in an image, on the device. The image and the text are never

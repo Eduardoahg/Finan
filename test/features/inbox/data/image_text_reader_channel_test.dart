@@ -95,13 +95,13 @@ void main() {
   test('readLines maps the lines with their position', () async {
     final bytes = Uint8List.fromList([1, 2, 3]);
     final reader = MethodChannelImageTextReader();
-    const line = {'text': 'TOTAL', 'left': 1, 'top': 2.5, 'right': 30, 'bottom': 12, 'angle': 1.5};
+    const line = {'text': 'TOTAL', 'left': 1, 'top': 2, 'right': 30, 'bottom': 12, 'slope': 26};
 
     mock((_) async => [line]);
     final found = (await reader.readLines(bytes) as Ok<List<TextLine>>).value.single;
     expect(calls.single.method, 'readLines');
     expect(found.text, 'TOTAL');
-    expect([found.left, found.top, found.right, found.bottom, found.angle], [1, 2.5, 30, 12, 1.5]);
+    expect([found.left, found.top, found.right, found.bottom, found.slope], [1, 2, 30, 12, 26]);
 
     Future<ImageTextError?> reason() async => switch (await reader.readLines(bytes)) {
       Err(failure: ImageTextFailure(:final reason)) => reason,

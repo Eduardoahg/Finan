@@ -11,7 +11,7 @@ import '../domain/image_text_reader.dart';
 /// Native contract: `readImage` takes the image bytes and returns the text,
 /// or fails with a `PlatformException` coded `tooLarge`, `unreadable`,
 /// `noText` or `noOcrLanguage`. `readLines` takes the same and returns a list
-/// of maps (`text`, `left`, `top`, `right`, `bottom`, `angle`). Neither the image nor the text is logged.
+/// of maps (`text`, `left`, `top`, `right`, `bottom`, `slope`). Neither the image nor the text is logged.
 final class MethodChannelImageTextReader extends ImageTextReader {
   MethodChannelImageTextReader({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel('finan/ocr');
@@ -40,11 +40,11 @@ final class MethodChannelImageTextReader extends ImageTextReader {
       for (final line in found)
         TextLine(
           line['text']! as String,
-          left: (line['left']! as num).toDouble(),
-          top: (line['top']! as num).toDouble(),
-          right: (line['right']! as num).toDouble(),
-          bottom: (line['bottom']! as num).toDouble(),
-          angle: (line['angle']! as num).toDouble(),
+          left: line['left']! as int,
+          top: line['top']! as int,
+          right: line['right']! as int,
+          bottom: line['bottom']! as int,
+          slope: line['slope']! as int,
         ),
     ];
     if (lines.every((l) => l.text.trim().isEmpty)) {

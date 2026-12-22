@@ -49,7 +49,7 @@ class SlowReader extends FakeImageTextReader {
 /// One line per row, 40 px apart.
 Ok<List<TextLine>> rows(List<String> texts) => Ok([
   for (final (i, text) in texts.indexed)
-    TextLine(text, left: 0, top: i * 40.0, right: 300, bottom: i * 40.0 + 20),
+    TextLine(text, left: 0, top: i * 40, right: 300, bottom: i * 40 + 20),
 ]);
 
 final receipt = rows(['Tienda Ejemplo', 'Fecha 05/01/2026', 'SUBTOTAL 1,059.32', 'TOTAL 1,250.00']);

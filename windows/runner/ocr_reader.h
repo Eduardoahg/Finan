@@ -19,10 +19,10 @@ constexpr uint64_t kOcrMaxImagePixels = 40000000;
 struct OcrLine {
   std::string text;  // UTF-8.
   // Box in pixels of the image once straightened.
-  double left = 0;
-  double top = 0;
-  double right = 0;
-  double bottom = 0;
+  int32_t left = 0;
+  int32_t top = 0;
+  int32_t right = 0;
+  int32_t bottom = 0;
 };
 
 // What reading an image produced: either text, or one of the error codes of

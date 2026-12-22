@@ -8,10 +8,10 @@ abstract final class TextRows {
   /// Rows from top to bottom, each one read from left to right. The tilt of
   /// the photo is corrected first.
   static List<String> join(List<TextLine> lines) {
-    final angle = _tilt(lines) * math.pi / 180;
+    final slope = _slopeOf(lines);
     final placed = [
       for (final l in lines)
-        if (l.text.trim().isNotEmpty) _Placed.of(l, angle),
+        if (l.text.trim().isNotEmpty) _Placed.of(l, slope),
     ]..sort((a, b) => a.y.compareTo(b.y));
 
     final rows = <_Row>[];
@@ -26,44 +26,37 @@ abstract final class TextRows {
     return [for (final row in rows) row.text];
   }
 
-  /// Middle tilt of the lines long enough to measure it.
-  static double _tilt(List<TextLine> lines) {
-    final angles = [
+  /// Middle slope of the lines long enough to measure it.
+  static int _slopeOf(List<TextLine> lines) {
+    final slopes = [
       for (final l in lines)
-        if (l.right - l.left >= 3 * (l.bottom - l.top) || l.angle.abs() > 15) l.angle,
+        if (l.right - l.left >= 3 * (l.bottom - l.top)) l.slope,
     ]..sort();
-    return angles.isEmpty ? 0 : angles[angles.length ~/ 2];
+    return slopes.isEmpty ? 0 : slopes[slopes.length ~/ 2];
   }
 }
 
-/// A line once the photo is straightened.
+/// A line once the photo is straightened. Heights are in thousandths of a
+/// pixel, so everything stays in whole numbers.
 class _Placed {
   const _Placed(this.text, this.x, this.y, this.height);
 
-  factory _Placed.of(TextLine line, double angle) {
-    final cx = (line.left + line.right) / 2;
-    final cy = (line.top + line.bottom) / 2;
-    final width = line.right - line.left;
-    final height = line.bottom - line.top;
-    final sin = math.sin(angle);
-    final cos = math.cos(angle);
+  factory _Placed.of(TextLine line, int slope) {
+    final x = (line.left + line.right) ~/ 2;
     // The box of a tilted line is taller than its letters.
-    final tilt = cos * cos - sin * sin;
-    final letters = tilt > 0.2
-        ? (height * cos - width * sin.abs()) / tilt
-        : math.min(width, height);
+    final height = 1000 * (line.bottom - line.top) - (line.right - line.left) * slope.abs();
     return _Placed(
       line.text.trim(),
-      cx * cos + cy * sin,
-      cy * cos - cx * sin,
-      math.max(letters, 1),
+      x,
+      500 * (line.top + line.bottom) - x * slope,
+      math.max(height, 1000),
     );
   }
 
   final String text;
-  final double x;
-  final double y;
-  final double height;
+  final int x;
+  final int y;
+  final int height;
 }
 
 class _Row {
@@ -72,9 +65,9 @@ class _Row {
   final List<_Placed> _parts;
 
   bool accepts(_Placed line) {
-    final y = _parts.fold<double>(0, (sum, p) => sum + p.y) / _parts.length;
-    final height = _parts.fold<double>(line.height, (min, p) => math.min(min, p.height));
-    return (line.y - y).abs() < height * 0.6;
+    final y = _parts.fold(0, (sum, p) => sum + p.y) ~/ _parts.length;
+    final height = _parts.fold(line.height, (min, p) => math.min(min, p.height));
+    return (line.y - y).abs() * 10 < height * 6;
   }
 
   void add(_Placed line) => _parts.add(line);

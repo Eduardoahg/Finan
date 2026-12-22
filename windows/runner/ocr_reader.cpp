@@ -8,6 +8,7 @@
 #include <winrt/Windows.Storage.Streams.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cwctype>
 #include <utility>
 
@@ -136,12 +137,16 @@ OcrOutcome ReadImageTextUnguarded(const std::vector<uint8_t>& bytes) {
     bool first = true;
     for (const auto& word : line.Words()) {
       const auto box = word.BoundingRect();
-      const double right = static_cast<double>(box.X) + box.Width;
-      const double bottom = static_cast<double>(box.Y) + box.Height;
-      positioned.left = first ? box.X : (std::min<double>)(positioned.left, box.X);
-      positioned.top = first ? box.Y : (std::min<double>)(positioned.top, box.Y);
+      const auto left = static_cast<int32_t>(std::lround(box.X));
+      const auto top = static_cast<int32_t>(std::lround(box.Y));
+      const auto right = static_cast<int32_t>(std::lround(box.X + box.Width));
+      const auto bottom =
+          static_cast<int32_t>(std::lround(box.Y + box.Height));
+      positioned.left = first ? left : (std::min)(positioned.left, left);
+      positioned.top = first ? top : (std::min)(positioned.top, top);
       positioned.right = first ? right : (std::max)(positioned.right, right);
-      positioned.bottom = first ? bottom : (std::max)(positioned.bottom, bottom);
+      positioned.bottom =
+          first ? bottom : (std::max)(positioned.bottom, bottom);
       first = false;
     }
     positioned.text = winrt::to_string(line_text);

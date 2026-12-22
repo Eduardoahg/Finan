@@ -13,6 +13,8 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayInputStream
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
+import kotlin.math.tan
 
 /** A read that failed for a reason Dart shows: [code] is the PlatformException code. */
 class OcrFailure(val code: String) : Exception()
@@ -27,7 +29,7 @@ object ImageOcr {
 
     fun read(bytes: ByteArray): String = recognize(bytes).text
 
-    /** Every line with its box and its clockwise tilt in degrees. */
+    /** Every line with its box and how many pixels it goes down every 1000. */
     fun readLines(bytes: ByteArray): List<Map<String, Any>> =
         recognize(bytes).textBlocks.flatMap { it.lines }.mapNotNull { line ->
             line.boundingBox?.let {
@@ -37,10 +39,13 @@ object ImageOcr {
                     "top" to it.top,
                     "right" to it.right,
                     "bottom" to it.bottom,
-                    "angle" to line.angle.toDouble(),
+                    "slope" to slopeOf(line.angle),
                 )
             }
         }
+
+    private fun slopeOf(degrees: Float): Int =
+        (tan(Math.toRadians(degrees.toDouble())) * 1000).coerceIn(-1000.0, 1000.0).roundToInt()
 
     private fun recognize(bytes: ByteArray): Text {
         if (bytes.isEmpty()) throw OcrFailure("unreadable")

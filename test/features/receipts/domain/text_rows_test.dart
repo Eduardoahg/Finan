@@ -4,7 +4,7 @@ import 'package:finan_app/features/inbox/domain/image_text_reader.dart';
 import 'package:finan_app/features/receipts/domain/text_rows.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-TextLine line(String text, double left, double top, {double width = 200, double height = 20}) =>
+TextLine line(String text, int left, int top, {int width = 200, int height = 20}) =>
     TextLine(text, left: left, top: top, right: left + width, bottom: top + height);
 
 /// The box and tilt a reader reports for [l] in a photo turned [degrees].
@@ -23,11 +23,11 @@ TextLine tilted(TextLine l, double degrees) {
   }
   return TextLine(
     l.text,
-    left: xs.reduce(math.min),
-    top: ys.reduce(math.min),
-    right: xs.reduce(math.max),
-    bottom: ys.reduce(math.max),
-    angle: degrees,
+    left: xs.reduce(math.min).round(),
+    top: ys.reduce(math.min).round(),
+    right: xs.reduce(math.max).round(),
+    bottom: ys.reduce(math.max).round(),
+    slope: (math.tan(a) * 1000).round(),
   );
 }
 
