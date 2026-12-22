@@ -6967,6 +6967,102 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Este mes, juntos suman'**
   String get insightSmallSubtitle;
+
+  /// No description provided for @receiptScan.
+  ///
+  /// In es, this message translates to:
+  /// **'Escanear factura'**
+  String get receiptScan;
+
+  /// No description provided for @receiptTakePhoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Tomar foto'**
+  String get receiptTakePhoto;
+
+  /// No description provided for @receiptPickImage.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir imagen'**
+  String get receiptPickImage;
+
+  /// No description provided for @receiptReading.
+  ///
+  /// In es, this message translates to:
+  /// **'Leyendo la factura…'**
+  String get receiptReading;
+
+  /// No description provided for @receiptReview.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa el monto y la fecha antes de guardar.'**
+  String get receiptReview;
+
+  /// No description provided for @receiptMissing.
+  ///
+  /// In es, this message translates to:
+  /// **'No encontramos: {fields}.'**
+  String receiptMissing(String fields);
+
+  /// No description provided for @receiptFieldAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'el monto'**
+  String get receiptFieldAmount;
+
+  /// No description provided for @receiptFieldDate.
+  ///
+  /// In es, this message translates to:
+  /// **'la fecha'**
+  String get receiptFieldDate;
+
+  /// No description provided for @receiptFieldMerchant.
+  ///
+  /// In es, this message translates to:
+  /// **'el comercio'**
+  String get receiptFieldMerchant;
+
+  /// No description provided for @receiptOtherCurrency.
+  ///
+  /// In es, this message translates to:
+  /// **'El total está en {receiptCurrency} y la cuenta en {accountCurrency}: escribe el monto o cambia la cuenta.'**
+  String receiptOtherCurrency(String receiptCurrency, String accountCurrency);
+
+  /// No description provided for @receiptNothing.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos leer datos de la factura. Prueba con una foto más nítida o escribe el gasto.'**
+  String get receiptNothing;
+
+  /// No description provided for @receiptCameraFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo tomar la foto. Prueba con «Elegir imagen».'**
+  String get receiptCameraFailed;
+
+  /// No description provided for @receiptReplaceTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Reemplazar lo que escribiste?'**
+  String get receiptReplaceTitle;
+
+  /// No description provided for @receiptReplaceBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Los datos de la factura cambiarán campos que ya llenaste.'**
+  String get receiptReplaceBody;
+
+  /// No description provided for @receiptReplace.
+  ///
+  /// In es, this message translates to:
+  /// **'Reemplazar'**
+  String get receiptReplace;
+
+  /// No description provided for @receiptKeep.
+  ///
+  /// In es, this message translates to:
+  /// **'Dejar como está'**
+  String get receiptKeep;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

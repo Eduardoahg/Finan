@@ -19,9 +19,12 @@ import '../../categories/domain/category.dart';
 import '../../categories/presentation/category_picker.dart';
 import '../../counterparties/domain/counterparty.dart';
 import '../../counterparties/providers.dart';
+import '../../inbox/providers.dart';
 import '../../income_sources/domain/income_source.dart';
 import '../../income_sources/providers.dart';
 import '../../loans/presentation/guarantee_shortfall.dart';
+import '../../receipts/domain/receipt_data.dart';
+import '../../receipts/presentation/receipt_scan_section.dart';
 import '../../savings/domain/withdrawal_lock.dart';
 import '../../savings/presentation/withdrawal_lock.dart';
 import '../../savings/providers.dart';
@@ -171,6 +174,8 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   final _counterpartyFocus = FocusNode();
   Map<String, String> _errors = const {};
   bool _saving = false;
+  bool _scanning = false;
+  bool _dateChanged = false;
 
   bool get _isEdit => widget.initial != null;
   bool get _isAdjustment => _kind == TransactionKind.adjustment;
@@ -273,9 +278,47 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     setState(() => _rate.text = FxConverter.formatRate(rate));
   }
 
+  /// Only for an expense written from scratch: other forms already know their
+  /// data.
+  bool get _canScan =>
+      !_isEdit &&
+      widget.prefill == null &&
+      widget.onSubmitDraft == null &&
+      _kind == TransactionKind.expense &&
+      ref.watch(imageTextReaderProvider).supported;
+
+  /// Fills what the receipt says, asking first when it would change something
+  /// already filled in. Returns whether it was applied.
+  Future<bool> _applyReceipt(ReceiptData receipt) async {
+    final amountMinor = receipt.amountMinor;
+    final account = _account;
+    final amount = amountMinor == null || account == null
+        ? null
+        : _formatter.toEditableText(amountMinor, account.currency);
+    final merchant = receipt.merchant;
+    final occurredOn = receipt.occurredOn;
+    bool changes(TextEditingController field, String? value) =>
+        value != null && field.text.trim().isNotEmpty && field.text.trim() != value;
+    final replaces =
+        changes(_amount, amount) ||
+        changes(_counterparty, merchant) ||
+        (_dateChanged && occurredOn != null && occurredOn != LocalDates.format(_date));
+    if (replaces && !await confirmReceiptReplace(context)) return false;
+    if (!mounted || _kind != TransactionKind.expense) return false;
+    setState(() {
+      if (amount != null) _amount.text = amount;
+      if (merchant != null) _counterparty.text = merchant;
+      if (occurredOn != null) _date = LocalDates.parse(occurredOn);
+      _errors = const {};
+    });
+    return true;
+  }
+
   void _setKind(TransactionKind kind) {
     setState(() {
       _kind = kind;
+      // The scan section goes away and drops what it was reading.
+      _scanning = false;
       _categoryId = null;
       _errors = const {};
       if (kind != TransactionKind.transfer) _toAccountId = null;
@@ -486,10 +529,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (widget.header != null) ...[
-                  widget.header!,
-                  const SizedBox(height: Insets.lg),
-                ],
+                if (widget.header != null) ...[widget.header!, const SizedBox(height: Insets.lg)],
                 if (!_isAdjustment)
                   SegmentedButton<TransactionKind>(
                     segments: [
@@ -513,6 +553,15 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                       _setKind(TransactionKind.expense);
                       setState(() => _paymentMethod = PaymentMethod.bankTransfer);
                     },
+                  ),
+                ],
+                if (_canScan) ...[
+                  const SizedBox(height: Insets.md),
+                  ReceiptScanSection(
+                    accountCurrency: _account?.currency ?? Currency.of(widget.baseCurrency),
+                    baseCurrency: widget.baseCurrency,
+                    onBusyChanged: (busy) => setState(() => _scanning = busy),
+                    onFound: _applyReceipt,
                   ),
                 ],
                 const SizedBox(height: Insets.xl),
@@ -590,7 +639,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 DateField(
                   value: _date,
                   errorText: _errors['date'],
-                  onChanged: (d) => setState(() => _date = d),
+                  onChanged: (d) => setState(() {
+                    _date = d;
+                    _dateChanged = true;
+                  }),
                 ),
                 if (_kind == TransactionKind.income) ...[formGap, _incomeSourceDropdown()],
                 if (_kind == TransactionKind.income || _kind == TransactionKind.expense) ...[
@@ -670,7 +722,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 ),
                 const SizedBox(height: Insets.xl),
                 FilledButton(
-                  onPressed: _saving ? null : _save,
+                  onPressed: _saving || _scanning ? null : _save,
                   child: Text(_isEdit ? 'Guardar cambios' : 'Guardar'),
                 ),
                 const SizedBox(height: Insets.xl),

@@ -3925,4 +3925,57 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get insightSmallSubtitle => 'Este mes, juntos suman';
+
+  @override
+  String get receiptScan => 'Escanear factura';
+
+  @override
+  String get receiptTakePhoto => 'Tomar foto';
+
+  @override
+  String get receiptPickImage => 'Elegir imagen';
+
+  @override
+  String get receiptReading => 'Leyendo la factura…';
+
+  @override
+  String get receiptReview => 'Revisa el monto y la fecha antes de guardar.';
+
+  @override
+  String receiptMissing(String fields) {
+    return 'No encontramos: $fields.';
+  }
+
+  @override
+  String get receiptFieldAmount => 'el monto';
+
+  @override
+  String get receiptFieldDate => 'la fecha';
+
+  @override
+  String get receiptFieldMerchant => 'el comercio';
+
+  @override
+  String receiptOtherCurrency(String receiptCurrency, String accountCurrency) {
+    return 'El total está en $receiptCurrency y la cuenta en $accountCurrency: escribe el monto o cambia la cuenta.';
+  }
+
+  @override
+  String get receiptNothing =>
+      'No pudimos leer datos de la factura. Prueba con una foto más nítida o escribe el gasto.';
+
+  @override
+  String get receiptCameraFailed => 'No se pudo tomar la foto. Prueba con «Elegir imagen».';
+
+  @override
+  String get receiptReplaceTitle => '¿Reemplazar lo que escribiste?';
+
+  @override
+  String get receiptReplaceBody => 'Los datos de la factura cambiarán campos que ya llenaste.';
+
+  @override
+  String get receiptReplace => 'Reemplazar';
+
+  @override
+  String get receiptKeep => 'Dejar como está';
 }
