@@ -17,6 +17,7 @@ import '../domain/inbox_repository.dart';
 import '../domain/readers/alert_reader.dart';
 import '../providers.dart';
 import 'paste_alert_args.dart';
+import 'paste_alert_incoming.dart';
 
 /// Paste the text of a bank alert; it is read on the device and lands in
 /// the review inbox. The text itself is never stored. [args] fills the field
@@ -37,6 +38,7 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
   var _reading = false;
   var _picking = false;
   var _fromImage = false;
+  var _sharedImageQueued = false;
   String? _notice;
 
   @override
@@ -45,6 +47,10 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
     _reader = ref.read(imageTextReaderProvider);
     final args = widget.args;
     if (args != null) _applyArgs(args);
+    // A share that arrives while this page is already open.
+    ref.listenManual(pasteAlertIncomingProvider, (_, incoming) {
+      if (incoming != null) _applyArgs(incoming);
+    });
   }
 
   @override
@@ -140,12 +146,22 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
   };
 
   Future<void> _readSharedImage() async {
-    if (!mounted || _reading || _picking) return;
+    if (!mounted || _picking) return;
+    if (_reading) {
+      // Another image arrived mid-read: read it right after, don't drop it.
+      _sharedImageQueued = true;
+      return;
+    }
     setState(() => _reading = true);
     final r = await ref.read(shareInboxProvider).readSharedImage();
     if (!mounted) return;
     setState(() => _reading = false);
     await _showReadResult(r);
+    if (_sharedImageQueued && mounted) {
+      // The first text stays; the newer image asks before replacing it.
+      _sharedImageQueued = false;
+      await _readSharedImage();
+    }
   }
 
   Future<void> _readScreenshot() async {

@@ -5,6 +5,7 @@ import '../core/theme/app_theme.dart';
 import '../features/app_lock/presentation/app_lock_gate.dart';
 import '../features/auth/presentation/offline_banner.dart';
 import '../features/inbox/presentation/notification_runner.dart';
+import '../features/inbox/presentation/share_runner.dart';
 import '../features/recurring/presentation/recurring_runner.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/providers.dart';
@@ -62,9 +63,11 @@ class FinanApp extends ConsumerWidget {
         child: SyncRunner(
           child: RecurringRunner(
             child: NotificationRunner(
-              child: UpdateRunner(
-                navigatorKey: router.routerDelegate.navigatorKey,
-                child: OfflineBanner(child: child ?? const SizedBox.shrink()),
+              child: ShareRunner(
+                child: UpdateRunner(
+                  navigatorKey: router.routerDelegate.navigatorKey,
+                  child: OfflineBanner(child: child ?? const SizedBox.shrink()),
+                ),
               ),
             ),
           ),

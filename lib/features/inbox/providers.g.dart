@@ -237,7 +237,7 @@ final class ShareInboxProvider extends $FunctionalProvider<ShareInbox, ShareInbo
   }
 }
 
-String _$shareInboxHash() => r'4747d14817f7a0bb230bcfc66c34246b6362424e';
+String _$shareInboxHash() => r'5e4561f8864affcd6e28868e1a5ab318a24be79e';
 
 @ProviderFor(notificationIngestor)
 final notificationIngestorProvider = NotificationIngestorProvider._();

@@ -9,6 +9,7 @@ import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/features/backup/presentation/file_io.dart';
 import 'package:finan_app/features/inbox/domain/inbox_repository.dart';
 import 'package:finan_app/features/inbox/presentation/paste_alert_args.dart';
+import 'package:finan_app/features/inbox/presentation/paste_alert_incoming.dart';
 import 'package:finan_app/features/inbox/presentation/paste_alert_page.dart';
 import 'package:finan_app/features/inbox/providers.dart';
 import 'package:finan_app/l10n/l10n.dart';
@@ -274,6 +275,22 @@ void main() {
     await close(tester, db);
   });
 
+  testWidgets('a share handed to the open page fills it and keeps one page', (tester) async {
+    final db = await pumpPage(tester, args: const PasteAlertArgs.text('uno'));
+    ProviderScope.containerOf(tester.element(find.byType(PasteAlertPage)))
+        .read(pasteAlertIncomingProvider.notifier)
+        .deliver(const PasteAlertArgs.text('dos'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    // Text was typed: it asks before replacing.
+    expect(find.text(l10n(tester).inboxOcrReplaceTitle), findsOneWidget);
+    await tester.tap(find.text(l10n(tester).inboxOcrReplace));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(fieldText(tester), 'dos');
+    await close(tester, db);
+  });
+
   testWidgets('a second shared image while open triggers a new read', (tester) async {
     final share = FakeShareInbox(readResult: const Ok('RD\$ 1'));
     final db = await pumpPage(tester, args: PasteAlertArgs.sharedImage(), share: share);
@@ -282,6 +299,26 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     // Same text as before, so no dialog; a new read ran.
+    expect(share.readCalls, 2);
+    await close(tester, db);
+  });
+
+  testWidgets('a shared image arriving mid-read is read right after', (tester) async {
+    final share = _GatedShareInbox();
+    final db = await pumpPage(tester, args: PasteAlertArgs.sharedImage(), share: share);
+    expect(share.readCalls, 1);
+    argsNotifier.value = PasteAlertArgs.sharedImage();
+    await tester.pump();
+    // Still reading the first one: the second is held, not dropped.
+    expect(share.readCalls, 1);
+    share.gates.first.complete(const Ok('RD\$ 1'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(fieldText(tester), 'RD\$ 1');
+    expect(share.readCalls, 2);
+    share.gates.last.complete(const Ok('RD\$ 1'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
     expect(share.readCalls, 2);
     await close(tester, db);
   });
@@ -313,4 +350,17 @@ class _SlowReader extends FakeImageTextReader {
 
   @override
   Future<Result<String>> read(Uint8List bytes) => gate.future;
+}
+
+/// Each `readSharedImage` waits for the test to complete its gate.
+class _GatedShareInbox extends FakeShareInbox {
+  final gates = <Completer<Result<String>>>[];
+
+  @override
+  Future<Result<String>> readSharedImage() {
+    readCalls++;
+    final gate = Completer<Result<String>>();
+    gates.add(gate);
+    return gate.future;
+  }
 }
