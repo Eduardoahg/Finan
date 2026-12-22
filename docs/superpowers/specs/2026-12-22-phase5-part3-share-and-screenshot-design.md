@@ -1,6 +1,6 @@
 # Fase 5, parte 3: compartir texto y leer capturas (en lugar de conectar Gmail)
 
-Fecha: 2026-12-22. Estado: borrador para aprobación de Eduardo.
+Fecha: 2026-12-22. Estado: aprobado por Eduardo el 2026-12-22 («Apruebo el diseño, sigue»).
 
 ## Intención
 
