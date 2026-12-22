@@ -1,3 +1,4 @@
+import 'package:finan_app/core/app_version.dart';
 import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/features/feedback/domain/bug_report.dart';
 import 'package:finan_app/features/feedback/presentation/bug_report_page.dart';
@@ -55,7 +56,7 @@ void main() {
     final repo = _FakeRepo(const Ok(null));
     await pumpPage(tester, repo);
 
-    expect(find.textContaining('0.4.0'), findsOneWidget);
+    expect(find.textContaining(appVersion), findsOneWidget);
     await tester.tap(find.text('Idea'));
     await tester.enterText(find.byKey(const Key('bugReportMessage')), 'Quiero un modo oscuro');
     await tester.tap(find.text('Enviar'));

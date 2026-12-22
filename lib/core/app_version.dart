@@ -1,2 +1,2 @@
 /// Version of this build, as in `pubspec.yaml` (a test keeps them equal).
-const String appVersion = '0.4.0';
+const String appVersion = '0.5.0';
