@@ -15,6 +15,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var privacy: MethodChannel? = null
     private var share: ShareChannel? = null
     private var ocr: OcrChannel? = null
+    private var receiptCamera: ReceiptCamera? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -22,6 +23,7 @@ class MainActivity : FlutterFragmentActivity() {
         notifications = NotificationsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         share = ShareChannel(flutterEngine.dartExecutor.binaryMessenger)
         ocr = OcrChannel(flutterEngine.dartExecutor.binaryMessenger)
+        receiptCamera = ReceiptCamera(this, flutterEngine.dartExecutor.binaryMessenger)
         privacy = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finan/privacy").apply {
             setMethodCallHandler { call, result ->
                 // Before Android 13 screenshots are always blocked, see onCreate.
@@ -52,6 +54,8 @@ class MainActivity : FlutterFragmentActivity() {
         share = null
         ocr?.dispose()
         ocr = null
+        receiptCamera?.dispose()
+        receiptCamera = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -66,6 +70,13 @@ class MainActivity : FlutterFragmentActivity() {
             // blocks screenshots and screen recording.
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
+    }
+
+    @Deprecated("The activity result API would need a new dependency")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (receiptCamera?.onActivityResult(requestCode, resultCode) == true) return
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     // ShareReceiverActivity brings this activity back with something shared.

@@ -60,6 +60,16 @@
                 <data android:mimeType="image/*"/>
             </intent-filter>
         </activity>
+        <!-- Lets the camera app write the photo of a receipt, and nothing else. -->
+        <provider
+            android:name=".ReceiptPhotoProvider"
+            android:authorities="${applicationId}.receipt_photo"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/receipt_photo_paths"/>
+        </provider>
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
             <intent-filter>
