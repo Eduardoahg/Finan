@@ -1277,5 +1277,21 @@
     }
   },
   "bugReportSend": "Enviar",
-  "bugReportSent": "Gracias. Recibimos tu reporte."
+  "bugReportSent": "Gracias. Recibimos tu reporte.",
+  "insightsTitle": "El asistente notó",
+  "insightNoCategory": "Sin categoría",
+  "insightLargeTitle": "Gasto grande en {category}",
+  "@insightLargeTitle": {"placeholders": {"category": {"type": "String"}}},
+  "insightLargeSubtitle": "{date} · unas {times} veces lo normal",
+  "@insightLargeSubtitle": {"placeholders": {"date": {"type": "String"}, "times": {"type": "int"}}},
+  "insightSpikeTitle": "{category} subió {percent} %",
+  "@insightSpikeTitle": {"placeholders": {"category": {"type": "String"}, "percent": {"type": "String"}}},
+  "insightSpikeSubtitle": "Este mes, frente a tu promedio a esta fecha",
+  "insightSubscriptionTitle": "{name} se cobra cada mes",
+  "@insightSubscriptionTitle": {"placeholders": {"name": {"type": "String"}}},
+  "insightSubscriptionSubtitle": "{months} meses seguidos y no es recurrente. ¿Es una suscripción?",
+  "@insightSubscriptionSubtitle": {"placeholders": {"months": {"type": "int"}}},
+  "insightSmallTitle": "{count} gastos pequeños en {category}",
+  "@insightSmallTitle": {"placeholders": {"count": {"type": "int"}, "category": {"type": "String"}}},
+  "insightSmallSubtitle": "Este mes, juntos suman"
 }

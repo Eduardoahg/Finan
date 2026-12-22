@@ -129,7 +129,7 @@ Tareas
 4. Compartir texto a Finan (Android) y leer capturas (Android, Windows, Web) en el dispositivo; todo llega a «Pegar alerta» para revisarlo antes de «Leer» (parte 3). Gmail con OAuth descartado por el scope restringido (2026-12-22). Diseño: `docs/superpowers/specs/2026-12-22-phase5-part3-share-and-screenshot-design.md`.
 5. Capa IA agnóstica: `GeminiProvider` y `OpenAiCompatibleProvider`, clave BYOK cifrada, consentimiento, redacción de datos sensibles, rate limit.
 6. Defensa contra prompt injection: delimitadores con nonce, salida JSON con esquema, validador estricto en Dart, sin herramientas ni acciones.
-7. Asistente: resúmenes y detección de fugas calculados localmente; IA solo para redactar sobre agregados.
+7. Asistente: resúmenes y detección de fugas calculados localmente; IA solo para redactar sobre agregados. Primera parte hecha el 2026-12-22: tarjeta «El asistente notó» en Inicio (gasto grande, categoría que subió, posible suscripción, gastos pequeños frecuentes), todo local y sin IA. La IA local se probó ese día y leyó alertas peor que los lectores, así que se mejoraron los lectores en su lugar. Diseño: `docs/superpowers/specs/2026-12-22-insights-assistant-design.md`.
 
 Criterios de aceptación
 - Ningún flujo de correo/IA crea transacciones sin aprobación en la bandeja (test).
