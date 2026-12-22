@@ -1,12 +1,11 @@
 package com.finanapp.finan_app
 
-import android.net.Uri
-
 /**
  * What another app shared to Finan and Dart has not taken yet. Process-wide
  * and in memory only: nothing is written to disk. One slot, the newest share
- * wins. An image keeps its [Uri] after [take] announces it, until
- * [ShareChannel] reads it or [clear] runs.
+ * wins. An image (its bytes, at most 10 MB, or why they could not be read)
+ * stays after [take] announces it, until [ShareChannel] reads it or [clear]
+ * runs.
  */
 object SharedHolder {
     sealed class Pending {
@@ -14,11 +13,14 @@ object SharedHolder {
         object Image : Pending()
     }
 
+    /** A shared image: its [bytes], or the [failure] code (`tooLarge`, `unreadable`). */
+    class SharedImage(val bytes: ByteArray?, val failure: String?)
+
     /** An image to read, tagged so a newer share is never dropped by an older read. */
-    data class ImageRef(val uri: Uri, val generation: Long)
+    class ImageRef(val image: SharedImage, val generation: Long)
 
     @Volatile private var text: String? = null
-    @Volatile private var image: Uri? = null
+    @Volatile private var image: SharedImage? = null
     @Volatile private var imageAnnounced = true
     @Volatile private var generation = 0L
 
@@ -31,9 +33,9 @@ object SharedHolder {
     }
 
     @Synchronized
-    fun putImage(uri: Uri) {
+    fun putImage(value: SharedImage) {
         text = null
-        image = uri
+        image = value
         imageAnnounced = false
         generation++
     }
@@ -42,7 +44,7 @@ object SharedHolder {
     @Synchronized
     fun hasPending(): Boolean = text != null || (image != null && !imageAnnounced)
 
-    /** Hands over what is new once; an image keeps its Uri for [currentImage]. */
+    /** Hands over what is new once; an image stays for [currentImage]. */
     @Synchronized
     fun take(): Pending? {
         text?.let {

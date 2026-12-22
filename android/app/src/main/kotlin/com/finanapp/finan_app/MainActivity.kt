@@ -20,7 +20,7 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         apkInstaller = ApkInstaller(this, flutterEngine.dartExecutor.binaryMessenger)
         notifications = NotificationsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
-        share = ShareChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        share = ShareChannel(flutterEngine.dartExecutor.binaryMessenger)
         ocr = OcrChannel(flutterEngine.dartExecutor.binaryMessenger)
         privacy = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "finan/privacy").apply {
             setMethodCallHandler { call, result ->

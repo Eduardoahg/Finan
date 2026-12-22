@@ -40,12 +40,14 @@
         </activity>
         <!-- Text and images shared from other apps. A separate activity with no
              UI, so sharing brings back the running MainActivity instead of
-             opening a second copy of Finan. -->
+             opening a second copy of Finan. It stays (invisible) while it reads
+             a shared image, so it must not restart on a rotation. -->
         <activity
             android:name=".ShareReceiverActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
