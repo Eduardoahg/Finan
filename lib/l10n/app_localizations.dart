@@ -6907,6 +6907,66 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Gracias. Recibimos tu reporte.'**
   String get bugReportSent;
+
+  /// No description provided for @insightsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'El asistente notó'**
+  String get insightsTitle;
+
+  /// No description provided for @insightNoCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin categoría'**
+  String get insightNoCategory;
+
+  /// No description provided for @insightLargeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Gasto grande en {category}'**
+  String insightLargeTitle(String category);
+
+  /// No description provided for @insightLargeSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'{date} · unas {times} veces lo normal'**
+  String insightLargeSubtitle(String date, int times);
+
+  /// No description provided for @insightSpikeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'{category} subió {percent} %'**
+  String insightSpikeTitle(String category, String percent);
+
+  /// No description provided for @insightSpikeSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Este mes, frente a tu promedio a esta fecha'**
+  String get insightSpikeSubtitle;
+
+  /// No description provided for @insightSubscriptionTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'{name} se cobra cada mes'**
+  String insightSubscriptionTitle(String name);
+
+  /// No description provided for @insightSubscriptionSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'{months} meses seguidos y no es recurrente. ¿Es una suscripción?'**
+  String insightSubscriptionSubtitle(int months);
+
+  /// No description provided for @insightSmallTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} gastos pequeños en {category}'**
+  String insightSmallTitle(int count, String category);
+
+  /// No description provided for @insightSmallSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Este mes, juntos suman'**
+  String get insightSmallSubtitle;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

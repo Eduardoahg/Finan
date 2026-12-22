@@ -3883,4 +3883,46 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get bugReportSent => 'Gracias. Recibimos tu reporte.';
+
+  @override
+  String get insightsTitle => 'El asistente notó';
+
+  @override
+  String get insightNoCategory => 'Sin categoría';
+
+  @override
+  String insightLargeTitle(String category) {
+    return 'Gasto grande en $category';
+  }
+
+  @override
+  String insightLargeSubtitle(String date, int times) {
+    return '$date · unas $times veces lo normal';
+  }
+
+  @override
+  String insightSpikeTitle(String category, String percent) {
+    return '$category subió $percent %';
+  }
+
+  @override
+  String get insightSpikeSubtitle => 'Este mes, frente a tu promedio a esta fecha';
+
+  @override
+  String insightSubscriptionTitle(String name) {
+    return '$name se cobra cada mes';
+  }
+
+  @override
+  String insightSubscriptionSubtitle(int months) {
+    return '$months meses seguidos y no es recurrente. ¿Es una suscripción?';
+  }
+
+  @override
+  String insightSmallTitle(int count, String category) {
+    return '$count gastos pequeños en $category';
+  }
+
+  @override
+  String get insightSmallSubtitle => 'Este mes, juntos suman';
 }
