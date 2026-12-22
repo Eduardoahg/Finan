@@ -140,4 +140,4 @@ Criterios de aceptación
 
 ## Ideas pendientes (sin fase asignada)
 
-- **Escanear factura para llenar un gasto** (idea del usuario, 2026-12-15): en el formulario de gasto, opción de fotografiar o escanear una factura para extraer monto, fecha y comercio y prellenar el movimiento, para quien no quiera escribirlo a mano. Encaja con la Fase 5 (extracción de datos con bandeja de revisión): lo detectado se revisa antes de guardarse. Se diseña cuando toque.
+- **Escanear factura para llenar un gasto** (idea del usuario, 2026-12-15; diseño aprobado el 2026-12-22): en un gasto nuevo, tomar una foto o elegir una imagen de la factura y llenar monto, fecha y comercio, todo en el dispositivo. La persona revisa y guarda en el mismo formulario. Diseño: `docs/superpowers/specs/2026-12-22-receipt-scan-design.md`.
