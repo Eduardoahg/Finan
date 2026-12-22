@@ -8,13 +8,15 @@ part of 'providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Sends anonymous reports; `null` when the cloud is not configured, so the
+/// Sends anonymous reports, at most [kBugReportsPerDay] a day from this
+/// device; `null` when the cloud is not configured, so the
 /// screen is not offered.
 
 @ProviderFor(bugReportRepository)
 final bugReportRepositoryProvider = BugReportRepositoryProvider._();
 
-/// Sends anonymous reports; `null` when the cloud is not configured, so the
+/// Sends anonymous reports, at most [kBugReportsPerDay] a day from this
+/// device; `null` when the cloud is not configured, so the
 /// screen is not offered.
 
 final class BugReportRepositoryProvider
@@ -25,7 +27,8 @@ final class BugReportRepositoryProvider
           BugReportRepository?
         >
     with $Provider<BugReportRepository?> {
-  /// Sends anonymous reports; `null` when the cloud is not configured, so the
+  /// Sends anonymous reports, at most [kBugReportsPerDay] a day from this
+  /// device; `null` when the cloud is not configured, so the
   /// screen is not offered.
   BugReportRepositoryProvider._()
     : super(
@@ -62,4 +65,4 @@ final class BugReportRepositoryProvider
 }
 
 String _$bugReportRepositoryHash() =>
-    r'0231bd0968b7e614c43e23313ec843d88eb8c982';
+    r'00e85163e35d1c8e8e02adffd73dd5aab7768747';

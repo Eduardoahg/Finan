@@ -12,6 +12,7 @@ Que cualquier persona pueda avisar de un fallo o proponer una idea desde Finan, 
 - El reporte lleva: tipo (Error, Idea u Otro), el texto (10 a 2000 caracteres), la versión de la app y la plataforma (android, windows o web). Nada más: ni usuario, ni correo, ni id del equipo, ni IP.
 - Se avisa en pantalla que no escriba montos, números de cuenta, nombres ni correos, y se muestra qué datos se envían.
 - Sin conexión: falla con el aviso de siempre y el texto se queda en la pantalla. No hay cola para mandarlo después.
+- Límite en la app: como máximo 5 reportes enviados en 24 horas desde cada equipo (decisión de Eduardo, 2026-12-22: «Opción 1, 5 por día»). Se cuenta en `app_meta` (`feedback.sent`, solo las horas de envío), así que sigue siendo anónimo; frena a una persona, no a un script que llame al servidor con la clave pública. Eduardo rechazó exigir sesión y un límite por cuenta en el servidor («No, déjalo anónimo»): acepta que con la clave pública alguien pueda llenar el tope global de 60 por hora.
 
 Fuera de alcance: responder a quien reporta, adjuntar capturas, leer los reportes dentro de la app.
 
