@@ -3848,4 +3848,39 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get shortcutInbox => 'Pendientes';
+
+  @override
+  String get bugReportTitle => 'Reportar un problema';
+
+  @override
+  String get bugReportMoreSubtitle => 'Anónimo: sin tu nombre ni tu correo';
+
+  @override
+  String get bugReportKindBug => 'Error';
+
+  @override
+  String get bugReportKindIdea => 'Idea';
+
+  @override
+  String get bugReportKindOther => 'Otro';
+
+  @override
+  String get bugReportMessageLabel => 'Qué pasó';
+
+  @override
+  String get bugReportMessageHint => 'Qué hacías, qué esperabas y qué pasó';
+
+  @override
+  String get bugReportPrivacyNote => 'No escribas montos, números de cuenta, nombres ni correos.';
+
+  @override
+  String bugReportSends(String version, String platform) {
+    return 'Se envía sin tu nombre ni tu correo. Solo incluye la versión $version y la plataforma $platform.';
+  }
+
+  @override
+  String get bugReportSend => 'Enviar';
+
+  @override
+  String get bugReportSent => 'Gracias. Recibimos tu reporte.';
 }

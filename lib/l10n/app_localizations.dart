@@ -6841,6 +6841,72 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Pendientes'**
   String get shortcutInbox;
+
+  /// No description provided for @bugReportTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Reportar un problema'**
+  String get bugReportTitle;
+
+  /// No description provided for @bugReportMoreSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Anónimo: sin tu nombre ni tu correo'**
+  String get bugReportMoreSubtitle;
+
+  /// No description provided for @bugReportKindBug.
+  ///
+  /// In es, this message translates to:
+  /// **'Error'**
+  String get bugReportKindBug;
+
+  /// No description provided for @bugReportKindIdea.
+  ///
+  /// In es, this message translates to:
+  /// **'Idea'**
+  String get bugReportKindIdea;
+
+  /// No description provided for @bugReportKindOther.
+  ///
+  /// In es, this message translates to:
+  /// **'Otro'**
+  String get bugReportKindOther;
+
+  /// No description provided for @bugReportMessageLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Qué pasó'**
+  String get bugReportMessageLabel;
+
+  /// No description provided for @bugReportMessageHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Qué hacías, qué esperabas y qué pasó'**
+  String get bugReportMessageHint;
+
+  /// No description provided for @bugReportPrivacyNote.
+  ///
+  /// In es, this message translates to:
+  /// **'No escribas montos, números de cuenta, nombres ni correos.'**
+  String get bugReportPrivacyNote;
+
+  /// No description provided for @bugReportSends.
+  ///
+  /// In es, this message translates to:
+  /// **'Se envía sin tu nombre ni tu correo. Solo incluye la versión {version} y la plataforma {platform}.'**
+  String bugReportSends(String version, String platform);
+
+  /// No description provided for @bugReportSend.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar'**
+  String get bugReportSend;
+
+  /// No description provided for @bugReportSent.
+  ///
+  /// In es, this message translates to:
+  /// **'Gracias. Recibimos tu reporte.'**
+  String get bugReportSent;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

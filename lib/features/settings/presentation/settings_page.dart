@@ -59,6 +59,13 @@ class SettingsPage extends ConsumerWidget {
         onChanged: (_) => ref.read(privacyModeProvider.notifier).toggle(),
       ),
       const UpdateTile(),
+      if (cloud)
+        MoreTile(
+          icon: Icons.bug_report_outlined,
+          title: l10n.bugReportTitle,
+          subtitle: l10n.bugReportMoreSubtitle,
+          route: Routes.bugReport,
+        ),
     ];
 
     return Scaffold(

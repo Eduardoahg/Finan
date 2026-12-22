@@ -1260,5 +1260,22 @@
   "backupMoreSubtitle": "JSON, CSV y extractos bancarios",
   "privacyModeSubtitle": "Modo privacidad",
   "shortcutsLabel": "Accesos directos",
-  "shortcutInbox": "Pendientes"
+  "shortcutInbox": "Pendientes",
+  "bugReportTitle": "Reportar un problema",
+  "bugReportMoreSubtitle": "Anónimo: sin tu nombre ni tu correo",
+  "bugReportKindBug": "Error",
+  "bugReportKindIdea": "Idea",
+  "bugReportKindOther": "Otro",
+  "bugReportMessageLabel": "Qué pasó",
+  "bugReportMessageHint": "Qué hacías, qué esperabas y qué pasó",
+  "bugReportPrivacyNote": "No escribas montos, números de cuenta, nombres ni correos.",
+  "bugReportSends": "Se envía sin tu nombre ni tu correo. Solo incluye la versión {version} y la plataforma {platform}.",
+  "@bugReportSends": {
+    "placeholders": {
+      "version": {"type": "String"},
+      "platform": {"type": "String"}
+    }
+  },
+  "bugReportSend": "Enviar",
+  "bugReportSent": "Gracias. Recibimos tu reporte."
 }

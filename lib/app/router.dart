@@ -20,6 +20,7 @@ import '../features/cards/presentation/card_plan_form_page.dart';
 import '../features/categories/presentation/categories_page.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/exchange_rates/presentation/exchange_rates_page.dart';
+import '../features/feedback/presentation/bug_report_page.dart';
 import '../features/goals/presentation/goal_detail_page.dart';
 import '../features/goals/presentation/goal_form_page.dart';
 import '../features/goals/presentation/goals_page.dart';
@@ -98,6 +99,7 @@ abstract final class Routes {
   static const exchangeRates = '/more/exchange-rates';
   static const userAccount = '/more/account';
   static const security = '/more/security';
+  static const bugReport = '/more/report';
   static const welcome = '/welcome';
   static const signIn = '/welcome/sign-in';
   static const signUp = '/welcome/sign-up';
@@ -331,6 +333,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                   if (cloud)
                     GoRoute(path: 'account', builder: (context, state) => const AccountPage()),
                   GoRoute(path: 'security', builder: (context, state) => const SecurityPage()),
+                  if (cloud)
+                    GoRoute(path: 'report', builder: (context, state) => const BugReportPage()),
                   GoRoute(
                     path: 'income-sources',
                     builder: (context, state) => const IncomeSourcesPage(),
