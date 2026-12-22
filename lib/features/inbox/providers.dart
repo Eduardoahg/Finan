@@ -14,10 +14,9 @@ import '../sync/domain/setup_outcome.dart';
 import '../sync/providers.dart';
 import '../transactions/providers.dart';
 import 'data/drift_inbox_repository.dart';
-import 'data/image_text_reader_channel.dart';
+import 'data/image_text_reader_platform.dart';
 import 'data/notification_capture_channel.dart';
 import 'data/share_inbox_channel.dart';
-import 'data/unsupported_image_text_reader.dart';
 import 'data/unsupported_share_inbox.dart';
 import 'domain/image_text_reader.dart';
 import 'domain/inbox_repository.dart';
@@ -49,10 +48,7 @@ Stream<int> pendingCount(Ref ref) => ref.watch(inboxRepositoryProvider).watchPen
 NotificationCapture notificationCapture(Ref ref) => MethodChannelNotificationCapture();
 
 @Riverpod(keepAlive: true)
-ImageTextReader imageTextReader(Ref ref) {
-  final channel = MethodChannelImageTextReader();
-  return channel.supported ? channel : UnsupportedImageTextReader();
-}
+ImageTextReader imageTextReader(Ref ref) => createImageTextReader();
 
 @Riverpod(keepAlive: true)
 ShareInbox shareInbox(Ref ref) {

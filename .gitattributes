@@ -1,0 +1,2 @@
+# Vendored Tesseract.js files: keep them byte-for-byte (hashes in web/ocr/README.md).
+web/ocr/** -text
