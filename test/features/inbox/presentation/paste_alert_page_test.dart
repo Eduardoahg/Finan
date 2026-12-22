@@ -7,6 +7,7 @@ import 'package:finan_app/core/db/app_database.dart';
 import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/features/backup/presentation/file_io.dart';
+import 'package:finan_app/features/inbox/domain/image_text_reader.dart' show kMaxImageBytes;
 import 'package:finan_app/features/inbox/domain/inbox_repository.dart';
 import 'package:finan_app/features/inbox/presentation/paste_alert_args.dart';
 import 'package:finan_app/features/inbox/presentation/paste_alert_incoming.dart';
@@ -323,6 +324,54 @@ void main() {
     await close(tester, db);
   });
 
+  testWidgets('a shared image arriving while the picker is open is read after it', (tester) async {
+    final share = FakeShareInbox(readResult: const Ok('RD\$ 7'));
+    final files = _GatedFileIo();
+    final db = await pumpPage(tester, share: share, reader: FakeImageTextReader(), files: files);
+    await tapOcr(tester);
+    expect(files.pickCalls, 1);
+    argsNotifier.value = PasteAlertArgs.sharedImage();
+    await tester.pump();
+    expect(share.readCalls, 0, reason: 'held while the picker is open');
+    files.gate.complete(null); // The person cancels the picker.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(share.readCalls, 1);
+    expect(fieldText(tester), 'RD\$ 7');
+    await close(tester, db);
+  });
+
+  testWidgets('a shared image arriving during a screenshot read is read after, once', (
+    tester,
+  ) async {
+    final share = FakeShareInbox(readResult: const Ok('RD\$ 8'));
+    final gate = Completer<Result<String>>();
+    final db = await pumpPage(
+      tester,
+      share: share,
+      reader: _SlowReader(gate),
+      files: FakeFileIo(image: png),
+    );
+    await tapOcr(tester);
+    argsNotifier.value = PasteAlertArgs.sharedImage();
+    await tester.pump();
+    expect(share.readCalls, 0);
+    gate.complete(const Ok('de la captura'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    // The screenshot text stays; the shared image asks before replacing it.
+    expect(share.readCalls, 1);
+    expect(find.text(l10n(tester).inboxOcrReplaceTitle), findsOneWidget);
+    await tester.tap(find.text(l10n(tester).inboxOcrReplaceCancel));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(fieldText(tester), 'de la captura');
+    // The queue was drained: nothing reads again later.
+    await tester.pump(const Duration(seconds: 1));
+    expect(share.readCalls, 1);
+    await close(tester, db);
+  });
+
   testWidgets('the screenshot button is disabled while a read is running', (tester) async {
     final gate = Completer<Result<String>>();
     final reader = _SlowReader(gate);
@@ -361,6 +410,17 @@ class _GatedShareInbox extends FakeShareInbox {
     readCalls++;
     final gate = Completer<Result<String>>();
     gates.add(gate);
+    return gate.future;
+  }
+}
+
+/// The picker stays open until the test completes [gate].
+class _GatedFileIo extends FakeFileIo {
+  final gate = Completer<Uint8List?>();
+
+  @override
+  Future<Uint8List?> pickImageBytes({int maxBytes = kMaxImageBytes}) {
+    pickCalls++;
     return gate.future;
   }
 }

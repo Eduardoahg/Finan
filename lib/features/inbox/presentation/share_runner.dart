@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/router.dart';
+import '../../../core/db/database_provider.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../app_lock/providers.dart';
 import '../domain/share_inbox.dart';
@@ -30,6 +31,7 @@ class _ShareRunnerState extends ConsumerState<ShareRunner> with WidgetsBindingOb
   bool _again = false;
   StreamSubscription<void>? _sub;
   SharedPayload? _held;
+  int _epoch = 0;
 
   bool get _canOpen =>
       mounted && ref.read(notificationDrainReadyProvider) && !ref.read(isAppLockedProvider);
@@ -69,9 +71,11 @@ class _ShareRunnerState extends ConsumerState<ShareRunner> with WidgetsBindingOb
         _again = false;
         // Not takePending() yet: it forgets the item, so only ask when it can open.
         if (!_canOpen) return;
+        final epoch = _epoch;
         final payload = _held ?? await ref.read(shareInboxProvider).takePending();
         _held = null;
-        if (payload == null) continue;
+        // The account changed while asking: that item belongs to the old one.
+        if (payload == null || epoch != _epoch) continue;
         if (!_canOpen) {
           // Locked while asking: it is already taken, so open it once allowed.
           _held = payload;
@@ -106,6 +110,14 @@ class _ShareRunnerState extends ConsumerState<ShareRunner> with WidgetsBindingOb
   @override
   Widget build(BuildContext context) {
     ref
+      ..listen(shareSessionEndProvider, (_, _) {})
+      ..listen(sessionUserIdProvider, (previous, next) {
+        if (previous == next) return;
+        // Whatever was held or handed over belongs to the previous account.
+        _epoch++;
+        _held = null;
+        ref.read(pasteAlertIncomingProvider.notifier).clear();
+      })
       ..listen(isAppLockedProvider, (previous, locked) {
         if (!locked) unawaited(_run());
       })

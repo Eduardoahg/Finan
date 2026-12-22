@@ -146,9 +146,9 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
   };
 
   Future<void> _readSharedImage() async {
-    if (!mounted || _picking) return;
-    if (_reading) {
-      // Another image arrived mid-read: read it right after, don't drop it.
+    if (!mounted) return;
+    if (_reading || _picking) {
+      // Busy with another image or the picker: read this right after, don't drop it.
       _sharedImageQueued = true;
       return;
     }
@@ -157,11 +157,15 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
     if (!mounted) return;
     setState(() => _reading = false);
     await _showReadResult(r);
-    if (_sharedImageQueued && mounted) {
-      // The first text stays; the newer image asks before replacing it.
-      _sharedImageQueued = false;
-      await _readSharedImage();
-    }
+    await _drainQueuedSharedImage();
+  }
+
+  /// Reads an image shared while busy. The first text stays; the newer image
+  /// asks before replacing it.
+  Future<void> _drainQueuedSharedImage() async {
+    if (!_sharedImageQueued || !mounted || _reading || _picking) return;
+    _sharedImageQueued = false;
+    await _readSharedImage();
   }
 
   Future<void> _readScreenshot() async {
@@ -177,6 +181,7 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
         _picking = false;
         _notice = l10n.inboxOcrTooLarge;
       });
+      await _drainQueuedSharedImage();
       return;
     } on Object catch (error, stack) {
       AppLogger.error('Picking an image failed', error, stack);
@@ -185,11 +190,13 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
         _picking = false;
         _notice = l10n.inboxOcrUnreadable;
       });
+      await _drainQueuedSharedImage();
       return;
     }
     if (!mounted) return;
     if (bytes == null) {
       setState(() => _picking = false);
+      await _drainQueuedSharedImage();
       return;
     }
     setState(() {
@@ -200,6 +207,7 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
     if (!mounted) return;
     setState(() => _reading = false);
     await _showReadResult(r);
+    await _drainQueuedSharedImage();
   }
 
   Future<void> _read() async {

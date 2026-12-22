@@ -382,3 +382,50 @@ final class NotificationSessionEndProvider extends $FunctionalProvider<void, voi
 }
 
 String _$notificationSessionEndHash() => r'dc528e4ec87b2bc27fe867d1c4747a896fadff20';
+
+/// Forgets what was shared to Finan and not yet opened when a session ends or
+/// changes owner (and at start when nobody is signed in), so another account
+/// never sees it. Does nothing when cloud is off or sharing is unsupported.
+
+@ProviderFor(shareSessionEnd)
+final shareSessionEndProvider = ShareSessionEndProvider._();
+
+/// Forgets what was shared to Finan and not yet opened when a session ends or
+/// changes owner (and at start when nobody is signed in), so another account
+/// never sees it. Does nothing when cloud is off or sharing is unsupported.
+
+final class ShareSessionEndProvider extends $FunctionalProvider<void, void, void>
+    with $Provider<void> {
+  /// Forgets what was shared to Finan and not yet opened when a session ends or
+  /// changes owner (and at start when nobody is signed in), so another account
+  /// never sees it. Does nothing when cloud is off or sharing is unsupported.
+  ShareSessionEndProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'shareSessionEndProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$shareSessionEndHash();
+
+  @$internal
+  @override
+  $ProviderElement<void> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+
+  @override
+  void create(Ref ref) {
+    return shareSessionEnd(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void value) {
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<void>(value));
+  }
+}
+
+String _$shareSessionEndHash() => r'f90df0191f4312cd9e7a017da1f2fe58983edba2';

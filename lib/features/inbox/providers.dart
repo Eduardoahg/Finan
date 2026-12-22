@@ -96,6 +96,26 @@ void notificationSessionEnd(Ref ref) {
   }, fireImmediately: true);
 }
 
+/// Forgets what was shared to Finan and not yet opened when a session ends or
+/// changes owner (and at start when nobody is signed in), so another account
+/// never sees it. Does nothing when cloud is off or sharing is unsupported.
+@Riverpod(keepAlive: true)
+void shareSessionEnd(Ref ref) {
+  if (!ref.watch(cloudEnabledProvider)) return;
+  String? owner;
+  ref.listen(authStateProvider, (_, next) {
+    final state = next.value;
+    if (state == null) return; // Not known yet.
+    final userId = state is AuthSignedIn ? state.userId : null;
+    final previous = owner;
+    owner = userId;
+    if (userId != null && (previous == null || previous == userId)) return;
+    final share = ref.read(shareInboxProvider);
+    if (!share.supported) return;
+    unawaited(share.clear());
+  }, fireImmediately: true);
+}
+
 Future<void> _stopCapture(NotificationCapture capture) async {
   try {
     await capture.setConfig(enabled: false, packages: const {});

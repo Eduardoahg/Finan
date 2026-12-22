@@ -27,4 +27,7 @@ abstract interface class ShareInbox {
 
   /// Fires when something is shared while the app is running.
   Stream<void> get onShared;
+
+  /// Forgets anything shared and not yet taken, so it never reaches another account.
+  Future<void> clear();
 }

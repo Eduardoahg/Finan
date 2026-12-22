@@ -64,6 +64,18 @@ class MethodChannelShareInbox implements ShareInbox {
   }
 
   @override
+  Future<void> clear() async {
+    if (!supported) return;
+    try {
+      await _channel.invokeMethod<void>('clear');
+    } on MissingPluginException {
+      // Native side without `clear` yet: nothing to forget.
+    } on Object catch (e) {
+      AppLogger.warning('share channel call failed (clear, ${e.runtimeType})');
+    }
+  }
+
+  @override
   Future<Result<String>> readSharedImage() async {
     if (!supported) return const Err(ImageTextFailure(ImageTextError.unreadable));
     try {

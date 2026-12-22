@@ -15,4 +15,7 @@ final class UnsupportedShareInbox implements ShareInbox {
 
   @override
   Stream<void> get onShared => const Stream.empty();
+
+  @override
+  Future<void> clear() async {}
 }

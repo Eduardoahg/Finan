@@ -14,6 +14,7 @@ class FakeShareInbox implements ShareInbox {
 
   int takeCalls = 0;
   int readCalls = 0;
+  int clearCalls = 0;
   final _controller = StreamController<void>.broadcast();
 
   /// Simulates a share arriving while the app is running.
@@ -34,6 +35,12 @@ class FakeShareInbox implements ShareInbox {
   Future<Result<String>> readSharedImage() async {
     readCalls++;
     return readResult;
+  }
+
+  @override
+  Future<void> clear() async {
+    clearCalls++;
+    pending = null;
   }
 
   @override

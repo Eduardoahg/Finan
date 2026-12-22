@@ -15,4 +15,7 @@ class PasteAlertIncoming extends _$PasteAlertIncoming {
 
   /// Every share is its own args instance, so each one notifies.
   void deliver(PasteAlertArgs args) => state = args;
+
+  /// Drops an undelivered share, e.g. when the account changes.
+  void clear() => state = null;
 }

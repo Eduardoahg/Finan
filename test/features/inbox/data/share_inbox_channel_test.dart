@@ -40,6 +40,7 @@ void main() {
     expect(await c.takePending(), isNull);
     expect(await c.readSharedImage(), isA<Err<String>>());
     expect(await c.onShared.isEmpty, isTrue);
+    await c.clear();
     expect(calls, isEmpty);
   });
 
@@ -115,5 +116,16 @@ void main() {
     );
     expect(fired, 1);
     await sub.cancel();
+  });
+
+  test('clear calls native clear and tolerates a native side without it', () async {
+    mock((_) async => null);
+    await MethodChannelShareInbox().clear();
+    expect(calls.single.method, 'clear');
+
+    mock((_) async => throw MissingPluginException());
+    await MethodChannelShareInbox().clear();
+    mock((_) async => throw PlatformException(code: 'boom'));
+    await MethodChannelShareInbox().clear();
   });
 }

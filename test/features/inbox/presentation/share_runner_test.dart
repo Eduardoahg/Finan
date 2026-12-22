@@ -1,4 +1,5 @@
 import 'package:finan_app/app/router.dart';
+import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/features/app_lock/providers.dart';
 import 'package:finan_app/features/inbox/domain/share_inbox.dart';
 import 'package:finan_app/features/inbox/presentation/paste_alert_args.dart';
@@ -12,6 +13,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fake_share_inbox.dart';
 
+class _Owner extends Notifier<String?> {
+  @override
+  String? build() => 'u1';
+  // ignore: use_setters_to_change_properties, test helper
+  void set(String? v) => state = v;
+}
+
 class _Flag extends Notifier<bool> {
   _Flag(this.initial);
   final bool initial;
@@ -22,6 +30,7 @@ class _Flag extends Notifier<bool> {
 }
 
 final _lockedProvider = NotifierProvider<_Flag, bool>(() => _Flag(false));
+final _ownerProvider = NotifierProvider<_Owner, String?>(_Owner.new);
 final _readyProvider = NotifierProvider<_Flag, bool>(() => _Flag(true));
 
 /// Stands in for PasteAlertPage: records the args it opens with and every
@@ -86,6 +95,7 @@ void main() {
       overrides: [
         shareInboxProvider.overrideWithValue(share),
         routerProvider.overrideWithValue(router),
+        sessionUserIdProvider.overrideWith((ref) => ref.watch(_ownerProvider)),
         isAppLockedProvider.overrideWith((ref) => ref.watch(_lockedProvider)),
         notificationDrainReadyProvider.overrideWith((ref) => ref.watch(_readyProvider)),
         _lockedProvider.overrideWith(() => _Flag(locked)),
@@ -196,6 +206,25 @@ void main() {
     expect(identical(a, b), isFalse);
   });
 
+  testWidgets('a held share is dropped when the account changes', (tester) async {
+    await pump(tester, locked: true, pending: const SharedText('de u1'));
+    // Taken while the lock closed behind it: held, not opened.
+    container.read(_lockedProvider.notifier).set(false);
+    container.read(_ownerProvider.notifier).set('u2');
+    await settle(tester);
+    expect(log, isEmpty);
+  });
+
+  testWidgets('a share handed to the open page is cleared when the account changes', (
+    tester,
+  ) async {
+    await pump(tester, pending: const SharedText('uno'));
+    container.read(pasteAlertIncomingProvider.notifier).deliver(const PasteAlertArgs.text('dos'));
+    container.read(_ownerProvider.notifier).set('u2');
+    await tester.pump();
+    expect(container.read(pasteAlertIncomingProvider), isNull);
+  });
+
   testWidgets('is inert when sharing is unsupported', (tester) async {
     log = [];
     share = FakeShareInbox(supported: false, pending: const SharedText('x'));
@@ -206,6 +235,7 @@ void main() {
       overrides: [
         shareInboxProvider.overrideWithValue(share),
         routerProvider.overrideWithValue(router),
+        sessionUserIdProvider.overrideWithValue(null),
         isAppLockedProvider.overrideWithValue(false),
         notificationDrainReadyProvider.overrideWithValue(true),
       ],
