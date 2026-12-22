@@ -9,6 +9,8 @@ project(runner LANGUAGES CXX)
 add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
   "main.cpp"
+  "ocr_channel.cpp"
+  "ocr_reader.cpp"
   "utils.cpp"
   "win32_window.cpp"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
@@ -34,6 +36,12 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 # dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
+# C++/WinRT, for the system text recognizer (Windows.Media.Ocr).
+target_link_libraries(${BINARY_NAME} PRIVATE "windowsapp.lib")
+# In C++17 the C++/WinRT headers pull in <experimental/coroutine>, which this
+# toolchain rejects unless told to. The OCR code does not use coroutines.
+set_source_files_properties("ocr_channel.cpp" "ocr_reader.cpp" PROPERTIES
+  COMPILE_DEFINITIONS "_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
