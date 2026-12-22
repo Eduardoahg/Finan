@@ -11,4 +11,8 @@ final class UnsupportedImageTextReader extends ImageTextReader {
   @override
   Future<Result<String>> read(Uint8List bytes) async =>
       const Err(ImageTextFailure(ImageTextError.unreadable));
+
+  @override
+  Future<Result<List<TextLine>>> readLines(Uint8List bytes) async =>
+      const Err(ImageTextFailure(ImageTextError.unreadable));
 }

@@ -17,6 +17,12 @@
 using MethodResultPtr =
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>;
 
+struct PendingRead {
+  MethodResultPtr result;
+  // `readLines`: answer the lines with their position instead of the text.
+  bool as_lines = false;
+};
+
 // Shared by the channel (platform thread) and the worker thread. The worker
 // only touches it under |mutex|; the method results themselves are only used
 // on the platform thread.
@@ -25,7 +31,7 @@ struct OcrChannel::State {
   // Null once the channel is gone: the worker stops and drops its outcome.
   HWND window = nullptr;
   uint64_t next_id = 1;
-  std::map<uint64_t, MethodResultPtr> pending;
+  std::map<uint64_t, PendingRead> pending;
   // Images waiting for the worker. One worker reads them one at a time, so
   // decodes never run in parallel.
   std::deque<std::pair<uint64_t, std::vector<uint8_t>>> queue;
@@ -35,13 +41,29 @@ struct OcrChannel::State {
 
 namespace {
 
-void Reply(flutter::MethodResult<flutter::EncodableValue>& result,
-           OcrOutcome outcome) {
-  if (outcome.error_code.empty()) {
-    result.Success(flutter::EncodableValue(std::move(outcome.text)));
-  } else {
-    result.Error(outcome.error_code);
+void Reply(PendingRead& read, OcrOutcome outcome) {
+  if (!outcome.error_code.empty()) {
+    read.result->Error(outcome.error_code);
+    return;
   }
+  if (!read.as_lines) {
+    read.result->Success(flutter::EncodableValue(std::move(outcome.text)));
+    return;
+  }
+  flutter::EncodableList lines;
+  for (auto& line : outcome.lines) {
+    lines.push_back(flutter::EncodableValue(flutter::EncodableMap{
+        {flutter::EncodableValue("text"),
+         flutter::EncodableValue(std::move(line.text))},
+        {flutter::EncodableValue("left"), flutter::EncodableValue(line.left)},
+        {flutter::EncodableValue("top"), flutter::EncodableValue(line.top)},
+        {flutter::EncodableValue("right"), flutter::EncodableValue(line.right)},
+        {flutter::EncodableValue("bottom"),
+         flutter::EncodableValue(line.bottom)},
+        {flutter::EncodableValue("angle"), flutter::EncodableValue(0.0)},
+    }));
+  }
+  read.result->Success(flutter::EncodableValue(std::move(lines)));
 }
 
 }  // namespace
@@ -72,7 +94,7 @@ void OcrChannel::RunWorker(std::shared_ptr<State> state) {
       }
       OcrOutcome outcome = apartment
                                ? ReadImageText(job.second)
-                               : OcrOutcome{"unreadable", std::string()};
+                               : OcrOutcome{"unreadable", {}, {}};
       job.second = std::vector<uint8_t>();
 
       std::lock_guard<std::mutex> lock(state->mutex);
@@ -89,7 +111,7 @@ void OcrChannel::RunWorker(std::shared_ptr<State> state) {
     state->worker_running = false;
     try {
       if (state->window != nullptr) {
-        const OcrOutcome failed{"unreadable", std::string()};
+        const OcrOutcome failed{"unreadable", {}, {}};
         if (current != 0) state->finished.emplace_back(current, failed);
         for (auto& queued : state->queue) {
           state->finished.emplace_back(queued.first, failed);
@@ -113,7 +135,8 @@ OcrChannel::OcrChannel(flutter::BinaryMessenger* messenger, HWND window)
   channel_->SetMethodCallHandler(
       [weak_state](const flutter::MethodCall<flutter::EncodableValue>& call,
                    MethodResultPtr result) {
-        if (call.method_name() != "readImage") {
+        const bool as_lines = call.method_name() == "readLines";
+        if (!as_lines && call.method_name() != "readImage") {
           result->NotImplemented();
           return;
         }
@@ -137,7 +160,7 @@ OcrChannel::OcrChannel(flutter::BinaryMessenger* messenger, HWND window)
         {
           std::lock_guard<std::mutex> lock(state->mutex);
           id = state->next_id++;
-          state->pending.emplace(id, std::move(result));
+          state->pending.emplace(id, PendingRead{std::move(result), as_lines});
           state->queue.emplace_back(id, *bytes);
           if (!state->worker_running) {
             state->worker_running = true;
@@ -156,7 +179,7 @@ OcrChannel::OcrChannel(flutter::BinaryMessenger* messenger, HWND window)
             for (auto& job : state->queue) {
               auto it = state->pending.find(job.first);
               if (it == state->pending.end()) continue;
-              failed.push_back(std::move(it->second));
+              failed.push_back(std::move(it->second.result));
               state->pending.erase(it);
             }
             state->queue.clear();
@@ -170,7 +193,7 @@ OcrChannel::OcrChannel(flutter::BinaryMessenger* messenger, HWND window)
 
 OcrChannel::~OcrChannel() {
   channel_->SetMethodCallHandler(nullptr);
-  std::map<uint64_t, MethodResultPtr> dropped;
+  std::map<uint64_t, PendingRead> dropped;
   {
     std::lock_guard<std::mutex> lock(state_->mutex);
     state_->window = nullptr;
@@ -184,7 +207,7 @@ OcrChannel::~OcrChannel() {
 
 bool OcrChannel::HandleWindowMessage(UINT message) {
   if (message != kCompletedMessage) return false;
-  std::vector<std::pair<MethodResultPtr, OcrOutcome>> ready;
+  std::vector<std::pair<PendingRead, OcrOutcome>> ready;
   {
     std::lock_guard<std::mutex> lock(state_->mutex);
     for (auto& [id, outcome] : state_->finished) {
@@ -195,8 +218,8 @@ bool OcrChannel::HandleWindowMessage(UINT message) {
     }
     state_->finished.clear();
   }
-  for (auto& [result, outcome] : ready) {
-    Reply(*result, std::move(outcome));
+  for (auto& [read, outcome] : ready) {
+    Reply(read, std::move(outcome));
   }
   return true;
 }

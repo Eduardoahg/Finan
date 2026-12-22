@@ -91,4 +91,31 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     expect(MethodChannelImageTextReader().supported, isFalse);
   });
+
+  test('readLines maps the lines with their position', () async {
+    final bytes = Uint8List.fromList([1, 2, 3]);
+    final reader = MethodChannelImageTextReader();
+    const line = {'text': 'TOTAL', 'left': 1, 'top': 2.5, 'right': 30, 'bottom': 12, 'angle': 1.5};
+
+    mock((_) async => [line]);
+    final found = (await reader.readLines(bytes) as Ok<List<TextLine>>).value.single;
+    expect(calls.single.method, 'readLines');
+    expect(found.text, 'TOTAL');
+    expect([found.left, found.top, found.right, found.bottom, found.angle], [1, 2.5, 30, 12, 1.5]);
+
+    Future<ImageTextError?> reason() async => switch (await reader.readLines(bytes)) {
+      Err(failure: ImageTextFailure(:final reason)) => reason,
+      _ => null,
+    };
+    mock((_) async => <Object?>[]);
+    expect(await reason(), ImageTextError.noText);
+    mock(
+      (_) async => [
+        {'text': 'TOTAL'},
+      ],
+    );
+    expect(await reason(), ImageTextError.unreadable);
+    mock((_) => throw PlatformException(code: 'tooLarge'));
+    expect(await reason(), ImageTextError.tooLarge);
+  });
 }

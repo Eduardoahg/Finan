@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../../../core/logging/app_logger.dart';
@@ -20,6 +21,7 @@ ImageTextReader createImageTextReader() => TesseractImageTextReader();
 final class TesseractImageTextReader extends ImageTextReader {
   /// How long loading the script, the worker and the language data may take.
   static const Duration _loadTimeout = Duration(minutes: 2);
+  static const int _maxSidePx = 2400;
 
   Future<bool>? _script;
   Future<_Worker>? _worker;
@@ -28,7 +30,31 @@ final class TesseractImageTextReader extends ImageTextReader {
   bool get supported => true;
 
   @override
-  Future<Result<String>> read(Uint8List bytes) async {
+  Future<Result<String>> read(Uint8List bytes) => _recognize(bytes, blocks: false, (page) {
+    final text = page.text ?? '';
+    if (text.trim().isEmpty) return const Err(ImageTextFailure(ImageTextError.noText));
+    return Ok(text);
+  });
+
+  @override
+  Future<Result<List<TextLine>>> readLines(Uint8List bytes) =>
+      _recognize(bytes, blocks: true, (page) {
+        final lines = [
+          for (final block in page.blocks?.toDart ?? const <_Block>[])
+            for (final paragraph in block.paragraphs.toDart)
+              for (final line in paragraph.lines.toDart) line.toTextLine(),
+        ];
+        if (lines.every((l) => l.text.trim().isEmpty)) {
+          return const Err(ImageTextFailure(ImageTextError.noText));
+        }
+        return Ok(lines);
+      });
+
+  Future<Result<T>> _recognize<T>(
+    Uint8List bytes,
+    Result<T> Function(_Page page) use, {
+    required bool blocks,
+  }) async {
     if (bytes.isEmpty) return const Err(ImageTextFailure(ImageTextError.unreadable));
     if (bytes.length > kMaxImageBytes) return const Err(ImageTextFailure(ImageTextError.tooLarge));
 
@@ -47,13 +73,40 @@ final class TesseractImageTextReader extends ImageTextReader {
 
     try {
       final blob = _Blob(<JSAny>[bytes.toJS].toJS);
-      final result = await worker.recognize(blob).toDart;
-      final text = result.data.text ?? '';
-      if (text.trim().isEmpty) return const Err(ImageTextFailure(ImageTextError.noText));
-      return Ok(text);
+      final result = await worker
+          .recognize(
+            blocks ? await _upright(blob) : blob,
+            JSObject(),
+            _Output(text: true, blocks: blocks),
+          )
+          .toDart;
+      return use(result.data);
     } on Object catch (e) {
       AppLogger.warning('ocr web recognize failed (${e.runtimeType})');
       return const Err(ImageTextFailure(ImageTextError.unreadable));
+    }
+  }
+
+  /// A photo as a person sees it and at most [_maxSidePx] long, drawn by the
+  /// browser: Tesseract.js misses the orientation of some phone photos, and
+  /// reading them at full size is slow. The original when it can't be drawn.
+  Future<JSObject> _upright(_Blob blob) async {
+    try {
+      final bitmap = await _createImageBitmap(
+        blob,
+        _BitmapOptions(imageOrientation: 'from-image'),
+      ).toDart;
+      final longer = math.max(bitmap.width, bitmap.height);
+      final scale = longer > _maxSidePx ? _maxSidePx / longer : 1.0;
+      final canvas = _document.createElement('canvas') as _Canvas
+        ..width = (bitmap.width * scale).round()
+        ..height = (bitmap.height * scale).round();
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      return canvas;
+    } on Object catch (e) {
+      AppLogger.warning('ocr web upright failed (${e.runtimeType})');
+      return blob;
     }
   }
 
@@ -111,7 +164,7 @@ final class TesseractImageTextReader extends ImageTextReader {
     if (_tesseract != null) return Future.value(true);
     return _script ??= () async {
       final done = Completer<bool>();
-      final script = _document.createElement('script')
+      final script = (_document.createElement('script') as _Script)
         ..src = src
         ..onload = ((JSAny? _) => done.complete(true)).toJS
         ..onerror = ((JSAny? _) => done.complete(false)).toJS;
@@ -138,7 +191,7 @@ external _Tesseract? get _tesseract;
 extension type _Document._(JSObject _) implements JSObject {
   external String get baseURI;
   external _Element get head;
-  external _Script createElement(String tag);
+  external _Element createElement(String tag);
 }
 
 extension type _Element._(JSObject _) implements JSObject {
@@ -150,6 +203,29 @@ extension type _Script._(JSObject _) implements _Element {
   external set src(String value);
   external set onload(JSFunction value);
   external set onerror(JSFunction value);
+}
+
+@JS('createImageBitmap')
+external JSPromise<_ImageBitmap> _createImageBitmap(_Blob image, _BitmapOptions options);
+
+extension type _BitmapOptions._(JSObject _) implements JSObject {
+  external factory _BitmapOptions({String imageOrientation});
+}
+
+extension type _ImageBitmap._(JSObject _) implements JSObject {
+  external int get width;
+  external int get height;
+  external void close();
+}
+
+extension type _Canvas._(JSObject _) implements _Element {
+  external int width;
+  external int height;
+  external _CanvasContext getContext(String type);
+}
+
+extension type _CanvasContext._(JSObject _) implements JSObject {
+  external void drawImage(_ImageBitmap image, int x, int y, int width, int height);
 }
 
 @JS('Blob')
@@ -169,11 +245,15 @@ extension type _WorkerOptions._(JSObject _) implements JSObject {
 }
 
 extension type _Tesseract._(JSObject _) implements JSObject {
-  external JSPromise<_Worker> createWorker(JSArray<JSString> langs, int oem, _WorkerOptions options);
+  external JSPromise<_Worker> createWorker(
+    JSArray<JSString> langs,
+    int oem,
+    _WorkerOptions options,
+  );
 }
 
 extension type _Worker._(JSObject _) implements JSObject {
-  external JSPromise<_RecognizeResult> recognize(JSObject image);
+  external JSPromise<_RecognizeResult> recognize(JSObject image, JSObject options, _Output output);
   external JSPromise<JSAny?> terminate();
 }
 
@@ -183,4 +263,40 @@ extension type _RecognizeResult._(JSObject _) implements JSObject {
 
 extension type _Page._(JSObject _) implements JSObject {
   external String? get text;
+  external JSArray<_Block>? get blocks;
+}
+
+/// Which results Tesseract.js returns; the blocks are off by default.
+extension type _Output._(JSObject _) implements JSObject {
+  external factory _Output({bool text, bool blocks});
+}
+
+extension type _Block._(JSObject _) implements JSObject {
+  external JSArray<_Paragraph> get paragraphs;
+}
+
+extension type _Paragraph._(JSObject _) implements JSObject {
+  external JSArray<_Line> get lines;
+}
+
+extension type _Line._(JSObject _) implements JSObject {
+  external String get text;
+  external _Box get bbox;
+  external _Box get baseline;
+
+  TextLine toTextLine() => TextLine(
+    text.trim(),
+    left: bbox.x0,
+    top: bbox.y0,
+    right: bbox.x1,
+    bottom: bbox.y1,
+    angle: math.atan2(baseline.y1 - baseline.y0, baseline.x1 - baseline.x0) * 180 / math.pi,
+  );
+}
+
+extension type _Box._(JSObject _) implements JSObject {
+  external double get x0;
+  external double get y0;
+  external double get x1;
+  external double get y1;
 }

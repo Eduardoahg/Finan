@@ -5,11 +5,16 @@ import 'package:finan_app/features/inbox/domain/image_text_reader.dart';
 
 /// In-memory [ImageTextReader] that answers with a fixed result.
 class FakeImageTextReader extends ImageTextReader {
-  FakeImageTextReader({this.supported = true, this.result = const Ok('')});
+  FakeImageTextReader({
+    this.supported = true,
+    this.result = const Ok(''),
+    this.lines = const Ok([]),
+  });
 
   @override
   final bool supported;
   Result<String> result;
+  Result<List<TextLine>> lines;
 
   int readCalls = 0;
   int releaseCalls = 0;
@@ -20,6 +25,13 @@ class FakeImageTextReader extends ImageTextReader {
     readCalls++;
     lastBytes = bytes;
     return result;
+  }
+
+  @override
+  Future<Result<List<TextLine>>> readLines(Uint8List bytes) async {
+    readCalls++;
+    lastBytes = bytes;
+    return lines;
   }
 
   @override

@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cwctype>
+#include <utility>
 
 namespace {
 
@@ -26,7 +27,7 @@ using winrt::Windows::Media::Ocr::OcrResult;
 using winrt::Windows::Storage::Streams::DataWriter;
 using winrt::Windows::Storage::Streams::InMemoryRandomAccessStream;
 
-OcrOutcome Error(const char* code) { return OcrOutcome{code, std::string()}; }
+OcrOutcome Error(const char* code) { return OcrOutcome{code, {}, {}}; }
 
 // The user's profile languages first, then Spanish, then English.
 OcrEngine CreateEngine() {
@@ -122,16 +123,34 @@ OcrOutcome ReadImageTextUnguarded(const std::vector<uint8_t>& bytes) {
   }
 
   std::wstring joined;
+  std::vector<OcrLine> lines;
   for (const auto& line : result.Lines()) {
     const winrt::hstring line_text = line.Text();
     if (line_text.empty()) continue;
     if (!joined.empty()) joined.push_back(L'\n');
     joined.append(line_text.c_str(), line_text.size());
+
+    // A line has no box of its own, only its words do. Windows gives them
+    // already straightened, so rows share the same height.
+    OcrLine positioned;
+    bool first = true;
+    for (const auto& word : line.Words()) {
+      const auto box = word.BoundingRect();
+      const double right = static_cast<double>(box.X) + box.Width;
+      const double bottom = static_cast<double>(box.Y) + box.Height;
+      positioned.left = first ? box.X : (std::min<double>)(positioned.left, box.X);
+      positioned.top = first ? box.Y : (std::min<double>)(positioned.top, box.Y);
+      positioned.right = first ? right : (std::max)(positioned.right, right);
+      positioned.bottom = first ? bottom : (std::max)(positioned.bottom, bottom);
+      first = false;
+    }
+    positioned.text = winrt::to_string(line_text);
+    lines.push_back(std::move(positioned));
   }
   const bool blank = std::all_of(joined.begin(), joined.end(),
                                  [](wchar_t c) { return iswspace(c) != 0; });
   if (blank) return Error("noText");
-  return OcrOutcome{std::string(), winrt::to_string(joined)};
+  return OcrOutcome{std::string(), winrt::to_string(joined), std::move(lines)};
 }
 
 }  // namespace

@@ -15,6 +15,16 @@ constexpr size_t kOcrMaxImageBytes = 10 * 1024 * 1024;
 // `unreadable`.
 constexpr uint64_t kOcrMaxImagePixels = 40000000;
 
+// A recognized line and where it is.
+struct OcrLine {
+  std::string text;  // UTF-8.
+  // Box in pixels of the image once straightened.
+  double left = 0;
+  double top = 0;
+  double right = 0;
+  double bottom = 0;
+};
+
 // What reading an image produced: either text, or one of the error codes of
 // the `finan/ocr` contract (`tooLarge`, `unreadable`, `noText`,
 // `noOcrLanguage`).
@@ -23,6 +33,8 @@ struct OcrOutcome {
   std::string error_code;
   // UTF-8 text, one recognized line per `\n`. Empty on error.
   std::string text;
+  // The same lines with their position. Empty on error.
+  std::vector<OcrLine> lines;
 };
 
 // Reads the text in |bytes| (PNG, JPEG, BMP, GIF, TIFF...) with the Windows
