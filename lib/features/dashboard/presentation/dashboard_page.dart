@@ -22,6 +22,8 @@ import '../../recurring/presentation/upcoming_week_card.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import '../../transactions/presentation/transactions_page.dart';
 import '../../transactions/providers.dart';
+import '../../tutorial/domain/tutorial_step.dart';
+import '../../tutorial/presentation/tutorial_target.dart';
 import '../domain/net_worth.dart';
 import '../providers.dart';
 
@@ -53,23 +55,30 @@ class DashboardPage extends ConsumerWidget {
       appBar: AppBar(
         title: Text(context.l10n.navHome),
         actions: [
-          if (compact) const PrivacyToggleButton(),
+          if (compact)
+            const TutorialTarget(step: TutorialStep.privacy, child: PrivacyToggleButton()),
           if (!compact && hasAccounts)
             Padding(
               padding: const EdgeInsets.only(right: Insets.lg),
-              child: FilledButton.icon(
-                onPressed: () => context.push(Routes.newTransaction()),
-                icon: const Icon(Icons.add),
-                label: Text(context.l10n.actionNewTransaction),
+              child: TutorialTarget(
+                step: TutorialStep.start,
+                child: FilledButton.icon(
+                  onPressed: () => context.push(Routes.newTransaction()),
+                  icon: const Icon(Icons.add),
+                  label: Text(context.l10n.actionNewTransaction),
+                ),
               ),
             ),
         ],
       ),
       floatingActionButton: compact && hasAccounts
-          ? FloatingActionButton.extended(
-              onPressed: () => context.push(Routes.newTransaction()),
-              icon: const Icon(Icons.add),
-              label: Text(context.l10n.actionNew),
+          ? TutorialTarget(
+              step: TutorialStep.start,
+              child: FloatingActionButton.extended(
+                onPressed: () => context.push(Routes.newTransaction()),
+                icon: const Icon(Icons.add),
+                label: Text(context.l10n.actionNew),
+              ),
             )
           : null,
       body: !hasAccounts
@@ -79,6 +88,7 @@ class DashboardPage extends ConsumerWidget {
               message: context.l10n.dashboardWelcomeMessage,
               actionLabel: context.l10n.actionCreateAccount,
               onAction: () => context.push(Routes.newAccount),
+              wrapAction: (button) => TutorialTarget(step: TutorialStep.start, child: button),
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, 96),

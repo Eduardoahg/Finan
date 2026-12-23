@@ -116,6 +116,10 @@ Criterios de aceptación
 
 Pedido por el usuario el 2026-12-22, fuera de las fases: pantalla en Configuración para mandar un reporte anónimo (tipo, texto, versión y plataforma) a una tabla de Supabase que los clientes no pueden leer. El aviso por correo queda pendiente de una clave de servicio de correo. Diseño: `docs/superpowers/specs/2026-12-22-bug-report-design.md`.
 
+## Transversal — Tutorial de primera vez
+
+Pedido por el usuario el 2026-12-22 para la 0.9.0, fuera de las fases: una guía de ocho pasos que señala los botones reales de la app. Sale una vez por dispositivo, también a quien actualiza, y se repite desde Configuración. Diseño: `docs/superpowers/specs/2026-12-22-first-run-tutorial-design.md`.
+
 ## Fase 5 — Correo + IA híbrida con bandeja de revisión
 
 **Estado (2026-12-22):** partes 1 (bandeja y pegar), 2 (notificaciones de Android) y 3 (compartir y leer capturas) publicadas, igual que la primera parte del asistente local. Falta probarlas en un teléfono. La parte 4 (IA en la nube con clave propia, tareas 5 y 6) no está empezada.

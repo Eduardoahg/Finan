@@ -4523,6 +4523,105 @@ class AppLocalizationsEs extends AppLocalizations {
   String get commonDate => 'Fecha';
 
   @override
+  String tutorialProgress(int step, int total) {
+    return 'Paso $step de $total';
+  }
+
+  @override
+  String get tutorialSkip => 'Omitir';
+
+  @override
+  String get tutorialBack => 'Atrás';
+
+  @override
+  String get tutorialNext => 'Siguiente';
+
+  @override
+  String get tutorialStart => 'Empezar';
+
+  @override
+  String get tutorialDone => 'Listo';
+
+  @override
+  String get tutorialCreateAccount => 'Crear mi primera cuenta';
+
+  @override
+  String get tutorialWelcomeTitle => 'Conoce Finan en un minuto';
+
+  @override
+  String get tutorialWelcomeBody =>
+      'Te enseñamos dónde está cada cosa en la app. Puedes omitirlo y verlo después en Más > Configuración.';
+
+  @override
+  String get tutorialAccountsTitle => 'Tus cuentas';
+
+  @override
+  String get tutorialAccountsBody =>
+      'Aquí van tu efectivo, tus cuentas de banco, tus ahorros y tus tarjetas. Finan calcula el saldo de cada una.';
+
+  @override
+  String get tutorialTransactionsTitle => 'Tus movimientos';
+
+  @override
+  String get tutorialTransactionsBody =>
+      'Todos tus gastos, ingresos y transferencias. Puedes buscarlos, filtrarlos y corregirlos.';
+
+  @override
+  String get tutorialReportsTitle => 'En qué se va el dinero';
+
+  @override
+  String get tutorialReportsBody =>
+      'Mira cuánto ganas y gastas en cada periodo, y en qué categorías.';
+
+  @override
+  String get tutorialInboxTitle => 'Alertas de tu banco';
+
+  @override
+  String get tutorialInboxBody =>
+      'Pega aquí la alerta que te manda el banco y Finan prepara el movimiento. Nada se guarda hasta que lo apruebes.';
+
+  @override
+  String get tutorialOptionsTitle => 'Pagos, préstamos y metas';
+
+  @override
+  String get tutorialOptionsBody =>
+      'Aquí están los pagos que se repiten, los préstamos, las metas de ahorro, las categorías y las compras en línea.';
+
+  @override
+  String get tutorialSettingsTitle => 'PIN y respaldo';
+
+  @override
+  String get tutorialSettingsBody =>
+      'Protege la app con un PIN y guarda un respaldo de tus datos. También puedes volver a ver este tutorial.';
+
+  @override
+  String get tutorialPrivacyTitle => 'Oculta tus montos';
+
+  @override
+  String get tutorialPrivacyBody =>
+      'Toca el ojo para esconder todos los montos cuando haya alguien cerca. Tócalo otra vez para verlos.';
+
+  @override
+  String get tutorialFirstAccountTitle => 'Crea tu primera cuenta';
+
+  @override
+  String get tutorialFirstAccountBody =>
+      'Empieza por tu efectivo o tu banco, con el dinero que tienes hoy. Después podrás anotar tus gastos e ingresos.';
+
+  @override
+  String get tutorialNewTitle => 'Anota un movimiento';
+
+  @override
+  String get tutorialNewBody =>
+      'Toca Nuevo cada vez que gastes o recibas dinero. En un gasto puedes escanear la factura y Finan llena los datos.';
+
+  @override
+  String get tutorialReplayTitle => 'Ver el tutorial';
+
+  @override
+  String get tutorialReplaySubtitle => 'Repasa dónde está cada cosa';
+
+  @override
   String get commonAccount => 'Cuenta';
 
   @override

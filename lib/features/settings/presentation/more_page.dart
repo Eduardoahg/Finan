@@ -8,6 +8,8 @@ import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../../auth/providers.dart';
 import '../../inbox/providers.dart';
+import '../../tutorial/domain/tutorial_step.dart';
+import '../../tutorial/presentation/tutorial_target.dart';
 import 'more_tile.dart';
 
 /// Short menu: the review inbox on top, then the two sub-menus.
@@ -31,12 +33,15 @@ class MorePage extends ConsumerWidget {
               children: [
                 Card(
                   clipBehavior: Clip.antiAlias,
-                  child: MoreTile(
-                    icon: Icons.inbox_outlined,
-                    title: l10n.inboxTitle,
-                    subtitle: l10n.inboxMoreSubtitle,
-                    route: Routes.inbox,
-                    badgeCount: pending,
+                  child: TutorialTarget(
+                    step: TutorialStep.inbox,
+                    child: MoreTile(
+                      icon: Icons.inbox_outlined,
+                      title: l10n.inboxTitle,
+                      subtitle: l10n.inboxMoreSubtitle,
+                      route: Routes.inbox,
+                      badgeCount: pending,
+                    ),
                   ),
                 ),
                 const SizedBox(height: Insets.lg),
@@ -44,18 +49,24 @@ class MorePage extends ConsumerWidget {
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: [
-                      MoreTile(
-                        icon: Icons.apps_outlined,
-                        title: l10n.moreOtherOptions,
-                        subtitle: l10n.moreOtherOptionsSubtitle,
-                        route: Routes.otherOptions,
+                      TutorialTarget(
+                        step: TutorialStep.otherOptions,
+                        child: MoreTile(
+                          icon: Icons.apps_outlined,
+                          title: l10n.moreOtherOptions,
+                          subtitle: l10n.moreOtherOptionsSubtitle,
+                          route: Routes.otherOptions,
+                        ),
                       ),
                       const Divider(indent: 56),
-                      MoreTile(
-                        icon: Icons.settings_outlined,
-                        title: l10n.moreSettings,
-                        subtitle: l10n.moreSettingsSubtitle,
-                        route: Routes.settings,
+                      TutorialTarget(
+                        step: TutorialStep.settings,
+                        child: MoreTile(
+                          icon: Icons.settings_outlined,
+                          title: l10n.moreSettings,
+                          subtitle: l10n.moreSettingsSubtitle,
+                          route: Routes.settings,
+                        ),
                       ),
                     ],
                   ),

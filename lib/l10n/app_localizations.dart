@@ -8066,6 +8066,180 @@ abstract class AppLocalizations {
   /// **'Fecha'**
   String get commonDate;
 
+  /// No description provided for @tutorialProgress.
+  ///
+  /// In es, this message translates to:
+  /// **'Paso {step} de {total}'**
+  String tutorialProgress(int step, int total);
+
+  /// No description provided for @tutorialSkip.
+  ///
+  /// In es, this message translates to:
+  /// **'Omitir'**
+  String get tutorialSkip;
+
+  /// No description provided for @tutorialBack.
+  ///
+  /// In es, this message translates to:
+  /// **'Atrás'**
+  String get tutorialBack;
+
+  /// No description provided for @tutorialNext.
+  ///
+  /// In es, this message translates to:
+  /// **'Siguiente'**
+  String get tutorialNext;
+
+  /// No description provided for @tutorialStart.
+  ///
+  /// In es, this message translates to:
+  /// **'Empezar'**
+  String get tutorialStart;
+
+  /// No description provided for @tutorialDone.
+  ///
+  /// In es, this message translates to:
+  /// **'Listo'**
+  String get tutorialDone;
+
+  /// No description provided for @tutorialCreateAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear mi primera cuenta'**
+  String get tutorialCreateAccount;
+
+  /// No description provided for @tutorialWelcomeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Conoce Finan en un minuto'**
+  String get tutorialWelcomeTitle;
+
+  /// No description provided for @tutorialWelcomeBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Te enseñamos dónde está cada cosa en la app. Puedes omitirlo y verlo después en Más > Configuración.'**
+  String get tutorialWelcomeBody;
+
+  /// No description provided for @tutorialAccountsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tus cuentas'**
+  String get tutorialAccountsTitle;
+
+  /// No description provided for @tutorialAccountsBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Aquí van tu efectivo, tus cuentas de banco, tus ahorros y tus tarjetas. Finan calcula el saldo de cada una.'**
+  String get tutorialAccountsBody;
+
+  /// No description provided for @tutorialTransactionsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tus movimientos'**
+  String get tutorialTransactionsTitle;
+
+  /// No description provided for @tutorialTransactionsBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos tus gastos, ingresos y transferencias. Puedes buscarlos, filtrarlos y corregirlos.'**
+  String get tutorialTransactionsBody;
+
+  /// No description provided for @tutorialReportsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'En qué se va el dinero'**
+  String get tutorialReportsTitle;
+
+  /// No description provided for @tutorialReportsBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Mira cuánto ganas y gastas en cada periodo, y en qué categorías.'**
+  String get tutorialReportsBody;
+
+  /// No description provided for @tutorialInboxTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Alertas de tu banco'**
+  String get tutorialInboxTitle;
+
+  /// No description provided for @tutorialInboxBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Pega aquí la alerta que te manda el banco y Finan prepara el movimiento. Nada se guarda hasta que lo apruebes.'**
+  String get tutorialInboxBody;
+
+  /// No description provided for @tutorialOptionsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagos, préstamos y metas'**
+  String get tutorialOptionsTitle;
+
+  /// No description provided for @tutorialOptionsBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Aquí están los pagos que se repiten, los préstamos, las metas de ahorro, las categorías y las compras en línea.'**
+  String get tutorialOptionsBody;
+
+  /// No description provided for @tutorialSettingsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'PIN y respaldo'**
+  String get tutorialSettingsTitle;
+
+  /// No description provided for @tutorialSettingsBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Protege la app con un PIN y guarda un respaldo de tus datos. También puedes volver a ver este tutorial.'**
+  String get tutorialSettingsBody;
+
+  /// No description provided for @tutorialPrivacyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Oculta tus montos'**
+  String get tutorialPrivacyTitle;
+
+  /// No description provided for @tutorialPrivacyBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca el ojo para esconder todos los montos cuando haya alguien cerca. Tócalo otra vez para verlos.'**
+  String get tutorialPrivacyBody;
+
+  /// No description provided for @tutorialFirstAccountTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea tu primera cuenta'**
+  String get tutorialFirstAccountTitle;
+
+  /// No description provided for @tutorialFirstAccountBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Empieza por tu efectivo o tu banco, con el dinero que tienes hoy. Después podrás anotar tus gastos e ingresos.'**
+  String get tutorialFirstAccountBody;
+
+  /// No description provided for @tutorialNewTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Anota un movimiento'**
+  String get tutorialNewTitle;
+
+  /// No description provided for @tutorialNewBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca Nuevo cada vez que gastes o recibas dinero. En un gasto puedes escanear la factura y Finan llena los datos.'**
+  String get tutorialNewBody;
+
+  /// No description provided for @tutorialReplayTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver el tutorial'**
+  String get tutorialReplayTitle;
+
+  /// No description provided for @tutorialReplaySubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Repasa dónde está cada cosa'**
+  String get tutorialReplaySubtitle;
+
   /// No description provided for @commonAccount.
   ///
   /// In es, this message translates to:

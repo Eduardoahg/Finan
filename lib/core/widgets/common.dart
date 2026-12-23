@@ -13,6 +13,7 @@ class EmptyState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.wrapAction,
   });
 
   final IconData icon;
@@ -21,12 +22,18 @@ class EmptyState extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// Wraps the action button, e.g. to mark where it is.
+  final Widget Function(Widget button)? wrapAction;
+
+  static Widget _plain(Widget button) => button;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.finanColors;
     final text = Theme.of(context).textTheme;
+    // Scrolls when it does not fit: large text on a small phone.
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(Insets.xl),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
@@ -40,7 +47,9 @@ class EmptyState extends StatelessWidget {
               Text(message, style: text.bodySmall, textAlign: TextAlign.center),
               if (actionLabel != null && onAction != null) ...[
                 const SizedBox(height: Insets.xl),
-                FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+                (wrapAction ?? _plain)(
+                  FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+                ),
               ],
             ],
           ),

@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../../auth/providers.dart';
+import '../../tutorial/providers.dart';
 import '../../update/presentation/update_tile.dart';
 import 'more_tile.dart';
 
@@ -57,6 +58,12 @@ class SettingsPage extends ConsumerWidget {
         subtitle: Text(l10n.privacyModeSubtitle),
         value: hidden,
         onChanged: (_) => ref.read(privacyModeProvider.notifier).toggle(),
+      ),
+      ListTile(
+        leading: const Icon(Icons.help_outline),
+        title: Text(l10n.tutorialReplayTitle),
+        subtitle: Text(l10n.tutorialReplaySubtitle),
+        onTap: ref.read(tutorialProvider.notifier).start,
       ),
       const UpdateTile(),
       if (cloud)

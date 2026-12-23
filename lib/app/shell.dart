@@ -7,27 +7,45 @@ import '../core/privacy/privacy_mode.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../features/transactions/providers.dart';
+import '../features/tutorial/domain/tutorial_step.dart';
+import '../features/tutorial/presentation/tutorial_host.dart';
+import '../features/tutorial/presentation/tutorial_target.dart';
 import '../l10n/l10n.dart';
 import 'router.dart';
 
 class _Destination {
-  const _Destination(this.label, this.icon, this.selectedIcon);
+  const _Destination(this.label, this.icon, this.selectedIcon, [this.step]);
   final String Function(AppLocalizations) label;
   final IconData icon;
   final IconData selectedIcon;
+
+  /// Tutorial step that points here.
+  final TutorialStep? step;
+
+  Widget mark(Widget child, [EdgeInsets margin = EdgeInsets.zero]) =>
+      step == null ? child : TutorialTarget(step: step!, margin: margin, child: child);
 }
 
 final _destinations = [
   _Destination((l) => l.navHome, Icons.home_outlined, Icons.home),
-  _Destination((l) => l.navTransactions, Icons.receipt_long_outlined, Icons.receipt_long),
+  _Destination(
+    (l) => l.navTransactions,
+    Icons.receipt_long_outlined,
+    Icons.receipt_long,
+    TutorialStep.transactions,
+  ),
   _Destination(
     (l) => l.navAccounts,
     Icons.account_balance_wallet_outlined,
     Icons.account_balance_wallet,
+    TutorialStep.accounts,
   ),
-  _Destination((l) => l.navReports, Icons.insights_outlined, Icons.insights),
+  _Destination((l) => l.navReports, Icons.insights_outlined, Icons.insights, TutorialStep.reports),
   _Destination((l) => l.navMore, Icons.tune_outlined, Icons.tune),
 ];
+
+/// What the selection mark of the rail adds around its icon.
+const _railIndicator = EdgeInsets.symmetric(horizontal: Insets.lg, vertical: Insets.xs);
 
 /// Position of Movimientos in [_destinations].
 const _transactionsIndex = 1;
@@ -58,15 +76,18 @@ class AdaptiveShell extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => CallbackShortcuts(
-    bindings: {
-      const SingleActivator(LogicalKeyboardKey.keyN, control: true): () =>
-          context.push(Routes.newTransaction()),
-    },
-    child: Focus(
-      autofocus: true,
-      onKeyEvent: (_, event) => _onKey(ref, event),
-      child: _layout(context, ref),
+  Widget build(BuildContext context, WidgetRef ref) => TutorialHost(
+    onTab: _go,
+    child: CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyN, control: true): () =>
+            context.push(Routes.newTransaction()),
+      },
+      child: Focus(
+        autofocus: true,
+        onKeyEvent: (_, event) => _onKey(ref, event),
+        child: _layout(context, ref),
+      ),
     ),
   );
 
@@ -91,10 +112,12 @@ class AdaptiveShell extends ConsumerWidget {
                 onDestinationSelected: _go,
                 destinations: [
                   for (final d in _destinations)
-                    NavigationDestination(
-                      icon: Icon(d.icon),
-                      selectedIcon: Icon(d.selectedIcon),
-                      label: d.label(context.l10n),
+                    d.mark(
+                      NavigationDestination(
+                        icon: Icon(d.icon),
+                        selectedIcon: Icon(d.selectedIcon),
+                        label: d.label(context.l10n),
+                      ),
                     ),
                 ],
               ),
@@ -124,27 +147,26 @@ class AdaptiveShell extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(Insets.sm, Insets.lg, Insets.sm, Insets.xl),
                 child: _Brand(extended: extended),
               ),
-              trailing: Expanded(
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: Insets.lg),
-                    child: IconButton(
-                      tooltip: hidden ? context.l10n.privacyShow : context.l10n.privacyHide,
-                      onPressed: ref.read(privacyModeProvider.notifier).toggle,
-                      icon: Icon(
-                        hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                      ),
-                    ),
+              // A phone lying down has no room for every destination.
+              scrollable: true,
+              trailingAtBottom: true,
+              trailing: Padding(
+                padding: const EdgeInsets.only(bottom: Insets.lg),
+                child: TutorialTarget(
+                  step: TutorialStep.privacy,
+                  child: IconButton(
+                    tooltip: hidden ? context.l10n.privacyShow : context.l10n.privacyHide,
+                    onPressed: ref.read(privacyModeProvider.notifier).toggle,
+                    icon: Icon(hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined),
                   ),
                 ),
               ),
               destinations: [
                 for (final d in _destinations)
                   NavigationRailDestination(
-                    icon: Icon(d.icon),
-                    selectedIcon: Icon(d.selectedIcon),
-                    label: Text(d.label(context.l10n)),
+                    icon: d.mark(Icon(d.icon), _railIndicator),
+                    selectedIcon: d.mark(Icon(d.selectedIcon), _railIndicator),
+                    label: d.mark(Text(d.label(context.l10n))),
                   ),
               ],
             ),
