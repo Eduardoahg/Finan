@@ -199,6 +199,35 @@ void main() {
     });
   });
 
+  group('labels read with mistakes', () {
+    test('a subtotal is never the total', () {
+      for (final label in ['SUB T0TAL', 'SUB-TOTA1', '5UB TOTAL', 'SU8 TOTAL', 'SUB: TOTAL']) {
+        expect(amount(['$label 1,059.32']), isNull, reason: label);
+      }
+    });
+
+    test('the tax and a short "descuento" are never the total', () {
+      for (final label in [
+        'TOTAL 1TBIS',
+        'TOTAL ITB1S',
+        'TOTAL lT8IS',
+        'TOTAL DCTO.',
+        'TOTAL DTO',
+      ]) {
+        expect(amount(['$label 190.68']), isNull, reason: label);
+      }
+    });
+  });
+
+  test('a thousand separated by a space is a doubt also after another amount', () {
+    expect(amount(['TOTAL 225.00 1 475.00']), isNull);
+    expect(amount(['TOTAL 100.00 18.00 118.00']), 11800);
+  });
+
+  test('a refund, with the minus at the end, is not an expense', () {
+    expect(amount(['TOTAL 1,250.00-']), isNull);
+  });
+
   test('empty, noisy and huge inputs end quickly with nothing', () {
     expect(parse(const []).isEmpty, isTrue);
     expect(parse(['###', '....', '1234567890']).isEmpty, isTrue);

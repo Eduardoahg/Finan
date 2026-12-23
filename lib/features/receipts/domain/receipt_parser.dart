@@ -56,7 +56,9 @@ abstract final class ReceiptParser {
     r'(?:con )?(?:itbis|impuestos?) incl\w*|incl\w* (?:el )?(?:itbis|impuestos?)|con itbis',
   );
   static final _notTotal = RegExp(
-    r'\bsub ?[-.]? ?total|itbis|impuesto|\btax|\biva\b|descuento|\bdesc\b|ahorr|exent|gravad|'
+    // With the usual reading mistakes: a subtotal or a tax taken for the total
+    // is worse than no total.
+    r'\b[s5]u[b8] ?[-.:]? ?t[o0]ta[l1i|]|[i1l|]t[b8][i1l|][s5]|\bdc?to\b|impuesto|\btax|\biva\b|descuento|\bdesc\b|ahorr|exent|gravad|'
     r'propina|\bley\b|servicio|efectivo|cambio|devuelt|recibid|pagad|articul|\bitems?\b|'
     r'cantidad|\bcant\b|precio|unidades|puntos|descripcion|anterior',
   );
@@ -138,8 +140,12 @@ abstract final class ReceiptParser {
     final match = amounts.last;
     final before = text.substring(0, match.start).trimRight();
     final after = text.substring(match.end);
-    final isWhole = amounts.length > 1 || !before.contains(RegExp(r'\d$'));
-    if (!isWhole || before.endsWith('-') || after.contains(RegExp('[0-9%@]'))) return null;
+    // Digits right before it must be another amount, not its own thousands.
+    final previousEnd = amounts.length > 1 ? amounts.elementAt(amounts.length - 2).end : null;
+    final isWhole = previousEnd == before.length || !before.contains(RegExp(r'\d$'));
+    // A minus on either side is a refund or a discount.
+    if (!isWhole || before.endsWith('-') || after.startsWith('-')) return null;
+    if (after.contains(RegExp('[0-9%@]'))) return null;
     final minor = AlertAmount.parse(match.group(0)!, currency);
     return minor == null ? null : _Money(minor, currency.code);
   }
