@@ -11,6 +11,7 @@ import '../core/supabase/supabase_config.dart';
 import '../features/app_lock/data/secure_lock_store.dart';
 import '../features/app_lock/providers.dart';
 import '../features/recurring/providers.dart';
+import '../l10n/l10n.dart';
 import 'app_start.dart';
 
 /// Installs global error handlers and starts the app.
@@ -54,10 +55,14 @@ class _FriendlyErrorWidget extends StatelessWidget {
   const _FriendlyErrorWidget();
 
   @override
-  Widget build(BuildContext context) => const Center(
+  Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: EdgeInsets.all(16),
-      child: Text('Algo salió mal al mostrar esta sección.', textAlign: TextAlign.center),
+      padding: const EdgeInsets.all(16),
+      // Not `context.l10n`: the failure may be above the localizations.
+      child: Text(
+        lookupAppLocalizations(const Locale('es')).sectionError,
+        textAlign: TextAlign.center,
+      ),
     ),
   );
 }

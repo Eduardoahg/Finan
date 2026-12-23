@@ -10,6 +10,7 @@ import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/providers.dart';
 import '../../settings/providers.dart';
@@ -58,7 +59,7 @@ class _CsvImportPageState extends ConsumerState<CsvImportPage> {
     final header = _hasHeader && _rows!.isNotEmpty && i < _rows!.first.length
         ? _rows!.first[i].trim()
         : '';
-    return header.isEmpty ? 'Columna ${i + 1}' : '${i + 1}. $header';
+    return header.isEmpty ? context.l10n.csvColumn(i + 1) : '${i + 1}. $header';
   }
 
   Future<void> _pick() async {
@@ -140,7 +141,7 @@ class _CsvImportPageState extends ConsumerState<CsvImportPage> {
     if (account.currencyCode != base) {
       final parsed = FxConverter.parseRate(_rate.text);
       if (!parsed.isOk) {
-        showMessage(context, 'Indica la tasa ${account.currencyCode} → $base');
+        showMessage(context, context.l10n.csvRateMissing(account.currencyCode, base));
         return;
       }
       rate = parsed.value;
@@ -152,7 +153,7 @@ class _CsvImportPageState extends ConsumerState<CsvImportPage> {
     context.pop();
     showMessage(
       context,
-      'Importados ${outcome.imported} · ya existían ${outcome.duplicates} · con error ${outcome.failed}',
+      context.l10n.csvImportResult(outcome.imported, outcome.duplicates, outcome.failed),
     );
   }
 
@@ -179,7 +180,7 @@ class _CsvImportPageState extends ConsumerState<CsvImportPage> {
       initialValue: value != null && value < _columnCount ? value : null,
       decoration: InputDecoration(labelText: label),
       items: [
-        if (optional) const DropdownMenuItem(value: null, child: Text('Ninguna')),
+        if (optional) DropdownMenuItem(value: null, child: Text(context.l10n.commonNone)),
         for (var i = 0; i < _columnCount; i++)
           DropdownMenuItem(
             value: i,
@@ -190,7 +191,7 @@ class _CsvImportPageState extends ConsumerState<CsvImportPage> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Importar extracto CSV')),
+      appBar: AppBar(title: Text(context.l10n.csvImportTitle)),
       body: ListView(
         padding: const EdgeInsets.all(Insets.lg),
         children: [
@@ -202,21 +203,19 @@ class _CsvImportPageState extends ConsumerState<CsvImportPage> {
                 OutlinedButton.icon(
                   onPressed: _busy ? null : _pick,
                   icon: const Icon(Icons.upload_file_outlined),
-                  label: Text(_rows == null ? 'Elegir archivo CSV' : 'Elegir otro archivo'),
+                  label: Text(
+                    _rows == null ? context.l10n.csvPickFile : context.l10n.csvPickAnotherFile,
+                  ),
                 ),
                 if (_rows == null) ...[
                   const SizedBox(height: Insets.lg),
-                  Text(
-                    'Descarga el extracto de tu banco en CSV. El archivo se procesa solo en este '
-                    'dispositivo y podrás revisar cada movimiento antes de importarlo.',
-                    style: text.bodySmall,
-                  ),
+                  Text(context.l10n.csvIntro, style: text.bodySmall),
                 ] else ...[
-                  const SectionLabel('Cuenta'),
+                  SectionLabel(context.l10n.commonAccount),
                   DropdownButtonFormField<String>(
                     isExpanded: true,
                     initialValue: _accountId,
-                    decoration: const InputDecoration(labelText: 'Importar a la cuenta'),
+                    decoration: InputDecoration(labelText: context.l10n.csvTargetAccount),
                     items: [
                       for (final a in accounts)
                         DropdownMenuItem(
@@ -232,23 +231,23 @@ class _CsvImportPageState extends ConsumerState<CsvImportPage> {
                       controller: _rate,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
-                        labelText: 'Tasa ${account.currencyCode} → $base',
+                        labelText: context.l10n.commonRateFromTo(account.currencyCode, base),
                       ),
                     ),
                   ],
-                  const SectionLabel('Columnas'),
+                  SectionLabel(context.l10n.csvColumns),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('La primera fila es encabezado'),
+                    title: Text(context.l10n.csvHasHeader),
                     value: _hasHeader,
                     onChanged: (v) => _update(() => _hasHeader = v),
                   ),
-                  columnPicker('Fecha', _dateCol, (v) => _dateCol = v ?? 0),
+                  columnPicker(context.l10n.commonDate, _dateCol, (v) => _dateCol = v ?? 0),
                   formGap,
                   DropdownButtonFormField<CsvDateFormat>(
                     isExpanded: true,
                     initialValue: _dateFormat,
-                    decoration: const InputDecoration(labelText: 'Formato de fecha'),
+                    decoration: InputDecoration(labelText: context.l10n.csvDateFormat),
                     items: [
                       for (final f in CsvDateFormat.values)
                         DropdownMenuItem(value: f, child: Text(f.label)),
@@ -256,7 +255,12 @@ class _CsvImportPageState extends ConsumerState<CsvImportPage> {
                     onChanged: (f) => _update(() => _dateFormat = f ?? _dateFormat),
                   ),
                   formGap,
-                  columnPicker('Descripción', _descCol, (v) => _descCol = v, optional: true),
+                  columnPicker(
+                    context.l10n.commonDescription,
+                    _descCol,
+                    (v) => _descCol = v,
+                    optional: true,
+                  ),
                   formGap,
                   SegmentedButton<CsvAmountMode>(
                     showSelectedIcon: false,
@@ -269,37 +273,37 @@ class _CsvImportPageState extends ConsumerState<CsvImportPage> {
                   ),
                   formGap,
                   if (_mode == CsvAmountMode.signed)
-                    columnPicker('Monto', _amountCol, (v) => _amountCol = v)
+                    columnPicker(context.l10n.commonAmount, _amountCol, (v) => _amountCol = v)
                   else ...[
-                    columnPicker('Débito (gastos)', _debitCol, (v) => _debitCol = v),
+                    columnPicker(context.l10n.csvDebit, _debitCol, (v) => _debitCol = v),
                     formGap,
-                    columnPicker('Crédito (ingresos)', _creditCol, (v) => _creditCol = v),
+                    columnPicker(context.l10n.csvCredit, _creditCol, (v) => _creditCol = v),
                   ],
                   formGap,
                   DropdownButtonFormField<String>(
                     isExpanded: true,
                     initialValue: _decimal,
-                    decoration: const InputDecoration(labelText: 'Separador decimal'),
-                    items: const [
-                      DropdownMenuItem(value: '.', child: Text('Punto: 1,234.50')),
-                      DropdownMenuItem(value: ',', child: Text('Coma: 1.234,50')),
+                    decoration: InputDecoration(labelText: context.l10n.csvDecimalSeparator),
+                    items: [
+                      DropdownMenuItem(value: '.', child: Text(context.l10n.csvDecimalPoint)),
+                      DropdownMenuItem(value: ',', child: Text(context.l10n.csvDecimalComma)),
                     ],
                     onChanged: (v) => _update(() => _decimal = v ?? _decimal),
                   ),
                   if (_mode == CsvAmountMode.signed)
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Invertir signo'),
-                      subtitle: const Text('Actívalo si tu banco muestra los gastos en positivo'),
+                      title: Text(context.l10n.csvInvertSign),
+                      subtitle: Text(context.l10n.csvInvertSignHelp),
                       value: _invert,
                       onChanged: (v) => _update(() => _invert = v),
                     ),
-                  const SectionLabel('Vista previa'),
+                  SectionLabel(context.l10n.csvPreview),
                   if (account == null)
-                    Text('Elige la cuenta para ver la vista previa.', style: text.bodySmall)
+                    Text(context.l10n.csvPreviewNeedsAccount, style: text.bodySmall)
                   else ...[
                     Text(
-                      '$valid para importar · $dupCount ya importados · $errors con error',
+                      context.l10n.csvPreviewSummary(valid, dupCount, errors),
                       style: text.bodyMedium,
                     ),
                     const SizedBox(height: Insets.sm),
@@ -314,7 +318,7 @@ class _CsvImportPageState extends ConsumerState<CsvImportPage> {
                               title: Text(
                                 r.isOk
                                     ? (r.draft!.description.isEmpty
-                                          ? 'Sin descripción'
+                                          ? context.l10n.inboxNoDescription
                                           : r.draft!.description)
                                     : r.error!,
                                 style: r.isOk ? null : TextStyle(color: colors.error),
@@ -325,7 +329,8 @@ class _CsvImportPageState extends ConsumerState<CsvImportPage> {
                                   ? Text(
                                       [
                                         LocalDates.short(r.draft!.occurredAt),
-                                        if (_duplicates.contains(r.externalRef)) 'Ya importado',
+                                        if (_duplicates.contains(r.externalRef))
+                                          context.l10n.csvAlreadyImported,
                                       ].join(' · '),
                                     )
                                   : null,
@@ -345,12 +350,15 @@ class _CsvImportPageState extends ConsumerState<CsvImportPage> {
                     if (plan.length > 40)
                       Padding(
                         padding: const EdgeInsets.only(top: Insets.sm),
-                        child: Text('…y ${plan.length - 40} líneas más', style: text.bodySmall),
+                        child: Text(
+                          context.l10n.csvMoreLines(plan.length - 40),
+                          style: text.bodySmall,
+                        ),
                       ),
                     const SizedBox(height: Insets.xl),
                     FilledButton(
                       onPressed: valid == 0 || _busy ? null : () => _import(account, base),
-                      child: Text('Importar $valid movimientos'),
+                      child: Text(context.l10n.csvImportAction(valid)),
                     ),
                   ],
                 ],

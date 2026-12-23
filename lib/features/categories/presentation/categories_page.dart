@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/category.dart';
 import '../providers.dart';
 
@@ -33,7 +34,10 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
     if (!mounted) return;
     switch (result) {
       case Ok():
-        showMessage(context, c.isArchived ? 'Categoría restaurada' : 'Categoría archivada');
+        showMessage(
+          context,
+          c.isArchived ? context.l10n.categoryRestored : context.l10n.categoryArchived,
+        );
       case Err(:final failure):
         handleFailure(context, failure);
     }
@@ -53,29 +57,34 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
           ? null
           : TokenAvatar(icon: AppIcons.of(c.icon), color: colors.token(c.colorToken), size: 36),
       title: Text(c.name),
-      subtitle: c.isArchived ? const Text('Archivada') : null,
+      subtitle: c.isArchived ? Text(context.l10n.commonArchived) : null,
       onTap: () => _edit(category: c),
       trailing: PopupMenuButton<String>(
-        tooltip: 'Opciones',
+        tooltip: context.l10n.commonOptions,
         onSelected: (v) => switch (v) {
           'sub' => _edit(parentId: c.id),
           'edit' => _edit(category: c),
           _ => _toggleArchive(c),
         },
         itemBuilder: (_) => [
-          if (!child) const PopupMenuItem(value: 'sub', child: Text('Agregar subcategoría')),
-          const PopupMenuItem(value: 'edit', child: Text('Editar')),
-          PopupMenuItem(value: 'archive', child: Text(c.isArchived ? 'Restaurar' : 'Archivar')),
+          if (!child) PopupMenuItem(value: 'sub', child: Text(context.l10n.categoryAddSub)),
+          PopupMenuItem(value: 'edit', child: Text(context.l10n.commonEdit)),
+          PopupMenuItem(
+            value: 'archive',
+            child: Text(c.isArchived ? context.l10n.commonRestore : context.l10n.commonArchive),
+          ),
         ],
       ),
     );
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Categorías'),
+        title: Text(context.l10n.categoriesTitle),
         actions: [
           IconButton(
-            tooltip: _showArchived ? 'Ocultar archivadas' : 'Mostrar archivadas',
+            tooltip: _showArchived
+                ? context.l10n.commonHideArchived
+                : context.l10n.commonShowArchived,
             icon: Icon(_showArchived ? Icons.inventory_2 : Icons.inventory_2_outlined),
             onPressed: () => setState(() => _showArchived = !_showArchived),
           ),
@@ -84,7 +93,7 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _edit,
         icon: const Icon(Icons.add),
-        label: const Text('Categoría'),
+        label: Text(context.l10n.categoryFieldLabel),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Insets.lg, Insets.sm, Insets.lg, 96),
@@ -94,9 +103,9 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SegmentedButton<CategoryKind>(
-                  segments: const [
-                    ButtonSegment(value: CategoryKind.expense, label: Text('Gastos')),
-                    ButtonSegment(value: CategoryKind.income, label: Text('Ingresos')),
+                  segments: [
+                    ButtonSegment(value: CategoryKind.expense, label: Text(context.l10n.expenses)),
+                    ButtonSegment(value: CategoryKind.income, label: Text(context.l10n.income)),
                   ],
                   selected: {_kind},
                   showSelectedIcon: false,
@@ -185,8 +194,8 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
     return AlertDialog(
       title: Text(
         widget.category == null
-            ? (_isChild ? 'Nueva subcategoría' : 'Nueva categoría')
-            : 'Editar categoría',
+            ? (_isChild ? context.l10n.categoryNewSub : context.l10n.categoryNew)
+            : context.l10n.categoryEdit,
       ),
       content: SizedBox(
         width: 380,
@@ -201,7 +210,7 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
                 maxLength: 60,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  labelText: 'Nombre',
+                  labelText: context.l10n.commonName,
                   errorText: _error,
                   counterText: '',
                 ),
@@ -209,7 +218,7 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
               ),
               if (!_isChild) ...[
                 formGap,
-                Text('Ícono', style: Theme.of(context).textTheme.labelSmall),
+                Text(context.l10n.categoryIcon, style: Theme.of(context).textTheme.labelSmall),
                 const SizedBox(height: Insets.sm),
                 Wrap(
                   spacing: Insets.xs,
@@ -233,7 +242,7 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
                   ],
                 ),
                 formGap,
-                Text('Color', style: Theme.of(context).textTheme.labelSmall),
+                Text(context.l10n.commonColor, style: Theme.of(context).textTheme.labelSmall),
                 const SizedBox(height: Insets.sm),
                 ColorTokenPicker(value: _color, onChanged: (c) => setState(() => _color = c)),
               ],
@@ -242,8 +251,8 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-        FilledButton(onPressed: _save, child: const Text('Guardar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.commonCancel)),
+        FilledButton(onPressed: _save, child: Text(context.l10n.commonSave)),
       ],
     );
   }

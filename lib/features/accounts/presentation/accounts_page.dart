@@ -9,6 +9,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/account.dart';
 import '../providers.dart';
 import 'account_shortcuts.dart';
@@ -31,17 +32,17 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Cuentas'),
+        title: Text(context.l10n.navAccounts),
         actions: [
           if (compact) const PrivacyToggleButton(),
           PopupMenuButton<String>(
-            tooltip: 'Opciones',
+            tooltip: context.l10n.commonOptions,
             onSelected: (_) => setState(() => _showArchived = !_showArchived),
             itemBuilder: (_) => [
               CheckedPopupMenuItem(
                 value: 'archived',
                 checked: _showArchived,
-                child: const Text('Mostrar archivadas'),
+                child: Text(context.l10n.commonShowArchived),
               ),
             ],
           ),
@@ -51,7 +52,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
               child: FilledButton.icon(
                 onPressed: () => context.push(Routes.newAccount),
                 icon: const Icon(Icons.add),
-                label: const Text('Nueva cuenta'),
+                label: Text(context.l10n.accountNewTitle),
               ),
             ),
         ],
@@ -60,23 +61,23 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
           ? FloatingActionButton.extended(
               onPressed: () => context.push(Routes.newAccount),
               icon: const Icon(Icons.add),
-              label: const Text('Nueva cuenta'),
+              label: Text(context.l10n.accountNewTitle),
             )
           : null,
       body: accounts.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const EmptyState(
+        error: (_, _) => EmptyState(
           icon: Icons.error_outline,
-          title: 'No se pudieron cargar las cuentas',
-          message: 'Cierra y vuelve a abrir la app.',
+          title: context.l10n.accountsLoadError,
+          message: context.l10n.commonReopenApp,
         ),
         data: (list) {
           if (list.isEmpty) {
             return EmptyState(
               icon: Icons.account_balance_wallet_outlined,
-              title: 'Aún no tienes cuentas',
-              message: 'Agrega tu efectivo, cuentas bancarias o tarjetas para empezar a registrar movimientos.',
-              actionLabel: 'Crear primera cuenta',
+              title: context.l10n.accountsEmptyTitle,
+              message: context.l10n.accountsEmptyMessage,
+              actionLabel: context.l10n.accountsEmptyAction,
               onAction: () => context.push(Routes.newAccount),
             );
           }
@@ -131,7 +132,7 @@ class AccountTile extends StatelessWidget {
     final details = [
       if (a.institution != null) a.institution!,
       if (a.last4 != null) '•••• ${a.last4}',
-      if (a.isArchived) 'Archivada',
+      if (a.isArchived) context.l10n.commonArchived,
     ].join(' · ');
     final available = item.availableCreditMinor;
 
@@ -142,7 +143,10 @@ class AccountTile extends StatelessWidget {
       subtitle: available != null
           ? Row(
               children: [
-                Text('Disponible ', style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  '${context.l10n.accountAvailable} ',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
                 Flexible(
                   child: AmountText(
                     available,

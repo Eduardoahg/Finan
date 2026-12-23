@@ -41,9 +41,9 @@ class AccountFormPage extends ConsumerWidget {
     }
     return existing.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (_, _) => const Scaffold(body: Center(child: Text('No se pudo cargar la cuenta'))),
+      error: (_, _) => Scaffold(body: Center(child: Text(context.l10n.accountLoadError))),
       data: (a) => a == null
-          ? const Scaffold(body: Center(child: Text('La cuenta no existe')))
+          ? Scaffold(body: Center(child: Text(context.l10n.accountNotFound)))
           : _AccountForm(
               initial: a.account,
               currencies: settings.enabledCurrencies,
@@ -198,7 +198,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
         if (!mounted) return;
         setState(() => _saving = false);
         context.pop();
-        showMessage(context, _isEdit ? 'Cuenta actualizada' : 'Cuenta creada');
+        showMessage(context, _isEdit ? context.l10n.accountUpdated : context.l10n.accountCreated);
       case Err(:final failure):
         setState(() {
           _saving = false;
@@ -240,7 +240,9 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     final types = {...AccountType.userCreatable, _type}.toList();
 
     return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Editar cuenta' : 'Nueva cuenta')),
+      appBar: AppBar(
+        title: Text(_isEdit ? context.l10n.accountEditTitle : context.l10n.accountNewTitle),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(Insets.lg),
         children: [
@@ -254,8 +256,8 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                   maxLength: 80,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
-                    labelText: 'Nombre',
-                    hintText: 'Ej. Banco Popular nómina',
+                    labelText: context.l10n.commonName,
+                    hintText: context.l10n.accountNameHint,
                     errorText: _errors['name'],
                     counterText: '',
                   ),
@@ -264,7 +266,10 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                 DropdownButtonFormField<AccountType>(
                   isExpanded: true,
                   initialValue: _type,
-                  decoration: InputDecoration(labelText: 'Tipo', errorText: _errors['type']),
+                  decoration: InputDecoration(
+                    labelText: context.l10n.commonType,
+                    errorText: _errors['type'],
+                  ),
                   items: [for (final t in types) DropdownMenuItem(value: t, child: Text(t.label))],
                   onChanged: (t) => setState(() => _type = t ?? _type),
                 ),
@@ -273,9 +278,9 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                   isExpanded: true,
                   initialValue: _currencyCode,
                   decoration: InputDecoration(
-                    labelText: 'Moneda',
+                    labelText: context.l10n.commonCurrency,
                     errorText: _errors['currency'],
-                    helperText: 'Agrega más monedas en Más › Preferencias',
+                    helperText: context.l10n.accountCurrencyHelp,
                   ),
                   items: [
                     for (final code in currencies)
@@ -291,15 +296,17 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                   controller: _opening,
                   currency: currency,
                   allowNegative: !isCard,
-                  label: isCard ? 'Deuda actual' : 'Saldo inicial',
+                  label: isCard
+                      ? context.l10n.accountCurrentDebt
+                      : context.l10n.accountOpeningBalance,
                   helperText: isCard
-                      ? 'Lo que debes hoy en la tarjeta'
-                      : 'Lo que hay en la cuenta hoy',
+                      ? context.l10n.accountDebtHelp
+                      : context.l10n.accountOpeningHelp,
                   errorText: _errors['openingBalance'],
                 ),
                 formGap,
                 DateField(
-                  label: 'Fecha del saldo inicial',
+                  label: context.l10n.accountOpeningDate,
                   value: _openingDate,
                   onChanged: (d) => setState(() => _openingDate = d),
                 ),
@@ -311,28 +318,36 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                     accountId: (_saved ?? widget.initial)?.id,
                   ),
                 if (isCard) ...[
-                  const SectionLabel('Tarjeta de crédito'),
+                  SectionLabel(context.l10n.accountCreditCard),
                   AmountField(
                     controller: _limit,
                     currency: currency,
-                    label: 'Límite de crédito',
+                    label: context.l10n.accountCreditLimit,
                     errorText: _errors['creditLimit'],
                   ),
                   formGap,
                   Row(
                     children: [
-                      Expanded(child: _dayField(_statementDay, 'Día de corte', 'statementDay')),
+                      Expanded(
+                        child: _dayField(
+                          _statementDay,
+                          context.l10n.accountStatementDay,
+                          'statementDay',
+                        ),
+                      ),
                       const SizedBox(width: Insets.md),
-                      Expanded(child: _dayField(_dueDay, 'Día de pago', 'paymentDueDay')),
+                      Expanded(
+                        child: _dayField(_dueDay, context.l10n.accountPaymentDay, 'paymentDueDay'),
+                      ),
                     ],
                   ),
                 ],
-                const SectionLabel('Detalles opcionales'),
+                SectionLabel(context.l10n.accountOptionalDetails),
                 TextField(
                   controller: _institution,
                   maxLength: 80,
                   decoration: InputDecoration(
-                    labelText: 'Institución',
+                    labelText: context.l10n.accountInstitution,
                     errorText: _errors['institution'],
                     counterText: '',
                   ),
@@ -344,13 +359,13 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: InputDecoration(
-                    labelText: 'Últimos 4 dígitos',
-                    helperText: 'Nunca guardes el número completo',
+                    labelText: context.l10n.accountLast4,
+                    helperText: context.l10n.accountLast4Help,
                     errorText: _errors['last4'],
                     counterText: '',
                   ),
                 ),
-                const SectionLabel('Color'),
+                SectionLabel(context.l10n.commonColor),
                 ColorTokenPicker(
                   value: _colorToken,
                   onChanged: (t) => setState(() => _colorToken = t),
@@ -358,14 +373,16 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                 formGap,
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Incluir en patrimonio neto'),
+                  title: Text(context.l10n.accountIncludeInNetWorth),
                   value: _includeInNetWorth,
                   onChanged: (v) => setState(() => _includeInNetWorth = v),
                 ),
                 const SizedBox(height: Insets.xl),
                 FilledButton(
                   onPressed: _saving ? null : _save,
-                  child: Text(_isEdit ? 'Guardar cambios' : 'Crear cuenta'),
+                  child: Text(
+                    _isEdit ? context.l10n.commonSaveChanges : context.l10n.actionCreateAccount,
+                  ),
                 ),
               ],
             ),

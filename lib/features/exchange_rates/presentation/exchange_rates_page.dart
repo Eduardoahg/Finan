@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../l10n/l10n.dart';
 import '../../settings/providers.dart';
 import '../providers.dart';
 
@@ -21,7 +22,7 @@ class ExchangeRatesPage extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tasas de cambio')),
+      appBar: AppBar(title: Text(context.l10n.exchangeRatesTitle)),
       floatingActionButton: settings == null
           ? null
           : FloatingActionButton.extended(
@@ -33,7 +34,7 @@ class ExchangeRatesPage extends ConsumerWidget {
                 ),
               ),
               icon: const Icon(Icons.add),
-              label: const Text('Tasa'),
+              label: Text(context.l10n.commonRate),
             ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Insets.lg, Insets.sm, Insets.lg, 96),
@@ -42,21 +43,15 @@ class ExchangeRatesPage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Se usan para el patrimonio neto y como sugerencia al registrar movimientos. '
-                  'Cambiar una tasa no modifica movimientos ya guardados.',
-                  style: text.bodySmall,
-                ),
+                Text(context.l10n.exchangeRatesIntro, style: text.bodySmall),
                 const SizedBox(height: Insets.lg),
                 if (history == null)
                   const Center(child: CircularProgressIndicator())
                 else if (history.isEmpty)
-                  const EmptyState(
+                  EmptyState(
                     icon: Icons.currency_exchange,
-                    title: 'Sin tasas registradas',
-                    message:
-                        'Se guardan solas al registrar movimientos en otra moneda, '
-                        'o puedes agregarlas aquí.',
+                    title: context.l10n.exchangeRatesEmptyTitle,
+                    message: context.l10n.exchangeRatesEmptyMessage,
                   )
                 else
                   Card(
@@ -75,7 +70,7 @@ class ExchangeRatesPage extends ConsumerWidget {
                             ),
                             subtitle: Text(LocalDates.short(history[i].effectiveOn)),
                             trailing: IconButton(
-                              tooltip: 'Eliminar',
+                              tooltip: context.l10n.commonDelete,
                               icon: const Icon(Icons.delete_outline),
                               onPressed: () async {
                                 final result = await ref
@@ -127,7 +122,7 @@ class _AddRateDialogState extends ConsumerState<_AddRateDialog> {
   Future<void> _save() async {
     final parsed = FxConverter.parseRate(_rate.text);
     if (!parsed.isOk) {
-      setState(() => _error = 'Indica una tasa válida');
+      setState(() => _error = context.l10n.commonInvalidRate);
       return;
     }
     final result = await ref
@@ -151,7 +146,7 @@ class _AddRateDialogState extends ConsumerState<_AddRateDialog> {
   Widget build(BuildContext context) {
     final options = Currency.all.where((c) => c.code != widget.base).toList();
     return AlertDialog(
-      title: const Text('Nueva tasa'),
+      title: Text(context.l10n.exchangeRatesNew),
       content: SizedBox(
         width: 360,
         child: Column(
@@ -161,7 +156,7 @@ class _AddRateDialogState extends ConsumerState<_AddRateDialog> {
             DropdownButtonFormField<String>(
               isExpanded: true,
               initialValue: _from,
-              decoration: const InputDecoration(labelText: 'Moneda'),
+              decoration: InputDecoration(labelText: context.l10n.commonCurrency),
               items: [
                 for (final c in options)
                   DropdownMenuItem(value: c.code, child: Text('${c.code} · ${c.name}')),
@@ -184,8 +179,8 @@ class _AddRateDialogState extends ConsumerState<_AddRateDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-        FilledButton(onPressed: _save, child: const Text('Guardar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.commonCancel)),
+        FilledButton(onPressed: _save, child: Text(context.l10n.commonSave)),
       ],
     );
   }

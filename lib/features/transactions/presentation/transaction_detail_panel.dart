@@ -69,7 +69,11 @@ class TransactionDetailPanel extends ConsumerWidget {
             Row(
               children: [
                 Expanded(child: Text(e.kind.label, style: text.labelSmall)),
-                IconButton(tooltip: 'Cerrar', icon: const Icon(Icons.close), onPressed: onClose),
+                IconButton(
+                  tooltip: context.l10n.transactionClose,
+                  icon: const Icon(Icons.close),
+                  onPressed: onClose,
+                ),
               ],
             ),
             Text(e.description.isEmpty ? e.kind.label : e.description, style: text.titleMedium),
@@ -82,29 +86,38 @@ class TransactionDetailPanel extends ConsumerWidget {
               textAlign: TextAlign.start,
             ),
             const Divider(height: Insets.xl),
-            row('Fecha', plain(LocalDates.short(e.occurredAt))),
-            row('Cuenta', plain(accounts[e.accountId]?.name ?? '—')),
-            if (e.toAccountId != null) row('Destino', plain(accounts[e.toAccountId]?.name ?? '—')),
+            row(context.l10n.commonDate, plain(LocalDates.short(e.occurredAt))),
+            row(context.l10n.commonAccount, plain(accounts[e.accountId]?.name ?? '—')),
+            if (e.toAccountId != null)
+              row(context.l10n.transactionDestination, plain(accounts[e.toAccountId]?.name ?? '—')),
             if (e.toAmountMinor != null && e.toCurrencyCode != e.currencyCode)
               row(
-                'Recibido',
+                context.l10n.transactionReceived,
                 AmountText(e.toAmountMinor!, e.toCurrencyCode!, textAlign: TextAlign.start),
               ),
-            if (category != null) row('Categoría', plain(categoryPath(category, categories))),
+            if (category != null)
+              row(context.l10n.categoryFieldLabel, plain(categoryPath(category, categories))),
             if (e.incomeSourceId != null)
-              row('Fuente', plain(sources[e.incomeSourceId]?.name ?? '—')),
-            if (e.counterpartyName != null) row('Contraparte', plain(e.counterpartyName!)),
-            if (e.paymentMethod != null) row('Método', plain(e.paymentMethod!.label)),
-            if (e.tags.isNotEmpty) row('Etiquetas', plain(e.tags.map((t) => '#$t').join(' '))),
+              row(context.l10n.commonSource, plain(sources[e.incomeSourceId]?.name ?? '—')),
+            if (e.counterpartyName != null)
+              row(context.l10n.transactionCounterparty, plain(e.counterpartyName!)),
+            if (e.paymentMethod != null)
+              row(context.l10n.transactionMethod, plain(e.paymentMethod!.label)),
+            if (e.tags.isNotEmpty)
+              row(context.l10n.commonTags, plain(e.tags.map((t) => '#$t').join(' '))),
             if (base != null && base != e.currencyCode) ...[
               row(
-                'Tasa',
+                context.l10n.commonRate,
                 plain('1 ${e.currencyCode} = ${FxConverter.formatRate(e.fxRateE8)} $base'),
               ),
-              row('En $base', AmountText(e.baseAmountMinor, base, textAlign: TextAlign.start)),
+              row(
+                context.l10n.transactionInBase(base),
+                AmountText(e.baseAmountMinor, base, textAlign: TextAlign.start),
+              ),
             ],
-            if (e.status == TransactionStatus.pending) row('Estado', plain('Pendiente')),
-            if ((e.note ?? '').isNotEmpty) row('Nota', plain(e.note!)),
+            if (e.status == TransactionStatus.pending)
+              row(context.l10n.transactionStatus, plain(context.l10n.commonPending)),
+            if ((e.note ?? '').isNotEmpty) row(context.l10n.transactionNote, plain(e.note!)),
             const SizedBox(height: Insets.lg),
             // Loan and goal movements are changed from the loan or the goal
             // only (R10).
@@ -129,14 +142,14 @@ class TransactionDetailPanel extends ConsumerWidget {
                     child: FilledButton.tonalIcon(
                       onPressed: () => context.push(Routes.editTransaction(e.id)),
                       icon: const Icon(Icons.edit_outlined),
-                      label: const Text('Editar'),
+                      label: Text(context.l10n.commonEdit),
                     ),
                   ),
                   const SizedBox(width: Insets.sm),
                   OutlinedButton.icon(
                     onPressed: onDelete,
                     icon: const Icon(Icons.delete_outline),
-                    label: const Text('Eliminar'),
+                    label: Text(context.l10n.commonDelete),
                   ),
                 ],
               ),

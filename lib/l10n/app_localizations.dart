@@ -7063,6 +7063,1116 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Dejar como está'**
   String get receiptKeep;
+
+  /// No description provided for @accountLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar la cuenta'**
+  String get accountLoadError;
+
+  /// No description provided for @accountNotFound.
+  ///
+  /// In es, this message translates to:
+  /// **'La cuenta no existe'**
+  String get accountNotFound;
+
+  /// No description provided for @accountRestored.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta restaurada'**
+  String get accountRestored;
+
+  /// No description provided for @accountArchived.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta archivada'**
+  String get accountArchived;
+
+  /// No description provided for @accountDeleteTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar cuenta?'**
+  String get accountDeleteTitle;
+
+  /// No description provided for @accountDeleteBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo se pueden eliminar cuentas sin movimientos. Si tiene historial, archívala.'**
+  String get accountDeleteBody;
+
+  /// No description provided for @accountDeleted.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta eliminada'**
+  String get accountDeleted;
+
+  /// No description provided for @accountCardBalance.
+  ///
+  /// In es, this message translates to:
+  /// **'Saldo (negativo = deuda)'**
+  String get accountCardBalance;
+
+  /// No description provided for @accountCurrentBalance.
+  ///
+  /// In es, this message translates to:
+  /// **'Saldo actual'**
+  String get accountCurrentBalance;
+
+  /// No description provided for @accountLimit.
+  ///
+  /// In es, this message translates to:
+  /// **'Límite'**
+  String get accountLimit;
+
+  /// No description provided for @accountAvailable.
+  ///
+  /// In es, this message translates to:
+  /// **'Disponible'**
+  String get accountAvailable;
+
+  /// No description provided for @accountStatement.
+  ///
+  /// In es, this message translates to:
+  /// **'Corte'**
+  String get accountStatement;
+
+  /// No description provided for @accountDay.
+  ///
+  /// In es, this message translates to:
+  /// **'Día {day}'**
+  String accountDay(int day);
+
+  /// No description provided for @accountPayment.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago'**
+  String get accountPayment;
+
+  /// No description provided for @accountNewMovement.
+  ///
+  /// In es, this message translates to:
+  /// **'Movimiento'**
+  String get accountNewMovement;
+
+  /// No description provided for @accountAdjustBalance.
+  ///
+  /// In es, this message translates to:
+  /// **'Ajustar saldo'**
+  String get accountAdjustBalance;
+
+  /// No description provided for @transactionsLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los movimientos'**
+  String get transactionsLoadError;
+
+  /// No description provided for @accountNoTransactions.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin movimientos en esta cuenta.'**
+  String get accountNoTransactions;
+
+  /// No description provided for @accountBalanceAdjusted.
+  ///
+  /// In es, this message translates to:
+  /// **'Saldo ajustado'**
+  String get accountBalanceAdjusted;
+
+  /// No description provided for @accountAdjustHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe el saldo real. Se registrará un ajuste por la diferencia; no cuenta como ingreso ni gasto.'**
+  String get accountAdjustHelp;
+
+  /// No description provided for @accountRealBalance.
+  ///
+  /// In es, this message translates to:
+  /// **'Saldo real'**
+  String get accountRealBalance;
+
+  /// No description provided for @accountAdjustConfirm.
+  ///
+  /// In es, this message translates to:
+  /// **'Ajustar'**
+  String get accountAdjustConfirm;
+
+  /// No description provided for @accountUpdated.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta actualizada'**
+  String get accountUpdated;
+
+  /// No description provided for @accountCreated.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta creada'**
+  String get accountCreated;
+
+  /// No description provided for @accountEditTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar cuenta'**
+  String get accountEditTitle;
+
+  /// No description provided for @accountNewTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva cuenta'**
+  String get accountNewTitle;
+
+  /// No description provided for @accountNameHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. Banco Popular nómina'**
+  String get accountNameHint;
+
+  /// No description provided for @accountCurrencyHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Agrega más monedas en Más › Preferencias'**
+  String get accountCurrencyHelp;
+
+  /// No description provided for @accountCurrentDebt.
+  ///
+  /// In es, this message translates to:
+  /// **'Deuda actual'**
+  String get accountCurrentDebt;
+
+  /// No description provided for @accountOpeningBalance.
+  ///
+  /// In es, this message translates to:
+  /// **'Saldo inicial'**
+  String get accountOpeningBalance;
+
+  /// No description provided for @accountDebtHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Lo que debes hoy en la tarjeta'**
+  String get accountDebtHelp;
+
+  /// No description provided for @accountOpeningHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Lo que hay en la cuenta hoy'**
+  String get accountOpeningHelp;
+
+  /// No description provided for @accountOpeningDate.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha del saldo inicial'**
+  String get accountOpeningDate;
+
+  /// No description provided for @accountCreditCard.
+  ///
+  /// In es, this message translates to:
+  /// **'Tarjeta de crédito'**
+  String get accountCreditCard;
+
+  /// No description provided for @accountCreditLimit.
+  ///
+  /// In es, this message translates to:
+  /// **'Límite de crédito'**
+  String get accountCreditLimit;
+
+  /// No description provided for @accountStatementDay.
+  ///
+  /// In es, this message translates to:
+  /// **'Día de corte'**
+  String get accountStatementDay;
+
+  /// No description provided for @accountPaymentDay.
+  ///
+  /// In es, this message translates to:
+  /// **'Día de pago'**
+  String get accountPaymentDay;
+
+  /// No description provided for @accountOptionalDetails.
+  ///
+  /// In es, this message translates to:
+  /// **'Detalles opcionales'**
+  String get accountOptionalDetails;
+
+  /// No description provided for @accountInstitution.
+  ///
+  /// In es, this message translates to:
+  /// **'Institución'**
+  String get accountInstitution;
+
+  /// No description provided for @accountLast4.
+  ///
+  /// In es, this message translates to:
+  /// **'Últimos 4 dígitos'**
+  String get accountLast4;
+
+  /// No description provided for @accountLast4Help.
+  ///
+  /// In es, this message translates to:
+  /// **'Nunca guardes el número completo'**
+  String get accountLast4Help;
+
+  /// No description provided for @accountIncludeInNetWorth.
+  ///
+  /// In es, this message translates to:
+  /// **'Incluir en patrimonio neto'**
+  String get accountIncludeInNetWorth;
+
+  /// No description provided for @accountsLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar las cuentas'**
+  String get accountsLoadError;
+
+  /// No description provided for @accountsEmptyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no tienes cuentas'**
+  String get accountsEmptyTitle;
+
+  /// No description provided for @accountsEmptyMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Agrega tu efectivo, cuentas bancarias o tarjetas para empezar a registrar movimientos.'**
+  String get accountsEmptyMessage;
+
+  /// No description provided for @accountsEmptyAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear primera cuenta'**
+  String get accountsEmptyAction;
+
+  /// No description provided for @csvColumn.
+  ///
+  /// In es, this message translates to:
+  /// **'Columna {number}'**
+  String csvColumn(int number);
+
+  /// No description provided for @csvRateMissing.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica la tasa {from} → {base}'**
+  String csvRateMissing(String from, String base);
+
+  /// No description provided for @csvImportResult.
+  ///
+  /// In es, this message translates to:
+  /// **'Importados {imported} · ya existían {duplicates} · con error {failed}'**
+  String csvImportResult(int imported, int duplicates, int failed);
+
+  /// No description provided for @csvImportTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar extracto CSV'**
+  String get csvImportTitle;
+
+  /// No description provided for @csvPickFile.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir archivo CSV'**
+  String get csvPickFile;
+
+  /// No description provided for @csvPickAnotherFile.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir otro archivo'**
+  String get csvPickAnotherFile;
+
+  /// No description provided for @csvIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Descarga el extracto de tu banco en CSV. El archivo se procesa solo en este dispositivo y podrás revisar cada movimiento antes de importarlo.'**
+  String get csvIntro;
+
+  /// No description provided for @csvTargetAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar a la cuenta'**
+  String get csvTargetAccount;
+
+  /// No description provided for @csvColumns.
+  ///
+  /// In es, this message translates to:
+  /// **'Columnas'**
+  String get csvColumns;
+
+  /// No description provided for @csvHasHeader.
+  ///
+  /// In es, this message translates to:
+  /// **'La primera fila es encabezado'**
+  String get csvHasHeader;
+
+  /// No description provided for @csvDateFormat.
+  ///
+  /// In es, this message translates to:
+  /// **'Formato de fecha'**
+  String get csvDateFormat;
+
+  /// No description provided for @csvDebit.
+  ///
+  /// In es, this message translates to:
+  /// **'Débito (gastos)'**
+  String get csvDebit;
+
+  /// No description provided for @csvCredit.
+  ///
+  /// In es, this message translates to:
+  /// **'Crédito (ingresos)'**
+  String get csvCredit;
+
+  /// No description provided for @csvDecimalSeparator.
+  ///
+  /// In es, this message translates to:
+  /// **'Separador decimal'**
+  String get csvDecimalSeparator;
+
+  /// No description provided for @csvDecimalPoint.
+  ///
+  /// In es, this message translates to:
+  /// **'Punto: 1,234.50'**
+  String get csvDecimalPoint;
+
+  /// No description provided for @csvDecimalComma.
+  ///
+  /// In es, this message translates to:
+  /// **'Coma: 1.234,50'**
+  String get csvDecimalComma;
+
+  /// No description provided for @csvInvertSign.
+  ///
+  /// In es, this message translates to:
+  /// **'Invertir signo'**
+  String get csvInvertSign;
+
+  /// No description provided for @csvInvertSignHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Actívalo si tu banco muestra los gastos en positivo'**
+  String get csvInvertSignHelp;
+
+  /// No description provided for @csvPreview.
+  ///
+  /// In es, this message translates to:
+  /// **'Vista previa'**
+  String get csvPreview;
+
+  /// No description provided for @csvPreviewNeedsAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige la cuenta para ver la vista previa.'**
+  String get csvPreviewNeedsAccount;
+
+  /// No description provided for @csvPreviewSummary.
+  ///
+  /// In es, this message translates to:
+  /// **'{valid} para importar · {duplicates} ya importados · {errors} con error'**
+  String csvPreviewSummary(int valid, int duplicates, int errors);
+
+  /// No description provided for @csvAlreadyImported.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya importado'**
+  String get csvAlreadyImported;
+
+  /// No description provided for @csvMoreLines.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{…y 1 línea más} other{…y {count} líneas más}}'**
+  String csvMoreLines(int count);
+
+  /// No description provided for @csvImportAction.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{Importar 1 movimiento} other{Importar {count} movimientos}}'**
+  String csvImportAction(int count);
+
+  /// No description provided for @categoryRestored.
+  ///
+  /// In es, this message translates to:
+  /// **'Categoría restaurada'**
+  String get categoryRestored;
+
+  /// No description provided for @categoryArchived.
+  ///
+  /// In es, this message translates to:
+  /// **'Categoría archivada'**
+  String get categoryArchived;
+
+  /// No description provided for @categoryAddSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar subcategoría'**
+  String get categoryAddSub;
+
+  /// No description provided for @categoryNewSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva subcategoría'**
+  String get categoryNewSub;
+
+  /// No description provided for @categoryNew.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva categoría'**
+  String get categoryNew;
+
+  /// No description provided for @categoryEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar categoría'**
+  String get categoryEdit;
+
+  /// No description provided for @categoryIcon.
+  ///
+  /// In es, this message translates to:
+  /// **'Ícono'**
+  String get categoryIcon;
+
+  /// No description provided for @exchangeRatesIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Se usan para el patrimonio neto y como sugerencia al registrar movimientos. Cambiar una tasa no modifica movimientos ya guardados.'**
+  String get exchangeRatesIntro;
+
+  /// No description provided for @exchangeRatesEmptyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin tasas registradas'**
+  String get exchangeRatesEmptyTitle;
+
+  /// No description provided for @exchangeRatesEmptyMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Se guardan solas al registrar movimientos en otra moneda, o puedes agregarlas aquí.'**
+  String get exchangeRatesEmptyMessage;
+
+  /// No description provided for @exchangeRatesNew.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva tasa'**
+  String get exchangeRatesNew;
+
+  /// No description provided for @incomeSourceLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar la fuente'**
+  String get incomeSourceLoadError;
+
+  /// No description provided for @incomeSourceNotFound.
+  ///
+  /// In es, this message translates to:
+  /// **'La fuente no existe'**
+  String get incomeSourceNotFound;
+
+  /// No description provided for @incomeSourceSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente guardada'**
+  String get incomeSourceSaved;
+
+  /// No description provided for @incomeSourceArchived.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente archivada'**
+  String get incomeSourceArchived;
+
+  /// No description provided for @incomeSourceRestored.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente restaurada'**
+  String get incomeSourceRestored;
+
+  /// No description provided for @incomeSourceEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar fuente'**
+  String get incomeSourceEdit;
+
+  /// No description provided for @incomeSourceNew.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva fuente de ingreso'**
+  String get incomeSourceNew;
+
+  /// No description provided for @incomeSourceNameHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. Alquiler apartamento Naco'**
+  String get incomeSourceNameHint;
+
+  /// No description provided for @incomeSourcePayer.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagador u origen (opcional)'**
+  String get incomeSourcePayer;
+
+  /// No description provided for @incomeSourcePayerHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. Empresa, inquilino, cliente'**
+  String get incomeSourcePayerHint;
+
+  /// No description provided for @incomeSourceAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta donde suele entrar (opcional)'**
+  String get incomeSourceAccount;
+
+  /// No description provided for @incomeSourceCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Categoría por defecto (opcional)'**
+  String get incomeSourceCategory;
+
+  /// No description provided for @incomeSourceCreate.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear fuente'**
+  String get incomeSourceCreate;
+
+  /// No description provided for @incomeSourcesLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar las fuentes'**
+  String get incomeSourcesLoadError;
+
+  /// No description provided for @incomeSourcesEmptyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Configura de dónde viene tu dinero'**
+  String get incomeSourcesEmptyTitle;
+
+  /// No description provided for @incomeSourcesEmptyMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Salario, alquiler de un apartamento, trabajos puntuales, ventas, comisiones… Cada fuente puede tener su pagador y cuenta por defecto.'**
+  String get incomeSourcesEmptyMessage;
+
+  /// No description provided for @incomeSourcesAdd.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar fuente'**
+  String get incomeSourcesAdd;
+
+  /// No description provided for @preferencesBaseCurrency.
+  ///
+  /// In es, this message translates to:
+  /// **'Moneda base'**
+  String get preferencesBaseCurrency;
+
+  /// No description provided for @preferencesBaseCurrencyHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Los reportes se expresan en esta moneda'**
+  String get preferencesBaseCurrencyHelp;
+
+  /// No description provided for @preferencesSecondaryCurrencies.
+  ///
+  /// In es, this message translates to:
+  /// **'Monedas secundarias'**
+  String get preferencesSecondaryCurrencies;
+
+  /// No description provided for @preferencesTheme.
+  ///
+  /// In es, this message translates to:
+  /// **'Tema'**
+  String get preferencesTheme;
+
+  /// No description provided for @transactionClose.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar'**
+  String get transactionClose;
+
+  /// No description provided for @transactionDestination.
+  ///
+  /// In es, this message translates to:
+  /// **'Destino'**
+  String get transactionDestination;
+
+  /// No description provided for @transactionReceived.
+  ///
+  /// In es, this message translates to:
+  /// **'Recibido'**
+  String get transactionReceived;
+
+  /// No description provided for @transactionCounterparty.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraparte'**
+  String get transactionCounterparty;
+
+  /// No description provided for @transactionMethod.
+  ///
+  /// In es, this message translates to:
+  /// **'Método'**
+  String get transactionMethod;
+
+  /// No description provided for @transactionInBase.
+  ///
+  /// In es, this message translates to:
+  /// **'En {base}'**
+  String transactionInBase(String base);
+
+  /// No description provided for @transactionStatus.
+  ///
+  /// In es, this message translates to:
+  /// **'Estado'**
+  String get transactionStatus;
+
+  /// No description provided for @transactionNote.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota'**
+  String get transactionNote;
+
+  /// No description provided for @filterAmountRangeInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa el rango de montos'**
+  String get filterAmountRangeInvalid;
+
+  /// No description provided for @filterAnyDate.
+  ///
+  /// In es, this message translates to:
+  /// **'Cualquier fecha'**
+  String get filterAnyDate;
+
+  /// No description provided for @filterClear.
+  ///
+  /// In es, this message translates to:
+  /// **'Limpiar'**
+  String get filterClear;
+
+  /// No description provided for @filterClearDates.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar fechas'**
+  String get filterClearDates;
+
+  /// No description provided for @filterCategories.
+  ///
+  /// In es, this message translates to:
+  /// **'Categorías (incluye subcategorías)'**
+  String get filterCategories;
+
+  /// No description provided for @filterMore.
+  ///
+  /// In es, this message translates to:
+  /// **'Más criterios'**
+  String get filterMore;
+
+  /// No description provided for @filterCounterparty.
+  ///
+  /// In es, this message translates to:
+  /// **'Comercio o persona contiene'**
+  String get filterCounterparty;
+
+  /// No description provided for @filterTagsHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Separadas por coma; basta con que tenga una'**
+  String get filterTagsHelp;
+
+  /// No description provided for @filterMinAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto mínimo ({currency})'**
+  String filterMinAmount(String currency);
+
+  /// No description provided for @filterMaxAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto máximo ({currency})'**
+  String filterMaxAmount(String currency);
+
+  /// No description provided for @filterApply.
+  ///
+  /// In es, this message translates to:
+  /// **'Aplicar filtros'**
+  String get filterApply;
+
+  /// No description provided for @filterRemove.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar filtro'**
+  String get filterRemove;
+
+  /// No description provided for @filterRemoveAll.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar todos'**
+  String get filterRemoveAll;
+
+  /// No description provided for @transactionLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar el movimiento'**
+  String get transactionLoadError;
+
+  /// No description provided for @transactionUpdated.
+  ///
+  /// In es, this message translates to:
+  /// **'Movimiento actualizado'**
+  String get transactionUpdated;
+
+  /// No description provided for @transactionSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Movimiento guardado'**
+  String get transactionSaved;
+
+  /// No description provided for @transactionDeleteTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar movimiento?'**
+  String get transactionDeleteTitle;
+
+  /// No description provided for @transactionDeleteBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Podrás deshacerlo justo después.'**
+  String get transactionDeleteBody;
+
+  /// No description provided for @transactionDeleted.
+  ///
+  /// In es, this message translates to:
+  /// **'Movimiento eliminado'**
+  String get transactionDeleted;
+
+  /// No description provided for @transactionEditTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar movimiento'**
+  String get transactionEditTitle;
+
+  /// No description provided for @transactionBalanceAdjustment.
+  ///
+  /// In es, this message translates to:
+  /// **'Ajuste de saldo'**
+  String get transactionBalanceAdjustment;
+
+  /// No description provided for @transactionReceivedHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Lo que llega a la cuenta destino en su moneda'**
+  String get transactionReceivedHelp;
+
+  /// No description provided for @transactionRateHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'1 {from} = ? {base}. Se guarda con el movimiento y no cambia después.'**
+  String transactionRateHelp(String from, String base);
+
+  /// No description provided for @transactionPaymentMethod.
+  ///
+  /// In es, this message translates to:
+  /// **'Método de pago (opcional)'**
+  String get transactionPaymentMethod;
+
+  /// No description provided for @transactionMethodUnset.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin especificar'**
+  String get transactionMethodUnset;
+
+  /// No description provided for @transactionTagsOptional.
+  ///
+  /// In es, this message translates to:
+  /// **'Etiquetas (opcional)'**
+  String get transactionTagsOptional;
+
+  /// No description provided for @transactionTagsHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Separadas por coma: viaje, trabajo'**
+  String get transactionTagsHint;
+
+  /// No description provided for @transactionNoteOptional.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota (opcional)'**
+  String get transactionNoteOptional;
+
+  /// No description provided for @transactionPendingTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendiente de confirmar'**
+  String get transactionPendingTitle;
+
+  /// No description provided for @transactionPendingHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no aparece en el banco'**
+  String get transactionPendingHelp;
+
+  /// No description provided for @transactionIncomeSource.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente de ingreso'**
+  String get transactionIncomeSource;
+
+  /// No description provided for @transactionIncomeSourceHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea fuentes en Más › Fuentes de ingreso'**
+  String get transactionIncomeSourceHelp;
+
+  /// No description provided for @transactionPayer.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagador / origen (opcional)'**
+  String get transactionPayer;
+
+  /// No description provided for @transactionMerchant.
+  ///
+  /// In es, this message translates to:
+  /// **'Comercio (opcional)'**
+  String get transactionMerchant;
+
+  /// No description provided for @transactionTransfer.
+  ///
+  /// In es, this message translates to:
+  /// **'Transferencia'**
+  String get transactionTransfer;
+
+  /// No description provided for @transactionsSearchHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar por descripción, cuenta, categoría o etiqueta'**
+  String get transactionsSearchHint;
+
+  /// No description provided for @transactionsSearchClear.
+  ///
+  /// In es, this message translates to:
+  /// **'Limpiar búsqueda'**
+  String get transactionsSearchClear;
+
+  /// No description provided for @transactionsNoAccountTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Primero crea una cuenta'**
+  String get transactionsNoAccountTitle;
+
+  /// No description provided for @transactionsNoAccountMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Los movimientos siempre pertenecen a una cuenta: efectivo, banco o tarjeta.'**
+  String get transactionsNoAccountMessage;
+
+  /// No description provided for @transactionsNoResultsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin resultados'**
+  String get transactionsNoResultsTitle;
+
+  /// No description provided for @transactionsNoResultsMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Prueba con otra palabra o quita algún filtro.'**
+  String get transactionsNoResultsMessage;
+
+  /// No description provided for @transactionsEmptyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin movimientos todavía'**
+  String get transactionsEmptyTitle;
+
+  /// No description provided for @transactionsEmptyMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Registra tu primer ingreso, gasto o transferencia.'**
+  String get transactionsEmptyMessage;
+
+  /// No description provided for @transactionsMonthBalance.
+  ///
+  /// In es, this message translates to:
+  /// **'Balance del mes'**
+  String get transactionsMonthBalance;
+
+  /// No description provided for @transactionsCategoryOrSource.
+  ///
+  /// In es, this message translates to:
+  /// **'Categoría / fuente'**
+  String get transactionsCategoryOrSource;
+
+  /// No description provided for @sectionError.
+  ///
+  /// In es, this message translates to:
+  /// **'Algo salió mal al mostrar esta sección.'**
+  String get sectionError;
+
+  /// No description provided for @commonCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get commonCancel;
+
+  /// No description provided for @commonSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get commonSave;
+
+  /// No description provided for @commonDelete.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar'**
+  String get commonDelete;
+
+  /// No description provided for @commonEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar'**
+  String get commonEdit;
+
+  /// No description provided for @commonArchive.
+  ///
+  /// In es, this message translates to:
+  /// **'Archivar'**
+  String get commonArchive;
+
+  /// No description provided for @commonRestore.
+  ///
+  /// In es, this message translates to:
+  /// **'Restaurar'**
+  String get commonRestore;
+
+  /// No description provided for @commonOptions.
+  ///
+  /// In es, this message translates to:
+  /// **'Opciones'**
+  String get commonOptions;
+
+  /// No description provided for @commonName.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get commonName;
+
+  /// No description provided for @commonType.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipo'**
+  String get commonType;
+
+  /// No description provided for @commonCurrency.
+  ///
+  /// In es, this message translates to:
+  /// **'Moneda'**
+  String get commonCurrency;
+
+  /// No description provided for @commonDate.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha'**
+  String get commonDate;
+
+  /// No description provided for @commonAccount.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta'**
+  String get commonAccount;
+
+  /// No description provided for @commonAmount.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto'**
+  String get commonAmount;
+
+  /// No description provided for @commonColor.
+  ///
+  /// In es, this message translates to:
+  /// **'Color'**
+  String get commonColor;
+
+  /// No description provided for @commonNone.
+  ///
+  /// In es, this message translates to:
+  /// **'Ninguna'**
+  String get commonNone;
+
+  /// No description provided for @commonSaveChanges.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar cambios'**
+  String get commonSaveChanges;
+
+  /// No description provided for @commonUndo.
+  ///
+  /// In es, this message translates to:
+  /// **'Deshacer'**
+  String get commonUndo;
+
+  /// No description provided for @commonArchived.
+  ///
+  /// In es, this message translates to:
+  /// **'Archivada'**
+  String get commonArchived;
+
+  /// No description provided for @commonShowArchived.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrar archivadas'**
+  String get commonShowArchived;
+
+  /// No description provided for @commonHideArchived.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar archivadas'**
+  String get commonHideArchived;
+
+  /// No description provided for @commonDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Descripción'**
+  String get commonDescription;
+
+  /// No description provided for @commonTags.
+  ///
+  /// In es, this message translates to:
+  /// **'Etiquetas'**
+  String get commonTags;
+
+  /// No description provided for @commonPending.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendiente'**
+  String get commonPending;
+
+  /// No description provided for @commonRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa'**
+  String get commonRate;
+
+  /// No description provided for @commonFilters.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtros'**
+  String get commonFilters;
+
+  /// No description provided for @commonSource.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente'**
+  String get commonSource;
+
+  /// No description provided for @commonInvalidRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica una tasa válida'**
+  String get commonInvalidRate;
+
+  /// No description provided for @commonReopenApp.
+  ///
+  /// In es, this message translates to:
+  /// **'Cierra y vuelve a abrir la app.'**
+  String get commonReopenApp;
+
+  /// No description provided for @commonRateFromTo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa {from} → {base}'**
+  String commonRateFromTo(String from, String base);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

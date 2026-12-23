@@ -43,11 +43,11 @@ class AccountDetailPage extends ConsumerWidget {
     final account = ref.watch(accountProvider(accountId));
     return account.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (_, _) => const Scaffold(body: Center(child: Text('No se pudo cargar la cuenta'))),
+      error: (_, _) => Scaffold(body: Center(child: Text(context.l10n.accountLoadError))),
       data: (item) => item == null
           ? Scaffold(
               appBar: AppBar(),
-              body: const Center(child: Text('La cuenta no existe')),
+              body: Center(child: Text(context.l10n.accountNotFound)),
             )
           : _AccountDetail(item: item),
     );
@@ -70,7 +70,10 @@ class _AccountDetail extends ConsumerWidget {
         if (!context.mounted) return;
         switch (result) {
           case Ok():
-            showMessage(context, a.isArchived ? 'Cuenta restaurada' : 'Cuenta archivada');
+            showMessage(
+              context,
+              a.isArchived ? context.l10n.accountRestored : context.l10n.accountArchived,
+            );
           case Err(:final failure):
             handleFailure(context, failure);
         }
@@ -78,18 +81,16 @@ class _AccountDetail extends ConsumerWidget {
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('¿Eliminar cuenta?'),
-            content: const Text(
-              'Solo se pueden eliminar cuentas sin movimientos. Si tiene historial, archívala.',
-            ),
+            title: Text(context.l10n.accountDeleteTitle),
+            content: Text(context.l10n.accountDeleteBody),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancelar'),
+                child: Text(context.l10n.commonCancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Eliminar'),
+                child: Text(context.l10n.commonDelete),
               ),
             ],
           ),
@@ -100,7 +101,7 @@ class _AccountDetail extends ConsumerWidget {
         switch (result) {
           case Ok():
             context.pop();
-            showMessage(context, 'Cuenta eliminada');
+            showMessage(context, context.l10n.accountDeleted);
           case Err(:final failure):
             final refusal = failure is ValidationFailure && failure.fieldErrors.length == 1
                 ? context.l10n.accountDeleteRefusal(failure.fieldErrors.keys.single)
@@ -127,15 +128,15 @@ class _AccountDetail extends ConsumerWidget {
         title: Text(a.name),
         actions: [
           PopupMenuButton<_Action>(
-            tooltip: 'Opciones',
+            tooltip: context.l10n.commonOptions,
             onSelected: (action) => _onAction(context, ref, action),
             itemBuilder: (_) => [
-              const PopupMenuItem(value: _Action.edit, child: Text('Editar')),
+              PopupMenuItem(value: _Action.edit, child: Text(context.l10n.commonEdit)),
               PopupMenuItem(
                 value: _Action.archive,
-                child: Text(a.isArchived ? 'Restaurar' : 'Archivar'),
+                child: Text(a.isArchived ? context.l10n.commonRestore : context.l10n.commonArchive),
               ),
-              const PopupMenuItem(value: _Action.delete, child: Text('Eliminar')),
+              PopupMenuItem(value: _Action.delete, child: Text(context.l10n.commonDelete)),
             ],
           ),
         ],
@@ -175,7 +176,9 @@ class _AccountDetail extends ConsumerWidget {
                         ),
                         const SizedBox(height: Insets.lg),
                         Text(
-                          a.isCreditCard ? 'Saldo (negativo = deuda)' : 'Saldo actual',
+                          a.isCreditCard
+                              ? context.l10n.accountCardBalance
+                              : context.l10n.accountCurrentBalance,
                           style: text.labelSmall,
                         ),
                         const SizedBox(height: Insets.xs),
@@ -193,7 +196,7 @@ class _AccountDetail extends ConsumerWidget {
                             children: [
                               if (a.creditLimitMinor != null)
                                 _Metric(
-                                  'Límite',
+                                  context.l10n.accountLimit,
                                   AmountText(
                                     a.creditLimitMinor!,
                                     a.currencyCode,
@@ -202,7 +205,7 @@ class _AccountDetail extends ConsumerWidget {
                                 ),
                               if (item.availableCreditMinor != null)
                                 _Metric(
-                                  'Disponible',
+                                  context.l10n.accountAvailable,
                                   AmountText(
                                     item.availableCreditMinor!,
                                     a.currencyCode,
@@ -210,12 +213,15 @@ class _AccountDetail extends ConsumerWidget {
                                   ),
                                 ),
                               if (a.statementDay != null)
-                                _Metric('Corte', Text('Día ${a.statementDay}')),
+                                _Metric(
+                                  context.l10n.accountStatement,
+                                  Text(context.l10n.accountDay(a.statementDay!)),
+                                ),
                               if (a.paymentDueDay != null)
                                 _Metric(
-                                  'Pago',
+                                  context.l10n.accountPayment,
                                   Text(
-                                    'Día ${a.paymentDueDay}',
+                                    context.l10n.accountDay(a.paymentDueDay!),
                                     style: TextStyle(color: colors.warning),
                                   ),
                                 ),
@@ -230,7 +236,7 @@ class _AccountDetail extends ConsumerWidget {
                             FilledButton.icon(
                               onPressed: () => context.push(Routes.newTransaction(accountId: a.id)),
                               icon: const Icon(Icons.add),
-                              label: const Text('Movimiento'),
+                              label: Text(context.l10n.accountNewMovement),
                             ),
                             OutlinedButton.icon(
                               onPressed: () => showDialog<void>(
@@ -238,7 +244,7 @@ class _AccountDetail extends ConsumerWidget {
                                 builder: (_) => _AdjustBalanceDialog(item: item),
                               ),
                               icon: const Icon(Icons.tune),
-                              label: const Text('Ajustar saldo'),
+                              label: Text(context.l10n.accountAdjustBalance),
                             ),
                           ],
                         ),
@@ -284,18 +290,18 @@ class _AccountDetail extends ConsumerWidget {
                     ),
                   ),
                 ],
-                const SectionLabel('Movimientos'),
+                SectionLabel(context.l10n.navTransactions),
                 txs.when(
                   loading: () => const Padding(
                     padding: EdgeInsets.all(Insets.xl),
                     child: Center(child: CircularProgressIndicator()),
                   ),
-                  error: (_, _) => const Text('No se pudieron cargar los movimientos'),
+                  error: (_, _) => Text(context.l10n.transactionsLoadError),
                   data: (list) => list.isEmpty
-                      ? const Padding(
-                          padding: EdgeInsets.symmetric(vertical: Insets.xl),
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: Insets.xl),
                           child: Text(
-                            'Sin movimientos en esta cuenta.',
+                            context.l10n.accountNoTransactions,
                             textAlign: TextAlign.center,
                           ),
                         )
@@ -389,7 +395,7 @@ class _AdjustBalanceDialogState extends ConsumerState<_AdjustBalanceDialog> {
     if (a.currencyCode != baseCurrency) {
       final r = FxConverter.parseRate(_rate.text);
       if (!r.isOk) {
-        setState(() => _errors = {'fxRate': 'Indica una tasa válida'});
+        setState(() => _errors = {'fxRate': context.l10n.commonInvalidRate});
         return;
       }
       rate = r.value;
@@ -407,7 +413,7 @@ class _AdjustBalanceDialogState extends ConsumerState<_AdjustBalanceDialog> {
     switch (result) {
       case Ok():
         Navigator.pop(context);
-        showMessage(context, 'Saldo ajustado');
+        showMessage(context, context.l10n.accountBalanceAdjusted);
       case Err(:final failure):
         setState(() => _errors = handleFailure(context, failure));
     }
@@ -418,22 +424,19 @@ class _AdjustBalanceDialogState extends ConsumerState<_AdjustBalanceDialog> {
     final a = widget.item.account;
     final base = ref.watch(appSettingsProvider).value?.baseCurrency ?? a.currencyCode;
     return AlertDialog(
-      title: const Text('Ajustar saldo'),
+      title: Text(context.l10n.accountAdjustBalance),
       content: SizedBox(
         width: 360,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Escribe el saldo real. Se registrará un ajuste por la diferencia; '
-              'no cuenta como ingreso ni gasto.',
-            ),
+            Text(context.l10n.accountAdjustHelp),
             formGap,
             AmountField(
               controller: _target,
               currency: a.currency,
-              label: 'Saldo real',
+              label: context.l10n.accountRealBalance,
               allowNegative: true,
               errorText: _errors['amount'],
             ),
@@ -443,7 +446,7 @@ class _AdjustBalanceDialogState extends ConsumerState<_AdjustBalanceDialog> {
                 controller: _rate,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
-                  labelText: 'Tasa ${a.currencyCode} → $base',
+                  labelText: context.l10n.commonRateFromTo(a.currencyCode, base),
                   errorText: _errors['fxRate'],
                 ),
               ),
@@ -452,8 +455,8 @@ class _AdjustBalanceDialogState extends ConsumerState<_AdjustBalanceDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => _save(base), child: const Text('Ajustar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.commonCancel)),
+        FilledButton(onPressed: () => _save(base), child: Text(context.l10n.accountAdjustConfirm)),
       ],
     );
   }

@@ -93,10 +93,9 @@ class TransactionFormPage extends ConsumerWidget {
         .watch(transactionByIdProvider(id))
         .when(
           loading: () => loading,
-          error: (_, _) =>
-              const Scaffold(body: Center(child: Text('No se pudo cargar el movimiento'))),
+          error: (_, _) => Scaffold(body: Center(child: Text(context.l10n.transactionLoadError))),
           data: (entry) => entry == null
-              ? const Scaffold(body: Center(child: Text('El movimiento no existe')))
+              ? Scaffold(body: Center(child: Text(context.l10n.recurringTransactionNotFound)))
               : entry.loanId != null || entry.goalId != null
               ? LinkedTransactionView(
                   entry: entry,
@@ -347,7 +346,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     final account = _account;
     final errors = <String, String>{};
     if (account == null) {
-      setState(() => _errors = {'account': 'Selecciona una cuenta'});
+      setState(() => _errors = {'account': context.l10n.recurringSelectAccount});
       return;
     }
     final amount = MoneyParser.parse(_amount.text, account.currency, allowNegative: _isAdjustment);
@@ -361,7 +360,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     int? rate;
     if (_needsRate) {
       final parsed = FxConverter.parseRate(_rate.text);
-      parsed.isOk ? rate = parsed.value : errors['fxRate'] = 'Indica una tasa válida';
+      parsed.isOk ? rate = parsed.value : errors['fxRate'] = context.l10n.commonInvalidRate;
     }
     if (errors.isNotEmpty) {
       setState(() => _errors = errors);
@@ -401,7 +400,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       case Ok():
         ref.invalidate(transactionByIdProvider);
         context.pop(submit == null ? null : draft);
-        showMessage(context, _isEdit ? 'Movimiento actualizado' : 'Movimiento guardado');
+        showMessage(
+          context,
+          _isEdit ? context.l10n.transactionUpdated : context.l10n.transactionSaved,
+        );
       case Err(:final failure):
         setState(() => _errors = handleFailure(context, failure));
     }
@@ -469,13 +471,16 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('¿Eliminar movimiento?'),
-        content: const Text('Podrás deshacerlo justo después.'),
+        title: Text(context.l10n.transactionDeleteTitle),
+        content: Text(context.l10n.transactionDeleteBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.l10n.commonCancel),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Eliminar'),
+            child: Text(context.l10n.commonDelete),
           ),
         ],
       ),
@@ -490,8 +495,8 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         context.pop();
         showMessage(
           context,
-          'Movimiento eliminado',
-          action: SnackBarAction(label: 'Deshacer', onPressed: () => repo.restore(id)),
+          context.l10n.transactionDeleted,
+          action: SnackBarAction(label: context.l10n.commonUndo, onPressed: () => repo.restore(id)),
         );
       case Err(:final failure):
         handleFailure(context, failure);
@@ -512,11 +517,13 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdit ? 'Editar movimiento' : 'Nuevo movimiento'),
+        title: Text(
+          _isEdit ? context.l10n.transactionEditTitle : context.l10n.actionNewTransaction,
+        ),
         actions: [
           if (_isEdit)
             IconButton(
-              tooltip: 'Eliminar',
+              tooltip: context.l10n.commonDelete,
               icon: const Icon(Icons.delete_outline),
               onPressed: _confirmDelete,
             ),
@@ -533,8 +540,14 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 if (!_isAdjustment)
                   SegmentedButton<TransactionKind>(
                     segments: [
-                      const ButtonSegment(value: TransactionKind.expense, label: Text('Gasto')),
-                      const ButtonSegment(value: TransactionKind.income, label: Text('Ingreso')),
+                      ButtonSegment(
+                        value: TransactionKind.expense,
+                        label: Text(context.l10n.recurringKindExpense),
+                      ),
+                      ButtonSegment(
+                        value: TransactionKind.income,
+                        label: Text(context.l10n.recurringKindIncome),
+                      ),
                       ButtonSegment(
                         value: TransactionKind.transfer,
                         label: Text(context.l10n.txKindOwnAccounts),
@@ -545,7 +558,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                     onSelectionChanged: (s) => _setKind(s.first),
                   )
                 else
-                  Text('Ajuste de saldo', style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    context.l10n.transactionBalanceAdjustment,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 if (_kind == TransactionKind.transfer && !_isEdit) ...[
                   const SizedBox(height: Insets.md),
                   OwnTransferHint(
@@ -574,7 +590,9 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                     child: AmountField(
                       controller: _amount,
                       currency: _account?.currency,
-                      label: _kind == TransactionKind.transfer ? 'Monto enviado' : 'Monto',
+                      label: _kind == TransactionKind.transfer
+                          ? context.l10n.recurringFieldAmountSent
+                          : context.l10n.commonAmount,
                       allowNegative: _isAdjustment,
                       large: true,
                       autofocus: !_isEdit,
@@ -584,7 +602,9 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 ),
                 formGap,
                 _accountDropdown(
-                  label: _kind == TransactionKind.transfer ? 'Desde la cuenta' : 'Cuenta',
+                  label: _kind == TransactionKind.transfer
+                      ? context.l10n.recurringFieldFromAccount
+                      : context.l10n.commonAccount,
                   value: _accountId,
                   errorKey: 'account',
                   onChanged: (id) {
@@ -598,7 +618,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 if (_kind == TransactionKind.transfer) ...[
                   formGap,
                   _accountDropdown(
-                    label: 'Hacia la cuenta',
+                    label: context.l10n.recurringFieldToAccount,
                     value: _toAccountId,
                     errorKey: 'toAccount',
                     exclude: _accountId,
@@ -609,14 +629,14 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                     AmountField(
                       controller: _toAmount,
                       currency: _toAccount?.currency,
-                      label: 'Monto recibido',
-                      helperText: 'Lo que llega a la cuenta destino en su moneda',
+                      label: context.l10n.recurringFieldAmountReceived,
+                      helperText: context.l10n.transactionReceivedHelp,
                       errorText: _errors['toAmount'],
                     ),
                   ],
                   const SizedBox(height: Insets.sm),
                   Text(
-                    'Las transferencias no cuentan como ingreso ni gasto.',
+                    context.l10n.recurringTransferNote,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -626,10 +646,14 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                     controller: _rate,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
-                      labelText: 'Tasa ${_account!.currencyCode} → ${widget.baseCurrency}',
-                      helperText:
-                          '1 ${_account!.currencyCode} = ? ${widget.baseCurrency}. '
-                          'Se guarda con el movimiento y no cambia después.',
+                      labelText: context.l10n.commonRateFromTo(
+                        _account!.currencyCode,
+                        widget.baseCurrency,
+                      ),
+                      helperText: context.l10n.transactionRateHelp(
+                        _account!.currencyCode,
+                        widget.baseCurrency,
+                      ),
                       helperMaxLines: 2,
                       errorText: _errors['fxRate'],
                     ),
@@ -664,9 +688,12 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                   DropdownButtonFormField<PaymentMethod?>(
                     isExpanded: true,
                     initialValue: _paymentMethod,
-                    decoration: const InputDecoration(labelText: 'Método de pago (opcional)'),
+                    decoration: InputDecoration(labelText: context.l10n.transactionPaymentMethod),
                     items: [
-                      const DropdownMenuItem(value: null, child: Text('Sin especificar')),
+                      DropdownMenuItem(
+                        value: null,
+                        child: Text(context.l10n.transactionMethodUnset),
+                      ),
                       for (final m in PaymentMethod.values)
                         DropdownMenuItem(value: m, child: Text(m.label)),
                     ],
@@ -679,7 +706,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                   maxLength: 120,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
-                    labelText: 'Descripción (opcional)',
+                    labelText: context.l10n.recurringFieldDescription,
                     helperText:
                         _kind == TransactionKind.expense &&
                             _paymentMethod == PaymentMethod.bankTransfer
@@ -694,8 +721,8 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 TextField(
                   controller: _tags,
                   decoration: InputDecoration(
-                    labelText: 'Etiquetas (opcional)',
-                    hintText: 'Separadas por coma: viaje, trabajo',
+                    labelText: context.l10n.transactionTagsOptional,
+                    hintText: context.l10n.transactionTagsHint,
                     errorText: _errors['tags'],
                   ),
                 ),
@@ -707,14 +734,14 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                   maxLines: 5,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
-                    labelText: 'Nota (opcional)',
+                    labelText: context.l10n.transactionNoteOptional,
                     errorText: _errors['note'],
                   ),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Pendiente de confirmar'),
-                  subtitle: const Text('Aún no aparece en el banco'),
+                  title: Text(context.l10n.transactionPendingTitle),
+                  subtitle: Text(context.l10n.transactionPendingHelp),
                   value: _status == TransactionStatus.pending,
                   onChanged: (v) => setState(
                     () => _status = v ? TransactionStatus.pending : TransactionStatus.cleared,
@@ -723,7 +750,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 const SizedBox(height: Insets.xl),
                 FilledButton(
                   onPressed: _saving || _scanning ? null : _save,
-                  child: Text(_isEdit ? 'Guardar cambios' : 'Guardar'),
+                  child: Text(_isEdit ? context.l10n.commonSaveChanges : context.l10n.commonSave),
                 ),
                 const SizedBox(height: Insets.xl),
               ],
@@ -768,12 +795,12 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       initialValue: sources.any((s) => s.id == _incomeSourceId) ? _incomeSourceId : null,
       isExpanded: true,
       decoration: InputDecoration(
-        labelText: 'Fuente de ingreso',
-        helperText: sources.isEmpty ? 'Crea fuentes en Más › Fuentes de ingreso' : null,
+        labelText: context.l10n.transactionIncomeSource,
+        helperText: sources.isEmpty ? context.l10n.transactionIncomeSourceHelp : null,
         errorText: _errors['incomeSource'],
       ),
       items: [
-        const DropdownMenuItem(value: null, child: Text('Sin fuente')),
+        DropdownMenuItem(value: null, child: Text(context.l10n.reportsNoSource)),
         for (final s in sources)
           DropdownMenuItem(value: s.id, child: Text('${s.name} · ${s.kind.label}')),
       ],
@@ -806,10 +833,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         textCapitalization: TextCapitalization.words,
         decoration: InputDecoration(
           labelText: isIncome
-              ? 'Pagador / origen (opcional)'
+              ? context.l10n.transactionPayer
               : paidByTransfer
               ? context.l10n.txPaidToLabel
-              : 'Comercio (opcional)',
+              : context.l10n.transactionMerchant,
           errorText: _errors['counterparty'],
           counterText: '',
         ),

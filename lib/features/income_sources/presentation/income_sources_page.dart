@@ -6,6 +6,7 @@ import '../../../app/router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/income_source.dart';
 import '../providers.dart';
 
@@ -38,10 +39,12 @@ class _IncomeSourcesPageState extends ConsumerState<IncomeSourcesPage> {
     final sources = ref.watch(incomeSourcesProvider(includeArchived: _showArchived));
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Fuentes de ingreso'),
+        title: Text(context.l10n.incomeSourcesTitle),
         actions: [
           IconButton(
-            tooltip: _showArchived ? 'Ocultar archivadas' : 'Mostrar archivadas',
+            tooltip: _showArchived
+                ? context.l10n.commonHideArchived
+                : context.l10n.commonShowArchived,
             icon: Icon(_showArchived ? Icons.inventory_2 : Icons.inventory_2_outlined),
             onPressed: () => setState(() => _showArchived = !_showArchived),
           ),
@@ -50,19 +53,17 @@ class _IncomeSourcesPageState extends ConsumerState<IncomeSourcesPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(Routes.newIncomeSource),
         icon: const Icon(Icons.add),
-        label: const Text('Fuente'),
+        label: Text(context.l10n.commonSource),
       ),
       body: sources.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const Center(child: Text('No se pudieron cargar las fuentes')),
+        error: (_, _) => Center(child: Text(context.l10n.incomeSourcesLoadError)),
         data: (list) => list.isEmpty
             ? EmptyState(
                 icon: Icons.south_west,
-                title: 'Configura de dónde viene tu dinero',
-                message:
-                    'Salario, alquiler de un apartamento, trabajos puntuales, ventas, comisiones… '
-                    'Cada fuente puede tener su pagador y cuenta por defecto.',
-                actionLabel: 'Agregar fuente',
+                title: context.l10n.incomeSourcesEmptyTitle,
+                message: context.l10n.incomeSourcesEmptyMessage,
+                actionLabel: context.l10n.incomeSourcesAdd,
                 onAction: () => context.push(Routes.newIncomeSource),
               )
             : ListView(
@@ -85,7 +86,7 @@ class _IncomeSourcesPageState extends ConsumerState<IncomeSourcesPage> {
                                 [
                                   list[i].kind.label,
                                   if (list[i].defaultPayerName != null) list[i].defaultPayerName!,
-                                  if (list[i].isArchived) 'Archivada',
+                                  if (list[i].isArchived) context.l10n.commonArchived,
                                 ].join(' · '),
                               ),
                               trailing: const Icon(Icons.chevron_right),

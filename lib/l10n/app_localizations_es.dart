@@ -3978,4 +3978,603 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get receiptKeep => 'Dejar como está';
+
+  @override
+  String get accountLoadError => 'No se pudo cargar la cuenta';
+
+  @override
+  String get accountNotFound => 'La cuenta no existe';
+
+  @override
+  String get accountRestored => 'Cuenta restaurada';
+
+  @override
+  String get accountArchived => 'Cuenta archivada';
+
+  @override
+  String get accountDeleteTitle => '¿Eliminar cuenta?';
+
+  @override
+  String get accountDeleteBody =>
+      'Solo se pueden eliminar cuentas sin movimientos. Si tiene historial, archívala.';
+
+  @override
+  String get accountDeleted => 'Cuenta eliminada';
+
+  @override
+  String get accountCardBalance => 'Saldo (negativo = deuda)';
+
+  @override
+  String get accountCurrentBalance => 'Saldo actual';
+
+  @override
+  String get accountLimit => 'Límite';
+
+  @override
+  String get accountAvailable => 'Disponible';
+
+  @override
+  String get accountStatement => 'Corte';
+
+  @override
+  String accountDay(int day) {
+    return 'Día $day';
+  }
+
+  @override
+  String get accountPayment => 'Pago';
+
+  @override
+  String get accountNewMovement => 'Movimiento';
+
+  @override
+  String get accountAdjustBalance => 'Ajustar saldo';
+
+  @override
+  String get transactionsLoadError => 'No se pudieron cargar los movimientos';
+
+  @override
+  String get accountNoTransactions => 'Sin movimientos en esta cuenta.';
+
+  @override
+  String get accountBalanceAdjusted => 'Saldo ajustado';
+
+  @override
+  String get accountAdjustHelp =>
+      'Escribe el saldo real. Se registrará un ajuste por la diferencia; no cuenta como ingreso ni gasto.';
+
+  @override
+  String get accountRealBalance => 'Saldo real';
+
+  @override
+  String get accountAdjustConfirm => 'Ajustar';
+
+  @override
+  String get accountUpdated => 'Cuenta actualizada';
+
+  @override
+  String get accountCreated => 'Cuenta creada';
+
+  @override
+  String get accountEditTitle => 'Editar cuenta';
+
+  @override
+  String get accountNewTitle => 'Nueva cuenta';
+
+  @override
+  String get accountNameHint => 'Ej. Banco Popular nómina';
+
+  @override
+  String get accountCurrencyHelp => 'Agrega más monedas en Más › Preferencias';
+
+  @override
+  String get accountCurrentDebt => 'Deuda actual';
+
+  @override
+  String get accountOpeningBalance => 'Saldo inicial';
+
+  @override
+  String get accountDebtHelp => 'Lo que debes hoy en la tarjeta';
+
+  @override
+  String get accountOpeningHelp => 'Lo que hay en la cuenta hoy';
+
+  @override
+  String get accountOpeningDate => 'Fecha del saldo inicial';
+
+  @override
+  String get accountCreditCard => 'Tarjeta de crédito';
+
+  @override
+  String get accountCreditLimit => 'Límite de crédito';
+
+  @override
+  String get accountStatementDay => 'Día de corte';
+
+  @override
+  String get accountPaymentDay => 'Día de pago';
+
+  @override
+  String get accountOptionalDetails => 'Detalles opcionales';
+
+  @override
+  String get accountInstitution => 'Institución';
+
+  @override
+  String get accountLast4 => 'Últimos 4 dígitos';
+
+  @override
+  String get accountLast4Help => 'Nunca guardes el número completo';
+
+  @override
+  String get accountIncludeInNetWorth => 'Incluir en patrimonio neto';
+
+  @override
+  String get accountsLoadError => 'No se pudieron cargar las cuentas';
+
+  @override
+  String get accountsEmptyTitle => 'Aún no tienes cuentas';
+
+  @override
+  String get accountsEmptyMessage =>
+      'Agrega tu efectivo, cuentas bancarias o tarjetas para empezar a registrar movimientos.';
+
+  @override
+  String get accountsEmptyAction => 'Crear primera cuenta';
+
+  @override
+  String csvColumn(int number) {
+    return 'Columna $number';
+  }
+
+  @override
+  String csvRateMissing(String from, String base) {
+    return 'Indica la tasa $from → $base';
+  }
+
+  @override
+  String csvImportResult(int imported, int duplicates, int failed) {
+    return 'Importados $imported · ya existían $duplicates · con error $failed';
+  }
+
+  @override
+  String get csvImportTitle => 'Importar extracto CSV';
+
+  @override
+  String get csvPickFile => 'Elegir archivo CSV';
+
+  @override
+  String get csvPickAnotherFile => 'Elegir otro archivo';
+
+  @override
+  String get csvIntro =>
+      'Descarga el extracto de tu banco en CSV. El archivo se procesa solo en este dispositivo y podrás revisar cada movimiento antes de importarlo.';
+
+  @override
+  String get csvTargetAccount => 'Importar a la cuenta';
+
+  @override
+  String get csvColumns => 'Columnas';
+
+  @override
+  String get csvHasHeader => 'La primera fila es encabezado';
+
+  @override
+  String get csvDateFormat => 'Formato de fecha';
+
+  @override
+  String get csvDebit => 'Débito (gastos)';
+
+  @override
+  String get csvCredit => 'Crédito (ingresos)';
+
+  @override
+  String get csvDecimalSeparator => 'Separador decimal';
+
+  @override
+  String get csvDecimalPoint => 'Punto: 1,234.50';
+
+  @override
+  String get csvDecimalComma => 'Coma: 1.234,50';
+
+  @override
+  String get csvInvertSign => 'Invertir signo';
+
+  @override
+  String get csvInvertSignHelp => 'Actívalo si tu banco muestra los gastos en positivo';
+
+  @override
+  String get csvPreview => 'Vista previa';
+
+  @override
+  String get csvPreviewNeedsAccount => 'Elige la cuenta para ver la vista previa.';
+
+  @override
+  String csvPreviewSummary(int valid, int duplicates, int errors) {
+    return '$valid para importar · $duplicates ya importados · $errors con error';
+  }
+
+  @override
+  String get csvAlreadyImported => 'Ya importado';
+
+  @override
+  String csvMoreLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '…y $count líneas más',
+      one: '…y 1 línea más',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String csvImportAction(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Importar $count movimientos',
+      one: 'Importar 1 movimiento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get categoryRestored => 'Categoría restaurada';
+
+  @override
+  String get categoryArchived => 'Categoría archivada';
+
+  @override
+  String get categoryAddSub => 'Agregar subcategoría';
+
+  @override
+  String get categoryNewSub => 'Nueva subcategoría';
+
+  @override
+  String get categoryNew => 'Nueva categoría';
+
+  @override
+  String get categoryEdit => 'Editar categoría';
+
+  @override
+  String get categoryIcon => 'Ícono';
+
+  @override
+  String get exchangeRatesIntro =>
+      'Se usan para el patrimonio neto y como sugerencia al registrar movimientos. Cambiar una tasa no modifica movimientos ya guardados.';
+
+  @override
+  String get exchangeRatesEmptyTitle => 'Sin tasas registradas';
+
+  @override
+  String get exchangeRatesEmptyMessage =>
+      'Se guardan solas al registrar movimientos en otra moneda, o puedes agregarlas aquí.';
+
+  @override
+  String get exchangeRatesNew => 'Nueva tasa';
+
+  @override
+  String get incomeSourceLoadError => 'No se pudo cargar la fuente';
+
+  @override
+  String get incomeSourceNotFound => 'La fuente no existe';
+
+  @override
+  String get incomeSourceSaved => 'Fuente guardada';
+
+  @override
+  String get incomeSourceArchived => 'Fuente archivada';
+
+  @override
+  String get incomeSourceRestored => 'Fuente restaurada';
+
+  @override
+  String get incomeSourceEdit => 'Editar fuente';
+
+  @override
+  String get incomeSourceNew => 'Nueva fuente de ingreso';
+
+  @override
+  String get incomeSourceNameHint => 'Ej. Alquiler apartamento Naco';
+
+  @override
+  String get incomeSourcePayer => 'Pagador u origen (opcional)';
+
+  @override
+  String get incomeSourcePayerHint => 'Ej. Empresa, inquilino, cliente';
+
+  @override
+  String get incomeSourceAccount => 'Cuenta donde suele entrar (opcional)';
+
+  @override
+  String get incomeSourceCategory => 'Categoría por defecto (opcional)';
+
+  @override
+  String get incomeSourceCreate => 'Crear fuente';
+
+  @override
+  String get incomeSourcesLoadError => 'No se pudieron cargar las fuentes';
+
+  @override
+  String get incomeSourcesEmptyTitle => 'Configura de dónde viene tu dinero';
+
+  @override
+  String get incomeSourcesEmptyMessage =>
+      'Salario, alquiler de un apartamento, trabajos puntuales, ventas, comisiones… Cada fuente puede tener su pagador y cuenta por defecto.';
+
+  @override
+  String get incomeSourcesAdd => 'Agregar fuente';
+
+  @override
+  String get preferencesBaseCurrency => 'Moneda base';
+
+  @override
+  String get preferencesBaseCurrencyHelp => 'Los reportes se expresan en esta moneda';
+
+  @override
+  String get preferencesSecondaryCurrencies => 'Monedas secundarias';
+
+  @override
+  String get preferencesTheme => 'Tema';
+
+  @override
+  String get transactionClose => 'Cerrar';
+
+  @override
+  String get transactionDestination => 'Destino';
+
+  @override
+  String get transactionReceived => 'Recibido';
+
+  @override
+  String get transactionCounterparty => 'Contraparte';
+
+  @override
+  String get transactionMethod => 'Método';
+
+  @override
+  String transactionInBase(String base) {
+    return 'En $base';
+  }
+
+  @override
+  String get transactionStatus => 'Estado';
+
+  @override
+  String get transactionNote => 'Nota';
+
+  @override
+  String get filterAmountRangeInvalid => 'Revisa el rango de montos';
+
+  @override
+  String get filterAnyDate => 'Cualquier fecha';
+
+  @override
+  String get filterClear => 'Limpiar';
+
+  @override
+  String get filterClearDates => 'Quitar fechas';
+
+  @override
+  String get filterCategories => 'Categorías (incluye subcategorías)';
+
+  @override
+  String get filterMore => 'Más criterios';
+
+  @override
+  String get filterCounterparty => 'Comercio o persona contiene';
+
+  @override
+  String get filterTagsHelp => 'Separadas por coma; basta con que tenga una';
+
+  @override
+  String filterMinAmount(String currency) {
+    return 'Monto mínimo ($currency)';
+  }
+
+  @override
+  String filterMaxAmount(String currency) {
+    return 'Monto máximo ($currency)';
+  }
+
+  @override
+  String get filterApply => 'Aplicar filtros';
+
+  @override
+  String get filterRemove => 'Quitar filtro';
+
+  @override
+  String get filterRemoveAll => 'Quitar todos';
+
+  @override
+  String get transactionLoadError => 'No se pudo cargar el movimiento';
+
+  @override
+  String get transactionUpdated => 'Movimiento actualizado';
+
+  @override
+  String get transactionSaved => 'Movimiento guardado';
+
+  @override
+  String get transactionDeleteTitle => '¿Eliminar movimiento?';
+
+  @override
+  String get transactionDeleteBody => 'Podrás deshacerlo justo después.';
+
+  @override
+  String get transactionDeleted => 'Movimiento eliminado';
+
+  @override
+  String get transactionEditTitle => 'Editar movimiento';
+
+  @override
+  String get transactionBalanceAdjustment => 'Ajuste de saldo';
+
+  @override
+  String get transactionReceivedHelp => 'Lo que llega a la cuenta destino en su moneda';
+
+  @override
+  String transactionRateHelp(String from, String base) {
+    return '1 $from = ? $base. Se guarda con el movimiento y no cambia después.';
+  }
+
+  @override
+  String get transactionPaymentMethod => 'Método de pago (opcional)';
+
+  @override
+  String get transactionMethodUnset => 'Sin especificar';
+
+  @override
+  String get transactionTagsOptional => 'Etiquetas (opcional)';
+
+  @override
+  String get transactionTagsHint => 'Separadas por coma: viaje, trabajo';
+
+  @override
+  String get transactionNoteOptional => 'Nota (opcional)';
+
+  @override
+  String get transactionPendingTitle => 'Pendiente de confirmar';
+
+  @override
+  String get transactionPendingHelp => 'Aún no aparece en el banco';
+
+  @override
+  String get transactionIncomeSource => 'Fuente de ingreso';
+
+  @override
+  String get transactionIncomeSourceHelp => 'Crea fuentes en Más › Fuentes de ingreso';
+
+  @override
+  String get transactionPayer => 'Pagador / origen (opcional)';
+
+  @override
+  String get transactionMerchant => 'Comercio (opcional)';
+
+  @override
+  String get transactionTransfer => 'Transferencia';
+
+  @override
+  String get transactionsSearchHint => 'Buscar por descripción, cuenta, categoría o etiqueta';
+
+  @override
+  String get transactionsSearchClear => 'Limpiar búsqueda';
+
+  @override
+  String get transactionsNoAccountTitle => 'Primero crea una cuenta';
+
+  @override
+  String get transactionsNoAccountMessage =>
+      'Los movimientos siempre pertenecen a una cuenta: efectivo, banco o tarjeta.';
+
+  @override
+  String get transactionsNoResultsTitle => 'Sin resultados';
+
+  @override
+  String get transactionsNoResultsMessage => 'Prueba con otra palabra o quita algún filtro.';
+
+  @override
+  String get transactionsEmptyTitle => 'Sin movimientos todavía';
+
+  @override
+  String get transactionsEmptyMessage => 'Registra tu primer ingreso, gasto o transferencia.';
+
+  @override
+  String get transactionsMonthBalance => 'Balance del mes';
+
+  @override
+  String get transactionsCategoryOrSource => 'Categoría / fuente';
+
+  @override
+  String get sectionError => 'Algo salió mal al mostrar esta sección.';
+
+  @override
+  String get commonCancel => 'Cancelar';
+
+  @override
+  String get commonSave => 'Guardar';
+
+  @override
+  String get commonDelete => 'Eliminar';
+
+  @override
+  String get commonEdit => 'Editar';
+
+  @override
+  String get commonArchive => 'Archivar';
+
+  @override
+  String get commonRestore => 'Restaurar';
+
+  @override
+  String get commonOptions => 'Opciones';
+
+  @override
+  String get commonName => 'Nombre';
+
+  @override
+  String get commonType => 'Tipo';
+
+  @override
+  String get commonCurrency => 'Moneda';
+
+  @override
+  String get commonDate => 'Fecha';
+
+  @override
+  String get commonAccount => 'Cuenta';
+
+  @override
+  String get commonAmount => 'Monto';
+
+  @override
+  String get commonColor => 'Color';
+
+  @override
+  String get commonNone => 'Ninguna';
+
+  @override
+  String get commonSaveChanges => 'Guardar cambios';
+
+  @override
+  String get commonUndo => 'Deshacer';
+
+  @override
+  String get commonArchived => 'Archivada';
+
+  @override
+  String get commonShowArchived => 'Mostrar archivadas';
+
+  @override
+  String get commonHideArchived => 'Ocultar archivadas';
+
+  @override
+  String get commonDescription => 'Descripción';
+
+  @override
+  String get commonTags => 'Etiquetas';
+
+  @override
+  String get commonPending => 'Pendiente';
+
+  @override
+  String get commonRate => 'Tasa';
+
+  @override
+  String get commonFilters => 'Filtros';
+
+  @override
+  String get commonSource => 'Fuente';
+
+  @override
+  String get commonInvalidRate => 'Indica una tasa válida';
+
+  @override
+  String get commonReopenApp => 'Cierra y vuelve a abrir la app.';
+
+  @override
+  String commonRateFromTo(String from, String base) {
+    return 'Tasa $from → $base';
+  }
 }

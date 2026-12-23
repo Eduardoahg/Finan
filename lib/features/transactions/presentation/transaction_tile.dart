@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/l10n.dart';
 import '../../accounts/providers.dart';
 import '../../categories/domain/category.dart';
 import '../../categories/providers.dart';
@@ -32,16 +33,18 @@ class TransactionTile extends ConsumerWidget {
 
     final category = e.categoryId == null ? null : categories[e.categoryId];
     final source = e.incomeSourceId == null ? null : sources[e.incomeSourceId];
-    final accountName = accounts[e.accountId]?.name ?? 'Cuenta';
+    final accountName = accounts[e.accountId]?.name ?? context.l10n.commonAccount;
 
     final String title;
     final List<String> details;
     switch (e.kind) {
       case TransactionKind.transfer:
-        title = e.description.isNotEmpty ? e.description : 'Transferencia';
+        title = e.description.isNotEmpty ? e.description : context.l10n.transactionTransfer;
         details = ['$accountName → ${accounts[e.toAccountId]?.name ?? 'Cuenta'}'];
       case TransactionKind.adjustment:
-        title = e.description.isNotEmpty ? e.description : 'Ajuste de saldo';
+        title = e.description.isNotEmpty
+            ? e.description
+            : context.l10n.transactionBalanceAdjustment;
         details = [accountName];
       case TransactionKind.income:
       case TransactionKind.expense:
@@ -104,7 +107,10 @@ class TransactionTile extends ConsumerWidget {
       leading: TokenAvatar(icon: icon, color: tint),
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
-        [...details, if (e.status == TransactionStatus.pending) 'Pendiente'].join(' · '),
+        [
+          ...details,
+          if (e.status == TransactionStatus.pending) context.l10n.commonPending,
+        ].join(' · '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),

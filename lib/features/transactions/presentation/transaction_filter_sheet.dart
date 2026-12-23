@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../l10n/l10n.dart';
 import '../../accounts/providers.dart';
 import '../../categories/providers.dart';
 import '../../income_sources/providers.dart';
@@ -107,7 +108,7 @@ class _TransactionFilterPanelState extends ConsumerState<TransactionFilterPanel>
     final min = parse(_min.text);
     final max = parse(_max.text);
     if (min == -1 || max == -1 || (min != null && max != null && min > max)) {
-      setState(() => _amountError = 'Revisa el rango de montos');
+      setState(() => _amountError = context.l10n.filterAmountRangeInvalid);
       return;
     }
     final counterparty = _counterparty.text.trim();
@@ -154,7 +155,7 @@ class _TransactionFilterPanelState extends ConsumerState<TransactionFilterPanel>
     );
 
     final rangeLabel = _draft.from == null
-        ? 'Cualquier fecha'
+        ? context.l10n.filterAnyDate
         : '${LocalDates.short(_draft.from!)} – ${LocalDates.short(_draft.to ?? _draft.from!)}';
 
     return Column(
@@ -164,7 +165,7 @@ class _TransactionFilterPanelState extends ConsumerState<TransactionFilterPanel>
           padding: const EdgeInsets.fromLTRB(Insets.xl, Insets.lg, Insets.sm, 0),
           child: Row(
             children: [
-              Expanded(child: Text('Filtros', style: text.titleLarge)),
+              Expanded(child: Text(context.l10n.commonFilters, style: text.titleLarge)),
               TextButton(
                 onPressed: () => setState(() {
                   _draft = TransactionFilter(text: _draft.text);
@@ -174,7 +175,7 @@ class _TransactionFilterPanelState extends ConsumerState<TransactionFilterPanel>
                   _max.clear();
                   _amountError = null;
                 }),
-                child: const Text('Limpiar'),
+                child: Text(context.l10n.filterClear),
               ),
             ],
           ),
@@ -183,7 +184,7 @@ class _TransactionFilterPanelState extends ConsumerState<TransactionFilterPanel>
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: Insets.xl),
             children: [
-              const SectionLabel('Fecha'),
+              SectionLabel(context.l10n.commonDate),
               Row(
                 children: [
                   Expanded(
@@ -195,14 +196,14 @@ class _TransactionFilterPanelState extends ConsumerState<TransactionFilterPanel>
                   ),
                   if (_draft.from != null)
                     IconButton(
-                      tooltip: 'Quitar fechas',
+                      tooltip: context.l10n.filterClearDates,
                       icon: const Icon(Icons.close),
                       onPressed: () =>
                           setState(() => _draft = _draft.copyWith(from: null, to: null)),
                     ),
                 ],
               ),
-              const SectionLabel('Tipo'),
+              SectionLabel(context.l10n.commonType),
               chips(
                 TransactionKind.values,
                 _draft.kinds,
@@ -210,7 +211,7 @@ class _TransactionFilterPanelState extends ConsumerState<TransactionFilterPanel>
                 (s) => _draft = _draft.copyWith(kinds: s),
               ),
               if (accounts.isNotEmpty) ...[
-                const SectionLabel('Cuentas'),
+                SectionLabel(context.l10n.navAccounts),
                 chips(
                   accounts.map((a) => a.account.id),
                   _draft.accountIds,
@@ -219,7 +220,7 @@ class _TransactionFilterPanelState extends ConsumerState<TransactionFilterPanel>
                 ),
               ],
               if (categories.isNotEmpty) ...[
-                const SectionLabel('Categorías (incluye subcategorías)'),
+                SectionLabel(context.l10n.filterCategories),
                 chips(
                   categories.map((c) => c.id),
                   _draft.categoryIds,
@@ -228,7 +229,7 @@ class _TransactionFilterPanelState extends ConsumerState<TransactionFilterPanel>
                 ),
               ],
               if (sources.isNotEmpty) ...[
-                const SectionLabel('Fuentes de ingreso'),
+                SectionLabel(context.l10n.incomeSourcesTitle),
                 chips(
                   sources.map((s) => s.id),
                   _draft.incomeSourceIds,
@@ -236,17 +237,17 @@ class _TransactionFilterPanelState extends ConsumerState<TransactionFilterPanel>
                   (s) => _draft = _draft.copyWith(incomeSourceIds: s),
                 ),
               ],
-              const SectionLabel('Más criterios'),
+              SectionLabel(context.l10n.filterMore),
               TextField(
                 controller: _counterparty,
-                decoration: const InputDecoration(labelText: 'Comercio o persona contiene'),
+                decoration: InputDecoration(labelText: context.l10n.filterCounterparty),
               ),
               formGap,
               TextField(
                 controller: _tags,
-                decoration: const InputDecoration(
-                  labelText: 'Etiquetas',
-                  helperText: 'Separadas por coma; basta con que tenga una',
+                decoration: InputDecoration(
+                  labelText: context.l10n.commonTags,
+                  helperText: context.l10n.filterTagsHelp,
                 ),
               ),
               formGap,
@@ -256,7 +257,9 @@ class _TransactionFilterPanelState extends ConsumerState<TransactionFilterPanel>
                     child: TextField(
                       controller: _min,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: InputDecoration(labelText: 'Monto mínimo (${base.code})'),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.filterMinAmount(base.code),
+                      ),
                     ),
                   ),
                   const SizedBox(width: Insets.md),
@@ -264,7 +267,9 @@ class _TransactionFilterPanelState extends ConsumerState<TransactionFilterPanel>
                     child: TextField(
                       controller: _max,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: InputDecoration(labelText: 'Monto máximo (${base.code})'),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.filterMaxAmount(base.code),
+                      ),
                     ),
                   ),
                 ],
@@ -283,7 +288,7 @@ class _TransactionFilterPanelState extends ConsumerState<TransactionFilterPanel>
         ),
         Padding(
           padding: const EdgeInsets.all(Insets.lg),
-          child: FilledButton(onPressed: () => _apply(base), child: const Text('Aplicar filtros')),
+          child: FilledButton(onPressed: () => _apply(base), child: Text(context.l10n.filterApply)),
         ),
       ],
     );
@@ -322,17 +327,17 @@ class ActiveFilterChips extends ConsumerWidget {
       if (f.kinds.isNotEmpty) (f.kinds.map((k) => k.label).join(', '), f.copyWith(kinds: const {})),
       if (f.accountIds.isNotEmpty)
         (
-          names(f.accountIds, (id) => accounts[id]?.name ?? 'Cuenta'),
+          names(f.accountIds, (id) => accounts[id]?.name ?? context.l10n.commonAccount),
           f.copyWith(accountIds: const {}),
         ),
       if (f.categoryIds.isNotEmpty)
         (
-          names(f.categoryIds, (id) => categories[id]?.name ?? 'Categoría'),
+          names(f.categoryIds, (id) => categories[id]?.name ?? context.l10n.categoryFieldLabel),
           f.copyWith(categoryIds: const {}),
         ),
       if (f.incomeSourceIds.isNotEmpty)
         (
-          names(f.incomeSourceIds, (id) => sources[id]?.name ?? 'Fuente'),
+          names(f.incomeSourceIds, (id) => sources[id]?.name ?? context.l10n.commonSource),
           f.copyWith(incomeSourceIds: const {}),
         ),
       if (f.tags.isNotEmpty) ('#${f.tags.join(' #')}', f.copyWith(tags: const {})),
@@ -358,9 +363,9 @@ class ActiveFilterChips extends ConsumerWidget {
             InputChip(
               label: Text(label),
               onDeleted: () => notifier.set(without),
-              deleteButtonTooltipMessage: 'Quitar filtro',
+              deleteButtonTooltipMessage: context.l10n.filterRemove,
             ),
-          TextButton(onPressed: notifier.clear, child: const Text('Quitar todos')),
+          TextButton(onPressed: notifier.clear, child: Text(context.l10n.filterRemoveAll)),
         ],
       ),
     );

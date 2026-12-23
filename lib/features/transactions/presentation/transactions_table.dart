@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
+import '../../../l10n/l10n.dart';
 import '../../accounts/providers.dart';
 import '../../categories/providers.dart';
 import '../../income_sources/providers.dart';
@@ -88,11 +89,11 @@ class _TransactionsTableState extends ConsumerState<TransactionsTable> {
       sortColumnIndex: _sort.index,
       sortAscending: _ascending,
       columns: [
-        column('Fecha', _SortColumn.date),
-        column('Descripción', _SortColumn.description),
-        column('Cuenta', _SortColumn.account),
-        column('Categoría / fuente', _SortColumn.category),
-        column('Monto', _SortColumn.amount, numeric: true),
+        column(context.l10n.commonDate, _SortColumn.date),
+        column(context.l10n.commonDescription, _SortColumn.description),
+        column(context.l10n.commonAccount, _SortColumn.account),
+        column(context.l10n.transactionsCategoryOrSource, _SortColumn.category),
+        column(context.l10n.commonAmount, _SortColumn.amount, numeric: true),
       ],
       source: _Source(
         entries: sorted,

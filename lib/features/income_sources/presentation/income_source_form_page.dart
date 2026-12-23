@@ -6,6 +6,7 @@ import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../l10n/l10n.dart';
 import '../../accounts/providers.dart';
 import '../../categories/domain/category.dart';
 import '../../categories/providers.dart';
@@ -24,11 +25,11 @@ class IncomeSourceFormPage extends ConsumerWidget {
     final sources = ref.watch(incomeSourcesProvider(includeArchived: true));
     return sources.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (_, _) => const Scaffold(body: Center(child: Text('No se pudo cargar la fuente'))),
+      error: (_, _) => Scaffold(body: Center(child: Text(context.l10n.incomeSourceLoadError))),
       data: (list) {
         final source = list.where((s) => s.id == id).firstOrNull;
         return source == null
-            ? const Scaffold(body: Center(child: Text('La fuente no existe')))
+            ? Scaffold(body: Center(child: Text(context.l10n.incomeSourceNotFound)))
             : _IncomeSourceForm(initial: source);
       },
     );
@@ -86,8 +87,8 @@ class _IncomeSourceFormState extends ConsumerState<_IncomeSourceForm> {
         showMessage(
           context,
           archive == null
-              ? 'Fuente guardada'
-              : (archive ? 'Fuente archivada' : 'Fuente restaurada'),
+              ? context.l10n.incomeSourceSaved
+              : (archive ? context.l10n.incomeSourceArchived : context.l10n.incomeSourceRestored),
         );
       case Err(:final failure):
         setState(() => _errors = handleFailure(context, failure));
@@ -103,12 +104,16 @@ class _IncomeSourceFormState extends ConsumerState<_IncomeSourceForm> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdit ? 'Editar fuente' : 'Nueva fuente de ingreso'),
+        title: Text(_isEdit ? context.l10n.incomeSourceEdit : context.l10n.incomeSourceNew),
         actions: [
           if (_isEdit)
             TextButton(
               onPressed: () => _save(archive: !widget.initial!.isArchived),
-              child: Text(widget.initial!.isArchived ? 'Restaurar' : 'Archivar'),
+              child: Text(
+                widget.initial!.isArchived
+                    ? context.l10n.commonRestore
+                    : context.l10n.commonArchive,
+              ),
             ),
         ],
       ),
@@ -125,8 +130,8 @@ class _IncomeSourceFormState extends ConsumerState<_IncomeSourceForm> {
                   maxLength: 80,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
-                    labelText: 'Nombre',
-                    hintText: 'Ej. Alquiler apartamento Naco',
+                    labelText: context.l10n.commonName,
+                    hintText: context.l10n.incomeSourceNameHint,
                     errorText: _errors['name'],
                     counterText: '',
                   ),
@@ -135,7 +140,7 @@ class _IncomeSourceFormState extends ConsumerState<_IncomeSourceForm> {
                 DropdownButtonFormField<IncomeSourceKind>(
                   isExpanded: true,
                   initialValue: _kind,
-                  decoration: const InputDecoration(labelText: 'Tipo'),
+                  decoration: InputDecoration(labelText: context.l10n.commonType),
                   items: [
                     for (final k in IncomeSourceKind.values)
                       DropdownMenuItem(value: k, child: Text(k.label)),
@@ -148,8 +153,8 @@ class _IncomeSourceFormState extends ConsumerState<_IncomeSourceForm> {
                   maxLength: 80,
                   textCapitalization: TextCapitalization.words,
                   decoration: InputDecoration(
-                    labelText: 'Pagador u origen (opcional)',
-                    hintText: 'Ej. Empresa, inquilino, cliente',
+                    labelText: context.l10n.incomeSourcePayer,
+                    hintText: context.l10n.incomeSourcePayerHint,
                     errorText: _errors['payer'],
                     counterText: '',
                   ),
@@ -158,11 +163,9 @@ class _IncomeSourceFormState extends ConsumerState<_IncomeSourceForm> {
                 DropdownButtonFormField<String?>(
                   initialValue: accounts.any((a) => a.account.id == _accountId) ? _accountId : null,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Cuenta donde suele entrar (opcional)',
-                  ),
+                  decoration: InputDecoration(labelText: context.l10n.incomeSourceAccount),
                   items: [
-                    const DropdownMenuItem(value: null, child: Text('Ninguna')),
+                    DropdownMenuItem(value: null, child: Text(context.l10n.commonNone)),
                     for (final a in accounts)
                       DropdownMenuItem(
                         value: a.account.id,
@@ -175,9 +178,9 @@ class _IncomeSourceFormState extends ConsumerState<_IncomeSourceForm> {
                 DropdownButtonFormField<String?>(
                   initialValue: byId.containsKey(_categoryId) ? _categoryId : null,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Categoría por defecto (opcional)'),
+                  decoration: InputDecoration(labelText: context.l10n.incomeSourceCategory),
                   items: [
-                    const DropdownMenuItem(value: null, child: Text('Ninguna')),
+                    DropdownMenuItem(value: null, child: Text(context.l10n.commonNone)),
                     for (final c in categories)
                       DropdownMenuItem(value: c.id, child: Text(categoryPath(c, byId))),
                   ],
@@ -190,14 +193,16 @@ class _IncomeSourceFormState extends ConsumerState<_IncomeSourceForm> {
                   minLines: 2,
                   maxLines: 4,
                   decoration: InputDecoration(
-                    labelText: 'Notas (opcional)',
+                    labelText: context.l10n.loanFormNotes,
                     errorText: _errors['notes'],
                   ),
                 ),
                 const SizedBox(height: Insets.xl),
                 FilledButton(
                   onPressed: _save,
-                  child: Text(_isEdit ? 'Guardar cambios' : 'Crear fuente'),
+                  child: Text(
+                    _isEdit ? context.l10n.commonSaveChanges : context.l10n.incomeSourceCreate,
+                  ),
                 ),
               ],
             ),

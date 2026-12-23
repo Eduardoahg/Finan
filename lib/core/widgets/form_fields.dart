@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../money/currency.dart';
 import '../theme/app_text_styles.dart';
 import '../utils/dates.dart';
@@ -66,14 +67,16 @@ class DateField extends StatelessWidget {
     super.key,
     required this.value,
     required this.onChanged,
-    this.label = 'Fecha',
+    this.label,
     this.errorText,
     this.firstDate,
   });
 
   final DateTime value;
   final ValueChanged<DateTime> onChanged;
-  final String label;
+
+  /// Defaults to "Fecha".
+  final String? label;
   final String? errorText;
 
   /// Earliest pickable date; defaults to 1990-01-01.
@@ -95,7 +98,7 @@ class DateField extends StatelessWidget {
       },
       child: InputDecorator(
         decoration: InputDecoration(
-          labelText: label,
+          labelText: label ?? context.l10n.commonDate,
           errorText: errorText,
           suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
         ),

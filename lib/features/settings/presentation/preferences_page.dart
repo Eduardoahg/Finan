@@ -5,6 +5,7 @@ import '../../../core/money/currency.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/app_settings.dart';
 import '../providers.dart';
 
@@ -24,7 +25,7 @@ class PreferencesPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Preferencias')),
+      appBar: AppBar(title: Text(context.l10n.preferencesTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Insets.lg, 0, Insets.lg, Insets.xxl),
         children: [
@@ -32,14 +33,12 @@ class PreferencesPage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SectionLabel('Moneda base'),
+                SectionLabel(context.l10n.preferencesBaseCurrency),
                 DropdownButtonFormField<String>(
                   isExpanded: true,
                   key: ValueKey(settings.baseCurrency),
                   initialValue: settings.baseCurrency,
-                  decoration: const InputDecoration(
-                    helperText: 'Los reportes se expresan en esta moneda',
-                  ),
+                  decoration: InputDecoration(helperText: context.l10n.preferencesBaseCurrencyHelp),
                   items: [
                     for (final c in Currency.all)
                       DropdownMenuItem(value: c.code, child: Text('${c.code} · ${c.name}')),
@@ -50,7 +49,7 @@ class PreferencesPage extends ConsumerWidget {
                     }
                   },
                 ),
-                const SectionLabel('Monedas secundarias'),
+                SectionLabel(context.l10n.preferencesSecondaryCurrencies),
                 Wrap(
                   spacing: Insets.sm,
                   runSpacing: Insets.sm,
@@ -69,7 +68,7 @@ class PreferencesPage extends ConsumerWidget {
                         ),
                   ],
                 ),
-                const SectionLabel('Tema'),
+                SectionLabel(context.l10n.preferencesTheme),
                 SegmentedButton<AppThemeMode>(
                   segments: [
                     for (final m in AppThemeMode.values)
