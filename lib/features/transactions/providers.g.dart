@@ -399,6 +399,69 @@ abstract class _$ActiveTransactionFilter extends $Notifier<TransactionFilter> {
   }
 }
 
+/// True while something outside the transactions screen (the `/` shortcut)
+/// waits for its search box to take the focus.
+
+@ProviderFor(TransactionSearchRequest)
+final transactionSearchRequestProvider = TransactionSearchRequestProvider._();
+
+/// True while something outside the transactions screen (the `/` shortcut)
+/// waits for its search box to take the focus.
+final class TransactionSearchRequestProvider
+    extends $NotifierProvider<TransactionSearchRequest, bool> {
+  /// True while something outside the transactions screen (the `/` shortcut)
+  /// waits for its search box to take the focus.
+  TransactionSearchRequestProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'transactionSearchRequestProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$transactionSearchRequestHash();
+
+  @$internal
+  @override
+  TransactionSearchRequest create() => TransactionSearchRequest();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$transactionSearchRequestHash() =>
+    r'06e6b6c4c1fe63b653a083efcab0b4e355ad1b52';
+
+/// True while something outside the transactions screen (the `/` shortcut)
+/// waits for its search box to take the focus.
+
+abstract class _$TransactionSearchRequest extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// Transactions matching the active filter (SQL + in-memory criteria).
 
 @ProviderFor(filteredTransactions)

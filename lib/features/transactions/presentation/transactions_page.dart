@@ -12,6 +12,7 @@ import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
+import '../../../l10n/l10n.dart';
 import '../../accounts/providers.dart';
 import '../../settings/providers.dart';
 import '../domain/transaction_entry.dart';
@@ -31,10 +32,23 @@ class TransactionsPage extends ConsumerStatefulWidget {
 
 class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   late final _search = TextEditingController(text: ref.read(activeTransactionFilterProvider).text);
+  final _searchFocus = FocusNode();
   String? _selectedId;
+
+  /// The search box appears once the list loads; until then the request waits
+  /// for the next build. With [giveUp] there will be no box to focus.
+  void _answerSearchRequest({required bool giveUp}) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final ready = _searchFocus.context != null;
+        if (!ready && !giveUp) return;
+        ref.read(transactionSearchRequestProvider.notifier).done();
+        if (ready) _searchFocus.requestFocus();
+      });
 
   @override
   void dispose() {
+    _searchFocus.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -48,8 +62,11 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         if (_selectedId == e.id) setState(() => _selectedId = null);
         showMessage(
           context,
-          'Movimiento eliminado',
-          action: SnackBarAction(label: 'Deshacer', onPressed: () => repo.restore(e.id)),
+          context.l10n.transactionDeleted,
+          action: SnackBarAction(
+            label: context.l10n.commonUndo,
+            onPressed: () => repo.restore(e.id),
+          ),
         );
       case Err(:final failure):
         handleFailure(context, failure);
@@ -65,6 +82,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     final filter = ref.watch(activeTransactionFilterProvider);
     final txs = ref.watch(filteredTransactionsProvider);
     final hasAccounts = ref.watch(accountsProvider()).value?.isNotEmpty ?? true;
+    if (ref.watch(transactionSearchRequestProvider)) {
+      _answerSearchRequest(giveUp: !hasAccounts || txs.hasError);
+    }
     final now = ref.watch(clockProvider).now();
     final filtering = filter.activeCount > 0 || filter.text.trim().isNotEmpty;
 
@@ -75,14 +95,15 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         Expanded(
           child: TextField(
             controller: _search,
+            focusNode: _searchFocus,
             onChanged: ref.read(activeTransactionFilterProvider.notifier).setText,
             decoration: InputDecoration(
-              hintText: 'Buscar por descripción, cuenta, categoría o etiqueta',
+              hintText: context.l10n.transactionsSearchHint,
               prefixIcon: const Icon(Icons.search),
               suffixIcon: filter.text.isEmpty
                   ? null
                   : IconButton(
-                      tooltip: 'Limpiar búsqueda',
+                      tooltip: context.l10n.transactionsSearchClear,
                       icon: const Icon(Icons.close),
                       onPressed: () {
                         _search.clear();
@@ -97,7 +118,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           isLabelVisible: filter.activeCount > 0,
           label: Text('${filter.activeCount}'),
           child: IconButton.outlined(
-            tooltip: 'Filtros',
+            tooltip: context.l10n.commonFilters,
             icon: const Icon(Icons.filter_list),
             onPressed: () => showTransactionFilters(context),
           ),
@@ -107,7 +128,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Movimientos'),
+        title: Text(context.l10n.navTransactions),
         actions: [
           if (compact) const PrivacyToggleButton(),
           if (!compact && hasAccounts)
@@ -116,7 +137,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
               child: FilledButton.icon(
                 onPressed: newTransaction,
                 icon: const Icon(Icons.add),
-                label: const Text('Nuevo movimiento'),
+                label: Text(context.l10n.actionNewTransaction),
               ),
             ),
         ],
@@ -125,39 +146,38 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           ? FloatingActionButton.extended(
               onPressed: newTransaction,
               icon: const Icon(Icons.add),
-              label: const Text('Nuevo'),
+              label: Text(context.l10n.actionNew),
             )
           : null,
       body: !hasAccounts
           ? EmptyState(
               icon: Icons.account_balance_wallet_outlined,
-              title: 'Primero crea una cuenta',
-              message:
-                  'Los movimientos siempre pertenecen a una cuenta: efectivo, banco o tarjeta.',
-              actionLabel: 'Crear cuenta',
+              title: context.l10n.transactionsNoAccountTitle,
+              message: context.l10n.transactionsNoAccountMessage,
+              actionLabel: context.l10n.actionCreateAccount,
               onAction: () => context.push(Routes.newAccount),
             )
           : txs.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, _) => const EmptyState(
+              error: (_, _) => EmptyState(
                 icon: Icons.error_outline,
-                title: 'No se pudieron cargar los movimientos',
-                message: 'Cierra y vuelve a abrir la app.',
+                title: context.l10n.transactionsLoadError,
+                message: context.l10n.commonReopenApp,
               ),
               data: (visible) {
                 final empty = visible.isEmpty
                     ? Padding(
                         padding: const EdgeInsets.only(top: Insets.xxl),
                         child: filtering
-                            ? const EmptyState(
+                            ? EmptyState(
                                 icon: Icons.search_off,
-                                title: 'Sin resultados',
-                                message: 'Prueba con otra palabra o quita algún filtro.',
+                                title: context.l10n.transactionsNoResultsTitle,
+                                message: context.l10n.transactionsNoResultsMessage,
                               )
-                            : const EmptyState(
+                            : EmptyState(
                                 icon: Icons.receipt_long_outlined,
-                                title: 'Sin movimientos todavía',
-                                message: 'Registra tu primer ingreso, gasto o transferencia.',
+                                title: context.l10n.transactionsEmptyTitle,
+                                message: context.l10n.transactionsEmptyMessage,
                               ),
                       )
                     : null;
@@ -170,7 +190,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                     Padding(
                       padding: const EdgeInsets.only(top: Insets.sm),
                       child: Text(
-                        visible.length == 1 ? '1 movimiento' : '${visible.length} movimientos',
+                        context.l10n.transactionCount(visible.length),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
@@ -317,13 +337,13 @@ class MonthSummaryCard extends ConsumerWidget {
               style: AppTextStyles.amountLarge,
               textAlign: TextAlign.start,
             ),
-            Text('Balance del mes', style: text.bodySmall),
+            Text(context.l10n.transactionsMonthBalance, style: text.bodySmall),
             const SizedBox(height: Insets.lg),
             Row(
               children: [
                 Expanded(
                   child: metric(
-                    'Ingresos',
+                    context.l10n.income,
                     AmountText(
                       totals.incomeBaseMinor,
                       base,
@@ -334,7 +354,7 @@ class MonthSummaryCard extends ConsumerWidget {
                 ),
                 Expanded(
                   child: metric(
-                    'Gastos',
+                    context.l10n.expenses,
                     AmountText(
                       totals.expenseBaseMinor,
                       base,

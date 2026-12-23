@@ -57,6 +57,18 @@ class ActiveTransactionFilter extends _$ActiveTransactionFilter {
   void clear() => state = TransactionFilter(text: state.text);
 }
 
+/// True while something outside the transactions screen (the `/` shortcut)
+/// waits for its search box to take the focus.
+@Riverpod(keepAlive: true)
+class TransactionSearchRequest extends _$TransactionSearchRequest {
+  @override
+  bool build() => false;
+
+  void request() => state = true;
+
+  void done() => state = false;
+}
+
 /// Transactions matching the active filter (SQL + in-memory criteria).
 @riverpod
 Stream<List<TransactionEntry>> filteredTransactions(Ref ref) {

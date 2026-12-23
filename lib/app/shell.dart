@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/privacy/privacy_mode.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
+import '../features/transactions/providers.dart';
 import '../l10n/l10n.dart';
 import 'router.dart';
 
@@ -28,6 +29,9 @@ final _destinations = [
   _Destination((l) => l.navMore, Icons.tune_outlined, Icons.tune),
 ];
 
+/// Position of Movimientos in [_destinations].
+const _transactionsIndex = 1;
+
 /// Adaptive navigation: bottom bar (< 600), rail (600–1023), extended
 /// sidebar (≥ 1024).
 class AdaptiveShell extends ConsumerWidget {
@@ -39,13 +43,31 @@ class AdaptiveShell extends ConsumerWidget {
   // the current screen (that is the OS, not the shell).
   void _go(int index) => shell.goBranch(index, initialLocation: true);
 
+  /// `/` opens Movimientos with the search box focused. It reads the typed
+  /// character, not the key: on a Spanish keyboard `/` is Shift+7. While the
+  /// user types in a field, `/` is text.
+  KeyEventResult _onKey(WidgetRef ref, KeyEvent event) {
+    if (event is! KeyDownEvent || event.character != '/') return KeyEventResult.ignored;
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused?.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return KeyEventResult.ignored;
+    }
+    _go(_transactionsIndex);
+    ref.read(transactionSearchRequestProvider.notifier).request();
+    return KeyEventResult.handled;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) => CallbackShortcuts(
     bindings: {
       const SingleActivator(LogicalKeyboardKey.keyN, control: true): () =>
           context.push(Routes.newTransaction()),
     },
-    child: Focus(autofocus: true, child: _layout(context, ref)),
+    child: Focus(
+      autofocus: true,
+      onKeyEvent: (_, event) => _onKey(ref, event),
+      child: _layout(context, ref),
+    ),
   );
 
   Widget _layout(BuildContext context, WidgetRef ref) {
