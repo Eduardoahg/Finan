@@ -6,6 +6,35 @@ import 'package:finan_app/features/sync/data/supabase_sync_remote.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// A client of [server] with the session of `user-1`.
+Future<SupabaseClient> signedInClient(HttpServer server) async {
+  final client = SupabaseClient(
+    'http://127.0.0.1:${server.port}',
+    'anon-key',
+    authOptions: const AuthClientOptions(autoRefreshToken: false),
+  );
+  addTearDown(client.dispose);
+  String part(Map<String, Object> json) =>
+      base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+  final token = '${part({'alg': 'none'})}.${part({'exp': 4102444800, 'sub': 'user-1'})}.x';
+  await client.auth.setInitialSession(
+    jsonEncode({
+      'access_token': token,
+      'token_type': 'bearer',
+      'refresh_token': 'r',
+      'expires_in': 3600,
+      'user': {
+        'id': 'user-1',
+        'aud': 'authenticated',
+        'created_at': '2026-01-01T00:00:00Z',
+        'app_metadata': <String, Object>{},
+        'user_metadata': <String, Object>{},
+      },
+    }),
+  );
+  return client;
+}
+
 void main() {
   // No session: RLS would answer "no rows" without an error, so the remote
   // must refuse before asking. The URL is never reached.
@@ -42,30 +71,7 @@ void main() {
   test('a session lost during a row retry is an auth failure, not a refused row', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
-    final signedIn = SupabaseClient(
-      'http://127.0.0.1:${server.port}',
-      'anon-key',
-      authOptions: const AuthClientOptions(autoRefreshToken: false),
-    );
-    addTearDown(signedIn.dispose);
-    String part(Map<String, Object> json) =>
-        base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
-    final token = '${part({'alg': 'none'})}.${part({'exp': 4102444800, 'sub': 'user-1'})}.x';
-    await signedIn.auth.setInitialSession(
-      jsonEncode({
-        'access_token': token,
-        'token_type': 'bearer',
-        'refresh_token': 'r',
-        'expires_in': 3600,
-        'user': {
-          'id': 'user-1',
-          'aud': 'authenticated',
-          'created_at': '2026-01-01T00:00:00Z',
-          'app_metadata': <String, Object>{},
-          'user_metadata': <String, Object>{},
-        },
-      }),
-    );
+    final signedIn = await signedInClient(server);
     var posts = 0;
     server.listen((request) async {
       await request.drain<void>();
@@ -87,6 +93,27 @@ void main() {
     );
     expect(posts, 2);
   });
+
+  test('a server that never answers is a network failure, not an endless wait', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((_) {}); // Takes the request and stays silent.
+    final silent = SupabaseSyncRemote(
+      await signedInClient(server),
+      userId: 'user-1',
+      requestTimeout: const Duration(milliseconds: 200),
+    );
+    final network = throwsA(isA<SyncNetworkException>());
+
+    await expectLater(silent.serverNowMs(), network);
+    await expectLater(silent.pull('accounts', since: SyncCursor.start, limit: 10), network);
+    await expectLater(
+      silent.push('accounts', [
+        {'id': 'a'},
+      ]),
+      network,
+    );
+  }, timeout: const Timeout(Duration(seconds: 10)));
 
   test('a gotrue "user not found" during a request flags the account as gone', () {
     expect(

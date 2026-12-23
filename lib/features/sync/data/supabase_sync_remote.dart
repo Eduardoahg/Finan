@@ -13,12 +13,22 @@ import '../../../core/sync/sync_remote.dart';
 /// With no session RLS would answer "no rows" without an error, which a
 /// download would take as complete.
 class SupabaseSyncRemote implements SyncRemote {
-  SupabaseSyncRemote(this._client, {required this.userId});
+  SupabaseSyncRemote(
+    this._client, {
+    required this.userId,
+    this.requestTimeout = const Duration(seconds: 60),
+  });
 
   final SupabaseClient _client;
 
   /// Account this remote reads and writes for.
   final String userId;
+
+  /// How long one call may take. Neither the client nor the browser sets a
+  /// limit, and cycles never overlap: without one, a connection that dies in
+  /// silence would stop the sync until the app restarts. A write that did
+  /// arrive is sent again without harm (upsert by id).
+  final Duration requestTimeout;
 
   void _checkSession() {
     if (_client.auth.currentUser?.id != userId) throw _wrongSession;
@@ -146,7 +156,11 @@ class SupabaseSyncRemote implements SyncRemote {
   /// missing from the returned representation.
   Future<Set<String>> _upsert(String table, List<RemoteRow> rows) async {
     _checkSession();
-    final stored = await _client.from(table).upsert(rows, onConflict: 'id').select('id');
+    final stored = await _client
+        .from(table)
+        .upsert(rows, onConflict: 'id')
+        .select('id')
+        .timeout(requestTimeout);
     _checkSession();
     return {for (final row in stored) row['id']! as String};
   }
@@ -157,7 +171,7 @@ class SupabaseSyncRemote implements SyncRemote {
   Future<T> _guard<T>(Future<T> Function() body) async {
     try {
       _checkSession();
-      final result = await body();
+      final result = await body().timeout(requestTimeout);
       // The answer is only this account's if the session did not change
       // while the request ran.
       _checkSession();
