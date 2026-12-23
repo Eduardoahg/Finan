@@ -215,10 +215,12 @@ class SyncEngine {
       final server = await _remote.findByNaturalKey(table, {for (final c in key) c: asRemote[c]});
       if (server == null || server['id'] == local['id']) continue;
       final incoming = _codec.fromRemote(info, server);
+      final id = local['id']! as String;
+      final known = isLinkKey(table, key) && await _remote.fetchById(table, id) != null;
       final applied = await _db.transaction(() async {
         await _db.customStatement('PRAGMA defer_foreign_keys = ON');
         if ((await _store.blockedRows(table, [incoming])).isNotEmpty) return false;
-        final stored = await _applier.apply(table, incoming);
+        final stored = await _applier.apply(table, incoming, onServer: {if (known) id});
         await _saveHighWater();
         return stored;
       });

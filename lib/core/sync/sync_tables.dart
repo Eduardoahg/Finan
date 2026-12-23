@@ -122,6 +122,16 @@ const Map<String, List<List<String>>> naturalKeys = {
   ],
 };
 
+/// Live-only natural keys that are only a link of a row that means something by
+/// itself: an expense linked to an online purchase is still an expense
+/// without it. A row the server knows that loses such a key is unlinked,
+/// never deleted.
+const Map<String, List<List<String>>> linkNaturalKeys = {
+  'transactions': [
+    ['online_purchase_id', 'purchase_role'],
+  ],
+};
+
 /// Natural keys whose server index is not partial: soft-deleted rows keep the
 /// key taken (a deleted generated transaction is never generated again).
 /// Every other key only binds live rows (`deleted_at is null`).

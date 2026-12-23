@@ -34,8 +34,13 @@ class RemoteRowApplier {
   /// A local row with another id that holds a natural key of [incoming]
   /// loses: if it is pending (never settled with the server), its synced
   /// children are repointed to [incoming]; then
-  /// - for keys that only bind live rows: it becomes a tombstone that is
-  ///   pushed (`sync_state = 1`);
+  /// - for keys that are only a link ([isLinkKey]), when the server knows the
+  ///   loser (it is synced, or its id is in [onServer]): it only loses the
+  ///   link. An expense of its own is never deleted for a purchase;
+  /// - for keys that only bind live rows: it becomes a tombstone. It is pushed
+  ///   (`sync_state = 1`) if it was pending. A synced loser is a server row
+  ///   that no longer holds the key there, so its newer version is on its way:
+  ///   nothing is pushed, or it would replace that version everywhere;
   /// - for keys that bind tombstones too ([isTombstoneKey]): a tombstone
   ///   holding the key could neither be stored next to the server row nor
   ///   pushed, and the loser never reached the server (the server key is
@@ -44,7 +49,7 @@ class RemoteRowApplier {
   ///   overwritten with the server version, so nothing is deleted. Otherwise the loser becomes a
   ///   local-only tombstone (`sync_state = 0`) and its nullable key columns
   ///   are cleared.
-  Future<bool> apply(String table, LocalRow incoming) async {
+  Future<bool> apply(String table, LocalRow incoming, {Set<String> onServer = const {}}) async {
     if (isForeign(incoming)) {
       AppLogger.warning('sync: a $table row of another account was skipped');
       return false;
@@ -76,9 +81,15 @@ class RemoteRowApplier {
         serverRowIsLocal = true;
         continue;
       }
+      if (keys.every((k) => isLinkKey(table, k)) && (!loserPending || onServer.contains(loser))) {
+        for (final key in keys) {
+          await _store.clearKey(table, loser, key, stamp: loserPending ? now : null);
+        }
+        continue;
+      }
       if (loserPending) await _store.repoint(table, loser, id, now);
       if (tombstoneKeys.isEmpty) {
-        await _store.tombstone(table, loser, now, syncState: 1);
+        await _store.tombstone(table, loser, now, syncState: loserPending ? 1 : 0);
       } else {
         await _store.tombstone(table, loser, now, syncState: 0);
         for (final key in tombstoneKeys) {

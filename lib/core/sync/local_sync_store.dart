@@ -263,8 +263,10 @@ class LocalSyncStore {
     [stamp, stamp, syncState, id],
   );
 
-  /// Clears the nullable columns of [key] on row [id] (never `user_id`).
-  Future<void> clearKey(String table, String id, List<String> key) async {
+  /// Clears the nullable columns of [key] on row [id] (never `user_id`). With
+  /// [stamp] the change is an edit to upload; without it the row keeps its
+  /// stamp and `sync_state`.
+  Future<void> clearKey(String table, String id, List<String> key, {int? stamp}) async {
     final t = this.table(table);
     final nullable = [
       for (final c in t.$columns)
@@ -273,9 +275,9 @@ class LocalSyncStore {
     if (nullable.isEmpty) return;
     await _update(
       table,
-      'UPDATE ${t.actualTableName} SET ${nullable.map((c) => '$c = NULL').join(', ')} '
-      'WHERE id = ?',
-      [id],
+      'UPDATE ${t.actualTableName} SET ${nullable.map((c) => '$c = NULL').join(', ')}'
+      '${stamp == null ? '' : ', updated_at = ?, sync_state = 1'} WHERE id = ?',
+      [?stamp, id],
     );
   }
 
@@ -421,7 +423,12 @@ class LocalSyncStore {
 
 /// Whether [key] of [table] binds tombstones on the server (non-partial
 /// unique index).
-bool isTombstoneKey(String table, List<String> key) =>
-    (tombstoneNaturalKeys[table] ?? const <List<String>>[]).any(
+bool isTombstoneKey(String table, List<String> key) => _hasKey(tombstoneNaturalKeys, table, key);
+
+/// Whether [key] of [table] is only a link (see [linkNaturalKeys]).
+bool isLinkKey(String table, List<String> key) => _hasKey(linkNaturalKeys, table, key);
+
+bool _hasKey(Map<String, List<List<String>>> keys, String table, List<String> key) =>
+    (keys[table] ?? const <List<String>>[]).any(
       (k) => k.length == key.length && k.indexed.every((e) => key[e.$1] == e.$2),
     );
