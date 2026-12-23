@@ -6,7 +6,7 @@ Cada fase termina con: `flutter analyze` sin issues, `flutter test` en verde y b
 
 ## Fase 1 — Base, tema, DB local y núcleo contable (MVP)
 
-Estado: implementada el 2026-12-10. Pendiente de la fase: extraer textos a ARB (se movió a la Fase 2).
+Estado: implementada el 2026-12-10. La extracción de textos a ARB se movió a la Fase 2 y se terminó el 2026-12-22.
 
 **Objetivo:** app compilable en las 3 plataformas donde se pueden crear cuentas y registrar ingresos, gastos y transferencias, 100 % offline.
 
@@ -35,7 +35,7 @@ Criterios de aceptación
 
 ## Fase 2 — Dashboard, reportes, multimoneda y exportación
 
-Estado: implementada el 2026-12-10. Textos en ARB: infraestructura `gen-l10n` lista y extraídos navegación, Inicio y Reportes; el resto de pantallas se migra de forma incremental (regla en CLAUDE.md: todo texto nuevo va al ARB). El atajo `/` para buscar queda pendiente (`Ctrl+N` sí está).
+Estado: implementada el 2026-12-10. Los textos de todas las pantallas están en el ARB desde el 2026-12-22 (regla en CLAUDE.md: todo texto nuevo va al ARB); los nombres de tipos, los mensajes de validación de `domain` y `data` y los avisos de archivo demasiado grande siguen en Dart. Atajos: `Ctrl+N` nuevo movimiento y `/` buscar en Movimientos.
 
 **Objetivo:** visión clara del dinero y portabilidad de datos.
 
@@ -71,7 +71,7 @@ Tareas
 **Parte 3 (implementada el 2026-12-11 en la rama `feat/phase3-savings-goals`):** ahorro y metas: rendimiento de cuentas de ahorro (tasa con historial, interés simple/compuesto, retención, certificados, estimado vs. real, proyección), metas con aportes vinculados a transferencias, ritmo sugerido y alertas (meta atrasada, certificado por vencer). Proyección con horizontes de 3/6/12/24 meses y libre de 1 a 600 meses. Esquema v4. Diseño: `docs/superpowers/specs/2026-12-11-phase3-savings-goals-design.md`.
 **Parte 4 (implementada el 2026-12-12; fusionada en `main` y subida):** préstamos estilo RD: tasa mensual, solo rédito, tasa variable, seguros, mora, penalidad y garantía en ahorros. Esquema v5 y respaldo v5. Diseño: `docs/superpowers/specs/2026-12-12-phase3-rd-loans-design.md`. Plan: `docs/superpowers/plans/2026-12-12-phase3-rd-loans.md`.
 **Parte 5 (implementada y fusionada en main el 2026-12-13):** tarjetas y compras en línea: ciclo de tarjeta (corte, pago, pago mínimo), cuotas y extrafinanciamientos con su plan, couriers, calculadora de aduana y compras en línea (estimado vs. real, recibir paquete). Esquema v6. Diseño: `docs/superpowers/specs/2026-12-12-phase3-cards-online-purchases-design.md`. Plan: `docs/superpowers/plans/2026-12-12-phase3-cards-online-purchases.md`.
-**Fase 3 completa, pendiente de fusionar la parte 5 en `main`.** El san y el impuesto 0.20 % a transferencias se quitaron del alcance (decisión del usuario, 2026-12-12: detalle de banco; ver el diseño de la parte 5).
+**Fase 3 completa y fusionada en `main`.** El san y el impuesto 0.20 % a transferencias se quitaron del alcance (decisión del usuario, 2026-12-12: detalle de banco; ver el diseño de la parte 5).
 
 Criterios de aceptación
 - Suma de cuotas generadas = capital + intereses exactos al centavo.
@@ -88,7 +88,7 @@ La fase se parte en 4 partes:
    - **Aviso de actualización** (fusionado en main el 2026-12-20): busca versiones nuevas al abrir y desde Más; Android descarga e instala, Windows abre el instalador, Web recarga. Cómo publicar: `docs/RELEASES.md`.
 2. **Sincronización** (implementada y fusionada en main el 2026-12-20; falta la prueba manual con dos dispositivos, `docs/SUPABASE_SETUP.md` §4): una base local por cuenta, activación de nube, adopción de datos locales, motor push/pull, LWW, tombstones, cursores. Pendientes heredados de la parte 1 en `ARCHITECTURE.md` §5.5. Diseño: `docs/superpowers/specs/2026-12-15-phase4-part2-sync-design.md`.
 3. **Bloqueo y privacidad** (implementada y fusionada en main el 2026-12-20): PIN, huella o rostro en Android, auto-bloqueo, límite de intentos, recuperación por correo, impedir capturas, ocultar al cambiar de ventana. Diseño: `docs/superpowers/specs/2026-12-20-phase4-part3-app-lock-design.md`.
-4. **Endurecimiento**: CSP, evaluación de SQLCipher, respaldo JSON cifrado.
+4. **Endurecimiento** (implementada y fusionada en main el 2026-12-20; publicada en la v0.0.9): CSP, respaldo JSON cifrado y datos fuera de la copia de Android. Se evaluó SQLCipher y la base local queda sin cifrar.
 
 Las tareas de abajo son el alcance total de la fase.
 
@@ -118,6 +118,8 @@ Pedido por el usuario el 2026-12-22, fuera de las fases: pantalla en Configuraci
 
 ## Fase 5 — Correo + IA híbrida con bandeja de revisión
 
+**Estado (2026-12-22):** partes 1 (bandeja y pegar), 2 (notificaciones de Android) y 3 (compartir y leer capturas) publicadas, igual que la primera parte del asistente local. Falta probarlas en un teléfono. La parte 4 (IA en la nube con clave propia, tareas 5 y 6) no está empezada.
+
 **Objetivo:** capturar movimientos automáticamente sin perder control ni seguridad.
 
 Tareas
@@ -140,4 +142,4 @@ Criterios de aceptación
 
 ## Ideas pendientes (sin fase asignada)
 
-- **Escanear factura para llenar un gasto** (idea del usuario, 2026-12-15; diseño aprobado el 2026-12-22): en un gasto nuevo, tomar una foto o elegir una imagen de la factura y llenar monto, fecha y comercio, todo en el dispositivo. La persona revisa y guarda en el mismo formulario. Diseño: `docs/superpowers/specs/2026-12-22-receipt-scan-design.md`.
+- **Escanear factura para llenar un gasto** (idea del usuario, 2026-12-15; implementada y publicada en la v0.7.0 el 2026-12-22; falta probarla en un teléfono con una factura real): en un gasto nuevo, tomar una foto o elegir una imagen de la factura y llenar monto, fecha y comercio, todo en el dispositivo. La persona revisa y guarda en el mismo formulario. Diseño: `docs/superpowers/specs/2026-12-22-receipt-scan-design.md`.
