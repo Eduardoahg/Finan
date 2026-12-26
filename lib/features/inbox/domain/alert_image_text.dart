@@ -51,8 +51,9 @@ abstract final class AlertImageText {
       final text = line.text.trim().toLowerCase();
       // Until the first movement, the table may start far below its headers.
       if (_closings.any(text.startsWith) || (hasAmount && line.top - bottom > 3 * height)) break;
-      // After a movement, a header starts another table.
-      if (hasAmount && _headers.contains(_key(line))) break;
+      // After a movement, headers side by side start another table. One
+      // header word on its own is the text of a cell.
+      if (hasAmount && _isHeaderRow(line, under, height)) break;
       final (cells: found, :widest) = _cellsOf(line, columns);
       // After a movement, a line across the table is the footer under it.
       if (hasAmount && widest >= 3) break;
@@ -102,6 +103,13 @@ abstract final class AlertImageText {
             .join(' | '),
       if (below.isNotEmpty) _join(below),
     ].join('\n');
+  }
+
+  /// Whether [line] and another of [lines], at about its height, are headers.
+  static bool _isHeaderRow(TextLine line, List<TextLine> lines, int height) {
+    bool isHeader(TextLine l) => _headers.contains(_key(l));
+    return isHeader(line) &&
+        lines.any((o) => o != line && isHeader(o) && _apart(o, line) <= 2 * height);
   }
 
   /// The five header lines from left to right, taken at the height of the

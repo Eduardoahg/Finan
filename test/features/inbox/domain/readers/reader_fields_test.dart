@@ -31,6 +31,11 @@ const found = {
   '*tarjeta 5102* en': '5102',
   'cuenta 5566 12/12/2026': '5566',
   r'tarjeta 5102 RD$385.00': '5102',
+  // A single separator is not a mask.
+  'Tarjeta 5102 \u00b7 RD\$385.00': '5102',
+  'Tarjeta 5102 \u2022 RD\$385.00': '5102',
+  r'Tarjeta 5102 - RD$385.00': '5102',
+  r'Tarjeta 5102 -- RD$385.00': '5102',
 };
 const missing = [
   'Pago 2026 recibido',
@@ -61,6 +66,13 @@ const neverTheFirstDigits = [
   'tarjeta 4539xxxxxxxx1234',
   'tarjeta 4539 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 1234',
   'tarjeta 4539 .... .... 1234',
+  'tarjeta 4539 \u25cf\u25cf\u25cf\u25cf \u25cf\u25cf\u25cf\u25cf 1234',
+  'tarjeta 4539 #### #### 1234',
+  'tarjeta 4539 ---- ---- 1234',
+  'tarjeta 4539 ____ ____ 1234',
+  'tarjeta 4539 \u2013 **** \u2013 1234',
+  'tarjeta 4539/XXXX/1234',
+  'tarjeta 4539 (****) 1234',
 ];
 const dates = {
   '21 DIC 2026.': '2026-12-21',

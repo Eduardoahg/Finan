@@ -47,8 +47,10 @@ abstract final class ReaderFields {
       r'(?:\s{1,3}(?:de\s{1,3}(?:ahorros?|cr[eé]dito|d[eé]bito|n[oó]mina)'
       r'|corriente))?'
       r'\s{1,3}(\d{4})(?!\d|[.,/-]\d|\s{1,3}\d{4})'
-      // Digits followed by a mask are the start of a card number.
-      r'(?![\s-]{0,3}(?:\*{2}|[xX]{2}|[•·…]|\.{2,4}\s?[.\d]|\d{1,3}[*xX•]))'
+      // Digits followed by a mask are the start of a card number. A single
+      // `·`, `•` or dash, or `--` before text, only separates them.
+      r'(?![\s/(–—-]{0,3}(?:\*{2}|[xX]{2}|#{2}|_{2}|[•·●]\s?[•·●]|…'
+      r'|[–—-]{2,}\s?[–—\d-]|\.{2,4}\s?[.\d]|\d{1,3}[*xX#•●]))'
       r'(?!\s{0,3}(?:pesos?|d[oó]lar(?:es)?|euros?)\b)'
       r'(?!\s{0,3}(?:\$|RD\$|US\$|(?:DOP|USD|EUR)\b)(?!\s{0,3}\d))',
       caseSensitive: false,

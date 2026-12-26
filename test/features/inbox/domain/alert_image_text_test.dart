@@ -102,6 +102,24 @@ void main() {
     expect(AlertImageText.compose([...header, ...row, ...second]), '$table\n${plain(second)}');
   });
 
+  test('a merchant wrapping onto a header word stays in its row', () {
+    final first = [
+      for (final l in row)
+        at(
+          {'TIENDA': 'CAMARA DE', 'EJEMPLO': 'COMERCIO'}[l.text] ?? l.text,
+          l.left,
+          l.right,
+          l.top,
+        ),
+    ];
+    final second = [for (final l in row) at(l.text, l.left, l.right, l.top + 100)];
+    expect(
+      AlertImageText.compose([...header, ...first, ...second]),
+      '${table.replaceFirst('TIENDA EJEMPLO', 'CAMARA DE COMERCIO')}\n'
+      '${table.split('\n').last}',
+    );
+  });
+
   group('no table', () {
     final cases = {
       'no headers': row,
