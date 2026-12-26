@@ -126,7 +126,42 @@ void main() {
     'Compra de 250 pesos en TIENDA X. Su balance es 9,000 pesos': 25000,
     'Se usó su tarjeta por RD\$250.00. Revise su balance en la app': 25000,
   };
-  for (final e in withBalance.entries) {
+  const movementsNearBalance = {
+    r'Consumo RD$250.00. Disponible para compras en su tarjeta terminada en 4321: RD$9,000.00':
+        25000,
+    r'Retiro RD$3,000.00. Disponible para retiro en su cuenta terminada en 4321: RD$9,000.00':
+        300000,
+    r'Depósito de RD$5,000.00 disponible en su cuenta 4321. Total en cuenta RD$9,000.00': 500000,
+    r'Retiro RD$3,000.00. Disponible en cuenta 4321: RD$9,000.00. Comisión: RD$20.00': 300000,
+    r'Pago RD$5,000.00 de balance al corte. Límite de crédito RD$50,000.00': 500000,
+    r'Consumo de RD$250.00. Disponible para compras: RD$9,000.00': 25000,
+    r'Consumo RD$250.00 Disponible actual RD$9,000.00': 25000,
+    r'Compra aprobada por US$25.50. Disponible en dólares: US$900.00': 2550,
+    r'Consumo RD$250.00. Disponible DOP 9,000.00': 25000,
+    'Consumo RD\$250.00\nDisponible en la tarjeta\nRD\$9,000.00': 25000,
+    'Consumo 500.00 DOP Disponible para uso 9,000.00 DOP': 50000,
+    r'Crédito por nómina RD$32,000.00 disponible en su cuenta 4321': 3200000,
+    r'Has recibido RD$500.00 disponibles en tu cuenta 4321': 50000,
+    r'Tu pago de RD$5,000.00 de balance de tarjeta fue aplicado': 500000,
+    r'Pagaste RD$5,000.00 de saldo de tu tarjeta 4321': 500000,
+    r'Recarga exitosa de RD$100.00 de saldo': 10000,
+    r'Pago RD$1,000.00. Disponible en Google Play y App Store': 100000,
+    r'Pago de balance de tarjeta terminada en 4321 por RD$5,000.00': 500000,
+    r'Pago de saldo total de su tarjeta de crédito terminada en 4321: RD$5,000.00': 500000,
+    r'Abono al balance de su tarjeta de crédito terminada en 4321 por RD$2,500.00': 250000,
+    r'Cargo por balance mínimo en su cuenta de ahorros terminada en 4321: RD$175.00': 17500,
+    r'El saldo de su cuenta terminada en 4321 fue debitado por RD$500.00': 50000,
+    r'El saldo de su cuenta terminada en 4321 fue acreditado por RD$500.00': 50000,
+    r'Su balance fue actualizado luego de una transferencia enviada por RD$500.00': 50000,
+    'Alerta de balance\nTransferencia enviada\nCuenta terminada en 4321\nRD\$500.00': 50000,
+    r'Su nómina ya está disponible en su cuenta terminada en 4321 por RD$32,000.00': 3200000,
+    r'Su transferencia ya está disponible en la cuenta terminada en 4321 por RD$2,000.00': 200000,
+    r'Transacción rechazada por saldo insuficiente en LA SIRENA el 12/12/2026 por RD$500.00': 50000,
+    r'Your available balance was updated after a payment of $25.00': 2500,
+    r'Le quedan RD$9,000.00 disponibles. Consumo de RD$250.00': 25000,
+    'Su saldo bajó. Transferencia de 500 pesos': 50000,
+  };
+  for (final e in {...withBalance, ...movementsNearBalance}.entries) {
     test('a movement that also names the balance: "${e.key}"', () {
       expect(_read(e.key)!.amountMinor, e.value);
     });
@@ -268,7 +303,26 @@ void main() {
         expect(_read(e.key)!.merchant, e.value);
       });
     }
+    for (final text in [
+      'Pago RD\$100.00. Síguenos en Instagram',
+      'Compra RD\$100.00. Descarga la app en Google Play',
+      'Compra RD\$100.00\nSíguenos en Instagram',
+      'Depósito RD\$100.00 en Ventanilla',
+      'Depósito RD\$100.00 en Plaza Demo',
+      'Retiro RD\$100.00 en Plaza Demo',
+      'Pago RD\$100.00 en Promerica',
+      'Tu pago RD\$500.00 en Visa Débito',
+    ]) {
+      test('"$text" names no merchant', () => expect(_read(text)!.merchant, isNull));
+    }
+    test('a card used in a capitalized shop', () {
+      final r = _read('Su tarjeta *1234 fue utilizada en Tienda Ejemplo por RD\$100.00')!;
+      expect(r.merchant, 'Tienda Ejemplo');
+    });
     for (final rest in [
+      'Santo Domingo D.N.', 'Santo Domingo DO', 'Santiago RD.', 'Distrito Nacional', //
+      'Barahona', 'Jarabacoa', 'Samaná', 'Las Terrenas', 'Puerto Rico', 'México',
+      'Subagente Popular', 'Banesco', 'Tiempo Real', 'Proceso', 'Mastercard Débito',
       'línea', 'Línea', 'su cuenta', 'Su Cuenta', 'el exterior', 'El Exterior', //
       'Santo Domingo', 'Santo Domingo Este, República Dominicana', 'Santiago',
       'Santiago de los Caballeros', 'Punta Cana', 'República Dominicana',

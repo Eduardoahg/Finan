@@ -1,4 +1,6 @@
 import '../alert_amount.dart';
+import '../read_alert.dart';
+import 'reader_fields.dart';
 
 /// What comes before a merchant name.
 enum _Key { label, at, payment, en }
@@ -92,27 +94,56 @@ abstract final class MerchantFinder {
     'the',
   };
 
-  /// After `en`, whole names that say where or how, not in which shop.
+  /// After `en`, whole names that say where, not in which shop. Written
+  /// without accents, as [_plain] leaves them.
   static const _places = {
-    'azua', 'bani', 'baní', 'bavaro', 'bávaro', 'bonao', 'boca chica', //
-    'el exterior', 'españa', 'estados unidos', 'florida', 'haina', 'higuey', 'higüey',
-    'la romana', 'la vega', 'miami', 'moca', 'new york', 'nueva york',
-    'puerto plata', 'punta cana', 'republica dominicana',
-    'república dominicana', 'san cristobal', 'san cristóbal',
-    'san francisco de macoris', 'san francisco de macorís', 'san juan',
-    'san pedro de macoris', 'san pedro de macorís', 'santiago',
-    'santiago de los caballeros', 'santo domingo', 'santo domingo este',
-    'santo domingo norte', 'santo domingo oeste', 'sosua', 'sosúa',
+    // Provinces and towns.
+    'azua', 'bahoruco', 'bani', 'barahona', 'bavaro', 'bayahibe', 'boca chica', //
+    'bonao', 'cabarete', 'cap cana', 'constanza', 'cotui', 'dajabon',
+    'distrito nacional', 'duarte', 'el seibo', 'elias piña', 'espaillat',
+    'haina', 'hato mayor', 'hermanas mirabal', 'higuey', 'independencia',
+    'jarabacoa', 'juan dolio', 'la altagracia', 'la romana', 'la vega',
+    'las terrenas', 'los alcarrizos', 'mao', 'maria trinidad sanchez', 'moca',
+    'monseñor nouel', 'monte cristi', 'monte plata', 'montecristi', 'nagua',
+    'pedernales', 'peravia', 'puerto plata', 'punta cana', 'samana',
+    'san cristobal', 'san francisco de macoris', 'san jose de ocoa',
+    'san juan', 'san juan de la maguana', 'san pedro de macoris',
+    'sanchez ramirez', 'santiago', 'santiago de los caballeros',
+    'santiago rodriguez', 'santo domingo', 'santo domingo este',
+    'santo domingo norte', 'santo domingo oeste', 'sosua', 'valverde',
+    'villa mella',
+    // Abroad.
+    'alemania', 'argentina', 'brasil', 'canada', 'chile', 'china', 'colombia',
+    'el exterior', 'españa', 'estados unidos', 'europa', 'florida', 'francia',
+    'haiti', 'italia', 'madrid', 'mexico', 'miami', 'new jersey', 'new york',
+    'nueva york', 'orlando', 'panama', 'peru', 'puerto rico',
+    'republica dominicana', 'united states', 'usa', 'venezuela',
   };
 
-  /// After `en`, words that open a bank, a channel, a currency or a date.
+  /// What may follow a place: `Santiago RD`, `Santo Domingo D.N.`.
+  static final _placeSuffix = RegExp(r' (?:rd|do|d|dn|sd|rep)$');
+
+  /// After `en`, words that open a bank, a card, a channel, a currency or a
+  /// date. Written without accents.
   static const _notShops = {
-    'agencia', 'asociacion', 'asociación', 'banco', 'banreservas', 'bhd', //
-    'caso', 'cooperativa', 'dolares', 'dólares', 'enero', 'febrero',
-    'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre',
-    'octubre', 'noviembre', 'diciembre', 'euros', 'nuestra', 'nuestro',
-    'oficina', 'pesos', 'popular', 'scotiabank', 'sucursal',
+    'ademi', 'adopem', 'agencia', 'alaver', 'apap', 'asociacion', 'banco', //
+    'banesco', 'banreservas', 'bhd', 'caso', 'citibank', 'cooperativa',
+    'dolares', 'euros', 'lafise', 'mastercard', 'nuestra', 'nuestras',
+    'nuestro', 'nuestros', 'oficina', 'pesos', 'popular', 'proceso',
+    'promerica', 'qik', 'scotiabank', 'subagente', 'sucursal', 'tiempo',
+    'ventanilla', 'vimenca', 'visa',
+    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
+    'septiembre', 'octubre', 'noviembre', 'diciembre',
   };
+
+  /// A capitalized name after `en` needs one of these words or an amount
+  /// before it in its sentence: `Síguenos en Instagram` is not a purchase.
+  static final _purchase = RegExp(
+    r'(?<!\p{L})(?:compra|consumo|pago|transacci[oó]n|us[oó]|usad[ao]|utiliz[oó]|utilizad[ao]|cargo)(?!\p{L})|\$\s?\d',
+    caseSensitive: false,
+    unicode: true,
+  );
+  static final _sentenceEnd = RegExp(r'\n|[.!?]\s{1,3}(?=\p{Lu})', unicode: true);
 
   /// Lower-case words a capitalized name may carry, but not end with.
   static const _connectors = {'and', 'de', 'del', 'la', 'las', 'los', 'of', 'y'};
@@ -122,7 +153,14 @@ abstract final class MerchantFinder {
       _afterEn(text) ??
       _after(_at, text, _Key.at) ??
       _after(_payment, text, _Key.payment) ??
-      _after(_enCapitalized, text, _Key.en);
+      _afterEnCapitalized(text);
+
+  /// Money that comes in or goes out in cash names a teller or a branch.
+  static String? _afterEnCapitalized(String text) =>
+      switch (ReaderFields.kindOf(text.toLowerCase())) {
+        AlertKind.income || AlertKind.withdrawal => null,
+        _ => _after(_enCapitalized, text, _Key.en),
+      };
 
   static String? _afterEn(String text) {
     for (final m in _en.allMatches(text)) {
@@ -140,16 +178,29 @@ abstract final class MerchantFinder {
       final name = _nameIn(text, m.end, m.group(1)!, key);
       if (name == null || !_isName(name, labelled: key == _Key.label)) continue;
       if (key == _Key.payment && _stateEnding.hasMatch(name.split(' ').first)) continue;
-      if (key == _Key.en && !_isShop(name)) continue;
+      if (key == _Key.en && (!_isShop(name) || !_followsPurchase(text, m.start))) continue;
       return name;
     }
     return null;
   }
 
   static bool _isShop(String name) {
-    final lower = name.toLowerCase();
-    return !_places.contains(lower) && !_notShops.contains(lower.split(' ').first);
+    final plain = _plain(name);
+    return !_places.contains(plain.replaceFirst(_placeSuffix, '')) &&
+        !_notShops.contains(plain.split(' ').first);
   }
+
+  static bool _followsPurchase(String text, int key) =>
+      _purchase.hasMatch(text.substring(key < 200 ? 0 : key - 200, key).split(_sentenceEnd).last);
+
+  /// Lower case without accents; `ñ` stays.
+  static String _plain(String name) => name
+      .toLowerCase()
+      .replaceAll('á', 'a')
+      .replaceAll('é', 'e')
+      .replaceAll('í', 'i')
+      .replaceAll('ó', 'o')
+      .replaceAll(RegExp('[úü]'), 'u');
 
   static bool _isAboutKind(String text, int label) =>
       _kindLabel.hasMatch(text.substring(label < 30 ? 0 : label - 30, label));

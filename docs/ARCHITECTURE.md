@@ -451,8 +451,8 @@ Ningún camino escribe en `transactions` sin pasar por la bandeja y una acción 
 - Extrae: monto (como texto → `MoneyParser`), moneda, fecha, comercio, últimos 4 dígitos (para mapear a cuenta) y tipo (consumo/abono).
 - Últimos 4 dígitos (parte 4): «terminada 4321», «ending in 4321», `*4321`, `...4321`, `x4321`, «cuenta 4321» o «tarjeta 4321». Si aparecen dos terminaciones distintas, queda vacío.
 - Fechas: `AAAA-MM-DD`, `D/M/AAAA`, `D/M/AA` y meses escritos en español o inglés, con año.
-- Comercio en el lector general: el nombre en mayúsculas después de `en` se lee como antes; `Comercio:`, `at` y «pago de servicio» son nuevos. Desde la 0.9.3 también se lee un nombre con iniciales en mayúscula después de `en` («en Tienda Ejemplo»), salvo lugares, bancos, canales, monedas y meses. Ante la duda, o si va todo en minúsculas, queda vacío.
-- Balance (0.9.3): un monto es balance si «balance», «saldo» o «disponible» está cerca, justo después, o antes en la misma frase sin un movimiento entre medio. Un texto que solo trae balances no es una alerta.
+- Comercio en el lector general: el nombre en mayúsculas después de `en` se lee como antes; `Comercio:`, `at` y «pago de servicio» son nuevos. Desde la 0.9.3 también se lee un nombre con iniciales en mayúscula después de `en` («en Tienda Ejemplo»), si en su frase hay antes una compra, un pago o un monto, y la alerta no es un ingreso ni un retiro. Una lista corta descarta lugares, bancos, canales, monedas y meses. Ante la duda, o si va todo en minúsculas, queda vacío.
+- Balance (0.9.3): un monto es balance si «balance», «saldo» o «disponible» está a menos de 30 caracteres antes, o si está justo después o en cualquier parte anterior de una frase que no nombra ningún movimiento. Perder un movimiento es peor que tomar un balance por gasto, así que ante la duda se conserva. Un texto que solo trae balances no es una alerta.
 - Tests con fixtures **sintéticos** (nunca correos reales) en `test/fixtures/bank_alerts/`.
 - Importador CSV con asistente de mapeo de columnas y deduplicación por `external_ref = sha256(fecha|monto|descripción|cuenta)`.
 
@@ -466,7 +466,7 @@ Ningún camino escribe en `transactions` sin pasar por la bandeja y una acción 
 2. Tamaño máximo de entrada y regex planas y acotadas.
 3. **Validación estricta en Dart** del borrador (`PendingDraftCodec`): solo claves permitidas, tipos exactos, montos en rango y fechas reales. Si algo falla, el borrador se descarta sin registrar su contenido.
 4. El resultado va a `pending_items` con su nivel de confianza. Solo aprobar crea una transacción.
-   - **Categoría sugerida (0.9.2)**: solo en gastos con comercio (nunca por el nombre del canal). Se compara con la descripción y la contraparte de los gastos anteriores con categoría activa, sin distinguir mayúsculas ni espacios repetidos. Con uno o dos gastos de ese comercio se propone la categoría del más reciente, así una corrección cuenta enseguida; con más, la que aparece en al menos 2 de los 3 más recientes. Se guarda en el borrador y, si al mostrar o aprobar ya no es una categoría de gasto activa, cuenta como ninguna. Lo elegido en «Editar» manda, también «Sin categoría».
+   - **Categoría sugerida (0.9.2)**: solo en gastos con comercio (nunca por el nombre del canal). Se compara con la descripción y la contraparte de los gastos anteriores con categoría activa, sin distinguir mayúsculas ni espacios repetidos. Con uno o dos gastos de ese comercio se propone la categoría del más reciente (desde la 0.9.3), así una corrección cuenta enseguida; con más, la que aparece en al menos 2 de los 3 más recientes. Se guarda en el borrador y, si al mostrar o aprobar ya no es una categoría de gasto activa, cuenta como ninguna. Lo elegido en «Editar» manda, también «Sin categoría».
 5. Los textos se muestran como texto plano (sin Markdown con enlaces ni HTML).
 
 ### 7.6 Asistente financiero

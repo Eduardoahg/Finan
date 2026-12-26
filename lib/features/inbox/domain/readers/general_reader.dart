@@ -41,19 +41,43 @@ final class GeneralReader implements AlertReader {
     caseSensitive: false,
   );
 
+  /// Words of a movement that [ReaderFields.kindOf] does not know.
+  static final _movement = RegExp(
+    r'transf|envi|recib|acredit|abon|debit|utiliz|usad|pagaste|insuficien|comisi[oó]n|'
+    r'inter[eé]s|remesa|reembols|recarg|avance|purchase|payment|deposit|withdr|spent|'
+    r'charge|\bsent\b|received',
+    caseSensitive: false,
+  );
+
+  /// `Tras su compra, el balance…` only says when.
+  static final _aside = RegExp(
+    r'\b(?:tras|luego\s{1,3}de|despu[eé]s\s{1,3}de)\s{1,3}(?:su|la|el|tu)\s{1,3}\p{L}{1,20}',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static bool _namesMovement(String sentence) {
+    final rest = sentence.replaceAll(_product, ' ').replaceAll(_aside, ' ');
+    return _movement.hasMatch(rest) || ReaderFields.kindOf(rest.toLowerCase()) != null;
+  }
+
   /// Whether the amount between [start] and [end] is a balance. Only the text
-  /// since the [previousEnd] amount counts: a balance word close to it, or
-  /// one farther back in its sentence with no movement named after it.
+  /// since the [previousEnd] amount counts. Losing a movement is worse than
+  /// taking a balance for one, so past the closest words a sentence that
+  /// names a movement never gives a balance.
   static bool _isBalance(String text, int previousEnd, int start, int end) {
-    final near = start - 30 > previousEnd ? start - 30 : previousEnd;
-    if (_balance.hasMatch(text.substring(near, start))) return true;
-    if (_balanceAfter.matchAsPrefix(text, end) != null) return true;
     final far = start - 200 > previousEnd ? start - 200 : previousEnd;
     final sentence = text.substring(far, start).split(_sentenceEnd).last;
-    final word = _balance.allMatches(sentence).lastOrNull;
-    if (word == null) return false;
-    final rest = sentence.substring(word.end).replaceAll(_product, ' ').toLowerCase();
-    return ReaderFields.kindOf(rest) == null;
+    final moves = _namesMovement(sentence);
+    final near = start - 30 > previousEnd ? start - 30 : previousEnd;
+    if (_balance.hasMatch(text.substring(near, start))) {
+      return !moves || _balance.hasMatch(sentence);
+    }
+    if (moves) return false;
+    // `RD$250.00. Disponible…` starts another sentence.
+    final closed = text[end - 1] == '.' || text[end - 1] == ',';
+    if (!closed && _balanceAfter.matchAsPrefix(text, end) != null) return true;
+    return _balance.hasMatch(sentence);
   }
 
   @override
