@@ -440,6 +440,7 @@ Ningún camino escribe en `transactions` sin pasar por la bandeja y una acción 
 ### 7.2 Compartir y capturas (parte 3)
 - **Compartir (Android)**: otra app comparte texto o una imagen a Finan (`ShareReceiverActivity`, sin interfaz) y llega a «Pegar alerta» por `extra` de go_router, nunca por la URL, cuando la app ya está lista y desbloqueada.
 - **Captura (Android, Windows, Web)**: botón «Leer de una captura» en «Pegar alerta». La imagen se lee en el dispositivo (ML Kit, `Windows.Media.Ocr`, Tesseract.js) y el texto reemplaza al del campo; la persona lo revisa y toca «Leer». Nada crea un pendiente sin ese toque.
+- **Tabla de una captura** (parte 4): los dos caminos de capturas (botón y compartir) usan `readLines`, y `AlertImageText` arma con la posición de las líneas la tabla de movimientos del Popular: una línea de encabezados y una por movimiento, separadas con `|`, con las celdas partidas unidas. Necesita sus cinco encabezados (`Monto`, `Moneda`, `Fecha`, `Comercio`, `Estatus`); sin ellos (por ejemplo, si el lector los junta en una línea, posible en Web) o si una línea de la tabla cruza columnas, el texto queda como se leyó. En Web la imagen se reduce a 2400 px de largo sin bajar el lado corto de 1080 px, con tope de 15 500 px.
 - Ni la imagen ni el texto se guardan en base, archivos ni logs. Límite de imagen: 10 MB; el texto se recorta a 10 000 caracteres.
 - **Escanear factura (gasto nuevo)**: el mismo lector, con `readLines` (líneas con posición), llena monto, fecha y comercio en el formulario; nada se guarda sin tocar «Guardar». En Android la foto se toma con la app de cámara (`finan/camera`, sin permiso `CAMERA`) y se borra al leerla. Diseño: `docs/superpowers/specs/2026-12-22-receipt-scan-design.md`.
 - **Gmail con OAuth, descartado (2026-12-22)**: `gmail.readonly` es un scope *restringido* de Google. Gratis solo funciona con la app en modo "Testing" (hasta 100 usuarios; los tokens caducan cada 7 días y hay que reconectar), y publicarla exige verificación de Google y una auditoría de seguridad de pago. Compartir y capturas dan el mismo resultado sin cuenta de Google ni costo. Detalle y alternativas en `docs/superpowers/specs/2026-12-22-phase5-part3-share-and-screenshot-design.md`.
@@ -448,6 +449,9 @@ Ningún camino escribe en `transactions` sin pasar por la bandeja y una acción 
 - Interfaz `BankAlertParser { bool canParse(Source s); ParsedDraft? parse(String text); }`.
 - Un parser por banco/formato (reglas + regex con anclas, sin backtracking catastrófico; tamaño máximo de entrada 20 KB).
 - Extrae: monto (como texto → `MoneyParser`), moneda, fecha, comercio, últimos 4 dígitos (para mapear a cuenta) y tipo (consumo/abono).
+- Últimos 4 dígitos (parte 4): «terminada 4321», «ending in 4321», `*4321`, `...4321`, `x4321`, «cuenta 4321» o «tarjeta 4321». Si aparecen dos terminaciones distintas, queda vacío.
+- Fechas: `AAAA-MM-DD`, `D/M/AAAA`, `D/M/AA` y meses escritos en español o inglés, con año.
+- Comercio en el lector general: el nombre en mayúsculas después de `en` se lee como antes; `Comercio:`, `at` y «pago de servicio» son nuevos. Ante la duda queda vacío.
 - Tests con fixtures **sintéticos** (nunca correos reales) en `test/fixtures/bank_alerts/`.
 - Importador CSV con asistente de mapeo de columnas y deduplicación por `external_ref = sha256(fecha|monto|descripción|cuenta)`.
 

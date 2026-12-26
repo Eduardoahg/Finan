@@ -63,6 +63,21 @@ Fuentes: https://developers.google.com/ml-kit/genai · https://developer.chrome.
 - **Comercio:** etiqueta `Comercio:`, `at …` y «pago de servicio …».
 - **Tabla del Popular en capturas:** «Pegar alerta» usa `readLines`, que ya existe para facturas. Con la posición de los encabezados se arma cada columna y se unen las celdas partidas. El texto que se muestra para revisar queda en una fila por movimiento.
 
+#### Medido (0.9.1)
+
+50 alertas nuevas (44 movimientos y 6 textos que no lo son), congeladas en `test/features/inbox/fixtures/alert_corpus.json`. Algunos nombres de empresas son públicos y reales; montos, tarjetas, fechas y personas son inventados.
+
+| Medida | Antes | Después |
+|---|---|---|
+| Tipo, monto y moneda correctos | 33/44 | 33/44 |
+| Últimos 4 dígitos | 16/32 | 26/32 |
+| Fecha | 22/27 | 25/27 |
+| Comercio | 7/29 | 9/29 |
+
+Después: ningún dato equivocado en 4 dígitos, fecha ni comercio (lo que falla queda vacío), y 5 de los 6 textos que no son movimientos se ignoran. El comercio sigue siendo lo más flojo.
+
+La tabla del Popular en capturas está probada con líneas simuladas, no con capturas reales. Si el lector junta los encabezados en una sola línea (posible en Web), el texto queda como se leyó.
+
 ### Paso 2. Categoría sugerida
 
 - Solo gastos. Se busca el comercio (sin distinguir mayúsculas ni espacios repetidos) en los gastos anteriores con categoría.

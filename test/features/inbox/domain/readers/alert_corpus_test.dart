@@ -6,10 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Measures the readers against alerts written without looking at them.
 ///
-/// Every text is invented: people, shops and cards do not exist, and the
-/// formats are made up, not copied from real messages of the institutions
-/// named. The corpus is frozen: a miss is reported, never used to adjust a
-/// pattern.
+/// Some company names in the alerts are real public companies; the amounts,
+/// cards, dates and people are invented. The formats are made up too, not
+/// copied from real messages of the institutions named. The corpus is frozen:
+/// a miss is reported, never used to adjust a pattern.
 void main() {
   test('reports how well the readers do on unseen alerts', () {
     final file = File('test/features/inbox/fixtures/alert_corpus.json');
@@ -86,6 +86,14 @@ void main() {
     // The printed report is the point of this test.
     // ignore: avoid_print
     print(report.join('\n'));
+
+    // The numbers of 0.9.1: a change to the readers may only improve them.
+    expect(core, greaterThanOrEqualTo(33), reason: 'core');
+    expect(right['last4'], greaterThanOrEqualTo(26), reason: 'last4');
+    expect(right['occurredOn'], greaterThanOrEqualTo(25), reason: 'date');
+    expect(right['merchant'], greaterThanOrEqualTo(9), reason: 'merchant');
+    expect(wrong, {'last4': 0, 'occurredOn': 0, 'merchant': 0});
+    expect(ignored, greaterThanOrEqualTo(5), reason: 'ignored');
   });
 }
 
