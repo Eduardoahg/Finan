@@ -19,7 +19,7 @@
 - Test data is invented. Never paste a real alert.
 - Regexes stay flat and bounded (Dart regexes backtrack).
 - Run generators after changing a freezed class or the ARB: `dart run build_runner build`, `flutter gen-l10n`.
-- The user approved on 2026-12-26: subagents, the three builds, merge to `main` and push. Publishing a release was not approved.
+- The user approved on 2026-12-26: subagents, the three builds, merge to `main` and push. Publishing each version was approved too, at least 20 minutes apart; steps in `docs/RELEASES.md`.
 - The repository is public: no real name, card, phone or merchant of the user in any file.
 
 ## Review Focus
@@ -28,7 +28,7 @@
 - A Popular row with an empty merchant cell: `Aprobada` is not the merchant → null (Task 3).
 - `21 dic 10:30`: the hour is not a year → no date (Task 2).
 - A screenshot that has no Popular table: the text stays exactly as the reader gave it (Task 3).
-- The suggested category was archived while the draft waited: the tile, the form and the approval all go without it (Task 5).
+- The suggested category was archived while the draft waited: the tile, the form and the approval all go without it (Task 6).
 
 ## File Structure
 
@@ -203,7 +203,22 @@ Tests:
 - [ ] **Step 4: Run.** Run: `flutter test test/features/inbox test/features/receipts` and `flutter analyze`. Expected: PASS, 0 issues.
 - [ ] **Step 5: Commit** `feat(inbox): keep the columns of a screenshot`
 
-### Task 5: Suggested category
+### Task 5: Measure and close version 0.10.0
+
+**Files:**
+- Modify: `alert_corpus_test.dart`, `docs/ARCHITECTURE.md` (§7), `docs/ROADMAP.md` (phase 5, task 5), the spec (measured numbers)
+
+- [ ] **Step 1: Run the corpus test** and compare with the baseline of Task 1. No hit count may be lower, no `wrong…` count may be higher, and `wrongLast4` must be 0. Add those as assertions with the new numbers. If one fails, stop and report the alert; do not tune the pattern to it.
+- [ ] **Step 2: Update the docs** with what was built and the before/after numbers. Say that a table whose headers the reader joins in one line (possible on Web) stays as plain text.
+- [ ] **Step 3: Full check.** Run: `dart run build_runner build`, `flutter analyze`, `flutter test`. Expected: 0 issues, all green.
+- [ ] **Step 4: Builds, once approved.** Run: `flutter build apk --debug`, `flutter build windows --debug`, `flutter build web --no-web-resources-cdn`. Expected: all three finish. The APK build is the only check that compiles the Kotlin change.
+- [ ] **Step 5: Version.** `pubspec.yaml` `0.10.0+13` and `lib/core/app_version.dart` `0.10.0`; 1.0.0 is kept for when every phase is done.
+- [ ] **Step 6: Commit** `docs: record the local reading results` and `chore: bump version to 0.10.0`
+- [ ] **Step 7: Manual test for the user.** On the phone, share a real screenshot of a Popular e-mail to Finan and check amount, date, card and merchant. Until then, real screenshots count as not tested.
+
+Review, merge, push and release 0.10.0 happen here, before Task 6.
+
+### Task 6: Suggested category (version 0.11.0)
 
 **Files:**
 - Create: `lib/features/inbox/domain/category_suggester.dart`
@@ -243,16 +258,4 @@ Tests:
 - [ ] **Step 6: Implement.** `pick` compares lower-cased text with single spaces and returns the category if it is the only one, or if it appears in at least 2 of the 3 newest matches. `_insertDraft` calls it only for `AlertKind.expense` with a description, with live expenses joined to live, non-archived expense categories, newest `occurredAt` first. `toTransactionDraft` copies `categoryId` only for expenses. `watchPending` (add `_db.categories` to `readsFrom`) and `_approve` clear a `categoryId` that is no longer live. The page takes the name from `categoryPath` and `categoriesByIdProvider`.
 - [ ] **Step 7: Run.** Run: `dart run build_runner build`, `flutter gen-l10n`, `flutter test test/features/inbox`, `flutter analyze`. Expected: PASS, 0 issues.
 - [ ] **Step 8: Commit** `feat(inbox): suggest the category already used in a shop`
-
-### Task 6: Measure, document, verify
-
-**Files:**
-- Modify: `alert_corpus_test.dart`, `docs/ARCHITECTURE.md` (§5 `pending_items` payload, §7), `docs/ROADMAP.md` (phase 5, task 5), the spec (measured numbers)
-
-- [ ] **Step 1: Run the corpus test** and compare with the baseline of Task 1. No hit count may be lower, no `wrong…` count may be higher, and `wrongLast4` must be 0. Add those as assertions with the new numbers. If one fails, stop and report the alert; do not tune the pattern to it.
-- [ ] **Step 2: Update the docs** with what was built and the before/after numbers. Say that a table whose headers the reader joins in one line (possible on Web) stays as plain text.
-- [ ] **Step 3: Full check.** Run: `dart run build_runner build`, `flutter analyze`, `flutter test`. Expected: 0 issues, all green.
-- [ ] **Step 4: Builds, once approved.** Run: `flutter build apk --debug`, `flutter build windows --debug`, `flutter build web --no-web-resources-cdn`. Expected: all three finish. The APK build is the only check that compiles the Kotlin change.
-- [ ] **Step 5: Version.** `pubspec.yaml` `0.10.0+13` and `lib/core/app_version.dart` `0.10.0`; 1.0.0 is kept for when every phase is done.
-- [ ] **Step 6: Commit** `docs: record the local reading results` and `chore: bump version to 0.10.0`
-- [ ] **Step 7: Manual test for the user.** On the phone, share a real screenshot of a Popular e-mail to Finan and check amount, date, card and merchant. Until then, real screenshots count as not tested.
+- [ ] **Step 9: Close version 0.11.0.** Update `docs/ARCHITECTURE.md` (`pending_items` payload v2, §7) and `docs/ROADMAP.md`; `pubspec.yaml` `0.11.0+14` and `lib/core/app_version.dart` `0.11.0`. Full check and the three builds as in Task 5. Commits `docs: describe the suggested category` and `chore: bump version to 0.11.0`.
