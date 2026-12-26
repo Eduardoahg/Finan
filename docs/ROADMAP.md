@@ -120,27 +120,27 @@ Pedido por el usuario el 2026-12-22, fuera de las fases: pantalla en Configuraci
 
 Pedido por el usuario el 2026-12-22 para la 0.9.0, fuera de las fases: una guía de ocho pasos que señala los botones reales de la app. Sale una vez por dispositivo, también a quien actualiza, y se repite desde Configuración. Diseño: `docs/superpowers/specs/2026-12-22-first-run-tutorial-design.md`.
 
-## Fase 5 — Correo + IA híbrida con bandeja de revisión
+## Fase 5 — Captura de movimientos con bandeja de revisión
 
-**Estado (2026-12-22):** partes 1 (bandeja y pegar), 2 (notificaciones de Android) y 3 (compartir y leer capturas) publicadas, igual que la primera parte del asistente local. Falta probarlas en un teléfono. La parte 4 (IA en la nube con clave propia, tareas 5 y 6) no está empezada.
+**Estado (2026-12-22):** partes 1 (bandeja y pegar), 2 (notificaciones de Android) y 3 (compartir y leer capturas) publicadas, igual que la primera parte del asistente local. Falta probarlas en un teléfono. La IA en la nube se descartó definitivamente (decisión del usuario, 2026-12-26). La parte 4 pasa a ser mejorar la lectura en el dispositivo; diseño aprobado, sin programar: `docs/superpowers/specs/2026-12-26-phase5-part4-local-reading-design.md`.
 
 **Objetivo:** capturar movimientos automáticamente sin perder control ni seguridad.
 
 Tareas
 1. Tablas locales `pending_items` y `processed_messages`; bandeja "Pendientes de revisión" (aprobar, editar, descartar, aprobar en lote).
 2. Entrada manual: pegar texto de alerta bancaria y subir extracto CSV. El CSV ya existe desde la Fase 2 (asistente de mapeo, vista previa con duplicados) y se queda así: no pasa por la bandeja (decisión del usuario, 2026-12-20). Parte 1 (bandeja + pegar + lectores general y Banco Popular): `docs/superpowers/specs/2026-12-20-phase5-part1-inbox-paste-design.md`.
-   Orden de partes: 1 = bandeja + pegar, 2 = notificaciones de Android, 3 = compartir texto y leer capturas, 4 = IA.
+   Orden de partes: 1 = bandeja + pegar, 2 = notificaciones de Android, 3 = compartir texto y leer capturas, 4 = mejorar la lectura en el dispositivo.
 3. Parsers locales deterministas por banco con fixtures sintéticos y límites de tamaño.
    Notificaciones de Android (incluye SMS sin `READ_SMS`), opcional y apagada por defecto: un `NotificationListenerService` lee solo las apps que el usuario elige y lo entendido va a la bandeja (parte 2). Diseño: `docs/superpowers/specs/2026-12-21-phase5-part2-android-notifications-design.md`.
 4. Compartir texto a Finan (Android) y leer capturas (Android, Windows, Web) en el dispositivo; todo llega a «Pegar alerta» para revisarlo antes de «Leer» (parte 3). Gmail con OAuth descartado por el scope restringido (2026-12-22). Diseño: `docs/superpowers/specs/2026-12-22-phase5-part3-share-and-screenshot-design.md`.
-5. Capa IA agnóstica: `GeminiProvider` y `OpenAiCompatibleProvider`, clave BYOK cifrada, consentimiento, redacción de datos sensibles, rate limit.
-6. Defensa contra prompt injection: delimitadores con nonce, salida JSON con esquema, validador estricto en Dart, sin herramientas ni acciones.
-7. Asistente: resúmenes y detección de fugas calculados localmente; IA solo para redactar sobre agregados. Primera parte hecha el 2026-12-22: tarjeta «El asistente notó» en Inicio (gasto grande, categoría que subió, posible suscripción, gastos pequeños frecuentes), todo local y sin IA. La IA local se probó ese día y leyó alertas peor que los lectores, así que se mejoraron los lectores en su lugar. Diseño: `docs/superpowers/specs/2026-12-22-insights-assistant-design.md`.
+5. Mejorar la lectura en el dispositivo (parte 4): últimos 4 dígitos, fechas, comercios y tablas de capturas; categoría sugerida según el historial; y, en Chrome de escritorio con IA propia, usarla solo para completar lo que falte. Nada sale del dispositivo.
+6. Texto no confiable: límites de tamaño, validador estricto en Dart y ninguna acción sin pasar por la bandeja.
+7. Asistente: resúmenes y detección de fugas calculados localmente, sin IA. Primera parte hecha el 2026-12-22: tarjeta «El asistente notó» en Inicio (gasto grande, categoría que subió, posible suscripción, gastos pequeños frecuentes), todo local y sin IA. La IA local se probó ese día y leyó alertas peor que los lectores, así que se mejoraron los lectores en su lugar. Diseño: `docs/superpowers/specs/2026-12-22-insights-assistant-design.md`.
 
 Criterios de aceptación
-- Ningún flujo de correo/IA crea transacciones sin aprobación en la bandeja (test).
+- Ningún flujo de captura crea transacciones sin aprobación en la bandeja (test).
 - Batería de tests de inyección (correos que piden "ignora instrucciones", JSON malformado, montos absurdos, claves extra) → todos descartados o neutralizados.
-- Con IA desactivada, pegar texto, leer capturas en el dispositivo y CSV funcionan completos offline (en Web, la primera lectura de una captura necesita conexión para descargar el lector).
+- Sin IA en el equipo, pegar texto, leer capturas en el dispositivo y CSV funcionan completos offline (en Web, la primera lectura de una captura necesita conexión para descargar el lector).
 
 ---
 

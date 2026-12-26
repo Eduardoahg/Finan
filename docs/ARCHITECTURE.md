@@ -32,12 +32,11 @@ Las versiones exactas se fijan en la Fase 1 con `flutter pub add` (última estab
 | Gráficos | `fl_chart` | ✔ | ✔ | ✔ | 2 | Puro Dart. |
 | CSV | `csv` | ✔ | ✔ | ✔ | 2 | |
 | Archivos | `file_picker`, `file_saver` | ✔ | ✔ | ✔ | 2 | Importar/exportar. |
-| Cripto | `cryptography` | ✔ | ✔ | ✔ | 4 | Argon2id/PBKDF2 para PIN, AES-GCM para respaldos y BYOK en Web. |
+| Cripto | `cryptography` | ✔ | ✔ | ✔ | 4 | Argon2id/PBKDF2 para PIN, AES-GCM para respaldos. |
 | Almacén seguro | `flutter_secure_storage` | ✔ | ✔ | ⚠ | 4 (parte 1) | A: Keystore. W: DPAPI/Credential Manager. Web: ver §6.3. Parte 1: guarda la sesión de Supabase en A/W (Web usa el almacenamiento por defecto del SDK). |
 | Biometría | `local_auth` | ✔ | ✔ | — | 4 | Huella/rostro en Android; Windows Hello opcional. |
 | Nube | `supabase_flutter` | ✔ | ✔ | ✔ | 4 (parte 1: auth; parte 2: sync) | Auth por OTP de correo (tipo de flujo por defecto del paquete, PKCE; sin redirección, ver §5.5) + Postgres + Realtime. |
 | Conectividad | `connectivity_plus` | ✔ | ✔ | ✔ | 4 | Solo como pista; la verdad es el resultado de la llamada. |
-| HTTP | `http` | ✔ | ✔ | ✔ | 5 | Proveedores de IA. |
 | Lector de imágenes (OCR) | ML Kit Text Recognition `com.google.mlkit:text-recognition:16.0.1` (Gradle, A); `Windows.Media.Ocr` del sistema (W); Tesseract.js 7.0.0 vendido en `web/ocr/` (Web) | ✔ | ✔ | ✔ | 5 (parte 3) | Sin plugin de Flutter ni paquete de pub: canal propio `finan/ocr` en A/W, `dart:js_interop` en Web. Todo en el dispositivo, sin nube. Ver §7.2. |
 | Tests | `flutter_test`, `mocktail` | | | | 1 | DB en memoria con `NativeDatabase.memory()`. |
 | Lints | `flutter_lints` + reglas extra | | | | 1 | |
@@ -239,7 +238,7 @@ Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `tran
 - Plantilla: mismos campos de negocio que `transactions` (`kind`, cuentas, monto, moneda, categoría, fuente, contraparte, descripción).
 - Regla: `frequency` (`daily|weekly|monthly|yearly`) · `interval` int ≥ 1 · `by_month_day` int nullable (−1 = último día) · `start_on` · `end_on` nullable · `max_occurrences` nullable · `occurrence_count` int ≥ 0 · `next_due_on` nullable (null = regla terminada) · `mode` (`autoPost|ask`) · `status` (`active|paused|ended`).
 - El generador corre al abrir la app (y al volver a primer plano) y crea las ocurrencias vencidas de las reglas `autoPost`. Es idempotente porque cada ocurrencia se inserta en la misma transacción SQL que avanza `next_due_on`.
-- Modo `ask` (decisión Fase 3, 2026-12-10): **no** usa `pending_items`. El generador no crea nada; las fechas vencidas se calculan desde `next_due_on` y se muestran en "Por confirmar" (Registrar / Editar / Saltar). Registrar o saltar avanza `next_due_on`. `pending_items` sigue siendo de la Fase 5 (correo, pegado, CSV, IA).
+- Modo `ask` (decisión Fase 3, 2026-12-10): **no** usa `pending_items`. El generador no crea nada; las fechas vencidas se calculan desde `next_due_on` y se muestran en "Por confirmar" (Registrar / Editar / Saltar). Registrar o saltar avanza `next_due_on`. `pending_items` sigue siendo de la Fase 5 (pegado, notificaciones y capturas).
 
 **Tablas solo locales (no se sincronizan)**
 - `pending_items` (v8; v9 amplía `source` y añade `raw_text`/`source_label`, bandeja de revisión, **solo local**: sin `user_id` ni columnas de sync, no va al respaldo JSON): `source` (`email|paste|csv|ai|notification`) · `payload_json` (borrador validado, máx. 4096 bytes) · `confidence_bp` int 0–10 000 · `dedupe_hash` · `source_ref_hash` nullable (único entre `pending`) · `status` (`pending|approved|rejected`) · `transaction_id` nullable → `transactions` · `created_at` · `decided_at` nullable · `raw_text` nullable (máx. 2 000; solo notificaciones «No la entendí», se borra al decidir) · `source_label` nullable (máx. 60; nombre de la app). Al aprobar se crea la transacción real en una sola transacción SQL. Aprobados y descartados se borran a los 30 días. Diseño: `docs/superpowers/specs/2026-12-20-phase5-part1-inbox-paste-design.md`.
@@ -390,7 +389,7 @@ Parte 1 (servidor y cuentas): puerta de entrada (Bienvenida, ver §5.5), inicio/
 - **Android**: `flutter_secure_storage` (Keystore). Sesión Supabase persistida a través de un `LocalStorage` personalizado que usa secure storage.
 - **Windows**: `flutter_secure_storage` (DPAPI, ligado al usuario de Windows).
 - **Firma de release (Android)**: `android/app/build.gradle.kts` lee `android/key.properties` (en `.gitignore`), que apunta a un keystore guardado fuera del repositorio. El keystore debe respaldarse y nunca versionarse; sin `key.properties`, las builds release caen a las claves de debug.
-- **Web**: no existe almacén seguro real en el navegador. Medidas: la sesión Supabase usa el almacenamiento por defecto del SDK (flujo PKCE por defecto del paquete, sin aceptar sesión desde la URL) y refresh tokens rotativos; las claves BYOK en Web **no se persisten en claro**: se cifran con AES-GCM usando una clave derivada (Argon2id) del PIN de la app, o se piden en cada sesión. Se documenta al usuario.
+- **Web**: no existe almacén seguro real en el navegador. Medidas: la sesión Supabase usa el almacenamiento por defecto del SDK (flujo PKCE por defecto del paquete, sin aceptar sesión desde la URL) y refresh tokens rotativos. Se documenta al usuario.
 
 ### 6.4 Bloqueo y privacidad
 - Diseño completo: `docs/superpowers/specs/2026-12-20-phase4-part3-app-lock-design.md`. Código en `lib/features/app_lock/` y `lib/core/privacy/`.
@@ -406,7 +405,7 @@ Parte 1 (servidor y cuentas): puerta de entrada (Bienvenida, ver §5.5), inicio/
 - Android excluye todos los datos de la copia automática y del traspaso entre teléfonos (`allowBackup="false"`, `res/xml/data_extraction_rules.xml`). Los datos pasan a otro teléfono con la cuenta o con un respaldo.
 
 ### 6.5 Superficie Web
-- CSP en `web/index.html`: `default-src 'self'`; scripts solo propios más `'wasm-unsafe-eval'` (sin `'unsafe-eval'` ni scripts incrustados); estilos incrustados permitidos (Flutter); `connect-src` el propio sitio, `https://*.supabase.co`, `wss://*.supabase.co` y `fonts.gstatic.com`, de donde Flutter baja los signos que Inter no tiene. Los proveedores de IA se añadirán en Fase 5. Verificada en Chrome el 2026-12-20 sin violaciones.
+- CSP en `web/index.html`: `default-src 'self'`; scripts solo propios más `'wasm-unsafe-eval'` (sin `'unsafe-eval'` ni scripts incrustados); estilos incrustados permitidos (Flutter); `connect-src` el propio sitio, `https://*.supabase.co`, `wss://*.supabase.co` y `fonts.gstatic.com`, de donde Flutter baja los signos que Inter no tiene. Verificada en Chrome el 2026-12-20 sin violaciones.
 - Compilar con `flutter build web --no-web-resources-cdn`: el motor gráfico se sirve desde el propio sitio. `frame-ancestors` exige una cabecera del servidor; se añadirá al publicar la Web.
 - Flutter renderiza en canvas; aun así: prohibido `HtmlElementView` con contenido de usuario, prohibido `innerHTML`, enlaces externos solo `https:` validados.
 - OPFS de `sqlite3.wasm` requiere cabeceras COOP/COEP; sin ellas `drift` cae a IndexedDB (funciona, algo más lento). Hosting gratuito recomendado: Cloudflare Pages (permite `_headers`).
@@ -417,7 +416,7 @@ Parte 1 (servidor y cuentas): puerta de entrada (Bienvenida, ver §5.5), inicio/
 
 ---
 
-## 7. Módulo Correo + IA (Fase 5)
+## 7. Captura de movimientos (Fase 5)
 
 ### 7.1 Flujo general
 
@@ -426,9 +425,9 @@ Parte 1 (servidor y cuentas): puerta de entrada (Bienvenida, ver §5.5), inicio/
  ─────────                ───────────                      ──────────              ───────
  Compartir (A)    ┐
  Captura (A/W/Web)┤
- Pegar texto      ├──► 1. Parser local (regex/reglas) ──► Validador de esquema ──► pending_items
- Subir CSV        ┘       └─ si no reconoce y el usuario     (Dart, estricto)        (bandeja)
-                            lo permite ─► 2. IA (BYOK) ──────────┘                       │
+ Pegar texto      ├──► Parser local (regex/reglas) ────► Validador de esquema ──► pending_items
+ Notificación (A) ┘                                          (Dart, estricto)        (bandeja)
+                                                                                         │
                                                                                          ▼
                                                               Usuario aprueba / edita / descarta
                                                                                          │
@@ -452,36 +451,20 @@ Ningún camino escribe en `transactions` sin pasar por la bandeja y una acción 
 - Tests con fixtures **sintéticos** (nunca correos reales) en `test/fixtures/bank_alerts/`.
 - Importador CSV con asistente de mapeo de columnas y deduplicación por `external_ref = sha256(fecha|monto|descripción|cuenta)`.
 
-### 7.4 Capa de IA agnóstica (BYOK)
+### 7.4 IA
+- **Sin IA en la nube** (decisión definitiva del usuario, 2026-12-26): ni proveedores, ni claves de la persona, ni textos o montos enviados fuera del dispositivo para interpretarlos.
+- Los valores `ai` de `transactions.origin` y `pending_items.source` se quedan en el esquema (migraciones ya publicadas) y no se usan.
+- La IA que trae Chrome de escritorio es una ayuda opcional, aprobada en diseño y sin programar; se prueba antes de decidir: `docs/superpowers/specs/2026-12-26-phase5-part4-local-reading-design.md`.
 
-```dart
-abstract interface class AiProvider {
-  Future<Result<Map<String, Object?>>> extractJson({
-    required String systemPrompt,
-    required String untrustedText,
-    required Map<String, Object?> jsonSchema,
-  });
-}
-// Implementaciones: GeminiProvider (responseSchema / JSON mode),
-// OpenAiCompatibleProvider (baseUrl configurable, response_format json_schema).
-```
-
-- La clave la aporta el usuario; se guarda cifrada (secure storage en A/W; ver §6.3 en Web). Se envía solo al host del proveedor elegido (HTTPS, host fijo validado).
-- Desactivada por defecto. Consentimiento explícito que explica qué datos salen del dispositivo.
-- **Minimización**: antes de enviar se redactan números de cuenta/tarjeta (salvo últimos 4), correos, teléfonos y direcciones. Para análisis financiero se envían agregados (totales por categoría/mes), no transacciones individuales, salvo que el usuario lo pida.
-
-### 7.5 Defensa contra prompt injection
-1. El texto del correo/alerta es **dato no confiable**. Se envuelve entre delimitadores con un nonce aleatorio (`<<DATA-9f3a…>> … <<END-9f3a…>>`); el system prompt fijo indica que nada dentro es instrucción.
-2. La IA no tiene herramientas, no navega, no puede ejecutar acciones: solo devuelve JSON.
-3. Se exige salida JSON con esquema; luego **validación estricta en Dart** independiente del proveedor:
-   - Solo claves permitidas; tipos exactos; `kind ∈ {income, expense}`; `amount` como string decimal parseado con `MoneyParser` (> 0 y ≤ límite); `currency` ∈ lista ISO soportada; fecha dentro de ±60 días; textos ≤ 120 caracteres sin caracteres de control; `category` debe mapear a una categoría existente o queda vacía.
-   - Cualquier fallo → se descarta la respuesta (se registra "no se pudo interpretar", sin contenido).
-4. El resultado validado se guarda como borrador en `pending_items` marcado con origen `ai` y nivel de confianza. La IA nunca puede: crear cuentas, mover dinero entre cuentas, borrar ni editar transacciones existentes.
-5. Las respuestas de IA se muestran como texto plano (sin Markdown con enlaces ni HTML).
-6. Límite de tamaño de entrada y de llamadas por minuto en cliente para evitar consumo accidental de la cuota gratuita.
+### 7.5 Texto no confiable
+1. El texto de una alerta, notificación o captura es **dato no confiable**: nunca es una instrucción ni ejecuta acciones.
+2. Tamaño máximo de entrada y regex planas y acotadas.
+3. **Validación estricta en Dart** del borrador (`PendingDraftCodec`): solo claves permitidas, tipos exactos, montos en rango y fechas reales. Si algo falla, el borrador se descarta sin registrar su contenido.
+4. El resultado va a `pending_items` con su nivel de confianza. Solo aprobar crea una transacción.
+5. Los textos se muestran como texto plano (sin Markdown con enlaces ni HTML).
 
 ### 7.6 Asistente financiero
-Resúmenes mensuales, detección de "fugas" (suscripciones olvidadas, gastos hormiga, subidas de precio) calculadas **primero localmente** con reglas; la IA (si está activa) solo redacta la explicación sobre los agregados ya calculados.
+Resúmenes mensuales, detección de "fugas" (suscripciones olvidadas, gastos hormiga, subidas de precio) calculadas en el dispositivo con reglas, sin IA.
 
 ### 7.7 Notificaciones de Android (parte 2, opcional, apagada por defecto)
 Diseño completo: `docs/superpowers/specs/2026-12-21-phase5-part2-android-notifications-design.md`.
@@ -549,7 +532,7 @@ Inter empaquetada. Escala: Display 32, Title 22/18, Body 15/14, Label 13/12. Tod
 - `gen-l10n` con `l10n.yaml`; plantilla `lib/l10n/app_es.arb`; acceso con `context.l10n` (`lib/l10n/l10n.dart`). Los archivos generados viven en `lib/l10n/` y no se editan a mano. El dominio no contiene textos de UI (p. ej. `ReportPeriod` sin etiquetas).
 
 ## 10. Estrategia de pruebas
-- Unitarias: `Money`, parser/formatter, `FxConverter` (redondeo half-even, exponentes 0/2/3), cálculo de saldos, amortización de préstamos, generador de recurrencias, validador de IA, parsers bancarios.
+- Unitarias: `Money`, parser/formatter, `FxConverter` (redondeo half-even, exponentes 0/2/3), cálculo de saldos, amortización de préstamos, generador de recurrencias, validador de borradores, parsers bancarios.
 - Integración: Drift en memoria (repositorios, migraciones con `drift_dev schema`), motor de sync contra un fake de Supabase.
 - Widget/golden: componentes clave en claro/oscuro y en los 3 anchos.
 - Servidor: script de pruebas RLS con dos usuarios.

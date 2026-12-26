@@ -45,12 +45,13 @@ Si una decisión contradice esos documentos, se actualiza el documento primero.
 ## Seguridad (regla dura)
 
 - Cero secretos en el código. Config vía `--dart-define-from-file=env/<entorno>.json` (en `.gitignore`). En cliente solo va la clave pública/anon de Supabase; **jamás** la `service_role`.
-- Tokens, PIN hash y claves BYOK solo en `flutter_secure_storage` (ver limitaciones Web en ARCHITECTURE §6).
+- Tokens y PIN hash solo en `flutter_secure_storage` (ver limitaciones Web en ARCHITECTURE §6).
 - Supabase: RLS activo en todas las tablas (`auth.uid() = user_id`). Sin `DELETE` desde cliente (borrado lógico).
 - Solo consultas parametrizadas (API tipada de Drift / query builder de Supabase). Prohibido concatenar SQL.
 - Validar toda entrada en cliente (dominio) y servidor (`CHECK` + triggers).
 - Logs: usar `AppLogger`, nunca `print`. Nada de montos, nombres de cuentas, correos, tokens ni trazas en logs de release.
-- Contenido de correos, CSV importados y respuestas de IA = **no confiable**. La IA solo devuelve JSON validado contra esquema; todo lo detectado va a la bandeja "Pendientes de revisión", nunca directo al libro.
+- Sin IA en la nube: ni proveedores ni claves de IA (decisión del usuario, 2026-12-26).
+- Contenido de alertas, capturas, CSV importados y respuestas de una IA del dispositivo = **no confiable** y se valida contra un esquema estricto; todo lo detectado va a la bandeja "Pendientes de revisión", nunca directo al libro.
 - Exportación CSV: neutralizar celdas que empiecen por `= + - @ \t \r` (CSV injection).
 
 ## Diseño
@@ -69,5 +70,5 @@ Si una decisión contradice esos documentos, se actualiza el documento primero.
 - Entidades con `freezed`; JSON con `json_serializable`. No editar archivos `*.g.dart` / `*.freezed.dart`.
 - IDs: UUID v7 generados en cliente. Fechas: UTC en ms (`int`) + `occurredOn` local `YYYY-MM-DD` para reportes.
 - Widgets `const` cuando se pueda; nada de lógica de negocio en `build`.
-- Tests: `test/` espeja `lib/`. Obligatorios para `core/money`, cálculo de saldos, sync, parsers de correo y validador de IA.
+- Tests: `test/` espeja `lib/`. Obligatorios para `core/money`, cálculo de saldos, sync, parsers de alertas y validador de borradores.
 - Widget tests con Drift: `NativeDatabase.memory()` + override de `appDatabaseProvider`. Las lecturas directas a la DB y `db.close()` se hacen bombeando el reloj fake (ver helpers en `test/app_smoke_test.dart`); `runAsync` se cuelga.
