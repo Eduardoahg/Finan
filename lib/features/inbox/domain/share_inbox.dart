@@ -1,4 +1,5 @@
 import '../../../core/result/result.dart';
+import 'image_text_reader.dart';
 
 /// What another app shared to Finan.
 sealed class SharedPayload {
@@ -22,8 +23,9 @@ abstract interface class ShareInbox {
   /// The shared item waiting on the native side, once: it is forgotten after.
   Future<SharedPayload?> takePending();
 
-  /// Text of the pending shared image. Failures are [ImageTextFailure].
-  Future<Result<String>> readSharedImage();
+  /// Lines of the pending shared image with their position. Failures are
+  /// [ImageTextFailure].
+  Future<Result<List<TextLine>>> readSharedImage();
 
   /// Fires when something is shared while the app is running.
   Stream<void> get onShared;

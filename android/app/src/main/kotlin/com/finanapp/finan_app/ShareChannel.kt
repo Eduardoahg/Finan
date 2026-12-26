@@ -10,7 +10,8 @@ import java.util.concurrent.Executors
 
 /**
  * Channel `finan/share`: hands Dart what [ShareReceiverActivity] kept and
- * reads the text of shared images (their bytes are already in memory).
+ * reads shared images (their bytes are already in memory):
+ * `readSharedImage` returns their lines with their position.
  * Native calls `onShared` (no arguments) when something new arrives.
  * Nothing shared is logged.
  */
@@ -50,7 +51,7 @@ class ShareChannel(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
                     answerOcr(io, main, result) {
                         try {
                             ref.image.failure?.let { throw OcrFailure(it) }
-                            ImageOcr.read(ref.image.bytes ?: throw OcrFailure("unreadable"))
+                            ImageOcr.readLines(ref.image.bytes ?: throw OcrFailure("unreadable"))
                         } finally {
                             SharedHolder.dropImage(ref)
                         }

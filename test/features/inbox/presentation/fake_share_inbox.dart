@@ -1,16 +1,17 @@
 import 'dart:async';
 
 import 'package:finan_app/core/result/result.dart';
+import 'package:finan_app/features/inbox/domain/image_text_reader.dart';
 import 'package:finan_app/features/inbox/domain/share_inbox.dart';
 
-/// In-memory [ShareInbox]: hands out [pending] once and reads a fixed image text.
+/// In-memory [ShareInbox]: hands out [pending] once and reads fixed image lines.
 class FakeShareInbox implements ShareInbox {
-  FakeShareInbox({this.supported = true, this.pending, this.readResult = const Ok('')});
+  FakeShareInbox({this.supported = true, this.pending, this.readResult = const Ok([])});
 
   @override
   final bool supported;
   SharedPayload? pending;
-  Result<String> readResult;
+  Result<List<TextLine>> readResult;
 
   int takeCalls = 0;
   int readCalls = 0;
@@ -32,7 +33,7 @@ class FakeShareInbox implements ShareInbox {
   }
 
   @override
-  Future<Result<String>> readSharedImage() async {
+  Future<Result<List<TextLine>>> readSharedImage() async {
     readCalls++;
     return readResult;
   }

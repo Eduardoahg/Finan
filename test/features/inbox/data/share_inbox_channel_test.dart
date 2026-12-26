@@ -1,5 +1,6 @@
 import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/features/inbox/data/share_inbox_channel.dart';
+import 'package:finan_app/features/inbox/domain/image_text_reader.dart';
 import 'package:finan_app/features/inbox/domain/share_inbox.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -38,7 +39,7 @@ void main() {
     final c = MethodChannelShareInbox();
     expect(c.supported, isFalse);
     expect(await c.takePending(), isNull);
-    expect(await c.readSharedImage(), isA<Err<String>>());
+    expect(await c.readSharedImage(), isA<Err<List<TextLine>>>());
     expect(await c.onShared.isEmpty, isTrue);
     await c.clear();
     expect(calls, isEmpty);
@@ -85,10 +86,48 @@ void main() {
     expect(await MethodChannelShareInbox().takePending(), isNull);
   });
 
-  test('readSharedImage returns the text', () async {
-    mock((_) async => 'RD\$ 900');
+  const line = {'text': 'RD\$ 900', 'left': 1, 'top': 2, 'right': 30, 'bottom': 22, 'slope': -4};
+
+  Future<ImageTextError> readError(Object? answer) async {
+    mock((_) async => answer);
     final r = await MethodChannelShareInbox().readSharedImage();
-    expect((r as Ok<String>).value, 'RD\$ 900');
+    return ((r as Err<List<TextLine>>).failure as ImageTextFailure).reason;
+  }
+
+  test('readSharedImage returns the lines with their position', () async {
+    mock((_) async => [line]);
+    final r = await MethodChannelShareInbox().readSharedImage();
+    final found = (r as Ok<List<TextLine>>).value.single;
+    expect(found.text, 'RD\$ 900');
+    expect((found.left, found.top, found.right, found.bottom, found.slope), (1, 2, 30, 22, -4));
+  });
+
+  test('readSharedImage rejects bad data as unreadable', () async {
+    for (final bad in <Object?>[
+      null,
+      'RD\$ 900',
+      42,
+      ['RD\$ 900'],
+      [<Object?, Object?>{}],
+      [
+        {...line, 'left': '1'},
+      ],
+      [
+        {...line}..remove('slope'),
+      ],
+    ]) {
+      expect(await readError(bad), ImageTextError.unreadable, reason: '$bad');
+    }
+  });
+
+  test('readSharedImage with only blank lines is noText', () async {
+    expect(await readError(<Object?>[]), ImageTextError.noText);
+    expect(
+      await readError([
+        {...line, 'text': '  '},
+      ]),
+      ImageTextError.noText,
+    );
   });
 
   test('readSharedImage maps error codes to ImageTextFailure', () async {
@@ -101,7 +140,7 @@ void main() {
     ]) {
       mock((_) async => throw PlatformException(code: code));
       final r = await c.readSharedImage();
-      expect(((r as Err<String>).failure as ImageTextFailure).reason, reason, reason: code);
+      expect(((r as Err<List<TextLine>>).failure as ImageTextFailure).reason, reason, reason: code);
     }
   });
 

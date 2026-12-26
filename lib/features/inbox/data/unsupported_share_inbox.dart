@@ -1,4 +1,5 @@
 import '../../../core/result/result.dart';
+import '../domain/image_text_reader.dart';
 import '../domain/share_inbox.dart';
 
 /// Used where nothing can be shared to Finan.
@@ -10,7 +11,7 @@ final class UnsupportedShareInbox implements ShareInbox {
   Future<SharedPayload?> takePending() async => null;
 
   @override
-  Future<Result<String>> readSharedImage() async =>
+  Future<Result<List<TextLine>>> readSharedImage() async =>
       const Err(ImageTextFailure(ImageTextError.unreadable));
 
   @override

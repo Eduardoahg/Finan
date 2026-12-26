@@ -5,16 +5,19 @@ import 'package:flutter/services.dart';
 
 import '../../../core/logging/app_logger.dart';
 import '../../../core/result/result.dart';
+import '../domain/image_text_reader.dart';
 import '../domain/readers/alert_reader.dart';
 import '../domain/share_inbox.dart';
+import 'image_text_reader_channel.dart';
 
 /// [ShareInbox] over the `finan/share` method channel (Android only).
 ///
 /// Native contract: `takePending` returns `null`, `{type: 'text', text}` or
-/// `{type: 'image'}` once and forgets it; `readSharedImage` returns the text
-/// or fails with a `PlatformException` coded `tooLarge`, `unreadable` or
-/// `noText`; native calls `onShared` (no arguments) when something is shared
-/// while the app runs. Nothing shared is ever logged.
+/// `{type: 'image'}` once and forgets it; `readSharedImage` returns a list of
+/// maps (`text`, `left`, `top`, `right`, `bottom`, `slope`), as `readLines` of
+/// `finan/ocr`, or fails with a `PlatformException` coded `tooLarge`,
+/// `unreadable` or `noText`; native calls `onShared` (no arguments) when
+/// something is shared while the app runs. Nothing shared is ever logged.
 class MethodChannelShareInbox implements ShareInbox {
   MethodChannelShareInbox({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel('finan/share') {
@@ -76,12 +79,16 @@ class MethodChannelShareInbox implements ShareInbox {
   }
 
   @override
-  Future<Result<String>> readSharedImage() async {
+  Future<Result<List<TextLine>>> readSharedImage() async {
     if (!supported) return const Err(ImageTextFailure(ImageTextError.unreadable));
     try {
-      final text = await _channel.invokeMethod<String>('readSharedImage');
-      if (text == null) return const Err(ImageTextFailure(ImageTextError.unreadable));
-      return Ok(text);
+      final found = await _channel.invokeListMethod<Map<Object?, Object?>>('readSharedImage');
+      if (found == null) return const Err(ImageTextFailure(ImageTextError.unreadable));
+      final lines = textLinesOf(found);
+      if (lines.every((l) => l.text.trim().isEmpty)) {
+        return const Err(ImageTextFailure(ImageTextError.noText));
+      }
+      return Ok(lines);
     } on PlatformException catch (e) {
       return Err(
         ImageTextFailure(switch (e.code) {

@@ -12,6 +12,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../../backup/presentation/file_io.dart';
+import '../domain/alert_image_text.dart';
 import '../domain/image_text_reader.dart';
 import '../domain/inbox_repository.dart';
 import '../domain/readers/alert_reader.dart';
@@ -123,13 +124,16 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
   }
 
   /// Shows the outcome of reading an image: the text, or why there is none.
-  Future<void> _showReadResult(Result<String> r, {required bool shared}) async {
+  Future<void> _showReadResult(Result<List<TextLine>> r, {required bool shared}) async {
     final l10n = context.l10n;
     switch (r) {
-      case Ok(:final value) when value.trim().isNotEmpty:
-        await _fillAsking(value, fromImage: true);
-      case Ok():
-        setState(() => _notice = shared ? l10n.inboxShareNoText : l10n.inboxOcrNoText);
+      case Ok(:final value):
+        final text = AlertImageText.compose(value);
+        if (text.trim().isNotEmpty) {
+          await _fillAsking(text, fromImage: true);
+        } else {
+          setState(() => _notice = shared ? l10n.inboxShareNoText : l10n.inboxOcrNoText);
+        }
       case Err(failure: ImageTextFailure(:final reason)):
         setState(() => _notice = _messageFor(l10n, reason, shared: shared));
       case Err():
@@ -204,7 +208,7 @@ class _PasteAlertPageState extends ConsumerState<PasteAlertPage> {
       _picking = false;
       _reading = true;
     });
-    final r = await _reader.read(bytes);
+    final r = await _reader.readLines(bytes);
     if (!mounted) return;
     setState(() => _reading = false);
     await _showReadResult(r, shared: false);

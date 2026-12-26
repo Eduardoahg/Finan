@@ -7,7 +7,8 @@ import 'package:finan_app/core/db/app_database.dart';
 import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/features/backup/presentation/file_io.dart';
-import 'package:finan_app/features/inbox/domain/image_text_reader.dart' show kMaxImageBytes;
+import 'package:finan_app/features/inbox/domain/image_text_reader.dart'
+    show TextLine, kMaxImageBytes;
 import 'package:finan_app/features/inbox/domain/inbox_repository.dart';
 import 'package:finan_app/features/inbox/presentation/paste_alert_args.dart';
 import 'package:finan_app/features/inbox/presentation/paste_alert_incoming.dart';
@@ -35,6 +36,25 @@ class Host extends StatelessWidget {
     builder: (_, v, _) => PasteAlertPage(args: v),
   );
 }
+
+/// The movement table of a screenshot, with two cells wrapped onto two lines.
+const popularTable = [
+  TextLine('Monto', left: 20, top: 100, right: 80, bottom: 120),
+  TextLine('Moneda', left: 130, top: 100, right: 200, bottom: 120),
+  TextLine('Fecha', left: 250, top: 100, right: 310, bottom: 120),
+  TextLine('Comercio', left: 370, top: 100, right: 460, bottom: 120),
+  TextLine('Estatus', left: 520, top: 100, right: 590, bottom: 120),
+  TextLine(r'RD$450.25', left: 20, top: 150, right: 110, bottom: 170),
+  TextLine('Peso', left: 130, top: 138, right: 175, bottom: 158),
+  TextLine('dominicano', left: 130, top: 162, right: 225, bottom: 182),
+  TextLine('15/12/2026', left: 250, top: 150, right: 350, bottom: 170),
+  TextLine('TIENDA', left: 370, top: 138, right: 440, bottom: 158),
+  TextLine('EJEMPLO', left: 370, top: 162, right: 455, bottom: 182),
+  TextLine('Aprobada', left: 520, top: 150, right: 600, bottom: 170),
+];
+const popularText =
+    'Monto | Moneda | Fecha | Comercio | Estatus\n'
+    r'RD$450.25 | Peso dominicano | 15/12/2026 | TIENDA EJEMPLO | Aprobada';
 
 /// Records `addFromPaste`; nothing else is expected to be called.
 class _RecordingRepo implements InboxRepository {
@@ -117,7 +137,7 @@ void main() {
   });
 
   testWidgets('shared image args read the image and fill the field', (tester) async {
-    final share = FakeShareInbox(readResult: const Ok('RD\$ 900'));
+    final share = FakeShareInbox(readResult: readText('RD\$ 900'));
     final db = await pumpPage(tester, args: PasteAlertArgs.sharedImage(), share: share);
     expect(share.readCalls, 1);
     expect(fieldText(tester), 'RD\$ 900');
@@ -157,7 +177,7 @@ void main() {
   });
 
   testWidgets('reading a screenshot fills the field and shows the check notice', (tester) async {
-    final reader = FakeImageTextReader(result: const Ok('RD\$ 250 Compra'));
+    final reader = FakeImageTextReader(lines: readText('RD\$ 250 Compra'));
     final db = await pumpPage(
       tester,
       reader: reader,
@@ -167,6 +187,24 @@ void main() {
     expect(reader.lastBytes, png);
     expect(fieldText(tester), 'RD\$ 250 Compra');
     expect(find.text(l10n(tester).inboxOcrCheckNumbers), findsOneWidget);
+    await close(tester, db);
+  });
+
+  testWidgets('a screenshot of the Popular table fills one row', (tester) async {
+    final db = await pumpPage(
+      tester,
+      reader: FakeImageTextReader(lines: const Ok(popularTable)),
+      files: FakeFileIo(image: png),
+    );
+    await tapOcr(tester);
+    expect(fieldText(tester), popularText);
+    await close(tester, db);
+  });
+
+  testWidgets('a shared screenshot of the Popular table fills one row', (tester) async {
+    final share = FakeShareInbox(readResult: const Ok(popularTable));
+    final db = await pumpPage(tester, args: PasteAlertArgs.sharedImage(), share: share);
+    expect(fieldText(tester), popularText);
     await close(tester, db);
   });
 
@@ -180,7 +218,7 @@ void main() {
   });
 
   testWidgets('reading a screenshot over typed text asks before replacing', (tester) async {
-    final reader = FakeImageTextReader(result: const Ok('de la captura'));
+    final reader = FakeImageTextReader(lines: readText('de la captura'));
     final db = await pumpPage(
       tester,
       reader: reader,
@@ -220,7 +258,7 @@ void main() {
       ImageTextError.needsConnection: (l) => l.inboxOcrNeedsConnection,
     };
     for (final entry in cases.entries) {
-      final reader = FakeImageTextReader(result: Err(ImageTextFailure(entry.key)));
+      final reader = FakeImageTextReader(lines: Err(ImageTextFailure(entry.key)));
       final db = await pumpPage(
         tester,
         reader: reader,
@@ -242,7 +280,7 @@ void main() {
 
   testWidgets('reading a screenshot never adds a pending item', (tester) async {
     final repo = _RecordingRepo();
-    final reader = FakeImageTextReader(result: const Ok('RD\$ 1'));
+    final reader = FakeImageTextReader(lines: readText('RD\$ 1'));
     final db = await pumpPage(
       tester,
       reader: reader,
@@ -293,7 +331,7 @@ void main() {
   });
 
   testWidgets('a second shared image while open triggers a new read', (tester) async {
-    final share = FakeShareInbox(readResult: const Ok('RD\$ 1'));
+    final share = FakeShareInbox(readResult: readText('RD\$ 1'));
     final db = await pumpPage(tester, args: PasteAlertArgs.sharedImage(), share: share);
     expect(share.readCalls, 1);
     argsNotifier.value = PasteAlertArgs.sharedImage();
@@ -312,12 +350,12 @@ void main() {
     await tester.pump();
     // Still reading the first one: the second is held, not dropped.
     expect(share.readCalls, 1);
-    share.gates.first.complete(const Ok('RD\$ 1'));
+    share.gates.first.complete(readText('RD\$ 1'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(fieldText(tester), 'RD\$ 1');
     expect(share.readCalls, 2);
-    share.gates.last.complete(const Ok('RD\$ 1'));
+    share.gates.last.complete(readText('RD\$ 1'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(share.readCalls, 2);
@@ -325,7 +363,7 @@ void main() {
   });
 
   testWidgets('a shared image arriving while the picker is open is read after it', (tester) async {
-    final share = FakeShareInbox(readResult: const Ok('RD\$ 7'));
+    final share = FakeShareInbox(readResult: readText('RD\$ 7'));
     final files = _GatedFileIo();
     final db = await pumpPage(tester, share: share, reader: FakeImageTextReader(), files: files);
     await tapOcr(tester);
@@ -344,8 +382,8 @@ void main() {
   testWidgets('a shared image arriving during a screenshot read is read after, once', (
     tester,
   ) async {
-    final share = FakeShareInbox(readResult: const Ok('RD\$ 8'));
-    final gate = Completer<Result<String>>();
+    final share = FakeShareInbox(readResult: readText('RD\$ 8'));
+    final gate = Completer<Result<List<TextLine>>>();
     final db = await pumpPage(
       tester,
       share: share,
@@ -356,7 +394,7 @@ void main() {
     argsNotifier.value = PasteAlertArgs.sharedImage();
     await tester.pump();
     expect(share.readCalls, 0);
-    gate.complete(const Ok('de la captura'));
+    gate.complete(readText('de la captura'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     // The screenshot text stays; the shared image asks before replacing it.
@@ -373,7 +411,7 @@ void main() {
   });
 
   testWidgets('the screenshot button is disabled while a read is running', (tester) async {
-    final gate = Completer<Result<String>>();
+    final gate = Completer<Result<List<TextLine>>>();
     final reader = _SlowReader(gate);
     final db = await pumpPage(
       tester,
@@ -385,7 +423,7 @@ void main() {
       find.widgetWithText(OutlinedButton, l10n(tester).inboxOcrButton),
     );
     expect(button.onPressed, isNull);
-    gate.complete(const Ok('listo'));
+    gate.complete(readText('listo'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(fieldText(tester), 'listo');
@@ -395,20 +433,20 @@ void main() {
 
 class _SlowReader extends FakeImageTextReader {
   _SlowReader(this.gate);
-  final Completer<Result<String>> gate;
+  final Completer<Result<List<TextLine>>> gate;
 
   @override
-  Future<Result<String>> read(Uint8List bytes) => gate.future;
+  Future<Result<List<TextLine>>> readLines(Uint8List bytes) => gate.future;
 }
 
 /// Each `readSharedImage` waits for the test to complete its gate.
 class _GatedShareInbox extends FakeShareInbox {
-  final gates = <Completer<Result<String>>>[];
+  final gates = <Completer<Result<List<TextLine>>>>[];
 
   @override
-  Future<Result<String>> readSharedImage() {
+  Future<Result<List<TextLine>>> readSharedImage() {
     readCalls++;
-    final gate = Completer<Result<String>>();
+    final gate = Completer<Result<List<TextLine>>>();
     gates.add(gate);
     return gate.future;
   }

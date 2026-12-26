@@ -5,6 +5,20 @@ import '../../../core/logging/app_logger.dart';
 import '../../../core/result/result.dart';
 import '../domain/image_text_reader.dart';
 
+/// The lines of a native `readLines` answer. Throws on a missing key or a wrong
+/// type, so call it where that ends as [ImageTextError.unreadable].
+List<TextLine> textLinesOf(List<Map<Object?, Object?>> found) => [
+  for (final line in found)
+    TextLine(
+      line['text']! as String,
+      left: line['left']! as int,
+      top: line['top']! as int,
+      right: line['right']! as int,
+      bottom: line['bottom']! as int,
+      slope: line['slope']! as int,
+    ),
+];
+
 /// [ImageTextReader] over the `finan/ocr` method channel (Android and
 /// Windows, both read on the device).
 ///
@@ -36,17 +50,7 @@ final class MethodChannelImageTextReader extends ImageTextReader {
   Future<Result<List<TextLine>>> readLines(Uint8List bytes) => _call(bytes, () async {
     final found = await _channel.invokeListMethod<Map<Object?, Object?>>('readLines', bytes);
     if (found == null) return const Err(ImageTextFailure(ImageTextError.unreadable));
-    final lines = [
-      for (final line in found)
-        TextLine(
-          line['text']! as String,
-          left: line['left']! as int,
-          top: line['top']! as int,
-          right: line['right']! as int,
-          bottom: line['bottom']! as int,
-          slope: line['slope']! as int,
-        ),
-    ];
+    final lines = textLinesOf(found);
     if (lines.every((l) => l.text.trim().isEmpty)) {
       return const Err(ImageTextFailure(ImageTextError.noText));
     }
