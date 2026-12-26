@@ -388,6 +388,24 @@ void main() {
       expect(await storedCategory(await paste(alert(200, day: '02'))), fun);
     });
 
+    test('a correction after one expense is the next suggestion', () async {
+      await spend(food);
+      final id = await paste(alert(100));
+      expect(await storedCategory(id), food);
+      await inbox.approve(
+        id,
+        edited: TransactionDraft(
+          kind: TransactionKind.expense,
+          accountId: cardId,
+          amountMinor: 10000,
+          occurredAt: DateTime(2026, 12, 1, 12),
+          description: shop,
+          categoryId: fun,
+        ),
+      );
+      expect(await storedCategory(await paste(alert(200, day: '02'))), fun);
+    });
+
     test('an edit with no category stays without it', () async {
       await spend(food);
       final id = await paste(alert(100));

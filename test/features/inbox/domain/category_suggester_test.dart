@@ -23,8 +23,14 @@ void main() {
     expect(_pick(['a', 'b', 'a']), 'a');
   });
 
+  test('with only two expenses, a correction wins', () {
+    expect(_pick(['b', 'a']), 'b');
+    expect(_pick(['b', 'b', 'a']), 'b');
+    // One odd purchase does not change a settled shop.
+    expect(_pick(['b', 'a', 'a']), 'a');
+  });
+
   test('no clear category', () {
-    expect(_pick(['a', 'b']), isNull);
     expect(_pick(['a', 'b', 'c']), isNull);
     expect(_pick(['b', 'c', 'a', 'a', 'a', 'a']), isNull);
   });

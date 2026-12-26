@@ -465,7 +465,7 @@ Ningún camino escribe en `transactions` sin pasar por la bandeja y una acción 
 2. Tamaño máximo de entrada y regex planas y acotadas.
 3. **Validación estricta en Dart** del borrador (`PendingDraftCodec`): solo claves permitidas, tipos exactos, montos en rango y fechas reales. Si algo falla, el borrador se descarta sin registrar su contenido.
 4. El resultado va a `pending_items` con su nivel de confianza. Solo aprobar crea una transacción.
-   - **Categoría sugerida (0.9.2)**: solo en gastos con comercio (nunca por el nombre del canal). Se compara con la descripción y la contraparte de los gastos anteriores con categoría activa, sin distinguir mayúsculas ni espacios repetidos. Se propone si es la única usada o si aparece en al menos 2 de los 3 gastos más recientes de ese comercio. Se guarda en el borrador y, si al mostrar o aprobar ya no es una categoría de gasto activa, cuenta como ninguna. Lo elegido en «Editar» manda, también «Sin categoría».
+   - **Categoría sugerida (0.9.2)**: solo en gastos con comercio (nunca por el nombre del canal). Se compara con la descripción y la contraparte de los gastos anteriores con categoría activa, sin distinguir mayúsculas ni espacios repetidos. Con uno o dos gastos de ese comercio se propone la categoría del más reciente, así una corrección cuenta enseguida; con más, la que aparece en al menos 2 de los 3 más recientes. Se guarda en el borrador y, si al mostrar o aprobar ya no es una categoría de gasto activa, cuenta como ninguna. Lo elegido en «Editar» manda, también «Sin categoría».
 5. Los textos se muestran como texto plano (sin Markdown con enlaces ni HTML).
 
 ### 7.6 Asistente financiero

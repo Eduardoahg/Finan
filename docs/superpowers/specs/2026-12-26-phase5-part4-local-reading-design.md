@@ -81,7 +81,7 @@ La tabla del Popular en capturas está probada con líneas simuladas, no con cap
 ### Paso 2. Categoría sugerida
 
 - Solo gastos. Se busca el comercio (sin distinguir mayúsculas ni espacios repetidos) en los gastos anteriores con categoría.
-- Se propone la categoría si es la única usada, o si aparece en al menos 2 de los 3 gastos más recientes de ese comercio. Si no, queda vacía.
+- Se propone la categoría que aparece en al menos 2 de los 3 gastos más recientes de ese comercio. Si solo hay uno o dos, la del más reciente (cambio pedido por el usuario el 2026-12-26). Si no, queda vacía.
 - Se guarda en el borrador al crearlo, para que se apruebe lo que se vio. `PendingDraftCodec` pasa a la versión 2 con `categoryId` opcional y sigue leyendo la 1. Sin cambio de esquema en la base.
 - La bandeja la muestra como «Categoría sugerida» y se puede cambiar en Editar. Si la categoría ya no existe al aprobar, se guarda sin categoría.
 - Aprende sola: corregirla cambia el historial, que es de donde sale la siguiente sugerencia.
@@ -112,6 +112,6 @@ Paso 1, paso 2 y paso 3, cada uno terminado y probado por separado. Los pasos 1 
 ## Decisiones de Claude, aprobadas con el diseño
 
 - La IA solo completa campos vacíos y va apagada por defecto.
-- La regla de 2 de los 3 gastos más recientes.
+- La regla de 2 de los 3 gastos más recientes (con uno o dos gastos, decisión del usuario: la del más reciente).
 - Windows queda fuera de la ayuda de IA por ahora.
 - La medida mínima para seguir con el paso 3.
