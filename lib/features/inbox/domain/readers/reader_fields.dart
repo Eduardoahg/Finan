@@ -35,13 +35,15 @@ abstract final class ReaderFields {
     // Masks: `*1234`, `...1234`, `…1234`, `x1234`.
     RegExp(r'(?:\*{1,8}|\.{3}|…)\s?(\d{4})\b(?![.,]\d)'),
     RegExp(r'\b[xX](\d{4})\b(?![.,]\d)'),
-    // Right after the word, unless the digits read as an amount.
+    // Right after the word, unless the digits read as an amount. A currency
+    // followed by a number starts the next amount, so it does not count.
     RegExp(
       r'\b(?:cuenta|tarjeta)'
       r'(?:\s{1,3}(?:de\s{1,3}(?:ahorros?|cr[eé]dito|d[eé]bito|n[oó]mina)'
       r'|corriente))?'
       r'\s{1,3}(\d{4})(?!\d|[.,/-]\d)'
-      r'(?!\s{0,3}(?:\$|RD\$|US\$|(?:DOP|USD|EUR|pesos?|d[oó]lar(?:es)?|euros?)\b))',
+      r'(?!\s{0,3}(?:\$|RD\$|US\$|(?:DOP|USD|EUR|pesos?|d[oó]lar(?:es)?|euros?)\b)'
+      r'(?!\s{0,3}\d))',
       caseSensitive: false,
     ),
   ];

@@ -13,6 +13,11 @@ const found = {
   'Tarjeta 7777. 01/12/2026': '7777',
   'en tu cuenta de ahorro 9911': '9911',
   'tarjeta ****1234, terminada en 1234': '1234', // same card twice
+  // The currency starts the next amount.
+  r'tarjeta 1234 RD$500.00': '1234',
+  r'tarjeta 1234 RD$ 500.00': '1234',
+  'tarjeta 1234 DOP 500.00': '1234',
+  'cuenta 1234 USD 20.00': '1234',
 };
 const missing = [
   'Pago 2026 recibido',
@@ -20,6 +25,7 @@ const missing = [
   'Abono a cuenta 1500.00',
   'cuenta 1,500.00',
   'tarjeta 5000 DOP',
+  r'tarjeta 5000 RD$.',
   'cuenta 0012345678',
   'De la cuenta 1111 a la cuenta 2222', // two accounts
 ];
