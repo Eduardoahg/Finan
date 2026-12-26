@@ -30,20 +30,23 @@ abstract final class ReaderFields {
 
   /// Each pattern captures the four digits of a card or account ending.
   static final _last4 = [
-    RegExp(r'terminad[ao]\s{0,3}(?:en\s{0,3})?(\d{4})\b(?![.,]\d)', caseSensitive: false),
-    RegExp(r'\bending\s{1,3}(?:in\s{1,3})?(\d{4})\b(?![.,]\d)', caseSensitive: false),
-    // Masks: `*1234`, `...1234`, `…1234`, `x1234`.
-    RegExp(r'(?:\*{1,8}|\.{3}|…)\s?(\d{4})\b(?![.,]\d)'),
-    RegExp(r'\b[xX](\d{4})\b(?![.,]\d)'),
-    // Right after the word, unless the digits read as an amount. A currency
-    // followed by a number starts the next amount, so it does not count.
+    RegExp(r'terminad[ao]\s{0,3}(?:en\s{0,3})?(\d{4})\b(?![.,/-]\d)', caseSensitive: false),
+    RegExp(r'\bending\s{1,3}(?:in\s{1,3})?(\d{4})\b(?![.,/-]\d)', caseSensitive: false),
+    // Masks: `*1234`, `...1234`, `…1234`, `x1234`. A `*` after the digits is
+    // chat bold, and a space after an ellipsis is just the next sentence.
+    RegExp(r'(?:\*{1,8}\s?|\.{3}|…)(\d{4})\b(?!\*|[.,/-]\d)'),
+    RegExp(r'\b[xX](\d{4})\b(?![.,/-]\d)'),
+    // Right after the word, unless it is a statement (`estado de cuenta`) or
+    // the digits read as an amount or as the first group of a full number. A
+    // currency sign or code followed by a number starts the next amount, so
+    // it does not count; a currency word always belongs to the digits.
     RegExp(
-      r'\b(?:cuenta|tarjeta)'
+      r'(?<!\bestados?\s{1,3}de\s{1,3})\b(?:cuenta|tarjeta)'
       r'(?:\s{1,3}(?:de\s{1,3}(?:ahorros?|cr[eé]dito|d[eé]bito|n[oó]mina)'
       r'|corriente))?'
-      r'\s{1,3}(\d{4})(?!\d|[.,/-]\d)'
-      r'(?!\s{0,3}(?:\$|RD\$|US\$|(?:DOP|USD|EUR|pesos?|d[oó]lar(?:es)?|euros?)\b)'
-      r'(?!\s{0,3}\d))',
+      r'\s{1,3}(\d{4})(?!\d|[.,/-]\d|\s{1,3}\d{4})'
+      r'(?!\s{0,3}(?:pesos?|d[oó]lar(?:es)?|euros?)\b)'
+      r'(?!\s{0,3}(?:\$|RD\$|US\$|(?:DOP|USD|EUR)\b)(?!\s{0,3}\d))',
       caseSensitive: false,
     ),
   ];
