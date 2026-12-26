@@ -2,14 +2,19 @@ import 'dart:math' as math;
 
 import 'image_text_reader.dart';
 
+/// A piece of the table and the header it goes under.
+typedef _Cell = ({TextLine column, TextLine line});
+
 /// Puts back together the movement table of a bank alert read from a
 /// screenshot, where a cell wraps onto two lines and the reader breaks them
 /// apart.
 abstract final class AlertImageText {
   static const _headers = {'monto', 'moneda', 'fecha', 'comercio', 'estatus'};
-  static const _required = ['monto', 'fecha', 'comercio'];
   static const _closings = ['en caso', 'si necesita', 'estamos', 'atentamente'];
   static final _amount = RegExp(r'^(?:RD|US)\s?\$\s?\d', caseSensitive: false);
+  static final _dateFirst = RegExp(r'^(\d{1,2}/\d{1,2}/\d{4})\s{1,3}(\S.*)$');
+  static final _statusLast = RegExp(r'^(.*\S)\s{1,3}(Aprobada|Declinada)$', caseSensitive: false);
+  static final _edges = RegExp(r'^[^\p{L}]{1,8}|[^\p{L}]{1,8}$', unicode: true);
 
   /// The text of [lines] with the table as one `|` separated line for the
   /// headers and one per movement; the text around it keeps the reader's
@@ -22,7 +27,7 @@ abstract final class AlertImageText {
     final columns = _columnsOf(lines);
     if (columns == null) return null;
     final monto = columns.firstWhere((h) => _key(h) == 'monto');
-    final height = monto.bottom - monto.top;
+    final height = columns.map(_height).reduce(math.max);
     // Vertical positions are doubled, so centers stay whole numbers.
     final headerEnd = _center(monto) + height;
 
@@ -33,22 +38,28 @@ abstract final class AlertImageText {
     ]..sort((a, b) => a.top.compareTo(b.top));
 
     final body = <TextLine>[];
+    final cells = <_Cell>[];
     var bottom = columns.fold(0, (low, h) => math.max(low, h.bottom));
+    var hasAmount = false;
     for (final line in under) {
       final text = line.text.trim().toLowerCase();
-      if (_closings.any(text.startsWith) || line.top - bottom > 3 * height) break;
+      // Until the first movement, the table may start far below its headers.
+      if (_closings.any(text.startsWith) || (hasAmount && line.top - bottom > 3 * height)) break;
+      final found = _cellsOf(line, columns);
+      if (found == null) return null;
       body.add(line);
+      cells.addAll(found);
       bottom = math.max(bottom, line.bottom);
+      hasAmount = hasAmount || found.any((c) => c.column == monto && _isAmount(c.line));
     }
 
-    final cells = [for (final line in body) (column: _columnOf(line, columns), line: line)];
     final amounts = [
       for (final c in cells)
-        if (c.column == monto && _amount.hasMatch(c.line.text.trim())) c.line,
+        if (c.column == monto && _isAmount(c.line)) c.line,
     ];
     if (amounts.isEmpty) return null;
 
-    final rows = [for (final _ in amounts) <({TextLine column, TextLine line})>[]];
+    final rows = [for (final _ in amounts) <_Cell>[]];
     for (final cell in cells) {
       var row = amounts.indexOf(cell.line);
       if (row < 0) {
@@ -69,7 +80,7 @@ abstract final class AlertImageText {
 
     return [
       if (above.isNotEmpty) _join(above),
-      columns.map((h) => h.text.trim()).join(' | '),
+      columns.map(_word).join(' | '),
       for (final row in rows)
         columns
             .map(
@@ -83,8 +94,8 @@ abstract final class AlertImageText {
     ].join('\n');
   }
 
-  /// The header lines from left to right, taken at the height of the first
-  /// `Monto` that has the required ones beside it.
+  /// The five header lines from left to right, taken at the height of the
+  /// first `Monto` that has all the others beside it.
   static List<TextLine>? _columnsOf(List<TextLine> lines) {
     final named = [
       for (final line in lines)
@@ -93,16 +104,70 @@ abstract final class AlertImageText {
     for (final monto in named.where((l) => _key(l) == 'monto')) {
       final beside = <String, TextLine>{'monto': monto};
       for (final line in named) {
-        if (_apart(line, monto) <= 2 * (monto.bottom - monto.top)) {
+        if (_apart(line, monto) <= 2 * math.max(_height(monto), _height(line))) {
           beside.putIfAbsent(_key(line), () => line);
         }
       }
-      if (_required.every(beside.containsKey)) {
+      if (beside.length == _headers.length) {
         return beside.values.toList()..sort((a, b) => a.left.compareTo(b.left));
       }
     }
     return null;
   }
+
+  /// The cells of [line], split where the reader merged a date or a status
+  /// with its neighbour. Null when a piece still spans two columns.
+  static List<_Cell>? _cellsOf(TextLine line, List<TextLine> columns) {
+    TextLine named(String key) => columns.firstWhere((h) => _key(h) == key);
+    final cells = <_Cell>[];
+    var rest = _part(line, 0, line.text.trim().length);
+    TextLine? column;
+
+    final date = _dateFirst.firstMatch(rest.text);
+    if (date != null) {
+      final length = rest.text.length;
+      cells.add((column: named('fecha'), line: _part(rest, 0, date.group(1)!.length)));
+      rest = _part(rest, length - date.group(2)!.length, length);
+      column = named('comercio');
+    }
+    final status = _statusLast.firstMatch(rest.text);
+    if (status != null) {
+      final length = rest.text.length;
+      cells.add((
+        column: named('estatus'),
+        line: _part(rest, length - status.group(2)!.length, length),
+      ));
+      rest = _part(rest, 0, status.group(1)!.length);
+    }
+    cells.add((column: column ?? _columnOf(rest, columns), line: rest));
+
+    for (final cell in cells) {
+      final spanned = columns.where(
+        (h) => h.left + h.right >= 2 * cell.line.left && h.left + h.right <= 2 * cell.line.right,
+      );
+      if (spanned.length > 1) return null;
+    }
+    return cells;
+  }
+
+  /// Characters [from] to [to] of the trimmed text of [line], with the share
+  /// of its box they are expected to take.
+  static TextLine _part(TextLine line, int from, int to) {
+    final text = line.text.trim();
+    if (from == 0 && to == text.length) {
+      return text == line.text ? line : _box(line, text, line.left, line.right);
+    }
+    final width = line.right - line.left;
+    return _box(
+      line,
+      text.substring(from, to),
+      line.left + width * from ~/ text.length,
+      line.left + width * to ~/ text.length,
+    );
+  }
+
+  static TextLine _box(TextLine line, String text, int left, int right) =>
+      TextLine(text, left: left, top: line.top, right: right, bottom: line.bottom);
 
   /// The header that starts or is centered closest to where [line] is.
   static TextLine _columnOf(TextLine line, List<TextLine> columns) {
@@ -111,7 +176,14 @@ abstract final class AlertImageText {
     return columns.reduce((best, h) => distance(h) < distance(best) ? h : best);
   }
 
-  static String _key(TextLine line) => line.text.trim().toLowerCase();
+  /// A header without the punctuation the reader picked up around it.
+  static String _word(TextLine line) => line.text.replaceAll(_edges, '');
+
+  static String _key(TextLine line) => _word(line).toLowerCase();
+
+  static bool _isAmount(TextLine line) => _amount.hasMatch(line.text.trim());
+
+  static int _height(TextLine line) => line.bottom - line.top;
 
   static int _center(TextLine line) => line.top + line.bottom;
 

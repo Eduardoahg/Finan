@@ -108,4 +108,99 @@ void main() {
       test(e.key, () => expect(AlertImageText.compose(e.value), plain(e.value)));
     }
   });
+
+  group('a 1080 px screenshot', () {
+    TextLine big(String t, int left, int right, int top) =>
+        TextLine(t, left: left, right: right, top: top, bottom: top + 40);
+
+    const words = ['Monto', 'Moneda', 'Fecha', 'Comercio', 'Estatus'];
+    const spans = [(40, 160), (250, 400), (460, 580), (660, 850), (890, 1040)];
+    List<TextLine> heads([String Function(String)? write]) => [
+      for (var i = 0; i < words.length; i++)
+        big(write?.call(words[i]) ?? words[i], spans[i].$1, spans[i].$2, 100),
+    ];
+
+    final amount = big(r'RD$450.25', 40, 230, 300);
+    final currency = big('Peso', 250, 340, 300);
+    final date = big('15/12/2026', 460, 640, 300);
+    final shop = big('TIENDA', 660, 800, 300);
+    final status = big('Aprobada', 890, 1050, 300);
+    const headLine = 'Monto | Moneda | Fecha | Comercio | Estatus';
+
+    String movement(String merchant) => 'RD\$450.25 | Peso | 15/12/2026 | $merchant | Aprobada';
+
+    void expectRead(List<TextLine> lines, String merchant) {
+      final text = AlertImageText.compose([
+        big('Gracias por utilizar su VISA, terminada en 1234.', 40, 1000, 20),
+        ...lines,
+      ]);
+      expect(text, endsWith('\n$headLine\n${movement(merchant)}'));
+      expect(const PopularReader().read(text)!.merchant, merchant);
+    }
+
+    test('joins a merchant on three lines', () {
+      expectRead([
+        ...heads(),
+        big('SUPER', 660, 790, 252),
+        amount, currency, date, //
+        shop,
+        big('EJEMPLO', 660, 830, 348),
+        status,
+      ], 'SUPER TIENDA EJEMPLO');
+    });
+
+    test('accepts a large gap under the headers', () {
+      expectRead([...heads(), amount, currency, date, shop, status], 'TIENDA');
+    });
+
+    for (final mark in [':', '.', ' |']) {
+      test('reads headers ending in "$mark"', () {
+        expectRead([...heads((w) => '$w$mark'), amount, currency, date, shop, status], 'TIENDA');
+      });
+    }
+
+    for (var i = 0; i < words.length; i++) {
+      test('is plain text without the ${words[i]} header', () {
+        final lines = [...heads()..removeAt(i), amount, currency, date, shop, status];
+        expect(AlertImageText.compose(lines), plain(lines));
+      });
+    }
+
+    test('splits a date merged with the merchant', () {
+      expectRead([
+        ...heads(),
+        amount, currency, //
+        big('15/12/2026 TIENDA', 460, 800, 300),
+        status,
+      ], 'TIENDA');
+    });
+
+    test('splits a status merged with the merchant', () {
+      expectRead([
+        ...heads(),
+        amount, currency, date, //
+        big('TIENDA Aprobada', 660, 1050, 300),
+      ], 'TIENDA');
+    });
+
+    test('is plain text when a line covers two columns', () {
+      final lines = [...heads(), amount, big('Peso 15/12', 250, 580, 300), shop, status];
+      expect(AlertImageText.compose(lines), plain(lines));
+    });
+
+    test('takes the tallest header as the line height', () {
+      final tall = heads();
+      tall[3] = const TextLine('Comercio', left: 660, top: 100, right: 850, bottom: 160);
+      final lines = [
+        ...tall,
+        amount,
+        currency,
+        date,
+        shop,
+        status,
+        big('EJEMPLO', 660, 830, 510 - 40),
+      ];
+      expect(AlertImageText.compose(lines), '$headLine\n${movement('TIENDA EJEMPLO')}');
+    });
+  });
 }

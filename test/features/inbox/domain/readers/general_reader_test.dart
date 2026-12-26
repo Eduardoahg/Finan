@@ -138,6 +138,46 @@ void main() {
           'Colmado de la esquina',
       'Purchase of USD 12.00 at Demo Coffee with your card': 'Demo Coffee',
     };
+    const labelled = [
+      'Tipo de transacción: Compra',
+      'Código de autorización: 123',
+      'Balance disponible: RD\$1.00',
+      'No. Tarjeta: 1234',
+      'Tarjeta terminada en 1234',
+      'Aprobada',
+      'Estatus Aprobada',
+      'APROBADA',
+      'Canal de venta: Web',
+    ];
+    for (final rest in labelled) {
+      test('stops before "$rest"', () {
+        final text = 'Consumo RD\$100.00 Comercio: Tienda Ejemplo $rest';
+        expect(_read(text)!.merchant, 'Tienda Ejemplo');
+      });
+    }
+    const upperCaseEnds = {
+      'PAGO DE SERVICIO EDESUR CON TARJETA RD\$900.00': 'EDESUR',
+      'COMPRA RD\$100.00 en TIENDA X CON TARJETA': 'TIENDA X',
+      'Purchase of USD 12.00 at Demo Coffee ON 12/12/2026': 'Demo Coffee',
+      'Consumo RD\$100.00 Comercio: TIENDA X POR APP': 'TIENDA X',
+    };
+    for (final e in upperCaseEnds.entries) {
+      test('is read from "${e.key}"', () => expect(_read(e.key)!.merchant, e.value));
+    }
+    for (final rest in [
+      'Completado.',
+      'Pendiente.',
+      'Aplicado por RD\$1.00',
+      'CONFIRMADO',
+      'Electrónico',
+      'Tarjeta de Crédito',
+      'DESDE SU CUENTA',
+    ]) {
+      test('is not read from "Pago de servicio $rest"', () {
+        expect(_read('Pago de servicio $rest RD\$900.00')!.merchant, isNull);
+        expect(_read('RD\$900.00 Pago de servicio $rest')!.merchant, isNull);
+      });
+    }
     for (final e in merchants.entries) {
       test('is read from "${e.key}"', () => expect(_read(e.key)!.merchant, e.value));
     }
@@ -172,7 +212,7 @@ void main() {
       'Pago de servicio Internet Banking. RD\$900.00',
       'Pago de servicio App Popular. RD\$900.00',
       'Pago de servicio No. 123 RD\$900.00',
-      'Consumo RD\$100.00 en UNA TIENDA CON UN NOMBRE DEMASIADO LARGO PARA SER REAL.',
+      'Consumo RD\$100.00 en UNA TIENDA CUYO NOMBRE ES DEMASIADO LARGO PARA SER REAL.',
     ];
     for (final text in noMerchant) {
       test('is not read from "$text"', () => expect(_read(text)!.merchant, isNull));
