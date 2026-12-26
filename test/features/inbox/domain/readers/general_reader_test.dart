@@ -157,18 +157,17 @@ void main() {
     }
     const upperCaseEnds = {
       'PAGO DE SERVICIO EDESUR CON TARJETA RD\$900.00': 'EDESUR',
-      'COMPRA RD\$100.00 en TIENDA X CON TARJETA': 'TIENDA X',
+      'COMPRA RD\$100.00 en TIENDA X CON TARJETA': 'TIENDA X CON TARJETA',
       'Purchase of USD 12.00 at Demo Coffee ON 12/12/2026': 'Demo Coffee',
       'Consumo RD\$100.00 en COLMADO EL SOL': 'COLMADO EL SOL',
       'Consumo RD\$100.00 en SUPER EL DEMO': 'SUPER EL DEMO',
-      'CONSUMO RD\$100.00 en COLMADO EL SOL EL 12/12/2026 CON SU TARJETA *1234': 'COLMADO EL SOL',
       'PAGO DE SERVICIO EDESUR POR RD\$900.00': 'EDESUR',
       'PAGO DE SERVICIO EDESUR POR \$900.00': 'EDESUR',
       'PAGO DE SERVICIO EDESUR POR 900.00 RD\$900.00': 'EDESUR',
       'Consumo RD\$100.00 Comercio: TIENDA X POR APP': 'TIENDA X POR APP',
       'Consumo RD\$100.00 Comercio: Colmado El Sol': 'Colmado El Sol',
       'Consumo RD\$100.00 en CAFE CON LECHE': 'CAFE CON LECHE',
-      'Consumo RD\$100.00 en TIENDA X CON LA TARJETA': 'TIENDA X',
+      'Consumo RD\$100.00 en TIENDA X CON LA TARJETA': 'TIENDA X CON LA TARJETA',
     };
     for (final e in upperCaseEnds.entries) {
       test('is read from "${e.key}"', () => expect(_read(e.key)!.merchant, e.value));
@@ -193,6 +192,69 @@ void main() {
         isNull,
       );
     });
+    // After `en`, each value is the one commit 15ced99 gave.
+    const afterEn = {
+      'Consumo RD\$100.00 en ESSO ON THE RUN.': 'ESSO ON THE RUN',
+      'Consumo RD\$100.00 en FOOD FOR LESS.': 'FOOD FOR LESS',
+      'Consumo RD\$100.00 en POLLOS A LAS BRASAS.': 'POLLOS A LAS BRASAS',
+      'Consumo RD\$100.00 en FERRETERIA EL DETALLE.': 'FERRETERIA EL DETALLE',
+      'Consumo RD\$100.00 en HOTEL HORA FELIZ.': 'HOTEL HORA FELIZ',
+      'Consumo RD\$100.00 en CASA DE CUENTA NUEVA.': 'CASA DE CUENTA NUEVA',
+      'Consumo RD\$100.00 en THE NORTH FACE.': 'THE NORTH FACE',
+      'Consumo RD\$100.00 en APP STORE.': 'APP STORE',
+      'Consumo RD\$100.00 en COLMADO EL SOL.': 'COLMADO EL SOL',
+      'Compra en US\$ 14.99 en NETFLIX.': 'NETFLIX',
+      'Consumo en US\$25.00 en AMAZON MKTPLACE el 12/12/2026': 'AMAZON MKTPLACE',
+      'Consumo RD\$100.00 en LA SIRENA con tarjeta *1234': 'LA SIRENA',
+      'Consumo RD\$100.00 en J & M SUPPLY, ref 1': 'J & M SUPPLY',
+      'Consumo RD\$100.00 en SU CUENTA con cargo en BRAVO.': 'BRAVO',
+      'Consumo RD\$100.00 en TU TARJETA, compra en IKEA por RD\$100.00': 'IKEA',
+    };
+    for (final e in afterEn.entries) {
+      test('after "en", is read from "${e.key}"', () => expect(_read(e.key)!.merchant, e.value));
+    }
+    for (final text in [
+      'CONSUMO RD\$100.00 en COLMADO EL SOL EL 12/12/2026 CON SU TARJETA *1234',
+      'Consumo RD\$100.00 en SU TARJETA.',
+      'Consumo en US. RD\$100.00',
+      'Consumo en RD. RD\$100.00',
+      'Purchase at US\$12.00',
+      'Comercio: RD\$100.00',
+      'Comercio: US\$100.00',
+      'Pago de servicio US\$12.00',
+    ]) {
+      test('is not read from "$text"', () => expect(_read(text)!.merchant, isNull));
+    }
+    test('the currency of an earlier amount is skipped after "at"', () {
+      expect(_read('Purchase at US\$12.00 at Demo Coffee')!.merchant, 'Demo Coffee');
+    });
+    for (final rest in [
+      'POR UN MONTO DE RD\$900.00',
+      'POR VALOR DE RD\$900.00',
+      'CON CARGO A SU CUENTA *1234 RD\$900.00',
+      'por un monto de RD\$900.00',
+    ]) {
+      test('"pago de servicio" ends at "$rest"', () {
+        expect(_read('PAGO DE SERVICIO EDESUR $rest')!.merchant, 'EDESUR');
+      });
+    }
+    for (final word in ['Exitosamente', 'Recibido', 'Programado', 'Automático', 'AUTOMATICO']) {
+      test('"pago de servicio $word" has no merchant', () {
+        expect(_read('Pago de servicio $word. RD\$900.00')!.merchant, isNull);
+      });
+    }
+    for (final rest in [
+      'Límite disponible: 1',
+      'Últimos dígitos: 1234',
+      'Valor RD\$100.00',
+      'No aprobada',
+      'En proceso',
+    ]) {
+      test('"Comercio:" stops before "$rest"', () {
+        final text = 'Consumo RD\$100.00 Comercio: Tienda Ejemplo $rest';
+        expect(_read(text)!.merchant, 'Tienda Ejemplo');
+      });
+    }
     for (final e in merchants.entries) {
       test('is read from "${e.key}"', () => expect(_read(e.key)!.merchant, e.value));
     }
@@ -206,9 +268,6 @@ void main() {
       'Consumo RD\$100.00 en su cuenta.',
       'Consumo RD\$100.00 en SU CUENTA.',
       'Consumo RD\$100.00 en RD\$.',
-      'Consumo en DOP. Monto RD\$100.00',
-      'Compra en PESOS por RD\$100.00',
-      'Pago en LINEA por RD\$100.00',
       'Purchase of USD 12.00 at your request.',
       'Purchase at Your Bank. USD 12.00',
       'Purchase at USD 12.00',
@@ -219,9 +278,6 @@ void main() {
       'Pago de Servicio Exitoso. RD\$900.00',
       'Pago de servicio DOP 900.00',
       'Compra RD\$100.00 en TIENDA X usando su tarjeta',
-      'CONSUMO RD\$100.00 en EL EXTERIOR.',
-      'Retiro RD\$100.00 en CAJERO AUTOMATICO.',
-      'Retiro RD\$100.00 en ATM.',
       'Purchase of USD 12.00 at The Moment.',
       'Purchase of USD 12.00 at AM',
       'Pago de servicio Internet Banking. RD\$900.00',

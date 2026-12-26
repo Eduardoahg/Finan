@@ -233,5 +233,28 @@ void main() {
         big('15/12/2026 TIENDA Aprobada', 460, 1050, 305),
       ], 'TIENDA');
     });
+
+    for (final time in ['10:45', '10:45 AM', '10:45:30 p. m.']) {
+      test('keeps the time "$time" with its date', () {
+        final lines = [
+          ...heads(), amount, currency, //
+          big('15/12/2026 $time', 460, 640, 300), shop, status,
+        ];
+        final text = AlertImageText.compose(lines);
+        expect(text, '$headLine\nRD\$450.25 | Peso | 15/12/2026 $time | TIENDA | Aprobada');
+      });
+    }
+
+    for (final time in ['10:45', '10:45 AM']) {
+      test('splits the merchant after "$time"', () {
+        final text = AlertImageText.compose([
+          big('Gracias por utilizar su VISA, terminada en 1234.', 40, 1000, 20),
+          ...heads(), amount, currency, //
+          big('15/12/2026 $time TIENDA', 460, 820, 300), status,
+        ]);
+        expect(text, contains('| 15/12/2026 $time | TIENDA |'));
+        expect(const PopularReader().read(text)!.merchant, 'TIENDA');
+      });
+    }
   });
 }

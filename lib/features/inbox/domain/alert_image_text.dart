@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'image_text_reader.dart';
+import 'readers/popular_reader.dart';
 
 /// A piece of the table and the header it goes under.
 typedef _Cell = ({TextLine column, TextLine line});
@@ -12,7 +13,12 @@ abstract final class AlertImageText {
   static const _headers = {'monto', 'moneda', 'fecha', 'comercio', 'estatus'};
   static const _closings = ['en caso', 'si necesita', 'estamos', 'atentamente'];
   static final _amount = RegExp(r'^(?:RD|US)\s?\$\s?\d', caseSensitive: false);
-  static final _dateFirst = RegExp(r'^(\d{1,2}/\d{1,2}/\d{4})\s{1,3}(\S.*)$');
+
+  /// A date with its time, if it has one: all of it belongs to `Fecha`.
+  static final _dateFirst = RegExp(
+    '^\\d{1,2}/\\d{1,2}/\\d{4}(?:\\s{1,3}${PopularReader.timeSource})?',
+    caseSensitive: false,
+  );
   static final _statusLast = RegExp(r'^(.*\S)\s{1,3}(Aprobada|Declinada)$', caseSensitive: false);
   static final _edges = RegExp(r'^[^\p{L}]{1,8}|[^\p{L}]{1,8}$', unicode: true);
 
@@ -126,10 +132,11 @@ abstract final class AlertImageText {
     TextLine? column;
 
     final date = _dateFirst.firstMatch(rest.text);
-    if (date != null) {
+    final merchant = date == null ? '' : rest.text.substring(date.end);
+    if (merchant.startsWith(RegExp(r'\s'))) {
       final length = rest.text.length;
-      cells.add((column: named('fecha'), line: _part(rest, 0, date.group(1)!.length)));
-      rest = _part(rest, length - date.group(2)!.length, length);
+      cells.add((column: named('fecha'), line: _part(rest, 0, date!.end)));
+      rest = _part(rest, length - merchant.trimLeft().length, length);
       column = named('comercio');
     }
     final status = _statusLast.firstMatch(rest.text);

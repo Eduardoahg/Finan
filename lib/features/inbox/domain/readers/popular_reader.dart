@@ -13,6 +13,10 @@ final class PopularReader implements AlertReader {
 
   static const bankName = 'Banco Popular';
 
+  /// A time of day, which a date cell may carry after the date.
+  static const timeSource = r'\d{1,2}:\d{2}(?::\d{2})?(?:\s{0,3}[ap]\.?\s?m\.?(?![a-z]))?';
+  static final _leadingTime = RegExp('^\\s{0,3}$timeSource', caseSensitive: false);
+
   static final _amount = RegExp(r'(RD|US)\s?\$\s?(\d[\d.,]{0,24})', caseSensitive: false);
   static final _date = RegExp(r'\b\d{1,2}/\d{1,2}/\d{4}\b');
   static final _stop = RegExp(
@@ -53,7 +57,9 @@ final class PopularReader implements AlertReader {
     final afterAmount = text.substring(header + amount.end);
     final date = _date.firstMatch(afterAmount);
     final occurredOn = date == null ? null : ReaderFields.dateOf(date.group(0)!);
-    final field = date == null ? null : _firstColumn(afterAmount.substring(date.end));
+    final field = date == null
+        ? null
+        : _firstColumn(afterAmount.substring(date.end).replaceFirst(_leadingTime, ''));
     final last4 = ReaderFields.last4Of(text);
 
     return ReadAlert(

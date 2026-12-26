@@ -1,8 +1,5 @@
 import '../alert_amount.dart';
 
-/// How a merchant name has to be written after a given key.
-enum _Names { any, capitals, title }
-
 /// Finds the merchant named in the text of a bank alert. The text is
 /// untrusted, so anything doubtful is dropped: no merchant is better than a
 /// wrong one.
@@ -12,24 +9,27 @@ abstract final class MerchantFinder {
   /// The stretch after a key that may hold a name, bounded and on one line.
   static const _segment = r"[\p{L}\d &'-]{0,120})";
 
-  /// Where a merchant is named, most explicit first. Only the `Comercio:`
-  /// label says that whatever follows is the merchant. The name is captured
-  /// inside a lookahead, so a rejected match does not hide the next key.
-  static final _keys = [
-    (
-      RegExp('\\b[Cc](?:omercio|OMERCIO)[ \t]{0,3}:[ \t]{0,3}(?=(\\p{L}$_segment)', unicode: true),
-      _Names.any,
-    ),
-    (RegExp('\\ben\\s{1,3}(?=(\\p{Lu}$_segment)', unicode: true), _Names.capitals),
-    (RegExp('\\bat\\s{1,3}(?=(\\p{Lu}$_segment)', unicode: true), _Names.title),
-    (
-      RegExp(
-        '\\b(?:[Pp]ago de [Ss]ervicio|PAGO DE SERVICIO)[ \t]{1,3}(?=(\\p{Lu}$_segment)',
-        unicode: true,
-      ),
-      _Names.title,
-    ),
-  ];
+  /// `Comercio:` says that whatever follows is the merchant.
+  static final _label = RegExp(
+    '\\b[Cc](?:omercio|OMERCIO)[ \t]{0,3}:[ \t]{0,3}(?=(\\p{L}$_segment)',
+    unicode: true,
+  );
+
+  /// `en X`, where only a name in capitals is taken, as written.
+  static final _en = RegExp(
+    r"\ben\s+([A-Z][A-Z0-9 .&'-]{1,40}?)(?=\s+(?:con|el|por)\b|[,.;]|\n|$)",
+  );
+
+  /// `en SU CUENTA` names where the money is, not the merchant.
+  static final _ownProduct = RegExp(r'^(?:SU|TU)\s+(?:CUENTA|TARJETA)\b');
+
+  // The name is captured inside a lookahead, so a rejected match does not
+  // hide the next key.
+  static final _at = RegExp('\\bat\\s{1,3}(?=(\\p{Lu}$_segment)', unicode: true);
+  static final _payment = RegExp(
+    '\\b(?:[Pp]ago de [Ss]ervicio|PAGO DE SERVICIO)[ \t]{1,3}(?=(\\p{Lu}$_segment)',
+    unicode: true,
+  );
 
   /// What may follow a name that no word cut short: punctuation, an amount or
   /// the end of the text.
@@ -40,15 +40,17 @@ abstract final class MerchantFinder {
   static const _fieldWords = {
     'autorizacion', 'autorización', 'balance', 'canal', 'categoria', 'categoría', //
     'codigo', 'código', 'comprobante', 'cuenta', 'descripcion', 'descripción',
-    'detalle', 'disponible', 'estado', 'estatus', 'fecha', 'hora', 'lugar',
-    'moneda', 'monto', 'numero', 'número', 'ref', 'referencia', 'saldo',
-    'tarjeta', 'terminada', 'terminado', 'tipo', 'transaccion', 'transacción',
+    'detalle', 'digitos', 'dígitos', 'disponible', 'estado', 'estatus', 'fecha',
+    'hora', 'limite', 'límite', 'lugar', 'moneda', 'monto', 'numero', 'número',
+    'ref', 'referencia', 'saldo', 'tarjeta', 'terminada', 'terminado', 'tipo',
+    'transaccion', 'transacción', 'ultimos', 'últimos', 'valor',
   };
   static const _statusWords = {
     'aplicada', 'aplicado', 'aprobada', 'aprobado', 'completada', 'completado', //
     'confirmada', 'confirmado', 'declinada', 'declinado', 'denegada',
-    'denegado', 'exitosa', 'exitoso', 'pendiente', 'procesada', 'procesado',
-    'realizada', 'realizado', 'rechazada', 'rechazado',
+    'denegado', 'exitosa', 'exitosamente', 'exitoso', 'pendiente', 'procesada',
+    'procesado', 'programada', 'programado', 'realizada', 'realizado',
+    'rechazada', 'rechazado', 'recibida', 'recibido',
   };
 
   /// Words that end a name, in any case.
@@ -66,33 +68,57 @@ abstract final class MerchantFinder {
   static const _notNames = {
     ..._fieldWords, ..._statusWords, //
     'a', 'al', 'con', 'de', 'del', 'desde', 'en', 'por', 'su', 'tu', 'your',
-    'am', 'app', 'atm', 'cajero', 'comercio', 'credito', 'crédito', 'cuotas',
+    'am',
+    'app',
+    'atm',
+    'automatico',
+    'automático',
+    'cajero',
+    'comercio',
+    'credito',
+    'crédito',
+    'cuotas',
     'debito', 'débito', 'efectivo', 'electronico', 'electrónico', 'internet',
     'linea', 'línea', 'no', 'pm', 'the',
   };
 
-  static const _notPhrases = {'el exterior'};
-
   /// Lower-case words a capitalized name may carry, but not end with.
   static const _connectors = {'and', 'de', 'del', 'la', 'las', 'los', 'of', 'y'};
 
-  static String? find(String text) {
-    for (final (key, names) in _keys) {
-      for (final m in key.allMatches(text)) {
-        final name = _nameIn(text, m.end, m.group(1)!);
-        if (name != null && _isName(name, names)) return name;
-      }
+  static String? find(String text) =>
+      _after(_label, text, labelled: true) ??
+      _afterEn(text) ??
+      _after(_at, text) ??
+      _after(_payment, text, payment: true);
+
+  static String? _afterEn(String text) {
+    for (final m in _en.allMatches(text)) {
+      final name = m.group(1)!.trim();
+      if (!_ownProduct.hasMatch(name) && !_isCurrencySign(name)) return name;
     }
     return null;
   }
 
+  /// The first acceptable name after [key]. A `Comercio:` value may be written
+  /// any way; after other keys it has to be capitalized.
+  static String? _after(RegExp key, String text, {bool labelled = false, bool payment = false}) {
+    for (final m in key.allMatches(text)) {
+      final name = _nameIn(text, m.end, m.group(1)!, payment: payment);
+      if (name != null && _isName(name, labelled: labelled)) return name;
+    }
+    return null;
+  }
+
+  /// The `RD` or `US` of an amount, left alone before its `$`.
+  static bool _isCurrencySign(String name) => name == 'US' || name == 'RD';
+
   /// The words of [segment], which starts at [start] in [text], up to the
   /// first one that ends a name. Null when the name runs into anything else.
-  static String? _nameIn(String text, int start, String segment) {
+  static String? _nameIn(String text, int start, String segment, {required bool payment}) {
     final words = segment.split(' ').where((w) => w.isNotEmpty).toList();
     final after = text.substring(start + segment.length).trimLeft();
     var length = 1;
-    while (length < words.length && !_endsName(words, length, after)) {
+    while (length < words.length && !_endsName(words, length, after, payment: payment)) {
       length++;
     }
     if (length == words.length) {
@@ -114,10 +140,14 @@ abstract final class MerchantFinder {
 
   /// Whether the word at [i] is the first one past the name; [after] is what
   /// follows the last word.
-  static bool _endsName(List<String> words, int i, String after) {
+  /// In a service payment, `CON` and `POR` open how it was paid.
+  static bool _endsName(List<String> words, int i, String after, {required bool payment}) {
     final word = words[i].toLowerCase();
     final next = i + 1 < words.length ? words[i + 1].toLowerCase() : null;
     if (word == 'a') return next == 'las';
+    if (word == 'no') return next != null && _statusWords.contains(next);
+    if (word == 'en') return next == 'proceso';
+    if (payment && (word == 'con' || word == 'por')) return true;
     if (!_endWords.contains(word)) return false;
     // Written with capitals, `CON`, `EL` and `POR` are often part of a name
     // (`COLMADO EL SOL`), so they need what proves they are not.
@@ -137,19 +167,14 @@ abstract final class MerchantFinder {
     };
   }
 
-  static bool _isName(String name, _Names names) {
-    if (name.length > _maxLength) return false;
+  static bool _isName(String name, {required bool labelled}) {
+    if (name.length > _maxLength || _isCurrencySign(name.toUpperCase())) return false;
     final words = name.split(' ');
     final first = words.first;
     if (_notNames.contains(first.toLowerCase())) return false;
-    if (_notPhrases.contains(name.toLowerCase())) return false;
     if (_connectors.contains(words.last)) return false;
     if (AlertAmount.currencyOf(first, baseCurrency: 'DOP') != null) return false;
-    return switch (names) {
-      _Names.any => true,
-      _Names.capitals => name == name.toUpperCase(),
-      _Names.title => words.every((w) => _connectors.contains(w) || !_startsLower(w)),
-    };
+    return labelled || words.every((w) => _connectors.contains(w) || !_startsLower(w));
   }
 
   static bool _startsLower(String word) => word[0] != word[0].toUpperCase();
