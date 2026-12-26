@@ -124,4 +124,58 @@ void main() {
   test('normalize turns NBSP and CRLF into plain spaces and newlines', () {
     expect(AlertReaders.normalize('RD\$\u00A0100.00\r\nfin\u0007'), 'RD\$ 100.00\nfin ');
   });
+
+  group('merchant', () {
+    const merchants = {
+      'Consumo RD\$100.00 Comercio: Tienda Ejemplo Fecha: 12/12/2026': 'Tienda Ejemplo',
+      'Purchase of USD 12.00 at Demo Coffee on 12/12/2026': 'Demo Coffee',
+      'Pago de servicio LUZ DEMO por RD\$900.00': 'LUZ DEMO',
+      'Compra RD\$100.00 en TIENDA X con tarjeta *1234': 'TIENDA X',
+      'Pago de servicio LUZ DEMO RD\$900.00': 'LUZ DEMO',
+      'Comercio: Tienda Ejemplo Monto RD\$100.00': 'Tienda Ejemplo',
+      'Compra RD\$100.00 en su cuenta en TIENDA X.': 'TIENDA X',
+      'Consumo RD\$100.00\nComercio: Colmado de la esquina\nFecha: 12/12/2026':
+          'Colmado de la esquina',
+      'Purchase of USD 12.00 at Demo Coffee with your card': 'Demo Coffee',
+    };
+    for (final e in merchants.entries) {
+      test('is read from "${e.key}"', () => expect(_read(e.key)!.merchant, e.value));
+    }
+
+    const noMerchant = [
+      'Pago de servicio RD\$900.00',
+      'Pago de servicio realizado por RD\$900.00',
+      'Purchase of USD 12.00 at 10:30',
+      'Consumo RD\$100.00\nComercio:\nMonto: RD\$100.00',
+      'Consumo RD\$100.00 Comercio: Monto: RD\$100.00',
+      'Consumo RD\$100.00 en su cuenta.',
+      'Consumo RD\$100.00 en SU CUENTA.',
+      'Consumo RD\$100.00 en RD\$.',
+      'Consumo en DOP. Monto RD\$100.00',
+      'Compra en PESOS por RD\$100.00',
+      'Pago en LINEA por RD\$100.00',
+      'Purchase of USD 12.00 at your request.',
+      'Purchase at Your Bank. USD 12.00',
+      'Purchase at USD 12.00',
+      'Pago de servicio de su tarjeta por RD\$900.00',
+      'Pago de Servicio de su Tarjeta por RD\$900.00',
+      'PAGO DE SERVICIO POR RD\$900.00',
+      'PAGO DE SERVICIO REALIZADO POR RD\$900.00',
+      'Pago de Servicio Exitoso. RD\$900.00',
+      'Pago de servicio DOP 900.00',
+      'Compra RD\$100.00 en TIENDA X usando su tarjeta',
+      'CONSUMO RD\$100.00 en EL EXTERIOR.',
+      'Retiro RD\$100.00 en CAJERO AUTOMATICO.',
+      'Retiro RD\$100.00 en ATM.',
+      'Purchase of USD 12.00 at The Moment.',
+      'Purchase of USD 12.00 at AM',
+      'Pago de servicio Internet Banking. RD\$900.00',
+      'Pago de servicio App Popular. RD\$900.00',
+      'Pago de servicio No. 123 RD\$900.00',
+      'Consumo RD\$100.00 en UNA TIENDA CON UN NOMBRE DEMASIADO LARGO PARA SER REAL.',
+    ];
+    for (final text in noMerchant) {
+      test('is not read from "$text"', () => expect(_read(text)!.merchant, isNull));
+    }
+  });
 }

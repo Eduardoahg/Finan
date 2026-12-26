@@ -20,6 +20,12 @@ final class PopularReader implements AlertReader {
     caseSensitive: false,
   );
 
+  /// A cell that holds only the status, so the merchant cell was empty.
+  static final _status = RegExp(
+    r'^(?:(?:aprobada|declinada)[ \t]{0,3}(?:\n|$)|no posee\b)',
+    caseSensitive: false,
+  );
+
   @override
   ReadAlert? read(String text) {
     final lower = text.toLowerCase();
@@ -86,6 +92,7 @@ final class PopularReader implements AlertReader {
       final stop = _stop.firstMatch(rest);
       value = (stop == null ? rest : rest.substring(0, stop.start)).trim();
     }
+    if (_status.hasMatch(value)) return null;
     final clean = value.replaceAll(RegExp(r'\s+'), ' ').trim();
     if (clean.isEmpty || clean.startsWith('---')) return null;
     return clean.length > 60 ? clean.substring(0, 60) : clean;

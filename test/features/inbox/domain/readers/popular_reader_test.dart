@@ -79,4 +79,16 @@ void main() {
     expect(r.bankName, 'Banco Popular');
     expect(r.merchant, 'HELADOS DEMO PLAZA NORTE');
   });
+
+  test('an empty merchant cell is not the status', () {
+    for (final status in ['Aprobada', 'Declinada', 'No posee PIN']) {
+      final r = const PopularReader().read(
+        'Gracias por utilizar su VISA, terminada en 1234.\n'
+        'Monto | Moneda | Fecha | Comercio | Estatus\n'
+        'RD\$450.25 | Peso dominicano | 15/12/2026 |  | $status\n'
+        'En caso de requerir mayor información',
+      )!;
+      expect(r.merchant, isNull, reason: status);
+    }
+  });
 }
