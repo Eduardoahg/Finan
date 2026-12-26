@@ -255,6 +255,53 @@ void main() {
         expect(_read(text)!.merchant, 'Tienda Ejemplo');
       });
     }
+    for (final label in [
+      'Tipo de comercio: Supermercados',
+      'Categoría de comercio: Supermercados',
+      'Código de comercio: ABC',
+      'Código del comercio: ABC',
+      'TIPO DE COMERCIO: SUPERMERCADOS',
+      'CÓDIGO DEL COMERCIO: ABC',
+      'Numero de comercio: ABC',
+      'Clase de comercio: Tienda',
+      'Rubro del comercio: Tienda',
+      'Giro del comercio: Tienda',
+    ]) {
+      test('"$label" is not the merchant', () {
+        final text = 'Consumo RD\$100.00 en LA SIRENA el 12/12/2026. $label';
+        expect(_read(text)!.merchant, 'LA SIRENA');
+      });
+    }
+    for (final label in ['Nombre de comercio', 'Nombre del comercio']) {
+      test('"$label" names the merchant', () {
+        final text = 'Consumo RD\$100.00 $label: Tienda Ejemplo';
+        expect(_read(text)!.merchant, 'Tienda Ejemplo');
+      });
+    }
+    for (final state in [
+      'Reversado',
+      'Fallido',
+      'Cancelado',
+      'Anulado',
+      'Vencido',
+      'Pagado',
+      'Efectuado',
+      'Registrado',
+      'Autorizado',
+      'Fallida',
+      'Rechazada',
+    ]) {
+      test('"pago de servicio $state" has no merchant', () {
+        for (final word in [state, state.toUpperCase()]) {
+          expect(_read('Pago de servicio $word. RD\$900.00')!.merchant, isNull, reason: word);
+        }
+      });
+    }
+    for (final name in ['EDESUR', 'Claro', 'CAASD', 'Altice']) {
+      test('"pago de servicio $name" is read', () {
+        expect(_read('Pago de servicio $name. RD\$900.00')!.merchant, name);
+      });
+    }
     for (final e in merchants.entries) {
       test('is read from "${e.key}"', () => expect(_read(e.key)!.merchant, e.value));
     }

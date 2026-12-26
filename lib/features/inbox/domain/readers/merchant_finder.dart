@@ -15,6 +15,18 @@ abstract final class MerchantFinder {
     unicode: true,
   );
 
+  /// Words before a `Comercio:` label that make it about the kind or the
+  /// number of merchant, not its name.
+  static final _kindLabel = RegExp(
+    r'\b(?:tipo|categor[ií]a|c[oó]digo|n[uú]mero|clase|rubro|giro)\s{1,3}del?\s{1,3}$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// How a state ends (`Reversado`, `Fallida`); after "pago de servicio" such
+  /// a word is not a merchant.
+  static final _stateEnding = RegExp(r'[ai]d[oa]$', caseSensitive: false);
+
   /// `en X`, where only a name in capitals is taken, as written.
   static final _en = RegExp(
     r"\ben\s+([A-Z][A-Z0-9 .&'-]{1,40}?)(?=\s+(?:con|el|por)\b|[,.;]|\n|$)",
@@ -67,19 +79,11 @@ abstract final class MerchantFinder {
   /// Words that open a phrase which is not a merchant.
   static const _notNames = {
     ..._fieldWords, ..._statusWords, //
-    'a', 'al', 'con', 'de', 'del', 'desde', 'en', 'por', 'su', 'tu', 'your',
-    'am',
-    'app',
-    'atm',
-    'automatico',
-    'automático',
-    'cajero',
-    'comercio',
-    'credito',
-    'crédito',
-    'cuotas',
-    'debito', 'débito', 'efectivo', 'electronico', 'electrónico', 'internet',
-    'linea', 'línea', 'no', 'pm', 'the',
+    'a', 'al', 'con', 'de', 'del', 'desde', 'en', 'por', 'su', 'tu', 'your', //
+    'am', 'app', 'atm', 'automatico', 'automático', 'cajero', 'comercio', //
+    'credito', 'crédito', 'cuotas', 'debito', 'débito', 'efectivo', //
+    'electronico', 'electrónico', 'internet', 'linea', 'línea', 'no', 'pm', //
+    'the',
   };
 
   /// Lower-case words a capitalized name may carry, but not end with.
@@ -103,11 +107,17 @@ abstract final class MerchantFinder {
   /// any way; after other keys it has to be capitalized.
   static String? _after(RegExp key, String text, {bool labelled = false, bool payment = false}) {
     for (final m in key.allMatches(text)) {
+      if (labelled && _isAboutKind(text, m.start)) continue;
       final name = _nameIn(text, m.end, m.group(1)!, payment: payment);
-      if (name != null && _isName(name, labelled: labelled)) return name;
+      if (name == null || !_isName(name, labelled: labelled)) continue;
+      if (payment && _stateEnding.hasMatch(name.split(' ').first)) continue;
+      return name;
     }
     return null;
   }
+
+  static bool _isAboutKind(String text, int label) =>
+      _kindLabel.hasMatch(text.substring(label < 30 ? 0 : label - 30, label));
 
   /// The `RD` or `US` of an amount, left alone before its `$`.
   static bool _isCurrencySign(String name) => name == 'US' || name == 'RD';
