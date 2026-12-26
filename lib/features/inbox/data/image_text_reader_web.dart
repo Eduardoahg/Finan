@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:js_interop';
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../../../core/logging/app_logger.dart';
 import '../../../core/result/result.dart';
 import '../domain/image_text_reader.dart';
+import 'ocr_image_size.dart';
 
 /// Picks the reader for this platform (web build).
 ImageTextReader createImageTextReader() => TesseractImageTextReader();
@@ -21,7 +21,6 @@ ImageTextReader createImageTextReader() => TesseractImageTextReader();
 final class TesseractImageTextReader extends ImageTextReader {
   /// How long loading the script, the worker and the language data may take.
   static const Duration _loadTimeout = Duration(minutes: 2);
-  static const int _maxSidePx = 2400;
 
   Future<bool>? _script;
   Future<_Worker>? _worker;
@@ -87,20 +86,20 @@ final class TesseractImageTextReader extends ImageTextReader {
     }
   }
 
-  /// A photo as a person sees it and at most [_maxSidePx] long, drawn by the
-  /// browser: Tesseract.js misses the orientation of some phone photos, and
-  /// reading them at full size is slow. The original when it can't be drawn.
+  /// A photo as a person sees it and at the size given by [ocrImageSize], drawn
+  /// by the browser: Tesseract.js misses the orientation of some phone photos,
+  /// and reading them at full size is slow. A long capture stays longer than a
+  /// photo, so its text is not lost. The original when it can't be drawn.
   Future<JSObject> _upright(_Blob blob) async {
     try {
       final bitmap = await _createImageBitmap(
         blob,
         _BitmapOptions(imageOrientation: 'from-image'),
       ).toDart;
-      final longer = math.max(bitmap.width, bitmap.height);
-      final side = math.min(longer, _maxSidePx);
+      final size = ocrImageSize(bitmap.width, bitmap.height);
       final canvas = _document.createElement('canvas') as _Canvas
-        ..width = bitmap.width * side ~/ longer
-        ..height = bitmap.height * side ~/ longer;
+        ..width = size.width
+        ..height = size.height;
       canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       bitmap.close();
       return canvas;
