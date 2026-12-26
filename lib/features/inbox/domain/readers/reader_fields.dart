@@ -48,8 +48,9 @@ abstract final class ReaderFields {
       r'|corriente))?'
       r'\s{1,3}(\d{4})(?!\d|[.,/-]\d|\s{1,3}\d{4})'
       // Digits followed by a mask are the start of a card number. A single
-      // `·`, `•` or dash, or `--` before text, only separates them.
-      r'(?![\s/(–—-]{0,3}(?:\*{2}|[xX]{2}|#{2}|_{2}|[•·●]\s?[•·●]|…'
+      // `·`, `•` or dash, or `--` before text, only separates them. A mask is
+      // on the same line: a rule below the digits is not one.
+      r'(?!(?:[^\S\r\n]|[/(–—-]){0,3}(?:\*{2}|[xX]{2}|#{2}|_{2}|[•·●]\s?[•·●]|…'
       r'|[–—-]{2,}\s?[–—\d-]|\.{2,4}\s?[.\d]|\d{1,3}[*xX#•●]))'
       r'(?!\s{0,3}(?:pesos?|d[oó]lar(?:es)?|euros?)\b)'
       r'(?!\s{0,3}(?:\$|RD\$|US\$|(?:DOP|USD|EUR)\b)(?!\s{0,3}\d))',

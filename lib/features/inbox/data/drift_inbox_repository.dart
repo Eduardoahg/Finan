@@ -119,7 +119,8 @@ class DriftInboxRepository implements InboxRepository {
     return draft.copyWith(categoryId: null);
   }
 
-  /// The category the expenses of [merchant] usually have.
+  /// The category the expenses of [merchant] usually have. Loan movements
+  /// are left out: they carry the loan's name and an automatic category.
   Future<String?> _suggestCategory(String merchant) async {
     final t = _db.transactions;
     final c = _db.categories;
@@ -133,6 +134,7 @@ class DriftInboxRepository implements InboxRepository {
           ..where(
             t.kind.equals(TransactionKind.expense.name) &
                 t.deletedAt.isNull() &
+                t.loanId.isNull() &
                 c.kind.equals('expense') &
                 c.isArchived.equals(false) &
                 c.deletedAt.isNull(),

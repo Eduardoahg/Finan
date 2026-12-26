@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,6 +37,15 @@ class PendingItemTile extends ConsumerWidget {
   /// duplicate (the user decides).
   bool get canApprove => item.issues.every((i) => i == PendingIssue.possibleDuplicate);
 
+  /// Width a tile needs, at the normal text size, to hold the amount beside
+  /// the texts.
+  static const _sideAmountMinWidth = 300.0;
+
+  /// Keeps the reading order (title, details, category, amount) wherever the
+  /// layout puts each of them.
+  static Widget _spokenAt(double order, Widget child) =>
+      Semantics(container: true, sortKey: OrdinalSortKey(order), child: child);
+
   bool get _closedForEdit => item.draft == null || item.issues.contains(PendingIssue.declined);
 
   @override
@@ -63,9 +73,9 @@ class PendingItemTile extends ConsumerWidget {
 
     final amount = draft == null
         ? null
-        : AmountText(draft.amountMinor, draft.currencyCode, tone: tone);
-    // With large text an amount at the side leaves no room for the rest.
-    final stackAmount = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+        : _spokenAt(3, AmountText(draft.amountMinor, draft.currencyCode, tone: tone));
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final theme = Theme.of(context);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -74,24 +84,57 @@ class PendingItemTile extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ListTile(
-              leading: Icon(icon),
-              title: Text(
-                draft == null || draft.description.isEmpty
-                    ? l10n.inboxNoDescription
-                    : draft.description,
-              ),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (stackAmount) ?amount,
-                  Text(details, style: TextStyle(color: stateColor)),
-                  if (categoryName != null) Text(l10n.inboxSuggestedCategory(categoryName!)),
-                ],
-              ),
-              isThreeLine: categoryName != null,
-              trailing: stackAmount ? null : amount,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                // An amount at the side of a narrow tile, or next to large
+                // text, leaves the texts a column of a few letters.
+                final stackAmount = constraints.maxWidth < _sideAmountMinWidth * textScale;
+                return ListTile(
+                  contentPadding: const EdgeInsetsDirectional.only(
+                    start: Insets.lg,
+                    end: Insets.xl,
+                  ),
+                  minLeadingWidth: Insets.xl,
+                  horizontalTitleGap: Insets.lg,
+                  leading: Icon(icon),
+                  title: _spokenAt(
+                    0,
+                    Text(
+                      draft == null || draft.description.isEmpty
+                          ? l10n.inboxNoDescription
+                          : draft.description,
+                    ),
+                  ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (stackAmount) ?amount,
+                      _spokenAt(1, Text(details, style: TextStyle(color: stateColor))),
+                    ],
+                  ),
+                  trailing: stackAmount ? null : amount,
+                );
+              },
             ),
+            // Below the tile, so it has the width the amount takes above.
+            if (categoryName != null)
+              Padding(
+                // Lined up with the texts of the tile.
+                padding: const EdgeInsetsDirectional.only(
+                  start: Insets.lg + Insets.xl + Insets.lg,
+                  end: Insets.xl,
+                  bottom: Insets.xs,
+                ),
+                child: _spokenAt(
+                  2,
+                  Text(
+                    l10n.inboxSuggestedCategory(categoryName!),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
             Wrap(
               alignment: WrapAlignment.end,
               spacing: Insets.xs,

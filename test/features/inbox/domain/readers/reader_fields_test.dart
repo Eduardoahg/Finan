@@ -36,6 +36,10 @@ const found = {
   'Tarjeta 5102 \u2022 RD\$385.00': '5102',
   r'Tarjeta 5102 - RD$385.00': '5102',
   r'Tarjeta 5102 -- RD$385.00': '5102',
+  // A rule on the next line is not a mask.
+  'Tarjeta 5102\n--------\nMonto: RD\$50': '5102',
+  'Tarjeta 5102\r\n--------\r\nMonto: RD\$50': '5102',
+  'Tarjeta 5102\n____': '5102',
 };
 const missing = [
   'Pago 2026 recibido',

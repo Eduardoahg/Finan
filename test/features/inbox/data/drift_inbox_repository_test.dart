@@ -17,6 +17,7 @@ import 'package:finan_app/features/inbox/domain/inbox_repository.dart';
 import 'package:finan_app/features/inbox/domain/pending_draft.dart';
 import 'package:finan_app/features/inbox/domain/pending_item.dart';
 import 'package:finan_app/features/inbox/domain/read_alert.dart';
+import 'package:finan_app/features/inbox/domain/readers/alert_reader.dart';
 import 'package:finan_app/features/settings/data/drift_settings_repository.dart';
 import 'package:finan_app/features/transactions/data/drift_transaction_repository.dart';
 import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
@@ -341,6 +342,35 @@ void main() {
       expect(await storedCategory(await paste(alert(100))), food);
     });
 
+    test('loan movements do not decide', () async {
+      await spend(food);
+      await db
+          .into(db.loans)
+          .insert(
+            LoansCompanion.insert(
+              id: 'loan',
+              createdAt: 1,
+              updatedAt: 1,
+              name: shop,
+              direction: 'payable',
+              accountId: cardId,
+              principalMinor: 100000,
+              currencyCode: 'DOP',
+              interestRateBp: 0,
+              interestMethod: 'none',
+              startOn: '2026-01-01',
+              frequency: 'monthly',
+            ),
+          );
+      for (final day in [5, 6]) {
+        final id = await spend(fun, day: day);
+        await (db.update(
+          db.transactions,
+        )..where((t) => t.id.equals(id))).write(const TransactionsCompanion(loanId: Value('loan')));
+      }
+      expect(await storedCategory(await paste(alert(100))), food);
+    });
+
     test('learns from a correction', () async {
       final first = await paste(alert(100));
       expect(await storedCategory(first), isNull);
@@ -432,9 +462,11 @@ void main() {
     test('income and withdrawals get no category', () async {
       await spend(food);
       for (final name in ['popular_deposito_sucursal.txt', 'popular_retiro_sucursal.txt']) {
-        final id = await paste(_fixture(name));
-        final draft = await draftOf(id);
-        await spend(food, description: draft.description);
+        final text = _fixture(name);
+        final channel = AlertReaders.read(text, baseCurrency: 'DOP')!.channel!;
+        await spend(food, description: channel);
+        final id = await paste(text);
+        expect((await draftOf(id)).description, channel);
         expect(await storedCategory(id), isNull);
       }
       final income = await paste('Deposito recibido RD\$100.00 en $shop el 01/12/2026');
