@@ -19,7 +19,8 @@
 - Test data is invented. Never paste a real alert.
 - Regexes stay flat and bounded (Dart regexes backtrack).
 - Run generators after changing a freezed class or the ARB: `dart run build_runner build`, `flutter gen-l10n`.
-- `flutter build …` runs only after the user has approved it (auto mode blocks it otherwise).
+- The user approved on 2026-12-26: subagents, the three builds, merge to `main` and push. Publishing a release was not approved.
+- The repository is public: no real name, card, phone or merchant of the user in any file.
 
 ## Review Focus
 
@@ -51,10 +52,15 @@
 - Test: `test/features/inbox/domain/readers/alert_corpus_test.dart`
 
 **Interfaces:**
-- Produces: the test prints `CORPUS core=a/20 last4=b/n date=c/n merchant=d/n wrongLast4=e`, where `core` is kind + amount + currency and `n` counts alerts whose expected value is not null.
+- Produces: the test prints `CORPUS core=a/44 last4=b/n date=c/n merchant=d/n wrongLast4=e wrongDate=f wrongMerchant=g ignored=h/6`, where `core` is kind + amount + currency and `n` counts alerts whose expected value is not null.
 
-- [ ] **Step 1: Write the corpus before touching any reader.** A JSON list of 20 invented alerts, each `{"text", "kind", "amountMinor", "currencyCode", "occurredOn", "last4", "merchant"}` with `null` where the text does not say it. Mix: 12 in Spanish that look like Dominican banks other than Popular, 3 Popular, 3 in English, 2 declined. At least 6 have no last4 and 4 have no date. Do not reuse any text from the existing tests or from this plan.
-- [ ] **Step 2: Write the test.** It reads the file, runs `AlertReaders.read(text, baseCurrency: 'DOP')`, compares merchants ignoring case, and prints the line above. `wrongLast4` counts a value that is neither null nor the expected one. Only assertion: `expect(corpus, hasLength(20))`.
+- [ ] **Step 1: Write the corpus before touching any reader.** A JSON list of 50 invented texts, each `{"id", "bank", "text", "kind", "amountMinor", "currencyCode", "occurredOn", "last4", "merchant"}`, with `null` where the text does not say it.
+  - 44 alerts from at least 12 institutions: Dominican banks, savings associations, cooperatives and digital wallets, plus 6 in English from foreign banks. At most 5 from Banco Popular.
+  - Mix of kinds: purchases, withdrawals, deposits, transfers received, payroll, service payments, subscriptions and at least 4 declined. Mix of shapes: SMS on one line, push notification, `Label: value` e-mail, table. Mix of currencies: DOP, USD and at least one EUR.
+  - At least 10 without last4, 8 without a date and 8 without a merchant.
+  - 6 texts that are not movements, with `"kind": null`: a promotion without an amount, a security notice, a balance only, a greeting, a statement notice without an amount, a chat message.
+  - Write each one as that institution would plausibly phrase it, without looking at the reader patterns. Do not reuse text from the existing tests.
+- [ ] **Step 2: Write the test.** One `test` per entry is not wanted here: a single test reads the file, runs `AlertReaders.read(text, baseCurrency: 'DOP')`, compares merchants ignoring case and repeated spaces, and prints the line above followed by one line per miss (`id field expected=… got=…`). The `wrong…` counts are values that are neither null nor the expected one. Assertions: 50 entries, unique ids, at least 12 banks.
 - [ ] **Step 3: Run it and keep the numbers.** Run: `flutter test test/features/inbox/domain/readers/alert_corpus_test.dart`. Expected: PASS. Put the printed line in the commit body as `Baseline:`.
 - [ ] **Step 4: Commit** `test(inbox): add unseen alerts to measure the readers`
 
@@ -243,9 +249,10 @@ Tests:
 **Files:**
 - Modify: `alert_corpus_test.dart`, `docs/ARCHITECTURE.md` (§5 `pending_items` payload, §7), `docs/ROADMAP.md` (phase 5, task 5), the spec (measured numbers)
 
-- [ ] **Step 1: Run the corpus test** and compare with the baseline of Task 1. No count may be lower, and `wrongLast4` must be 0. Add those as assertions with the new numbers. If one fails, stop and report the alert; do not tune the pattern to it.
+- [ ] **Step 1: Run the corpus test** and compare with the baseline of Task 1. No hit count may be lower, no `wrong…` count may be higher, and `wrongLast4` must be 0. Add those as assertions with the new numbers. If one fails, stop and report the alert; do not tune the pattern to it.
 - [ ] **Step 2: Update the docs** with what was built and the before/after numbers. Say that a table whose headers the reader joins in one line (possible on Web) stays as plain text.
 - [ ] **Step 3: Full check.** Run: `dart run build_runner build`, `flutter analyze`, `flutter test`. Expected: 0 issues, all green.
 - [ ] **Step 4: Builds, once approved.** Run: `flutter build apk --debug`, `flutter build windows --debug`, `flutter build web --no-web-resources-cdn`. Expected: all three finish. The APK build is the only check that compiles the Kotlin change.
-- [ ] **Step 5: Commit** `docs: record the local reading results`
-- [ ] **Step 6: Manual test for the user.** On the phone, share a real screenshot of a Popular e-mail to Finan and check amount, date, card and merchant. Until then, real screenshots count as not tested.
+- [ ] **Step 5: Version.** `pubspec.yaml` `0.10.0+13` and `lib/core/app_version.dart` `0.10.0`; 1.0.0 is kept for when every phase is done.
+- [ ] **Step 6: Commit** `docs: record the local reading results` and `chore: bump version to 0.10.0`
+- [ ] **Step 7: Manual test for the user.** On the phone, share a real screenshot of a Popular e-mail to Finan and check amount, date, card and merchant. Until then, real screenshots count as not tested.
