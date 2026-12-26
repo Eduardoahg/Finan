@@ -57,6 +57,11 @@ abstract final class MerchantFinder {
     'at', 'con', 'desde', 'dop', 'el', 'for', 'on', 'por', 'usd', 'with',
   };
 
+  /// What may follow `CON` when it is not part of the name.
+  static const _afterCon = {'la', 'su', 'tarjeta', 'tu'};
+  static const _amountWords = {'dop', 'usd'};
+  static final _digit = RegExp(r'^\d');
+
   /// Words that open a phrase which is not a merchant.
   static const _notNames = {
     ..._fieldWords, ..._statusWords, //
@@ -85,32 +90,51 @@ abstract final class MerchantFinder {
   /// first one that ends a name. Null when the name runs into anything else.
   static String? _nameIn(String text, int start, String segment) {
     final words = segment.split(' ').where((w) => w.isNotEmpty).toList();
+    final after = text.substring(start + segment.length).trimLeft();
     var length = 1;
-    while (length < words.length && !_endsName(words, length)) {
+    while (length < words.length && !_endsName(words, length, after)) {
       length++;
     }
     if (length == words.length) {
       final end = start + segment.length;
       if (_nameEnd.matchAsPrefix(text, end) == null) return null;
-      final rest = text.substring(end).trimLeft();
       // `No.` numbers something, and `RD$` starts an amount.
       final last = words.last.toLowerCase();
       if (length > 1 &&
-          ((last == 'no' && rest.startsWith('.')) ||
-              ((last == 'rd' || last == 'us') && rest.startsWith(r'$')) ||
-              rest.startsWith(':'))) {
+          ((last == 'no' && after.startsWith('.')) ||
+              ((last == 'rd' || last == 'us') && after.startsWith(r'$')) ||
+              after.startsWith(':'))) {
         length--;
-      } else if (rest.startsWith(':')) {
+      } else if (after.startsWith(':')) {
         return null;
       }
     }
     return words.take(length).join(' ');
   }
 
-  static bool _endsName(List<String> words, int i) {
+  /// Whether the word at [i] is the first one past the name; [after] is what
+  /// follows the last word.
+  static bool _endsName(List<String> words, int i, String after) {
     final word = words[i].toLowerCase();
-    if (word == 'a') return i + 1 < words.length && words[i + 1].toLowerCase() == 'las';
-    return _endWords.contains(word);
+    final next = i + 1 < words.length ? words[i + 1].toLowerCase() : null;
+    if (word == 'a') return next == 'las';
+    if (!_endWords.contains(word)) return false;
+    // Written with capitals, `CON`, `EL` and `POR` are often part of a name
+    // (`COLMADO EL SOL`), so they need what proves they are not.
+    if (words[i] == word) return true;
+    return switch (word) {
+      'con' => _afterCon.contains(next),
+      'el' => next != null && _digit.hasMatch(next),
+      'por' =>
+        next == null
+            ? after.startsWith(r'$')
+            : _digit.hasMatch(next) ||
+                  _amountWords.contains(next) ||
+                  ((next == 'rd' || next == 'us') &&
+                      i + 2 == words.length &&
+                      after.startsWith(r'$')),
+      _ => true,
+    };
   }
 
   static bool _isName(String name, _Names names) {

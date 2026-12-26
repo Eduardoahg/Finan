@@ -45,8 +45,10 @@ abstract final class AlertImageText {
       final text = line.text.trim().toLowerCase();
       // Until the first movement, the table may start far below its headers.
       if (_closings.any(text.startsWith) || (hasAmount && line.top - bottom > 3 * height)) break;
-      final found = _cellsOf(line, columns);
-      if (found == null) return null;
+      final (cells: found, :widest) = _cellsOf(line, columns);
+      // After a movement, a line across the table is the footer under it.
+      if (hasAmount && widest >= 3) break;
+      if (widest > 1) return null;
       body.add(line);
       cells.addAll(found);
       bottom = math.max(bottom, line.bottom);
@@ -116,8 +118,8 @@ abstract final class AlertImageText {
   }
 
   /// The cells of [line], split where the reader merged a date or a status
-  /// with its neighbour. Null when a piece still spans two columns.
-  static List<_Cell>? _cellsOf(TextLine line, List<TextLine> columns) {
+  /// with its neighbour, and how many headers its widest piece still spans.
+  static ({List<_Cell> cells, int widest}) _cellsOf(TextLine line, List<TextLine> columns) {
     TextLine named(String key) => columns.firstWhere((h) => _key(h) == key);
     final cells = <_Cell>[];
     var rest = _part(line, 0, line.text.trim().length);
@@ -141,13 +143,14 @@ abstract final class AlertImageText {
     }
     cells.add((column: column ?? _columnOf(rest, columns), line: rest));
 
+    var widest = 0;
     for (final cell in cells) {
       final spanned = columns.where(
         (h) => h.left + h.right >= 2 * cell.line.left && h.left + h.right <= 2 * cell.line.right,
       );
-      if (spanned.length > 1) return null;
+      widest = math.max(widest, spanned.length);
     }
-    return cells;
+    return (cells: cells, widest: widest);
   }
 
   /// Characters [from] to [to] of the trimmed text of [line], with the share

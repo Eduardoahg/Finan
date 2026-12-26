@@ -202,5 +202,36 @@ void main() {
       ];
       expect(AlertImageText.compose(lines), '$headLine\n${movement('TIENDA EJEMPLO')}');
     });
+
+    const footer = 'Banco Demo, todos los derechos reservados';
+
+    test('ends the table at a footer across three columns', () {
+      final text = AlertImageText.compose([
+        ...heads(), amount, currency, date, shop, status, //
+        big(footer, 40, 800, 360),
+        big('Santo Domingo', 40, 300, 420),
+      ]);
+      expect(text, '$headLine\n${movement('TIENDA')}\n$footer\nSanto Domingo');
+    });
+
+    test('is plain text for a footer across two columns', () {
+      final lines = [
+        ...heads(), amount, currency, date, shop, status, //
+        big(footer, 40, 400, 360),
+      ];
+      expect(AlertImageText.compose(lines), plain(lines));
+    });
+
+    test('is plain text for a wide line before the first amount', () {
+      final lines = [...heads(), big(footer, 40, 800, 200), amount, currency, date, shop, status];
+      expect(AlertImageText.compose(lines), plain(lines));
+    });
+
+    test('splits a line merged across three columns', () {
+      expectRead([
+        ...heads(), amount, currency, //
+        big('15/12/2026 TIENDA Aprobada', 460, 1050, 305),
+      ], 'TIENDA');
+    });
   });
 }

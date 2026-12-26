@@ -159,7 +159,16 @@ void main() {
       'PAGO DE SERVICIO EDESUR CON TARJETA RD\$900.00': 'EDESUR',
       'COMPRA RD\$100.00 en TIENDA X CON TARJETA': 'TIENDA X',
       'Purchase of USD 12.00 at Demo Coffee ON 12/12/2026': 'Demo Coffee',
-      'Consumo RD\$100.00 Comercio: TIENDA X POR APP': 'TIENDA X',
+      'Consumo RD\$100.00 en COLMADO EL SOL': 'COLMADO EL SOL',
+      'Consumo RD\$100.00 en SUPER EL DEMO': 'SUPER EL DEMO',
+      'CONSUMO RD\$100.00 en COLMADO EL SOL EL 12/12/2026 CON SU TARJETA *1234': 'COLMADO EL SOL',
+      'PAGO DE SERVICIO EDESUR POR RD\$900.00': 'EDESUR',
+      'PAGO DE SERVICIO EDESUR POR \$900.00': 'EDESUR',
+      'PAGO DE SERVICIO EDESUR POR 900.00 RD\$900.00': 'EDESUR',
+      'Consumo RD\$100.00 Comercio: TIENDA X POR APP': 'TIENDA X POR APP',
+      'Consumo RD\$100.00 Comercio: Colmado El Sol': 'Colmado El Sol',
+      'Consumo RD\$100.00 en CAFE CON LECHE': 'CAFE CON LECHE',
+      'Consumo RD\$100.00 en TIENDA X CON LA TARJETA': 'TIENDA X',
     };
     for (final e in upperCaseEnds.entries) {
       test('is read from "${e.key}"', () => expect(_read(e.key)!.merchant, e.value));
@@ -178,6 +187,12 @@ void main() {
         expect(_read('RD\$900.00 Pago de servicio $rest')!.merchant, isNull);
       });
     }
+    test('"EN" in upper case is not a key', () {
+      expect(
+        _read('CONSUMO RD\$100.00 EN COLMADO EL SOL EL 12/12/2026 CON SU TARJETA *1234')!.merchant,
+        isNull,
+      );
+    });
     for (final e in merchants.entries) {
       test('is read from "${e.key}"', () => expect(_read(e.key)!.merchant, e.value));
     }
