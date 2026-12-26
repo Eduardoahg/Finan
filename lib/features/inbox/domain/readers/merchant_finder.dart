@@ -136,7 +136,16 @@ abstract final class MerchantFinder {
   /// After `en`, words that open a bank, a card, a channel, a currency or a
   /// date. Written without accents.
   static const _notShops = {
-    'ademi', 'adopem', 'agencia', 'alaver', 'apap', 'asociacion', 'bancamerica', 'banco', //
+    'ademi',
+    'adopem',
+    'agencia',
+    'ahorro',
+    'ahorros',
+    'alaver',
+    'apap',
+    'asociacion',
+    'bancamerica',
+    'banco', //
     'caja', 'comercios', 'establecimiento', 'establecimientos', 'estafeta', 'portal',
     'transito', 'web', 'banesco', 'banreservas', 'bhd', 'caso', 'citibank', 'cooperativa',
     'dolares', 'euros', 'lafise', 'mastercard', 'nuestra', 'nuestras',
@@ -157,7 +166,7 @@ abstract final class MerchantFinder {
 
   /// Footers that also name a purchase: `Gane 10% por cada compra en…`.
   static final _footer = RegExp(
-    r's[ií]gue|descarg|visit|aprovech|(?<!\p{L})(?:gan[ae]|cada|pued[ae]s?)(?!\p{L})',
+    r's[ií]gue|descarg|pague|visit|aprovech|(?<!\p{L})(?:gan[ae]|cada|pued[ae]s?)(?!\p{L})',
     caseSensitive: false,
     unicode: true,
   );

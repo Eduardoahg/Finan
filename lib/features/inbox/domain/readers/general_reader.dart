@@ -58,7 +58,7 @@ final class GeneralReader implements AlertReader {
     r'transf|transac|movimiento|env[ií]|recib|ingreso|acredit|abon|debit|utiliz|usad|'
     r'us[oó](?!\p{L})|usaste|pag[oó](?!\p{L})|pagad|pagaste|retir[aeó]|gast[aeó]|descont|'
     r'cobr|cheque|insuficien|comisi[oó]n|inter[eé]s|remesa|reembols|devoluci|desembols|'
-    r'recarg|avance|cashback|purchase|payment|deposit|withdr|spent|charge|refund|'
+    r'consum|compr[oó]|cargad|cuota|operaci|suscripci|credited|recarg|avance|cashback|purchase|payment|deposit|withdr|spent|charge|refund|'
     r'(?<!\p{L})(?:sent|used|paid|received)(?!\p{L})',
     caseSensitive: false,
     unicode: true,
@@ -70,6 +70,12 @@ final class GeneralReader implements AlertReader {
     r'(?:\s{1,3}\p{L}{1,20}){1,2}\s{0,3},',
     caseSensitive: false,
     unicode: true,
+  );
+
+  /// `Alerta de saldo` is the title of any alert.
+  static final _title = RegExp(
+    r'(?:alerta|aviso|notificaci[oó]n)\s{1,3}de\s{1,3}(?:balance|saldo)|balance\s{1,3}alert',
+    caseSensitive: false,
   );
 
   static bool _namesMovement(String text) {
@@ -95,11 +101,14 @@ final class GeneralReader implements AlertReader {
     final inSentence = _balance.hasMatch(sentence);
     final near = start - 30 > previousEnd ? start - 30 : previousEnd;
     if (_balance.hasMatch(text.substring(near, start))) {
-      if (trailing) return inSentence && !_paidFor.hasMatch(before);
+      if (trailing) {
+        return inSentence && !_paidFor.hasMatch(before) && !_namesMovement(sentence);
+      }
       return inSentence || !_namesMovement(sentence);
     }
+    if (_namesMovement(before)) return false;
     if (_have.hasMatch(before) && _balanceAfter.matchAsPrefix(text, end) != null) return true;
-    return inSentence && _states.hasMatch(before) && !_namesMovement(before);
+    return _balance.hasMatch(sentence.replaceAll(_title, ' ')) && _states.hasMatch(before);
   }
 
   @override
