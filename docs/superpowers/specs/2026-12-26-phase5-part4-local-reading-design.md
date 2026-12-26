@@ -76,6 +76,8 @@ Fuentes: https://developers.google.com/ml-kit/genai · https://developer.chrome.
 
 Después: ningún dato equivocado en 4 dígitos, fecha ni comercio (lo que falla queda vacío), y 5 de los 6 textos que no son movimientos se ignoran. El comercio sigue siendo lo más flojo.
 
+En la 0.9.3 (pedido por el usuario el 2026-12-26) el comercio llega a 14/29, por los nombres con iniciales en mayúscula después de `en`, y se ignoran los 6 textos que no son movimientos. Sigue sin haber datos equivocados en 4 dígitos, fecha ni comercio.
+
 La tabla del Popular en capturas está probada con líneas simuladas, no con capturas reales. Si el lector junta los encabezados en una sola línea (posible en Web), el texto queda como se leyó.
 
 ### Paso 2. Categoría sugerida
