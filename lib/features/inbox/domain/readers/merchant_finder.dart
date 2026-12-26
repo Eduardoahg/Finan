@@ -98,14 +98,14 @@ abstract final class MerchantFinder {
   /// without accents, as [_plain] leaves them.
   static const _places = {
     // Provinces and towns.
-    'azua', 'bahoruco', 'bani', 'barahona', 'bavaro', 'bayahibe', 'boca chica', //
+    'azua', 'bahoruco', 'bani', 'barahona', 'bavaro', 'bayahibe', 'bella vista', 'boca chica', //
     'bonao', 'cabarete', 'cap cana', 'constanza', 'cotui', 'dajabon',
     'distrito nacional', 'duarte', 'el seibo', 'elias piña', 'espaillat',
     'haina', 'hato mayor', 'hermanas mirabal', 'higuey', 'independencia',
     'jarabacoa', 'juan dolio', 'la altagracia', 'la romana', 'la vega',
     'las terrenas', 'los alcarrizos', 'mao', 'maria trinidad sanchez', 'moca',
-    'monseñor nouel', 'monte cristi', 'monte plata', 'montecristi', 'nagua',
-    'pedernales', 'peravia', 'puerto plata', 'punta cana', 'samana',
+    'monseñor nouel', 'monte cristi', 'monte plata', 'montecristi', 'naco', 'nagua',
+    'pedernales', 'peravia', 'piantini', 'puerto plata', 'punta cana', 'samana',
     'san cristobal', 'san francisco de macoris', 'san jose de ocoa',
     'san juan', 'san juan de la maguana', 'san pedro de macoris',
     'sanchez ramirez', 'santiago', 'santiago de los caballeros',
@@ -115,19 +115,30 @@ abstract final class MerchantFinder {
     // Abroad.
     'alemania', 'argentina', 'brasil', 'canada', 'chile', 'china', 'colombia',
     'el exterior', 'españa', 'estados unidos', 'europa', 'florida', 'francia',
-    'haiti', 'italia', 'madrid', 'mexico', 'miami', 'new jersey', 'new york',
+    'haiti',
+    'italia',
+    'los angeles',
+    'madrid',
+    'mexico',
+    'miami',
+    'miami beach',
+    'new jersey',
+    'new york',
     'nueva york', 'orlando', 'panama', 'peru', 'puerto rico',
     'republica dominicana', 'united states', 'usa', 'venezuela',
   };
 
   /// What may follow a place: `Santiago RD`, `Santo Domingo D.N.`.
-  static final _placeSuffix = RegExp(r' (?:rd|do|d|dn|sd|rep)$');
+  static final _placeSuffix = RegExp(
+    r'(?: (?:rd|r|do|dom|d|dn|sd|rep|republica dominicana|fl|ny|pr|us|usa)){1,4}$',
+  );
 
   /// After `en`, words that open a bank, a card, a channel, a currency or a
   /// date. Written without accents.
   static const _notShops = {
-    'ademi', 'adopem', 'agencia', 'alaver', 'apap', 'asociacion', 'banco', //
-    'banesco', 'banreservas', 'bhd', 'caso', 'citibank', 'cooperativa',
+    'ademi', 'adopem', 'agencia', 'alaver', 'apap', 'asociacion', 'bancamerica', 'banco', //
+    'caja', 'comercios', 'establecimiento', 'establecimientos', 'estafeta', 'portal',
+    'transito', 'web', 'banesco', 'banreservas', 'bhd', 'caso', 'citibank', 'cooperativa',
     'dolares', 'euros', 'lafise', 'mastercard', 'nuestra', 'nuestras',
     'nuestro', 'nuestros', 'oficina', 'pesos', 'popular', 'proceso',
     'promerica', 'qik', 'scotiabank', 'subagente', 'sucursal', 'tiempo',
@@ -140,6 +151,13 @@ abstract final class MerchantFinder {
   /// before it in its sentence: `Síguenos en Instagram` is not a purchase.
   static final _purchase = RegExp(
     r'(?<!\p{L})(?:compra|consumo|pago|transacci[oó]n|us[oó]|usad[ao]|utiliz[oó]|utilizad[ao]|cargo)(?!\p{L})|\$\s?\d',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Footers that also name a purchase: `Gane 10% por cada compra en…`.
+  static final _footer = RegExp(
+    r's[ií]gue|descarg|visit|aprovech|(?<!\p{L})(?:gan[ae]|cada|pued[ae]s?)(?!\p{L})',
     caseSensitive: false,
     unicode: true,
   );
@@ -185,13 +203,17 @@ abstract final class MerchantFinder {
   }
 
   static bool _isShop(String name) {
+    // `St. Demo Shop` is cut at its period.
+    if (name.length < 3) return false;
     final plain = _plain(name);
     return !_places.contains(plain.replaceFirst(_placeSuffix, '')) &&
         !_notShops.contains(plain.split(' ').first);
   }
 
-  static bool _followsPurchase(String text, int key) =>
-      _purchase.hasMatch(text.substring(key < 200 ? 0 : key - 200, key).split(_sentenceEnd).last);
+  static bool _followsPurchase(String text, int key) {
+    final sentence = text.substring(key < 200 ? 0 : key - 200, key).split(_sentenceEnd).last;
+    return _purchase.hasMatch(sentence) && !_footer.hasMatch(sentence);
+  }
 
   /// Lower case without accents; `ñ` stays.
   static String _plain(String name) => name

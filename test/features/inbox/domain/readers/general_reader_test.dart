@@ -112,6 +112,8 @@ void main() {
     'Tiene RD\$5,000.00 de balance en su cuenta 4321',
     'Tras su compra, el balance de la cuenta terminada en 4321 es RD\$5,000.00',
     'Balance disponible\nCuenta de ahorros terminada en 4321\nRD\$5,000.00',
+    'Después de su último consumo, el saldo de la tarjeta terminada en 4321 es RD\$5,000.00',
+    'Le quedan RD\$5,000.00 disponibles en su tarjeta 4321',
     'Saldo de la cuenta No. 4321 al cierre del 15/12/2026: RD\$5,000.00',
   ]) {
     test('only a balance: "$text"', () => expect(_read(text), isNull));
@@ -160,6 +162,38 @@ void main() {
     r'Your available balance was updated after a payment of $25.00': 2500,
     r'Le quedan RD$9,000.00 disponibles. Consumo de RD$250.00': 25000,
     'Su saldo bajó. Transferencia de 500 pesos': 50000,
+    r'El balance de su cuenta terminada en 4321 cambió tras su compra por RD$250.00': 25000,
+    r'El saldo de su cuenta terminada en 4321 disminuyó luego de su retiro por RD$3,000.00': 300000,
+    r'Su balance fue actualizado después de su compra en LA SIRENA por RD$250.00': 25000,
+    r'Su balance disponible fue actualizado tras la transferencia recibida por RD$500.00': 50000,
+    r'Luego de su consumo de RD$250.00 disponible en tarjeta 4321: RD$9,000.00': 25000,
+    r'Nómina recibida. Ya está disponible en su cuenta terminada en 4321 la suma de RD$32,000.00':
+        3200000,
+    r'Transferencia recibida de INVERSIONES DEMO. Disponible en su cuenta terminada en 4321: RD$2,000.00':
+        200000,
+    r'Su depósito fue procesado. Fondos disponibles en su cuenta de ahorros terminada en 4321: RD$2,000.00':
+        200000,
+    r'Alerta de balance: transacción en su cuenta terminada en 4321: RD$500.00': 50000,
+    r'Alerta de balance: movimiento en su cuenta terminada en 4321: RD$500.00': 50000,
+    r'Alerta de balance: ingreso en su cuenta terminada en 4321: RD$500.00': 50000,
+    r'Alerta de balance: envío de dinero desde su cuenta terminada en 4321: RD$500.00': 50000,
+    r'Alerta de balance: cobro automático a su cuenta terminada en 4321: RD$500.00': 50000,
+    r'Alerta de balance: devolución aplicada a su cuenta terminada en 4321: RD$500.00': 50000,
+    r'Alerta de balance: se descontó de su cuenta terminada en 4321 RD$500.00': 50000,
+    r'Alerta de saldo: retiraste de tu cuenta terminada en 4321 RD$500.00': 50000,
+    r'Alerta de saldo: gastaste con tu tarjeta terminada en 4321 RD$500.00': 50000,
+    r'Alerta de balance: usó su tarjeta terminada en 4321 en Farmacia Demo por RD$500.00': 50000,
+    r'Desembolso de RD$50,000.00 disponible en su cuenta 4321': 5000000,
+    r'Devolución de RD$500.00 disponible en su cuenta 4321': 50000,
+    r'Cashback de RD$500.00 disponible en su cuenta 4321': 50000,
+    r'Su cheque ya está disponible en su cuenta terminada en 4321 por RD$8,000.00': 800000,
+    r'Pagó RD$5,000.00 de balance de su tarjeta 4321': 500000,
+    r'Cobro de RD$5,000.00 de balance de su tarjeta 4321': 500000,
+    r'Balance alert: you used your card ending in 4321 at Demo Coffee for $25.00': 2500,
+    r'Balance alert: you paid from your account ending in 4321 $25.00': 2500,
+    'Su saldo cambió. Retiraste 500 pesos': 50000,
+    'Balance actualizado. Gastaste 500 pesos en Tienda Ejemplo': 50000,
+    'Alerta de saldo. Usó su tarjeta por 500 pesos': 50000,
   };
   for (final e in {...withBalance, ...movementsNearBalance}.entries) {
     test('a movement that also names the balance: "${e.key}"', () {
@@ -309,6 +343,12 @@ void main() {
       'Compra RD\$100.00\nSíguenos en Instagram',
       'Depósito RD\$100.00 en Ventanilla',
       'Depósito RD\$100.00 en Plaza Demo',
+      'Compra aprobada por RD\$100.00, síguenos en Instagram',
+      'Pago recibido RD\$100.00 - Descarga la app en Google Play',
+      'Consumo RD\$100.00 aprobado. Gane 10% por cada compra en Restaurantes Participantes',
+      'Consumo RD\$100.00. Su tarjeta puede ser utilizada en Comercios Afiliados',
+      'Pago de tarjeta RD\$5,000.00 en Caja',
+      'Compra en St. Demo Shop por RD\$100.00',
       'Retiro RD\$100.00 en Plaza Demo',
       'Pago RD\$100.00 en Promerica',
       'Tu pago RD\$500.00 en Visa Débito',
@@ -322,6 +362,8 @@ void main() {
     for (final rest in [
       'Santo Domingo D.N.', 'Santo Domingo DO', 'Santiago RD.', 'Distrito Nacional', //
       'Barahona', 'Jarabacoa', 'Samaná', 'Las Terrenas', 'Puerto Rico', 'México',
+      'Santo Domingo República Dominicana', 'Santo Domingo R.D.', 'Santo Domingo Rep Dom',
+      'Miami FL', 'New York NY', 'Orlando FL US', 'Los Angeles', 'Naco', 'Web', 'Portal',
       'Subagente Popular', 'Banesco', 'Tiempo Real', 'Proceso', 'Mastercard Débito',
       'línea', 'Línea', 'su cuenta', 'Su Cuenta', 'el exterior', 'El Exterior', //
       'Santo Domingo', 'Santo Domingo Este, República Dominicana', 'Santiago',
