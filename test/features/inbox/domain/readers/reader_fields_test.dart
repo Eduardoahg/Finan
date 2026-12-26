@@ -20,6 +20,17 @@ const found = {
   'cuenta 1234 USD 20.00': '1234',
   'Estado de cuenta 2026. Tarjeta terminada en 1234': '1234',
   'tarjeta **** 1234': '1234',
+  // A partly masked number: only its end counts.
+  'tarjeta 4539 **** **** 1234': '1234',
+  'tarjeta 4539********1234': '1234',
+  'tarjeta 4539 12** **** 1234': '1234',
+  'tarjeta de cr\u00e9dito 4539 **** **** 1234': '1234',
+  '*Tarjeta ****1234*': '1234', // chat bold
+  'cuenta 0099': '0099',
+  'cuenta 0099.': '0099',
+  '*tarjeta 5102* en': '5102',
+  'cuenta 5566 12/12/2026': '5566',
+  r'tarjeta 5102 RD$385.00': '5102',
 };
 const missing = [
   'Pago 2026 recibido',
@@ -41,14 +52,33 @@ const missing = [
   'cuenta 0012345678',
   'De la cuenta 1111 a la cuenta 2222', // two accounts
 ];
+const neverTheFirstDigits = [
+  'tarjeta 4539 XXXX XXXX 1234',
+  'tarjeta 4539-XXXX-XXXX-1234',
+  'tarjeta 4539-****-****-1234',
+  'tarjeta 4539 12XX XXXX 1234',
+  'tarjeta 4539 1XXX XXXX 1234',
+  'tarjeta 4539xxxxxxxx1234',
+  'tarjeta 4539 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 1234',
+  'tarjeta 4539 .... .... 1234',
+];
 const dates = {
+  '21 DIC 2026.': '2026-12-21',
+  '21 DIC 2026, 10:45': '2026-12-21',
   '21-DIC-2026': '2026-12-21',
   'Dec 20, 2026': '2026-12-20',
   '5 de enero de 2026': '2026-01-05',
   '3 sept 2026': '2026-09-03',
   '15-AUG-26': '2026-08-15',
 };
-const noDate = ['31-FEB-2026', '21 dic 10:30', '20 marzipan 2026'];
+const noDate = [
+  '31-FEB-2026',
+  '21 dic 10:30',
+  '20 marzipan 2026',
+  'Compra 21 DIC 2050.00 DOP',
+  '21 DIC 2,050.00',
+  'DIC 21, 2050.00',
+];
 
 void main() {
   test('last4 with a clue', () {
@@ -60,6 +90,12 @@ void main() {
   test('last4 without a clue or with two accounts is null', () {
     for (final text in missing) {
       expect(ReaderFields.last4Of(text), isNull, reason: text);
+    }
+  });
+
+  test('a masked card never gives its first digits', () {
+    for (final text in neverTheFirstDigits) {
+      expect(ReaderFields.last4Of(text), anyOf(isNull, '1234'), reason: text);
     }
   });
 

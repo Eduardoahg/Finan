@@ -51,6 +51,8 @@ abstract final class AlertImageText {
       final text = line.text.trim().toLowerCase();
       // Until the first movement, the table may start far below its headers.
       if (_closings.any(text.startsWith) || (hasAmount && line.top - bottom > 3 * height)) break;
+      // After a movement, a header starts another table.
+      if (hasAmount && _headers.contains(_key(line))) break;
       final (cells: found, :widest) = _cellsOf(line, columns);
       // After a movement, a line across the table is the footer under it.
       if (hasAmount && widest >= 3) break;

@@ -6,11 +6,11 @@ abstract final class ReaderFields {
   static final _iso = RegExp(r'\b(\d{4})-(\d{2})-(\d{2})\b');
   static final _dayMonth = RegExp(
     r'\b(\d{1,2})(?:\s{1,3}de\s{1,3}|[\s/-]{1,3})([a-z]{3,10})\.?'
-    r'(?:[/-](\d{4}|\d{2})|,?\s{1,3}(?:(?:de|del)\s{1,3})?(\d{4}))\b',
+    r'(?:[/-](\d{4}|\d{2})|,?\s{1,3}(?:(?:de|del)\s{1,3})?(\d{4}))\b(?![.,]\d)',
     caseSensitive: false,
   );
   static final _monthDay = RegExp(
-    r'\b([a-z]{3,10})\.?\s{1,3}(\d{1,2}),?\s{1,3}(\d{4})\b',
+    r'\b([a-z]{3,10})\.?\s{1,3}(\d{1,2}),?\s{1,3}(\d{4})\b(?![.,]\d)',
     caseSensitive: false,
   );
   static const _months = {
@@ -32,9 +32,11 @@ abstract final class ReaderFields {
   static final _last4 = [
     RegExp(r'terminad[ao]\s{0,3}(?:en\s{0,3})?(\d{4})\b(?![.,/-]\d)', caseSensitive: false),
     RegExp(r'\bending\s{1,3}(?:in\s{1,3})?(\d{4})\b(?![.,/-]\d)', caseSensitive: false),
-    // Masks: `*1234`, `...1234`, `…1234`, `x1234`. A `*` after the digits is
-    // chat bold, and a space after an ellipsis is just the next sentence.
-    RegExp(r'(?:\*{1,8}\s?|\.{3}|…)(\d{4})\b(?!\*|[.,/-]\d)'),
+    // Masks: `**1234`, `...1234`, `…1234`, `x1234`. A space after an ellipsis
+    // is just the next sentence.
+    RegExp(r'(?:\*{2,8}\s?|\.{3}|…)(\d{4})\b(?![.,/-]\d)'),
+    // One `*`: with another after the digits it is chat bold around an amount.
+    RegExp(r'(?<!\*)\*\s?(\d{4})\b(?!\*|[.,/-]\d)'),
     RegExp(r'\b[xX](\d{4})\b(?![.,/-]\d)'),
     // Right after the word, unless it is a statement (`estado de cuenta`) or
     // the digits read as an amount or as the first group of a full number. A
@@ -45,6 +47,8 @@ abstract final class ReaderFields {
       r'(?:\s{1,3}(?:de\s{1,3}(?:ahorros?|cr[eé]dito|d[eé]bito|n[oó]mina)'
       r'|corriente))?'
       r'\s{1,3}(\d{4})(?!\d|[.,/-]\d|\s{1,3}\d{4})'
+      // Digits followed by a mask are the start of a card number.
+      r'(?![\s-]{0,3}(?:\*{2}|[xX]{2}|[•·…]|\.{2,4}\s?[.\d]|\d{1,3}[*xX•]))'
       r'(?!\s{0,3}(?:pesos?|d[oó]lar(?:es)?|euros?)\b)'
       r'(?!\s{0,3}(?:\$|RD\$|US\$|(?:DOP|USD|EUR)\b)(?!\s{0,3}\d))',
       caseSensitive: false,

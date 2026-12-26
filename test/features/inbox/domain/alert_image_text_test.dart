@@ -94,6 +94,14 @@ void main() {
     expect(AlertImageText.compose([...header, ...row, footer]), '$table\nBanco Demo');
   });
 
+  test('a second table ends the first', () {
+    // Its headers 50 px below the first movement, its own movement below them.
+    final second = [
+      for (final l in [...header, ...row]) at(l.text, l.left, l.right, l.top + 100),
+    ];
+    expect(AlertImageText.compose([...header, ...row, ...second]), '$table\n${plain(second)}');
+  });
+
   group('no table', () {
     final cases = {
       'no headers': row,
