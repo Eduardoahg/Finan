@@ -31,6 +31,29 @@ void main() {
     expect(PendingDraftCodec.decode(PendingDraftCodec.encode(d)), d);
   });
 
+  test('round trip keeps the suggested category', () {
+    final d = _draft.copyWith(categoryId: 'cat-1');
+    expect(PendingDraftCodec.decode(PendingDraftCodec.encode(d)), d);
+  });
+
+  test('a version 1 payload decodes without category', () {
+    final v1 = {..._json(), 'v': 1}..remove('categoryId');
+    final d = PendingDraftCodec.decode(jsonEncode(v1));
+    expect(d, _draft);
+    expect(d!.categoryId, isNull);
+  });
+
+  test('a version 1 payload with a category is rejected', () {
+    expect(
+      PendingDraftCodec.decode(jsonEncode({..._json(), 'v': 1, 'categoryId': 'cat-1'})),
+      isNull,
+    );
+  });
+
+  test('a number as category is rejected', () {
+    expect(PendingDraftCodec.decode(jsonEncode({..._json(), 'categoryId': 7})), isNull);
+  });
+
   test('unknown key is rejected', () {
     expect(PendingDraftCodec.decode(jsonEncode({..._json(), 'cmd': 'approve'})), isNull);
   });
@@ -48,7 +71,7 @@ void main() {
   });
 
   test('future version is rejected', () {
-    expect(PendingDraftCodec.decode(jsonEncode({..._json(), 'v': 2})), isNull);
+    expect(PendingDraftCodec.decode(jsonEncode({..._json(), 'v': 3})), isNull);
   });
 
   test('oversized payload is rejected', () {

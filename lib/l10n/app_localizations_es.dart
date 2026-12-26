@@ -3731,6 +3731,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get inboxNoDescription => 'Sin descripción';
 
   @override
+  String inboxSuggestedCategory(String category) {
+    return 'Categoría sugerida: $category';
+  }
+
+  @override
   String get inboxError => 'No se pudo completar. Intenta de nuevo.';
 
   @override

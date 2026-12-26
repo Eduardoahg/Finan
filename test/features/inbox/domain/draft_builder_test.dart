@@ -43,6 +43,30 @@ void main() {
   final card = _acc('card', AccountType.creditCard, last4: '1111');
   final cash = _acc('cash', AccountType.cash);
 
+  group('suggested category', () {
+    test('only an expense with a shop looks for one', () {
+      expect(DraftBuilder.merchantToSuggest(_alert), 'HELADOS DEMO');
+      expect(DraftBuilder.merchantToSuggest(_alert.copyWith(kind: AlertKind.income)), isNull);
+      expect(DraftBuilder.merchantToSuggest(_alert.copyWith(kind: AlertKind.withdrawal)), isNull);
+      expect(DraftBuilder.merchantToSuggest(_alert.copyWith(kind: AlertKind.declined)), isNull);
+    });
+
+    test('a channel name in the description is not a shop', () {
+      final a = _alert.copyWith(merchant: null, channel: 'CAJERO DEMO');
+      expect(_build(a, [card]).description, 'CAJERO DEMO');
+      expect(DraftBuilder.merchantToSuggest(a), isNull);
+    });
+
+    test('only an expense movement takes the category', () {
+      final d = _build(_alert, [card]).copyWith(categoryId: 'cat');
+      expect(DraftBuilder.toTransactionDraft(d, pendingId: 'p').categoryId, 'cat');
+      for (final kind in [AlertKind.income, AlertKind.withdrawal]) {
+        final other = d.copyWith(kind: kind);
+        expect(DraftBuilder.toTransactionDraft(other, pendingId: 'p').categoryId, isNull);
+      }
+    });
+  });
+
   group('account by last four digits', () {
     test('one match is assigned and the draft is ready', () {
       final d = _build(_alert, [card, cash]);

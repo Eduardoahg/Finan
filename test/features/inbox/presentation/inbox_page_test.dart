@@ -6,13 +6,19 @@ import 'package:finan_app/app/app.dart';
 import 'package:finan_app/core/db/app_database.dart';
 import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/core/privacy/privacy_mode.dart';
+import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/core/utils/dates.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/core/widgets/amount_text.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
+import 'package:finan_app/features/categories/data/drift_category_repository.dart';
+import 'package:finan_app/features/categories/domain/category.dart';
+import 'package:finan_app/features/counterparties/data/drift_counterparty_repository.dart';
 import 'package:finan_app/features/inbox/providers.dart';
+import 'package:finan_app/features/transactions/data/drift_transaction_repository.dart';
+import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -219,6 +225,52 @@ void main() {
     final row = (await query(tester, () => db.select(db.transactions).get())).single;
     expect(row.amountMinor, 70000);
     expect(row.origin, 'paste');
+    await dispose(tester, db);
+  });
+
+  Future<void> spendInShop(WidgetTester tester, AppDatabase db, String categoryName) =>
+      query(tester, () async {
+        final clock = _Clock();
+        final ids = IdGenerator();
+        final category = await DriftCategoryRepository(
+          db,
+          clock,
+          ids,
+        ).save(Category(id: '', kind: CategoryKind.expense, name: categoryName));
+        final account = await db.select(db.accounts).getSingle();
+        await DriftTransactionRepository(
+          db,
+          clock,
+          ids,
+          DriftCounterpartyRepository(db, clock, ids),
+        ).save(
+          TransactionDraft(
+            kind: TransactionKind.expense,
+            accountId: account.id,
+            amountMinor: 500,
+            occurredAt: DateTime(2026, 11, 1, 12),
+            description: 'TIENDA DEMO',
+            categoryId: (category as Ok<Category>).value.id,
+          ),
+        );
+      });
+
+  const shopAlert = 'Compra RD\$100.00 en TIENDA DEMO, tarjeta ****1111 el 01/12/2026';
+
+  testWidgets('the suggested category shows and the form starts with it', (tester) async {
+    final db = await pumpApp(tester);
+    await spendInShop(tester, db, 'Antojos demo');
+    await openInbox(tester);
+    await pasteText(tester, shopAlert);
+
+    expect(find.text('Categoría sugerida: Antojos demo'), findsOneWidget);
+    await tapVisible(tester, find.widgetWithText(TextButton, 'Editar'));
+    expect(find.text('Antojos demo'), findsOneWidget);
+    await tapVisible(tester, find.widgetWithText(FilledButton, 'Guardar'));
+
+    final rows = await query(tester, () => db.select(db.transactions).get());
+    final saved = rows.singleWhere((t) => t.origin == 'paste');
+    expect(saved.categoryId, rows.singleWhere((t) => t.origin != 'paste').categoryId);
     await dispose(tester, db);
   });
 

@@ -15,6 +15,7 @@ import '../../settings/domain/app_settings.dart';
 import '../../transactions/domain/transaction_entry.dart';
 import '../../transactions/domain/transaction_repository.dart';
 import '../domain/captured_notification.dart';
+import '../domain/category_suggester.dart';
 import '../domain/draft_builder.dart';
 import '../domain/inbox_repository.dart';
 import '../domain/notification_text_filter.dart';
@@ -49,13 +50,17 @@ class DriftInboxRepository implements InboxRepository {
   Stream<List<PendingItem>> watchPending() => _db
       .customSelect(
         "SELECT * FROM pending_items WHERE status = 'pending' ORDER BY created_at DESC, id",
-        readsFrom: {_db.pendingItems, _db.accounts, _db.userSettings},
+        readsFrom: {_db.pendingItems, _db.accounts, _db.userSettings, _db.categories},
       )
       .watch()
       .asyncMap((rows) async {
         final accounts = await _activeAccounts();
         final base = (await _settings.get()).baseCurrency;
-        return [for (final row in rows) _toItem(_db.pendingItems.map(row.data), accounts, base)];
+        final categories = await _liveExpenseCategoryIds();
+        return [
+          for (final row in rows)
+            _toItem(_db.pendingItems.map(row.data), accounts, base, categories),
+        ];
       });
 
   @override
@@ -67,9 +72,16 @@ class DriftInboxRepository implements InboxRepository {
       .watchSingle()
       .map((row) => row.read<int>('n'));
 
-  PendingItem _toItem(PendingItemRow row, List<Account> accounts, String base) {
+  PendingItem _toItem(
+    PendingItemRow row,
+    List<Account> accounts,
+    String base,
+    Set<String> categories,
+  ) {
     final raw = row.rawText;
-    final draft = raw != null ? null : PendingDraftCodec.decode(row.payloadJson);
+    final draft = raw != null
+        ? null
+        : _withLiveCategory(PendingDraftCodec.decode(row.payloadJson), categories);
     return PendingItem(
       id: row.id,
       source: PendingSource.values.byName(row.source),
@@ -87,6 +99,56 @@ class DriftInboxRepository implements InboxRepository {
   Future<List<Account>> _activeAccounts() async {
     final list = await _accounts.watchAccounts().first;
     return [for (final a in list) a.account];
+  }
+
+  // ----------------------------------------------------------- categories
+
+  Future<Set<String>> _liveExpenseCategoryIds() async {
+    final c = _db.categories;
+    final query = _db.selectOnly(c)
+      ..addColumns([c.id])
+      ..where(c.kind.equals('expense') & c.isArchived.equals(false) & c.deletedAt.isNull());
+    return {for (final row in await query.get()) row.read(c.id)!};
+  }
+
+  /// The payload is untrusted and categories change: a category that is not
+  /// a live expense one counts as none.
+  static PendingDraft? _withLiveCategory(PendingDraft? draft, Set<String> live) {
+    if (draft == null || draft.categoryId == null) return draft;
+    if (draft.kind == AlertKind.expense && live.contains(draft.categoryId)) return draft;
+    return draft.copyWith(categoryId: null);
+  }
+
+  /// The category the expenses of [merchant] usually have.
+  Future<String?> _suggestCategory(String merchant) async {
+    final t = _db.transactions;
+    final c = _db.categories;
+    final p = _db.counterparties;
+    final query =
+        _db.selectOnly(t).join([
+            innerJoin(c, c.id.equalsExp(t.categoryId), useColumns: false),
+            leftOuterJoin(p, p.id.equalsExp(t.counterpartyId), useColumns: false),
+          ])
+          ..addColumns([t.description, p.name, t.categoryId])
+          ..where(
+            t.kind.equals(TransactionKind.expense.name) &
+                t.deletedAt.isNull() &
+                c.kind.equals('expense') &
+                c.isArchived.equals(false) &
+                c.deletedAt.isNull(),
+          )
+          ..orderBy([OrderingTerm.desc(t.occurredAt), OrderingTerm.desc(t.createdAt)]);
+    final rows = await query.get();
+    return CategorySuggester.pick(
+      merchant,
+      rows.map(
+        (row) => (
+          description: row.read(t.description)!,
+          counterparty: row.read(p.name),
+          categoryId: row.read(t.categoryId)!,
+        ),
+      ),
+    );
   }
 
   // ---------------------------------------------------------------- paste
@@ -124,6 +186,10 @@ class DriftInboxRepository implements InboxRepository {
   }) async {
     final accounts = await _activeAccounts();
     var draft = DraftBuilder.build(alert, accounts: accounts, todayIso: todayIso);
+    final merchant = DraftBuilder.merchantToSuggest(alert);
+    if (merchant != null) {
+      draft = draft.copyWith(categoryId: await _suggestCategory(merchant));
+    }
     final dedupe = await _hash(
       '${draft.accountId}|${draft.occurredOn}|${draft.amountMinor}|${draft.currencyCode}|${draft.kind.name}',
     );
@@ -320,7 +386,8 @@ class DriftInboxRepository implements InboxRepository {
         externalRef: '${source.name}|$id',
       );
     } else {
-      final draft = PendingDraftCodec.decode(row.payloadJson);
+      final stored = PendingDraftCodec.decode(row.payloadJson);
+      final draft = _withLiveCategory(stored, await _liveExpenseCategoryIds());
       final issues = DraftBuilder.issuesOf(
         draft,
         accounts: await _activeAccounts(),
@@ -336,11 +403,15 @@ class DriftInboxRepository implements InboxRepository {
           ValidationFailure({'pending': 'Revisa este movimiento antes de aprobarlo'}),
         );
       }
+      // The form shows a suggestion that is gone as "no category" but still
+      // carries its id: that is not something the person chose.
+      final dropped = draft.categoryId == null ? stored?.categoryId : null;
       tx = edited != null
           ? edited.copyWith(
               id: null,
               origin: TransactionOrigin.paste,
               externalRef: '${source.name}|$id',
+              categoryId: edited.categoryId == dropped ? null : edited.categoryId,
             )
           : DraftBuilder.toTransactionDraft(draft, pendingId: id, source: source);
     }

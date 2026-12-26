@@ -28,6 +28,10 @@ abstract class PendingDraft with _$PendingDraft {
     String? bankName,
     required int confidenceBp,
     required bool possibleDuplicate,
+
+    /// Category suggested from the history of that shop. It may be gone by
+    /// now: check it is still a live expense category before using it.
+    String? categoryId,
   }) = _PendingDraft;
 }
 
@@ -35,7 +39,10 @@ abstract class PendingDraft with _$PendingDraft {
 /// untrusted: [decode] rejects unknown keys, wrong types, out-of-range
 /// values, other versions and oversized input.
 abstract final class PendingDraftCodec {
-  static const version = 1;
+  static const version = 2;
+
+  /// The version without `categoryId`, still read.
+  static const _withoutCategory = 1;
   static const maxBytes = 4096;
 
   static const _keys = {
@@ -52,6 +59,7 @@ abstract final class PendingDraftCodec {
     'bankName',
     'confidenceBp',
     'possibleDuplicate',
+    'categoryId',
   };
 
   static String encode(PendingDraft d) => jsonEncode({
@@ -68,6 +76,7 @@ abstract final class PendingDraftCodec {
     'bankName': d.bankName,
     'confidenceBp': d.confidenceBp,
     'possibleDuplicate': d.possibleDuplicate,
+    'categoryId': d.categoryId,
   });
 
   static PendingDraft? decode(String json) {
@@ -79,7 +88,9 @@ abstract final class PendingDraftCodec {
       return null;
     }
     if (raw is! Map<String, Object?>) return null;
-    if (!_keys.containsAll(raw.keys) || raw['v'] != version) return null;
+    if (!_keys.containsAll(raw.keys)) return null;
+    final v = raw['v'];
+    if (v != version && (v != _withoutCategory || raw.containsKey('categoryId'))) return null;
 
     final kind = AlertKind.values.asNameMap()[raw['kind']];
     final amount = raw['amountMinor'];
@@ -109,10 +120,12 @@ abstract final class PendingDraftCodec {
     final toAccountId = raw['toAccountId'];
     final last4 = raw['last4'];
     final bankName = raw['bankName'];
+    final categoryId = raw['categoryId'];
     if ((accountId != null && accountId is! String) ||
         (toAccountId != null && toAccountId is! String) ||
         (last4 != null && (last4 is! String || !RegExp(r'^\d{4}$').hasMatch(last4))) ||
-        (bankName != null && bankName is! String)) {
+        (bankName != null && bankName is! String) ||
+        (categoryId != null && categoryId is! String)) {
       return null;
     }
     return PendingDraft(
@@ -128,6 +141,7 @@ abstract final class PendingDraftCodec {
       bankName: bankName as String?,
       confidenceBp: confidence,
       possibleDuplicate: duplicate,
+      categoryId: categoryId as String?,
     );
   }
 

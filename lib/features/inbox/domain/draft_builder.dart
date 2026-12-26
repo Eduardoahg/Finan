@@ -40,6 +40,11 @@ abstract final class DraftBuilder {
     );
   }
 
+  /// The shop whose history may suggest a category, or null when [alert]
+  /// gets none: only an expense with a shop, never a channel name.
+  static String? merchantToSuggest(ReadAlert alert) =>
+      alert.kind == AlertKind.expense ? alert.merchant : null;
+
   /// What keeps [draft] from being approved right away, against the
   /// current [accounts]. Empty means ready.
   static List<PendingIssue> issuesOf(
@@ -94,6 +99,7 @@ abstract final class DraftBuilder {
       occurredAt: DateTime(parts[0], parts[1], parts[2], 12),
       toAccountId: draft.kind == AlertKind.withdrawal ? draft.toAccountId : null,
       description: draft.description,
+      categoryId: draft.kind == AlertKind.expense ? draft.categoryId : null,
       origin: TransactionOrigin.paste,
       externalRef: '${source.name}|$pendingId',
     );

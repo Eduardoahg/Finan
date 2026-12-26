@@ -9,6 +9,8 @@ import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/providers.dart';
+import '../../categories/domain/category.dart';
+import '../../categories/providers.dart';
 import '../domain/inbox_repository.dart';
 import '../domain/pending_item.dart';
 import '../providers.dart';
@@ -91,6 +93,12 @@ class _InboxPageState extends ConsumerState<InboxPage> {
       return account.last4 == null ? account.name : '${account.name} ••${account.last4}';
     }
 
+    final categories = ref.watch(categoriesByIdProvider);
+    String? categoryName(PendingItem item) {
+      final category = categories[item.draft?.categoryId];
+      return category == null ? null : categoryPath(category, categories);
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.inboxTitle),
@@ -135,6 +143,7 @@ class _InboxPageState extends ConsumerState<InboxPage> {
                       key: ValueKey(item.id),
                       item: item,
                       accountName: accountName(item),
+                      categoryName: categoryName(item),
                       onApprove: () => _approve(item),
                       onEdit: () => context.push(Routes.editPending(item.id), extra: item),
                       onDiscard: () => _discard(item),

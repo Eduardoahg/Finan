@@ -8,11 +8,15 @@ import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
+import 'package:finan_app/features/categories/data/drift_category_repository.dart';
+import 'package:finan_app/features/categories/domain/category.dart';
 import 'package:finan_app/features/counterparties/data/drift_counterparty_repository.dart';
 import 'package:finan_app/features/inbox/data/drift_inbox_repository.dart';
 import 'package:finan_app/features/inbox/domain/captured_notification.dart';
 import 'package:finan_app/features/inbox/domain/inbox_repository.dart';
+import 'package:finan_app/features/inbox/domain/pending_draft.dart';
 import 'package:finan_app/features/inbox/domain/pending_item.dart';
+import 'package:finan_app/features/inbox/domain/read_alert.dart';
 import 'package:finan_app/features/settings/data/drift_settings_repository.dart';
 import 'package:finan_app/features/transactions/data/drift_transaction_repository.dart';
 import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
@@ -257,6 +261,208 @@ void main() {
     expect(item.draft, isNull);
     expect(item.rawText, 'x');
     expect(item.issues, [PendingIssue.unreadable]);
+  });
+
+  group('suggested category', () {
+    const shop = 'TIENDA DEMO';
+    late DriftCategoryRepository categories;
+    late String food;
+    late String fun;
+
+    Future<String> category(String name, {CategoryKind kind = CategoryKind.expense}) async {
+      final r = await categories.save(Category(id: '', kind: kind, name: name));
+      return (r as Ok<Category>).value.id;
+    }
+
+    setUp(() async {
+      categories = DriftCategoryRepository(db, clock, IdGenerator());
+      food = await category('Comida demo');
+      fun = await category('Ocio demo');
+    });
+
+    String alert(int pesos, {String day = '01'}) =>
+        'Compra RD\$$pesos.00 en $shop, tarjeta ****1111 el $day/12/2026';
+
+    Future<String> spend(
+      String? categoryId, {
+      String description = shop,
+      String? counterparty,
+      int day = 1,
+    }) async {
+      final r = await txs.save(
+        TransactionDraft(
+          kind: TransactionKind.expense,
+          accountId: cardId,
+          amountMinor: 500,
+          occurredAt: DateTime(2026, 11, day, 12),
+          description: description,
+          counterpartyName: counterparty,
+          categoryId: categoryId,
+        ),
+      );
+      return (r as Ok<TransactionEntry>).value.id;
+    }
+
+    Future<PendingDraft> draftOf(String id) async =>
+        (await inbox.watchPending().first).singleWhere((i) => i.id == id).draft!;
+
+    Future<String?> storedCategory(String id) async {
+      final row = await (db.select(db.pendingItems)..where((p) => p.id.equals(id))).getSingle();
+      return PendingDraftCodec.decode(row.payloadJson)!.categoryId;
+    }
+
+    Future<String?> approvedCategory(String id) async {
+      final r = await inbox.approve(id);
+      final txId = (r as Ok<String>).value;
+      return (await txRows()).singleWhere((t) => t.id == txId).categoryId;
+    }
+
+    test('suggests the category used before in that shop', () async {
+      await spend(food);
+      final id = await paste(alert(100));
+      final draft = await draftOf(id);
+      expect(draft.description, shop);
+      expect(draft.categoryId, food);
+      expect(await storedCategory(id), food);
+      expect(await approvedCategory(id), food);
+    });
+
+    test('the newest expenses decide, whatever order they were saved in', () async {
+      await spend(fun, day: 9);
+      await spend(food, day: 2);
+      await spend(fun, day: 8);
+      await spend(food, day: 1);
+      await spend(food, day: 3);
+      expect(await storedCategory(await paste(alert(100))), fun);
+    });
+
+    test('matches the counterparty of a past expense', () async {
+      await spend(food, description: 'almuerzo', counterparty: 'Tienda  Demo');
+      expect(await storedCategory(await paste(alert(100))), food);
+    });
+
+    test('learns from a correction', () async {
+      final first = await paste(alert(100));
+      expect(await storedCategory(first), isNull);
+      await inbox.approve(
+        first,
+        edited: TransactionDraft(
+          kind: TransactionKind.expense,
+          accountId: cardId,
+          amountMinor: 10000,
+          occurredAt: DateTime(2026, 12, 1, 12),
+          description: shop,
+          categoryId: fun,
+        ),
+      );
+      expect(await storedCategory(await paste(alert(200, day: '02'))), fun);
+    });
+
+    test('an edit with no category stays without it', () async {
+      await spend(food);
+      final id = await paste(alert(100));
+      final r = await inbox.approve(
+        id,
+        edited: TransactionDraft(
+          kind: TransactionKind.expense,
+          accountId: cardId,
+          amountMinor: 10000,
+          occurredAt: DateTime(2026, 12, 1, 12),
+          description: shop,
+        ),
+      );
+      final txId = (r as Ok<String>).value;
+      expect((await txRows()).singleWhere((t) => t.id == txId).categoryId, isNull);
+    });
+
+    test('an edit that still carries a dropped suggestion saves no category', () async {
+      await spend(food);
+      final id = await paste(alert(100));
+      await categories.setArchived(food, archived: true);
+      final r = await inbox.approve(
+        id,
+        edited: TransactionDraft(
+          kind: TransactionKind.expense,
+          accountId: cardId,
+          amountMinor: 10000,
+          occurredAt: DateTime(2026, 12, 1, 12),
+          description: shop,
+          categoryId: food,
+        ),
+      );
+      final txId = (r as Ok<String>).value;
+      expect((await txRows()).singleWhere((t) => t.id == txId).categoryId, isNull);
+    });
+
+    test('ignores deleted expenses and archived categories', () async {
+      final deleted = await spend(food);
+      await txs.delete(deleted);
+      await spend(fun);
+      await categories.setArchived(fun, archived: true);
+      expect(await storedCategory(await paste(alert(100))), isNull);
+    });
+
+    test('an archived suggestion is dropped', () async {
+      await spend(food);
+      final id = await paste(alert(100));
+      await categories.setArchived(food, archived: true);
+      expect((await draftOf(id)).categoryId, isNull);
+      expect(await approvedCategory(id), isNull);
+    });
+
+    test('an unknown, deleted or income category in the payload counts as none', () async {
+      final salary = await category('Sueldo demo', kind: CategoryKind.income);
+      final gone = await category('Borrada demo');
+      await (db.update(
+        db.categories,
+      )..where((c) => c.id.equals(gone))).write(const CategoriesCompanion(deletedAt: Value(1)));
+      var day = 0;
+      for (final bad in ['ghost', gone, salary, '']) {
+        final id = await paste(alert(100 + ++day, day: '0$day'));
+        final row = await (db.select(db.pendingItems)..where((p) => p.id.equals(id))).getSingle();
+        final draft = PendingDraftCodec.decode(row.payloadJson)!.copyWith(categoryId: bad);
+        await (db.update(db.pendingItems)..where((p) => p.id.equals(id))).write(
+          PendingItemsCompanion(payloadJson: Value(PendingDraftCodec.encode(draft))),
+        );
+        expect((await draftOf(id)).categoryId, isNull, reason: bad);
+        expect(await approvedCategory(id), isNull, reason: bad);
+      }
+    });
+
+    test('income and withdrawals get no category', () async {
+      await spend(food);
+      for (final name in ['popular_deposito_sucursal.txt', 'popular_retiro_sucursal.txt']) {
+        final id = await paste(_fixture(name));
+        final draft = await draftOf(id);
+        await spend(food, description: draft.description);
+        expect(await storedCategory(id), isNull);
+      }
+      final income = await paste('Deposito recibido RD\$100.00 en $shop el 01/12/2026');
+      expect((await draftOf(income)).kind, AlertKind.income);
+      expect(await storedCategory(income), isNull);
+    });
+
+    test('an alert without a shop gets no category', () async {
+      await spend(food, description: '');
+      final id = await paste('Compra RD\$100.00 tarjeta ****1111 el 01/12/2026');
+      expect(await storedCategory(id), isNull);
+    });
+
+    test('a notification gets the suggestion too', () async {
+      await spend(food);
+      final r = await inbox.addFromNotification(
+        CapturedNotification(
+          id: 'n1',
+          packageName: 'do.popular',
+          appLabel: 'Popular',
+          postedAtMs: DateTime(2026, 12, 1, 10).millisecondsSinceEpoch,
+          notificationKey: 'k1',
+          text: alert(100),
+        ),
+      );
+      final id = ((r as Ok<NotificationOutcome>).value as NotificationAdded).id;
+      expect(await storedCategory(id), food);
+    });
   });
 
   group('notifications', () {

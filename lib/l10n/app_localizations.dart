@@ -6614,6 +6614,12 @@ abstract class AppLocalizations {
   /// **'Sin descripción'**
   String get inboxNoDescription;
 
+  /// No description provided for @inboxSuggestedCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Categoría sugerida: {category}'**
+  String inboxSuggestedCategory(String category);
+
   /// No description provided for @inboxError.
   ///
   /// In es, this message translates to:

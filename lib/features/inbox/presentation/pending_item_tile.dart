@@ -15,6 +15,7 @@ class PendingItemTile extends ConsumerWidget {
     super.key,
     required this.item,
     required this.accountName,
+    required this.categoryName,
     required this.onApprove,
     required this.onEdit,
     required this.onDiscard,
@@ -24,6 +25,9 @@ class PendingItemTile extends ConsumerWidget {
 
   /// Name of the matched account, or null when there is none.
   final String? accountName;
+
+  /// Name of the suggested category, or null when there is none.
+  final String? categoryName;
   final VoidCallback onApprove;
   final VoidCallback onEdit;
   final VoidCallback onDiscard;
@@ -57,6 +61,12 @@ class PendingItemTile extends ConsumerWidget {
       state,
     ].join(' · ');
 
+    final amount = draft == null
+        ? null
+        : AmountText(draft.amountMinor, draft.currencyCode, tone: tone);
+    // With large text an amount at the side leaves no room for the rest.
+    final stackAmount = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -71,10 +81,16 @@ class PendingItemTile extends ConsumerWidget {
                     ? l10n.inboxNoDescription
                     : draft.description,
               ),
-              subtitle: Text(details, style: TextStyle(color: stateColor)),
-              trailing: draft == null
-                  ? null
-                  : AmountText(draft.amountMinor, draft.currencyCode, tone: tone),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (stackAmount) ?amount,
+                  Text(details, style: TextStyle(color: stateColor)),
+                  if (categoryName != null) Text(l10n.inboxSuggestedCategory(categoryName!)),
+                ],
+              ),
+              isThreeLine: categoryName != null,
+              trailing: stackAmount ? null : amount,
             ),
             Wrap(
               alignment: WrapAlignment.end,

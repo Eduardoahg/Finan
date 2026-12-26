@@ -1222,6 +1222,14 @@
   "inboxEmptyTitle": "No tienes movimientos por revisar",
   "inboxEmptyMessage": "Pega la alerta de tu banco y Finan la convierte en un movimiento para que la revises.",
   "inboxNoDescription": "Sin descripción",
+  "inboxSuggestedCategory": "Categoría sugerida: {category}",
+  "@inboxSuggestedCategory": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "inboxError": "No se pudo completar. Intenta de nuevo.",
   "inboxNotifEntry": "Leer notificaciones",
   "inboxNotifIntro": "Finan leerá solo las notificaciones de las apps que elijas. Lo que encuentre irá a Pendientes; nada se registra sin tu aprobación.",
