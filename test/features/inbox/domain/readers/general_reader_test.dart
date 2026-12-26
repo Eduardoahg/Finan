@@ -102,6 +102,36 @@ void main() {
     expect(_read('Su balance disponible es RD\$ 54,321.00'), isNull);
   });
 
+  for (final text in [
+    'Su balance es 5,000 pesos',
+    'Su saldo es 5,000.00 DOP',
+    'Su balance en la cuenta terminada en 4321 al 15/12/2026 es de RD\$5,000.00',
+    'El balance de su tarjeta de débito terminada en 4321 es RD\$5,000.00',
+    'Balance de su cuenta de nómina terminada en 4321: RD\$5,000.00',
+    'Tiene RD\$5,000.00 disponibles en su cuenta 4321',
+    'Tiene RD\$5,000.00 de balance en su cuenta 4321',
+    'Tras su compra, el balance de la cuenta terminada en 4321 es RD\$5,000.00',
+    'Balance disponible\nCuenta de ahorros terminada en 4321\nRD\$5,000.00',
+    'Saldo de la cuenta No. 4321 al cierre del 15/12/2026: RD\$5,000.00',
+  ]) {
+    test('only a balance: "$text"', () => expect(_read(text), isNull));
+  }
+
+  const withBalance = {
+    'Consumo RD\$250.00 Balance disponible RD\$9,000.00': 25000,
+    'Consumo RD\$250.00 Disponible: RD\$9,000.00': 25000,
+    'Consumo RD\$250.00 disponible RD\$9,000.00': 25000,
+    'Su saldo fue afectado por un consumo con su tarjeta de RD\$250.00': 25000,
+    'Consulte su balance en la app cuando guste. Usó su tarjeta por RD\$250.00': 25000,
+    'Compra de 250 pesos en TIENDA X. Su balance es 9,000 pesos': 25000,
+    'Se usó su tarjeta por RD\$250.00. Revise su balance en la app': 25000,
+  };
+  for (final e in withBalance.entries) {
+    test('a movement that also names the balance: "${e.key}"', () {
+      expect(_read(e.key)!.amountMinor, e.value);
+    });
+  }
+
   test('text without an amount', () => expect(_read('Hola, ¿cómo estás?'), isNull));
 
   test('impossible date is dropped', () {
@@ -213,8 +243,46 @@ void main() {
     for (final e in afterEn.entries) {
       test('after "en", is read from "${e.key}"', () => expect(_read(e.key)!.merchant, e.value));
     }
+    const capitalized = {
+      'Consumo RD\$100.00 en Tienda Ejemplo': 'Tienda Ejemplo',
+      'Consumo RD\$100.00 en Tienda Ejemplo.': 'Tienda Ejemplo',
+      'Compra en Tienda Ejemplo por RD\$100.00': 'Tienda Ejemplo',
+      'Compra en Tienda Ejemplo RD\$100.00': 'Tienda Ejemplo',
+      'Compra RD\$100.00 en Colmado El Sol el 12/12/2026': 'Colmado El Sol',
+      'Compra RD\$100.00 en Tienda Ejemplo con su tarjeta *1234': 'Tienda Ejemplo',
+      'Compra RD\$100.00 en Tienda Ejemplo a las 10:45': 'Tienda Ejemplo',
+      'Compra RD\$100.00 en Casa de los Muebles, ref 1': 'Casa de los Muebles',
+      'Compra RD\$100.00 en línea en Tienda Ejemplo.': 'Tienda Ejemplo',
+      'Compra RD\$100.00 en Tienda Ejemplo en Santo Domingo.': 'Tienda Ejemplo',
+      'Compra RD\$100.00 en Santo Domingo en Tienda Ejemplo.': 'Tienda Ejemplo',
+      'Compra RD\$100.00 en Santo Domingo Motors.': 'Santo Domingo Motors',
+      'Compra RD\$100.00 en Tienda Ejemplo Aprobada': 'Tienda Ejemplo',
+      'Compra RD\$100.00 en Food For Less.': 'Food For Less',
+      'Compra RD\$100.00 en El Fogón Demo.': 'El Fogón Demo',
+      'Compra RD\$100.00 en Demo.com': 'Demo',
+      'Compra RD\$100.00 en Tienda Ejemplo\nFecha: 12/12/2026': 'Tienda Ejemplo',
+      'CONSUMO RD\$100.00 en COLMADO EL SOL EL 12/12/2026 CON SU TARJETA *1234': 'COLMADO EL SOL',
+    };
+    for (final e in capitalized.entries) {
+      test('after "en", a capitalized name in "${e.key}"', () {
+        expect(_read(e.key)!.merchant, e.value);
+      });
+    }
+    for (final rest in [
+      'línea', 'Línea', 'su cuenta', 'Su Cuenta', 'el exterior', 'El Exterior', //
+      'Santo Domingo', 'Santo Domingo Este, República Dominicana', 'Santiago',
+      'Santiago de los Caballeros', 'Punta Cana', 'República Dominicana',
+      'Estados Unidos', 'Miami', 'Nueva York', 'Banco Popular', 'Banreservas',
+      'Cajero Automático', 'Sucursal Naco', 'Oficina Principal', 'Internet Banking',
+      'App Popular', 'Dólares', 'Pesos Dominicanos', 'Efectivo', 'Diciembre',
+      'Cuotas', 'Nuestra App', 'Hotel Valor Real', 'Tienda Ejemplo usando su tarjeta',
+      'tienda ejemplo', 'Tienda Ejemplo Fecha 12',
+    ]) {
+      test('after "en", "$rest" is not a merchant', () {
+        expect(_read('Compra RD\$100.00 en $rest')!.merchant, isNull);
+      });
+    }
     for (final text in [
-      'CONSUMO RD\$100.00 en COLMADO EL SOL EL 12/12/2026 CON SU TARJETA *1234',
       'Consumo RD\$100.00 en SU TARJETA.',
       'Consumo en US. RD\$100.00',
       'Consumo en RD. RD\$100.00',

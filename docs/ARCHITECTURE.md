@@ -451,7 +451,8 @@ Ningún camino escribe en `transactions` sin pasar por la bandeja y una acción 
 - Extrae: monto (como texto → `MoneyParser`), moneda, fecha, comercio, últimos 4 dígitos (para mapear a cuenta) y tipo (consumo/abono).
 - Últimos 4 dígitos (parte 4): «terminada 4321», «ending in 4321», `*4321`, `...4321`, `x4321`, «cuenta 4321» o «tarjeta 4321». Si aparecen dos terminaciones distintas, queda vacío.
 - Fechas: `AAAA-MM-DD`, `D/M/AAAA`, `D/M/AA` y meses escritos en español o inglés, con año.
-- Comercio en el lector general: el nombre en mayúsculas después de `en` se lee como antes; `Comercio:`, `at` y «pago de servicio» son nuevos. Ante la duda queda vacío.
+- Comercio en el lector general: el nombre en mayúsculas después de `en` se lee como antes; `Comercio:`, `at` y «pago de servicio» son nuevos. Desde la 0.9.3 también se lee un nombre con iniciales en mayúscula después de `en` («en Tienda Ejemplo»), salvo lugares, bancos, canales, monedas y meses. Ante la duda, o si va todo en minúsculas, queda vacío.
+- Balance (0.9.3): un monto es balance si «balance», «saldo» o «disponible» está cerca, justo después, o antes en la misma frase sin un movimiento entre medio. Un texto que solo trae balances no es una alerta.
 - Tests con fixtures **sintéticos** (nunca correos reales) en `test/fixtures/bank_alerts/`.
 - Importador CSV con asistente de mapeo de columnas y deduplicación por `external_ref = sha256(fecha|monto|descripción|cuenta)`.
 

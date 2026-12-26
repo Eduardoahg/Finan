@@ -27,6 +27,35 @@ final class GeneralReader implements AlertReader {
   /// Words that mark the next amount as a balance, not the movement.
   static final _balance = RegExp(r'balance|saldo|disponible', caseSensitive: false);
 
+  /// The same, right after an amount (`RD$500 disponibles`). Before another
+  /// amount or a colon it names the next one.
+  static final _balanceAfter = RegExp(
+    r'\s{0,3}(?:disponibles?|(?:de|en)\s{1,3}(?:balance|saldo))\b(?!\s{0,3}(?::|\$|RD|US|\d))',
+    caseSensitive: false,
+  );
+  static final _sentenceEnd = RegExp(r'[.!?]\s{1,3}(?=\p{Lu})', unicode: true);
+
+  /// A debit card or a payroll account is a product, not a movement.
+  static final _product = RegExp(
+    r'(?:cuenta|tarjeta)\s{1,3}de\s{1,3}(?:d[eé]bito|cr[eé]dito|n[oó]mina)',
+    caseSensitive: false,
+  );
+
+  /// Whether the amount between [start] and [end] is a balance. Only the text
+  /// since the [previousEnd] amount counts: a balance word close to it, or
+  /// one farther back in its sentence with no movement named after it.
+  static bool _isBalance(String text, int previousEnd, int start, int end) {
+    final near = start - 30 > previousEnd ? start - 30 : previousEnd;
+    if (_balance.hasMatch(text.substring(near, start))) return true;
+    if (_balanceAfter.matchAsPrefix(text, end) != null) return true;
+    final far = start - 200 > previousEnd ? start - 200 : previousEnd;
+    final sentence = text.substring(far, start).split(_sentenceEnd).last;
+    final word = _balance.allMatches(sentence).lastOrNull;
+    if (word == null) return false;
+    final rest = sentence.substring(word.end).replaceAll(_product, ' ').toLowerCase();
+    return ReaderFields.kindOf(rest) == null;
+  }
+
   @override
   ReadAlert? read(String text) {
     final amounts = <({int minor, String currency, bool explicit})>[];
@@ -39,31 +68,35 @@ final class GeneralReader implements AlertReader {
       amounts.add((minor: minor, currency: code, explicit: token.trim() != r'$'));
     }
 
+    /// Amounts written before their currency.
+    void addTrailing(RegExp pattern) {
+      var previousEnd = 0;
+      for (final m in pattern.allMatches(text)) {
+        final from = previousEnd;
+        previousEnd = m.end;
+        if (!_isBalance(text, from, m.start, m.end)) add(m.group(2)!, m.group(1)!);
+      }
+    }
+
     var previousEnd = 0;
     var sawBalance = false;
     for (final m in _before.allMatches(text)) {
       final token = m.group(1)!;
       // A three-letter word only counts in upper case (USD, not "por").
       if (token.length == 3 && token != token.toUpperCase()) continue;
-      // Only the words since the previous amount (at most 30 characters)
-      // say whether this one is a balance.
-      final from = m.start - 30 > previousEnd ? m.start - 30 : previousEnd;
+      final from = previousEnd;
       previousEnd = m.end;
-      if (_balance.hasMatch(text.substring(from, m.start))) {
+      if (_isBalance(text, from, m.start, m.end)) {
         sawBalance = true;
         continue;
       }
       add(token, m.group(2)!);
     }
     if (amounts.isEmpty && !sawBalance) {
-      for (final m in _after.allMatches(text)) {
-        add(m.group(2)!, m.group(1)!);
-      }
+      addTrailing(_after);
     }
     if (amounts.isEmpty && !sawBalance) {
-      for (final m in _afterWord.allMatches(text)) {
-        add(m.group(2)!, m.group(1)!);
-      }
+      addTrailing(_afterWord);
     }
     if (amounts.isEmpty) return null;
 

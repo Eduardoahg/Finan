@@ -91,9 +91,9 @@ void main() {
     expect(core, greaterThanOrEqualTo(33), reason: 'core');
     expect(right['last4'], greaterThanOrEqualTo(26), reason: 'last4');
     expect(right['occurredOn'], greaterThanOrEqualTo(25), reason: 'date');
-    expect(right['merchant'], greaterThanOrEqualTo(9), reason: 'merchant');
+    expect(right['merchant'], greaterThanOrEqualTo(14), reason: 'merchant');
     expect(wrong, {'last4': 0, 'occurredOn': 0, 'merchant': 0});
-    expect(ignored, greaterThanOrEqualTo(5), reason: 'ignored');
+    expect(ignored, greaterThanOrEqualTo(6), reason: 'ignored');
   });
 }
 

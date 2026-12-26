@@ -1,5 +1,8 @@
 import '../alert_amount.dart';
 
+/// What comes before a merchant name.
+enum _Key { label, at, payment, en }
+
 /// Finds the merchant named in the text of a bank alert. The text is
 /// untrusted, so anything doubtful is dropped: no merchant is better than a
 /// wrong one.
@@ -37,6 +40,7 @@ abstract final class MerchantFinder {
 
   // The name is captured inside a lookahead, so a rejected match does not
   // hide the next key.
+  static final _enCapitalized = RegExp('\\ben[ \t]{1,3}(?=(\\p{Lu}$_segment)', unicode: true);
   static final _at = RegExp('\\bat\\s{1,3}(?=(\\p{Lu}$_segment)', unicode: true);
   static final _payment = RegExp(
     '\\b(?:[Pp]ago de [Ss]ervicio|PAGO DE SERVICIO)[ \t]{1,3}(?=(\\p{Lu}$_segment)',
@@ -71,6 +75,8 @@ abstract final class MerchantFinder {
     'at', 'con', 'desde', 'dop', 'el', 'for', 'on', 'por', 'usd', 'with',
   };
 
+  static const _english = {'at', 'for', 'on', 'with'};
+
   /// What may follow `CON` when it is not part of the name.
   static const _afterCon = {'la', 'su', 'tarjeta', 'tu'};
   static const _amountWords = {'dop', 'usd'};
@@ -86,14 +92,37 @@ abstract final class MerchantFinder {
     'the',
   };
 
+  /// After `en`, whole names that say where or how, not in which shop.
+  static const _places = {
+    'azua', 'bani', 'baní', 'bavaro', 'bávaro', 'bonao', 'boca chica', //
+    'el exterior', 'españa', 'estados unidos', 'florida', 'haina', 'higuey', 'higüey',
+    'la romana', 'la vega', 'miami', 'moca', 'new york', 'nueva york',
+    'puerto plata', 'punta cana', 'republica dominicana',
+    'república dominicana', 'san cristobal', 'san cristóbal',
+    'san francisco de macoris', 'san francisco de macorís', 'san juan',
+    'san pedro de macoris', 'san pedro de macorís', 'santiago',
+    'santiago de los caballeros', 'santo domingo', 'santo domingo este',
+    'santo domingo norte', 'santo domingo oeste', 'sosua', 'sosúa',
+  };
+
+  /// After `en`, words that open a bank, a channel, a currency or a date.
+  static const _notShops = {
+    'agencia', 'asociacion', 'asociación', 'banco', 'banreservas', 'bhd', //
+    'caso', 'cooperativa', 'dolares', 'dólares', 'enero', 'febrero',
+    'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre',
+    'octubre', 'noviembre', 'diciembre', 'euros', 'nuestra', 'nuestro',
+    'oficina', 'pesos', 'popular', 'scotiabank', 'sucursal',
+  };
+
   /// Lower-case words a capitalized name may carry, but not end with.
   static const _connectors = {'and', 'de', 'del', 'la', 'las', 'los', 'of', 'y'};
 
   static String? find(String text) =>
-      _after(_label, text, labelled: true) ??
+      _after(_label, text, _Key.label) ??
       _afterEn(text) ??
-      _after(_at, text) ??
-      _after(_payment, text, payment: true);
+      _after(_at, text, _Key.at) ??
+      _after(_payment, text, _Key.payment) ??
+      _after(_enCapitalized, text, _Key.en);
 
   static String? _afterEn(String text) {
     for (final m in _en.allMatches(text)) {
@@ -105,15 +134,21 @@ abstract final class MerchantFinder {
 
   /// The first acceptable name after [key]. A `Comercio:` value may be written
   /// any way; after other keys it has to be capitalized.
-  static String? _after(RegExp key, String text, {bool labelled = false, bool payment = false}) {
-    for (final m in key.allMatches(text)) {
-      if (labelled && _isAboutKind(text, m.start)) continue;
-      final name = _nameIn(text, m.end, m.group(1)!, payment: payment);
-      if (name == null || !_isName(name, labelled: labelled)) continue;
-      if (payment && _stateEnding.hasMatch(name.split(' ').first)) continue;
+  static String? _after(RegExp pattern, String text, _Key key) {
+    for (final m in pattern.allMatches(text)) {
+      if (key == _Key.label && _isAboutKind(text, m.start)) continue;
+      final name = _nameIn(text, m.end, m.group(1)!, key);
+      if (name == null || !_isName(name, labelled: key == _Key.label)) continue;
+      if (key == _Key.payment && _stateEnding.hasMatch(name.split(' ').first)) continue;
+      if (key == _Key.en && !_isShop(name)) continue;
       return name;
     }
     return null;
+  }
+
+  static bool _isShop(String name) {
+    final lower = name.toLowerCase();
+    return !_places.contains(lower) && !_notShops.contains(lower.split(' ').first);
   }
 
   static bool _isAboutKind(String text, int label) =>
@@ -124,12 +159,17 @@ abstract final class MerchantFinder {
 
   /// The words of [segment], which starts at [start] in [text], up to the
   /// first one that ends a name. Null when the name runs into anything else.
-  static String? _nameIn(String text, int start, String segment, {required bool payment}) {
+  static String? _nameIn(String text, int start, String segment, _Key key) {
     final words = segment.split(' ').where((w) => w.isNotEmpty).toList();
     final after = text.substring(start + segment.length).trimLeft();
     var length = 1;
-    while (length < words.length && !_endsName(words, length, after, payment: payment)) {
+    while (length < words.length && !_endsName(words, length, after, key)) {
       length++;
+    }
+    // After `en`, `Hotel Valor Real` and `Tienda Fecha 12` look the same.
+    if (key == _Key.en && length < words.length) {
+      final end = words[length];
+      if (end != end.toLowerCase() && _fieldWords.contains(end.toLowerCase())) return null;
     }
     if (length == words.length) {
       final end = start + segment.length;
@@ -151,17 +191,18 @@ abstract final class MerchantFinder {
   /// Whether the word at [i] is the first one past the name; [after] is what
   /// follows the last word.
   /// In a service payment, `CON` and `POR` open how it was paid.
-  static bool _endsName(List<String> words, int i, String after, {required bool payment}) {
+  static bool _endsName(List<String> words, int i, String after, _Key key) {
     final word = words[i].toLowerCase();
     final next = i + 1 < words.length ? words[i + 1].toLowerCase() : null;
     if (word == 'a') return next == 'las';
     if (word == 'no') return next != null && _statusWords.contains(next);
-    if (word == 'en') return next == 'proceso';
-    if (payment && (word == 'con' || word == 'por')) return true;
+    if (word == 'en') return next == 'proceso' || (key == _Key.en && words[i] == word);
+    if (key == _Key.payment && (word == 'con' || word == 'por')) return true;
     if (!_endWords.contains(word)) return false;
     // Written with capitals, `CON`, `EL` and `POR` are often part of a name
     // (`COLMADO EL SOL`), so they need what proves they are not.
     if (words[i] == word) return true;
+    if (key == _Key.en && _english.contains(word)) return false;
     return switch (word) {
       'con' => _afterCon.contains(next),
       'el' => next != null && _digit.hasMatch(next),
