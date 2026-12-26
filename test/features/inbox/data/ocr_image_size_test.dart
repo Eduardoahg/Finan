@@ -6,7 +6,7 @@ void main() {
     'a tall phone screenshot gets 2400 px': ((1440, 3200), (1080, 2400)),
     'a scrolling capture keeps its width': ((1080, 6000), (1080, 6000)),
     'a photo gets 2400 px': ((3000, 4000), (1800, 2400)),
-    'a very long capture stops at 16000 px': ((1080, 20000), (864, 16000)),
+    'a very long capture stops at 15500 px': ((1080, 20000), (837, 15500)),
     'a small image is not enlarged': ((600, 800), (600, 800)),
   };
 

@@ -6,8 +6,9 @@ const int _maxLongSide = 2400;
 /// the small text of a long capture is lost.
 const int _minShortSide = 1080;
 
-/// Browser canvases are not reliable beyond this.
-const int _canvasLimit = 16000;
+/// Browser canvases are not reliable beyond this: iOS Safari stops at
+/// 16,777,216 px of area, which a 1080 px wide capture passes at about 15,534.
+const int _canvasLimit = 15500;
 
 /// The size at which an image of [width] by [height] is read on Web: at most
 /// [_maxLongSide] long, unless that takes its short side under [_minShortSide],
