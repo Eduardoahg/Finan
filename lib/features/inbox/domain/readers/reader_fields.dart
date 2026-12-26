@@ -4,14 +4,50 @@ import '../read_alert.dart';
 abstract final class ReaderFields {
   static final _dmy = RegExp(r'\b(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})\b');
   static final _iso = RegExp(r'\b(\d{4})-(\d{2})-(\d{2})\b');
+  static final _dayMonth = RegExp(
+    r'\b(\d{1,2})(?:\s{1,3}de\s{1,3}|[\s/-]{1,3})([a-z]{3,10})\.?'
+    r'(?:[/-](\d{4}|\d{2})|,?\s{1,3}(?:(?:de|del)\s{1,3})?(\d{4}))\b',
+    caseSensitive: false,
+  );
+  static final _monthDay = RegExp(
+    r'\b([a-z]{3,10})\.?\s{1,3}(\d{1,2}),?\s{1,3}(\d{4})\b',
+    caseSensitive: false,
+  );
+  static const _months = {
+    'ene': 1, 'enero': 1, 'jan': 1, 'january': 1, //
+    'feb': 2, 'febrero': 2, 'february': 2,
+    'mar': 3, 'marzo': 3, 'march': 3,
+    'abr': 4, 'abril': 4, 'apr': 4, 'april': 4,
+    'may': 5, 'mayo': 5,
+    'jun': 6, 'junio': 6, 'june': 6,
+    'jul': 7, 'julio': 7, 'july': 7,
+    'ago': 8, 'agosto': 8, 'aug': 8, 'august': 8,
+    'sep': 9, 'sept': 9, 'septiembre': 9, 'setiembre': 9, 'september': 9,
+    'oct': 10, 'octubre': 10, 'october': 10,
+    'nov': 11, 'noviembre': 11, 'november': 11,
+    'dic': 12, 'diciembre': 12, 'dec': 12, 'december': 12,
+  };
+
+  /// Each pattern captures the four digits of a card or account ending.
   static final _last4 = [
-    RegExp(r'terminad[ao]\s{0,3}en\s{0,3}(\d{4})\b', caseSensitive: false),
-    RegExp(r'\*{2,8}\s?(\d{4})\b'),
-    RegExp(r'\b[xX](\d{4})\b'),
+    RegExp(r'terminad[ao]\s{0,3}(?:en\s{0,3})?(\d{4})\b(?![.,]\d)', caseSensitive: false),
+    RegExp(r'\bending\s{1,3}(?:in\s{1,3})?(\d{4})\b(?![.,]\d)', caseSensitive: false),
+    // Masks: `*1234`, `...1234`, `…1234`, `x1234`.
+    RegExp(r'(?:\*{1,8}|\.{3}|…)\s?(\d{4})\b(?![.,]\d)'),
+    RegExp(r'\b[xX](\d{4})\b(?![.,]\d)'),
+    // Right after the word, unless the digits read as an amount.
+    RegExp(
+      r'\b(?:cuenta|tarjeta)'
+      r'(?:\s{1,3}(?:de\s{1,3}(?:ahorros?|cr[eé]dito|d[eé]bito|n[oó]mina)'
+      r'|corriente))?'
+      r'\s{1,3}(\d{4})(?!\d|[.,/-]\d)'
+      r'(?!\s{0,3}(?:\$|RD\$|US\$|(?:DOP|USD|EUR|pesos?|d[oó]lar(?:es)?|euros?)\b))',
+      caseSensitive: false,
+    ),
   ];
 
-  /// First real date of [text] as `YYYY-MM-DD` (`D/M/AAAA`, `D/M/AA` or
-  /// ISO), or null.
+  /// First real date of [text] as `YYYY-MM-DD` (ISO, `D/M/AAAA`, `D/M/AA` or
+  /// a written Spanish or English month), or null.
   static String? dateOf(String text) {
     final iso = _iso.firstMatch(text);
     if (iso != null) {
@@ -23,10 +59,33 @@ abstract final class ReaderFields {
       if (d != null) return d;
     }
     final m = _dmy.firstMatch(text);
-    if (m == null) return null;
-    var year = int.parse(m.group(3)!);
-    if (year < 100) year += 2000;
-    return _valid(year, int.parse(m.group(2)!), int.parse(m.group(1)!));
+    if (m != null) {
+      final d = _valid(_year(m.group(3)!), int.parse(m.group(2)!), int.parse(m.group(1)!));
+      if (d != null) return d;
+    }
+    return _writtenDateOf(text);
+  }
+
+  static String? _writtenDateOf(String text) {
+    for (final m in _dayMonth.allMatches(text)) {
+      final month = _months[m.group(2)!.toLowerCase()];
+      if (month == null) continue;
+      final year = _year(m.group(3) ?? m.group(4)!);
+      final d = _valid(year, month, int.parse(m.group(1)!));
+      if (d != null) return d;
+    }
+    for (final m in _monthDay.allMatches(text)) {
+      final month = _months[m.group(1)!.toLowerCase()];
+      if (month == null) continue;
+      final d = _valid(_year(m.group(3)!), month, int.parse(m.group(2)!));
+      if (d != null) return d;
+    }
+    return null;
+  }
+
+  static int _year(String digits) {
+    final year = int.parse(digits);
+    return digits.length == 2 ? year + 2000 : year;
   }
 
   static String? _valid(int y, int m, int d) {
@@ -36,12 +95,14 @@ abstract final class ReaderFields {
     return '${y.toString().padLeft(4, '0')}-${m.toString().padLeft(2, '0')}-${d.toString().padLeft(2, '0')}';
   }
 
+  /// The only card or account ending named in [text], or null when there is
+  /// none or there are two different ones: a wrong one picks a wrong account.
   static String? last4Of(String text) {
-    for (final p in _last4) {
-      final m = p.firstMatch(text);
-      if (m != null) return m.group(1);
-    }
-    return null;
+    final found = {
+      for (final p in _last4)
+        for (final m in p.allMatches(text)) m.group(1)!,
+    };
+    return found.length == 1 ? found.single : null;
   }
 
   /// Kind by keywords in lower-cased [lower]; null when none is found.
