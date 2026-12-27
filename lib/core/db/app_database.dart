@@ -132,7 +132,7 @@ class AppDatabase extends _$AppDatabase {
   });
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -265,6 +265,15 @@ class AppDatabase extends _$AppDatabase {
             schema.pendingItems,
             newColumns: [schema.pendingItems.rawText, schema.pendingItems.sourceLabel],
           ),
+        );
+      },
+      from9To10: (m, schema) async {
+        await m.addColumn(schema.recurringRules, schema.recurringRules.noticeMinute);
+        // Pull the rules again: a notice time set on another device while this
+        // one lacked the column was dropped, and the cursor is already past it.
+        await customUpdate(
+          "DELETE FROM sync_cursors WHERE table_name = 'recurring_rules'",
+          updates: {},
         );
       },
     ),

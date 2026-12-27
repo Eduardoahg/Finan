@@ -11,6 +11,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _Texts implements NoticeTexts {
   @override
+  String dueTitle() => 'DUE';
+  @override
+  String dueBody(String name, String date, {required bool automatic}) =>
+      '$name|$date|${automatic ? 'auto' : 'ask'}';
+  @override
   String title() => 'T';
   @override
   String lastChanceTitle() => 'LAST';
@@ -140,4 +145,3 @@ void main() {
     expect(list.first.id, NoticeBuilder.noticeId('r0', '2026-12-01', NoticeStage.first));
   });
 }
-

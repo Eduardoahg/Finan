@@ -48,6 +48,10 @@ abstract class RecurringRule with _$RecurringRule {
     String? nextDueOn,
     required RecurringMode mode,
     required RecurringStatus status,
+
+    /// Time of the due-date notice, in minutes since local midnight; null
+    /// means the default time.
+    int? noticeMinute,
   }) = _RecurringRule;
 }
 
@@ -71,5 +75,6 @@ abstract class RecurringRuleDraft with _$RecurringRuleDraft {
     String? note,
     required RecurringSchedule schedule,
     required RecurringMode mode,
+    int? noticeMinute,
   }) = _RecurringRuleDraft;
 }

@@ -236,7 +236,8 @@ Reglas de reportes: ingresos = `kind='income'`; gastos = `kind='expense'`; `tran
 
 **`recurring_rules`**
 - Plantilla: mismos campos de negocio que `transactions` (`kind`, cuentas, monto, moneda, categoría, fuente, contraparte, descripción).
-- Regla: `frequency` (`daily|weekly|monthly|yearly`) · `interval` int ≥ 1 · `by_month_day` int nullable (−1 = último día) · `start_on` · `end_on` nullable · `max_occurrences` nullable · `occurrence_count` int ≥ 0 · `next_due_on` nullable (null = regla terminada) · `mode` (`autoPost|ask`) · `status` (`active|paused|ended`).
+- Regla: `frequency` (`daily|weekly|monthly|yearly`) · `interval` int ≥ 1 · `by_month_day` int nullable (−1 = último día) · `start_on` · `end_on` nullable · `max_occurrences` nullable · `occurrence_count` int ≥ 0 · `next_due_on` nullable (null = regla terminada) · `mode` (`autoPost|ask`) · `status` (`active|paused|ended`) · `notice_minute` int nullable 0–1439 (hora del aviso, minutos desde medianoche local; null = 09:00; esquema v10).
+- Avisos del sistema: el día de cada ocurrencia, a la hora de la regla, para `autoPost` y `ask` (se programan por adelantado las próximas 5 por regla; el hub reparte 64 en total entre todas las fuentes), más los recordatorios de 15/25/30/45 días de "Por confirmar". La hora no cambia cuándo se registra el movimiento. Android usa alarmas inexactas: el aviso puede llegar con retraso. Si Android tiene bloqueados los avisos, la pantalla Recurrencias lo dice.
 - El generador corre al abrir la app (y al volver a primer plano) y crea las ocurrencias vencidas de las reglas `autoPost`. Es idempotente porque cada ocurrencia se inserta en la misma transacción SQL que avanza `next_due_on`.
 - Modo `ask` (decisión Fase 3, 2026-12-10): **no** usa `pending_items`. El generador no crea nada; las fechas vencidas se calculan desde `next_due_on` y se muestran en "Por confirmar" (Registrar / Editar / Saltar). Registrar o saltar avanza `next_due_on`. `pending_items` sigue siendo de la Fase 5 (pegado, notificaciones y capturas).
 
@@ -272,6 +273,7 @@ Estado: la parte 1 (servidor y cuentas) está fusionada en main (2026-12-13). La
   | `lock_rls_auto_enable` | `20261213000510` | `20261213211914` |
 | `server_now` | `20261215000100` | aplicada el 2026-12-19; la versión del servidor se ve en el panel (se corresponde por nombre) |
 | `bug_reports` | `20261222000100` | `20261222040530` (aplicada el 2026-12-22; prueba `supabase/tests/bug_report_test.sql` en verde; los avisos de Supabase sobre RLS sin políticas y función `security definer` ejecutable por `anon` son a propósito) |
+| `recurring_notice_minute` | `20261227000100` | **pendiente de aplicar**; va antes de publicar una versión con el esquema v10 |
 
   Si se adopta la CLI de Supabase más adelante, hay que alinear el historial con `supabase migration repair`.
 - Cliente: `SUPABASE_URL` y `SUPABASE_ANON_KEY` vía `--dart-define-from-file=env/dev.json` (`env/*.json` ignorados; `env/example.json` versionado con claves vacías). Con alguno vacío (`cloudEnabled == false`), la app arranca en Modo Solo Local, sin puerta de entrada, sin aviso de conexión, sin sección Cuenta ni rutas `/welcome`; ese modo queda solo para desarrollo y tests. Pasos de configuración: `docs/SUPABASE_SETUP.md`.

@@ -6,6 +6,9 @@ import 'recurring_rule.dart';
 abstract final class RecurringRuleValidator {
   static const int maxInterval = 999;
 
+  /// 23:59, in minutes since midnight.
+  static const int maxNoticeMinute = 1439;
+
   static Map<String, String> validate(
     RecurringRuleDraft d, {
     required Map<String, AccountFacts> accounts,
@@ -63,8 +66,7 @@ abstract final class RecurringRuleValidator {
 
     final day = s.byMonthDay;
     if (day != null) {
-      if (s.frequency != RecurrenceFrequency.monthly &&
-          s.frequency != RecurrenceFrequency.yearly) {
+      if (s.frequency != RecurrenceFrequency.monthly && s.frequency != RecurrenceFrequency.yearly) {
         errors['byMonthDay'] = 'El día del mes solo aplica a reglas mensuales o anuales';
       } else if (day != -1 && (day < 1 || day > 31)) {
         errors['byMonthDay'] = 'Día del mes no válido';
@@ -80,6 +82,11 @@ abstract final class RecurringRuleValidator {
     if (max != null && max < 1) {
       errors['maxOccurrences'] = 'Debe ser al menos 1';
     }
+    final minute = d.noticeMinute;
+    if (minute != null && (minute < 0 || minute > maxNoticeMinute)) {
+      errors['noticeTime'] = 'Hora no válida';
+    }
+
     return errors;
   }
 }

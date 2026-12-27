@@ -4,6 +4,7 @@ import '../../../core/db/app_database.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/notifications/notice_hub.dart';
 import '../../../core/utils/clock.dart';
+import '../domain/due_notice_builder.dart';
 import '../domain/notice_builder.dart';
 import '../domain/notice_environment.dart';
 import '../domain/notice_policy.dart';
@@ -38,10 +39,13 @@ class NoticeSync {
     }
   }
 
-  /// Builds the notices of every open item and hands them to the hub as the
-  /// `recurring` source.
+  /// Builds the due-date notices of [dueRules] and the reminders of every open
+  /// item, and hands them to the hub as the `recurring` source.
   /// [items] are the open items with their rules. Failures are logged only.
-  Future<void> sync(Future<List<(PendingOccurrence, RecurringRule)>> Function() items) async {
+  Future<void> sync(
+    Future<List<(PendingOccurrence, RecurringRule)>> Function() items,
+    Future<List<DueNoticeRule>> Function() dueRules,
+  ) async {
     final environment = _environment;
     if (environment == null) {
       // Nothing to schedule, but release the hub's wait for this source.
@@ -51,15 +55,17 @@ class NoticeSync {
     try {
       final env = environment();
       final base = (await _db.select(_db.userSettings).getSingle()).baseCurrency;
-      final list = NoticeBuilder.build(
+      final now = _clock.now();
+      final reminders = NoticeBuilder.build(
         await items(),
-        now: _clock.now(),
+        now: now,
         privacyMode: env.privacyMode,
         texts: env.texts,
         formatter: env.formatter,
         baseCurrency: base,
       );
-      await _hub.update(recurringNoticeSource, list);
+      final due = DueNoticeBuilder.build(await dueRules(), now: now, texts: env.texts);
+      await _hub.update(recurringNoticeSource, [...due, ...reminders]);
     } on Object catch (error, stackTrace) {
       AppLogger.error('Notice sync failed', error, stackTrace);
     }

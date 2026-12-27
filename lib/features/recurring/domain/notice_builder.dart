@@ -11,6 +11,13 @@ import 'recurring_rule.dart';
 /// Notice texts. Domain-side contract; presentation implements it from
 /// `AppLocalizations` so the domain never imports Flutter.
 abstract interface class NoticeTexts {
+  /// Title of the notice on the due date.
+  String dueTitle();
+
+  /// Body of the due-date notice: rule [name] and short [date], never an
+  /// amount. [automatic]: the rule posts by itself.
+  String dueBody(String name, String date, {required bool automatic});
+
   /// Title of the day 15/25/30 notices.
   String title();
 

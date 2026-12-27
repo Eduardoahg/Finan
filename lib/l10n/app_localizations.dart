@@ -512,6 +512,24 @@ abstract class AppLocalizations {
   /// **'Este año'**
   String get periodThisYear;
 
+  /// No description provided for @recurringDueNoticeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Hoy toca un movimiento recurrente'**
+  String get recurringDueNoticeTitle;
+
+  /// No description provided for @recurringDueNoticeAuto.
+  ///
+  /// In es, this message translates to:
+  /// **'{name}, {date}. Finan lo registra al abrir la app.'**
+  String recurringDueNoticeAuto(String name, String date);
+
+  /// No description provided for @recurringDueNoticeAsk.
+  ///
+  /// In es, this message translates to:
+  /// **'{name}, {date}. Confírmalo en Finan.'**
+  String recurringDueNoticeAsk(String name, String date);
+
   /// No description provided for @recurringNoticeTitle.
   ///
   /// In es, this message translates to:
@@ -1021,6 +1039,48 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Inicio'**
   String get recurringFieldStart;
+
+  /// No description provided for @recurringFieldNoticeTime.
+  ///
+  /// In es, this message translates to:
+  /// **'Hora del aviso (opcional)'**
+  String get recurringFieldNoticeTime;
+
+  /// No description provided for @recurringNoticeTimeHelper.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin hora, el aviso sale a las {time}. El movimiento se registra por fecha.'**
+  String recurringNoticeTimeHelper(String time);
+
+  /// No description provided for @recurringNoticeTimeClear.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar la hora'**
+  String get recurringNoticeTimeClear;
+
+  /// No description provided for @recurringNoticesBlockedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Los avisos están desactivados'**
+  String get recurringNoticesBlockedTitle;
+
+  /// No description provided for @recurringNoticesBlockedBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Este dispositivo no deja que Finan te avise cuando toca un movimiento.'**
+  String get recurringNoticesBlockedBody;
+
+  /// No description provided for @recurringNoticesBlockedAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir ajustes'**
+  String get recurringNoticesBlockedAction;
+
+  /// No description provided for @recurringNextDueWithNotice.
+  ///
+  /// In es, this message translates to:
+  /// **'Próximo: {date} · aviso {time}'**
+  String recurringNextDueWithNotice(String date, String time);
 
   /// No description provided for @recurringStartFromTransaction.
   ///

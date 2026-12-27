@@ -9,6 +9,14 @@ class L10nNoticeTexts implements NoticeTexts {
   final AppLocalizations _l10n;
 
   @override
+  String dueTitle() => _l10n.recurringDueNoticeTitle;
+
+  @override
+  String dueBody(String name, String date, {required bool automatic}) => automatic
+      ? _l10n.recurringDueNoticeAuto(name, date)
+      : _l10n.recurringDueNoticeAsk(name, date);
+
+  @override
   String title() => _l10n.recurringNoticeTitle;
 
   @override

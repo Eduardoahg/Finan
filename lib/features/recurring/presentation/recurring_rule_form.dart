@@ -52,6 +52,7 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
   late DateTime _endDate;
   late RecurringEndKind _endKind;
   late RecurringMode _mode;
+  int? _noticeMinute;
   bool _lastDay = false;
   // Not editable here; carried over so editing never drops them.
   String? _incomeSourceId;
@@ -113,6 +114,7 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
       _paymentMethod = r.paymentMethod;
       _note = r.note;
       _mode = r.mode;
+      _noticeMinute = r.noticeMinute;
       final s = r.schedule;
       _frequency = s.frequency;
       _interval.text = '${s.interval}';
@@ -250,6 +252,7 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
         maxOccurrences: max,
       ),
       mode: _mode,
+      noticeMinute: _noticeMinute,
     );
   }
 
@@ -470,6 +473,8 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
                   start: _start,
                   onStart: (d) => setState(() => _start = d),
                   startLocked: _fromTransaction,
+                  noticeMinute: _noticeMinute,
+                  onNoticeMinute: (m) => setState(() => _noticeMinute = m),
                   endKind: _endKind,
                   onEndKind: (k) => setState(() => _endKind = k),
                   endDate: _endDate,

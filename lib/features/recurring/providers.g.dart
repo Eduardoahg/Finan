@@ -164,6 +164,44 @@ final class SystemNotificationPluginProvider
 String _$systemNotificationPluginHash() =>
     r'83cfd5be3727ae9e667acac30e7bdf3cdd3bdeb9';
 
+/// True when the system blocks Finan's notices, so no reminder can show.
+
+@ProviderFor(noticesBlocked)
+final noticesBlockedProvider = NoticesBlockedProvider._();
+
+/// True when the system blocks Finan's notices, so no reminder can show.
+
+final class NoticesBlockedProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+    with $FutureModifier<bool>, $FutureProvider<bool> {
+  /// True when the system blocks Finan's notices, so no reminder can show.
+  NoticesBlockedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'noticesBlockedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$noticesBlockedHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<bool> create(Ref ref) {
+    return noticesBlocked(ref);
+  }
+}
+
+String _$noticesBlockedHash() => r'70fd07a66714a82061a3cdb04525059a6ad36216';
+
 @ProviderFor(notificationPermissionStore)
 final notificationPermissionStoreProvider =
     NotificationPermissionStoreProvider._();

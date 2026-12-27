@@ -3,6 +3,7 @@ import 'package:finan_app/app/app.dart';
 import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
+import 'package:finan_app/features/recurring/providers.dart';
 import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,7 +30,7 @@ void main() {
     return value as T;
   }
 
-  Future<_Fx> pumpApp(WidgetTester tester, Size size) async {
+  Future<_Fx> pumpApp(WidgetTester tester, Size size, {bool noticesBlocked = false}) async {
     final f = _Fx(DateTime(2026, 12, 10, 8));
     f.account = await query(tester, () => f.newAccount('DOP'));
     tester.view.physicalSize = size;
@@ -40,6 +41,7 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(f.db),
           clockProvider.overrideWithValue(f.clock),
+          noticesBlockedProvider.overrideWith((ref) => noticesBlocked),
         ],
         child: const FinanApp(),
       ),
@@ -165,6 +167,58 @@ void main() {
     expect(find.text('Hacer recurrente'), findsNothing);
     await dispose(tester, f);
   });
+
+  testWidgets('la hora del aviso es opcional: se guarda, se ve y se quita', (tester) async {
+    final f = await pumpApp(tester, const Size(500, 2000));
+    await openRules(tester);
+    await tester.tap(find.text('Recurrencia'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Nombre'), 'Netflix');
+    await tester.enterText(find.widgetWithText(TextField, 'Monto'), '15.99');
+    expect(find.textContaining('Sin hora, el aviso sale a las 9:00'), findsOneWidget);
+
+    await tapVisible(tester, find.text('Hora del aviso (opcional)'));
+    await tester.tap(find.byIcon(Icons.keyboard_outlined));
+    await tester.pumpAndSettle();
+    final inputs = find.descendant(
+      of: find.byType(TimePickerDialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(inputs.first, '14');
+    await tester.enterText(inputs.last, '05');
+    await tester.tap(find.text('ACEPTAR'));
+    await tester.pumpAndSettle();
+    expect(find.text('14:05'), findsOneWidget);
+    await tapVisible(tester, find.text('Guardar'));
+
+    expect(find.text('Próximo: 10 dic 2026 · aviso 14:05'), findsOneWidget);
+    var rows = await query(tester, () => f.db.select(f.db.recurringRules).get());
+    expect(rows.single.noticeMinute, 14 * 60 + 5);
+
+    await tester.tap(find.text('Netflix'));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byTooltip('Quitar la hora'));
+    expect(find.text('14:05'), findsNothing);
+    await tapVisible(tester, find.text('Guardar cambios'));
+    expect(find.text('Próximo: 10 dic 2026'), findsOneWidget);
+    rows = await query(tester, () => f.db.select(f.db.recurringRules).get());
+    expect(rows.single.noticeMinute, isNull);
+    await dispose(tester, f);
+  });
+
+  for (final blocked in [true, false]) {
+    testWidgets('avisos ${blocked ? 'bloqueados: lo dice' : 'permitidos: no dice nada'}', (
+      tester,
+    ) async {
+      final f = await pumpApp(tester, const Size(320, 1800), noticesBlocked: blocked);
+      await query(tester, () async => ok(await f.repo.save(f.draft(f.account.id))));
+      await openRules(tester);
+      final expected = blocked ? findsOneWidget : findsNothing;
+      expect(find.text('Los avisos están desactivados'), expected);
+      expect(find.text('Abrir ajustes'), expected);
+      await dispose(tester, f);
+    });
+  }
 
   testWidgets('pausar cambia el estado mostrado', (tester) async {
     final f = await pumpApp(tester, const Size(500, 1800));

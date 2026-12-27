@@ -104,6 +104,12 @@ Set<String>? _serverColumns(String sql, String table) {
     if (_constraintKeywords.contains(name)) continue;
     columns.add(name);
   }
+  // Columns added by later migrations.
+  for (final alter in RegExp('alter table public\\.$table\\s([^;]*);').allMatches(sql)) {
+    for (final m in RegExp(r'add column (?:if not exists )?(\w+)').allMatches(alter.group(1)!)) {
+      columns.add(m.group(1)!);
+    }
+  }
   return columns;
 }
 

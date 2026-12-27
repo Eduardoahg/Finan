@@ -311,6 +311,10 @@ class RecurringRules extends Table with SyncColumns {
       .withDefault(const Constant('active'))
       .check(status.isIn(const ['active', 'paused', 'ended']))();
 
+  /// Time of the due-date notice, in minutes since local midnight; null means
+  /// the default time. It never changes when the movement is posted.
+  IntColumn get noticeMinute => integer().nullable().check(noticeMinute.isBetweenValues(0, 1439))();
+
   @override
   List<String> get customConstraints => [
     'CHECK (amount_minor > 0)',

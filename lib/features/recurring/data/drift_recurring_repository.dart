@@ -15,6 +15,7 @@ import '../../counterparties/domain/counterparty.dart';
 import '../../transactions/data/drift_transaction_repository.dart';
 import '../../transactions/domain/transaction_entry.dart';
 import '../../transactions/domain/transaction_validator.dart';
+import '../domain/due_notice_builder.dart';
 import '../domain/notice_environment.dart';
 import '../domain/notice_policy.dart';
 import '../domain/notification_scheduler.dart';
@@ -86,12 +87,12 @@ class DriftRecurringRepository implements RecurringRepository {
   /// [guardStorage] plus a notice sync after a successful mutation.
   Future<Result<T>> _guardSync<T>(String op, Future<Result<T>> Function() body) async {
     final result = await guardStorage(op, body);
-    if (result is Ok<T>) await _notices.sync(_openItems);
+    if (result is Ok<T>) await _notices.sync(_openItems, _dueNoticeRules);
     return result;
   }
 
   @override
-  Future<void> syncNotices() => _notices.sync(_openItems);
+  Future<void> syncNotices() => _notices.sync(_openItems, _dueNoticeRules);
 
   /// Open inbox items paired with their live rules.
   Future<List<(PendingOccurrence, RecurringRule)>> _openItems() async {
@@ -105,6 +106,40 @@ class DriftRecurringRepository implements RecurringRepository {
     for (final row in rows) {
       final rule = await getById(row.ruleId);
       if (rule != null) out.add((_mapNotice(row), rule));
+    }
+    return out;
+  }
+
+  /// Rules that get a notice on their due date, each with the first date that
+  /// still needs one: the next unresolved occurrence, and not before today.
+  ///
+  /// An occurrence the rule posted by itself today keeps its notice, even if
+  /// it was the last one: its time may still be ahead.
+  Future<List<DueNoticeRule>> _dueNoticeRules() async {
+    final today = _today;
+    final rows = await (_rulesQuery()..where(_db.recurringRules.status.equals('paused').not()))
+        .get();
+    final t = _db.transactions;
+    final postedToday =
+        await (_db.selectOnly(t, distinct: true)
+              ..addColumns([t.recurringRuleId])
+              ..where(
+                t.recurringRuleId.isNotNull() &
+                    t.recurringDueOn.equals(today) &
+                    t.origin.equals(TransactionOrigin.recurring.name) &
+                    t.deletedAt.isNull(),
+              ))
+            .map((r) => r.read(t.recurringRuleId))
+            .get();
+    final out = <DueNoticeRule>[];
+    for (final row in rows) {
+      final rule = _mapJoined(row);
+      final next = rule.nextDueOn;
+      if (rule.mode == RecurringMode.autoPost && postedToday.contains(rule.id)) {
+        out.add((rule: rule, from: today));
+      } else if (next != null) {
+        out.add((rule: rule, from: next.compareTo(today) < 0 ? today : next));
+      }
     }
     return out;
   }
@@ -205,7 +240,7 @@ class DriftRecurringRepository implements RecurringRepository {
   Future<Result<RecurringRule>> createFromTransaction(
     String transactionId,
     RecurringRuleDraft draft,
-  ) => guardStorage(
+  ) => _guardSync(
     'recurring.createFromTransaction',
     () => _db.transaction(() async {
       final t = _db.transactions;
@@ -621,7 +656,7 @@ class DriftRecurringRepository implements RecurringRepository {
       }
       expired = await _expireNotices();
       await _notices.updateSent();
-      await _notices.sync(_openItems);
+      await _notices.sync(_openItems, _dueNoticeRules);
     } on Object catch (error, stackTrace) {
       AppLogger.error('Recurring generator failed', error, stackTrace);
     }
@@ -814,6 +849,7 @@ class DriftRecurringRepository implements RecurringRepository {
       occurrenceCount: Value(occurrenceCount),
       nextDueOn: Value(next),
       mode: Value(d.mode.name),
+      noticeMinute: Value(d.noticeMinute),
       status: Value(status.name),
       updatedAt: Value(now),
       syncState: const Value(1),
@@ -848,6 +884,7 @@ class DriftRecurringRepository implements RecurringRepository {
     nextDueOn: r.nextDueOn,
     mode: RecurringMode.values.byName(r.mode),
     status: RecurringStatus.values.byName(r.status),
+    noticeMinute: r.noticeMinute,
   );
 
   PendingOccurrence _mapNotice(RecurringPendingNoticeRow r) => PendingOccurrence(

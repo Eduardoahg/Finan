@@ -137,6 +137,7 @@ Tareas
 6. Texto no confiable: límites de tamaño, validador estricto en Dart y ninguna acción sin pasar por la bandeja.
 7. Asistente: resúmenes y detección de fugas calculados localmente, sin IA. Primera parte hecha el 2026-12-22: tarjeta «El asistente notó» en Inicio (gasto grande, categoría que subió, posible suscripción, gastos pequeños frecuentes), todo local y sin IA. La IA local se probó ese día y leyó alertas peor que los lectores, así que se mejoraron los lectores en su lugar. Diseño: `docs/superpowers/specs/2026-12-22-insights-assistant-design.md`.
 8. Retiros a la cartera (pedido el 2026-12-26, 0.9.4): la bandeja ofrece crear «Cartera/monedero» si no hay cuenta de efectivo y permite elegir la principal si hay varias. Diseño: `docs/superpowers/specs/2026-12-26-wallet-withdrawals-design.md`.
+9. Avisos de recurrencias el día que toca, con hora opcional (pedido el 2026-12-26). Diseño: `docs/superpowers/specs/2026-12-26-recurring-due-notices-design.md`.
 
 Criterios de aceptación
 - Ningún flujo de captura crea transacciones sin aprobación en la bandeja (test).

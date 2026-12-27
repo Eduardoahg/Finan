@@ -79,6 +79,13 @@ FlutterNotificationPlugin? createSystemNotificationPlugin() {
   );
 }
 
+/// True when the system blocks Finan's notices, so no reminder can show.
+@riverpod
+Future<bool> noticesBlocked(Ref ref) async {
+  final plugin = ref.watch(systemNotificationPluginProvider);
+  return plugin != null && !await plugin.areEnabled();
+}
+
 @Riverpod(keepAlive: true)
 NotificationPermissionStore notificationPermissionStore(Ref ref) =>
     NotificationPermissionStore(ref.watch(appDatabaseProvider));

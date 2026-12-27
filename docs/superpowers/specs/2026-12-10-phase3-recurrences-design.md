@@ -122,6 +122,8 @@ En `transactions` se agrega una columna nullable `recurring_due_on` (text YYYY-M
 
 ### Avisos y vencimiento de "Por confirmar" *(decisión del usuario)*
 
+Desde el 2026-12-26 hay además un aviso el día de la ocurrencia: ver `2026-12-26-recurring-due-notices-design.md`.
+
 Ningún ítem se queda pendiente para siempre. Aplica a **todo** "Por confirmar": reglas `ask`, ocurrencias bloqueadas (sin tasa, cuenta archivada…) y las vencidas durante una pausa *(alcance: propuesta del implementador, no objetada)*.
 
 Día 0 = fecha en que el ítem entró a "Por confirmar" (su fecha de vencimiento o, si venía de una pausa, la fecha de reanudación).

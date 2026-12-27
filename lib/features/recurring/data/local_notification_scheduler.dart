@@ -196,10 +196,23 @@ class FlutterNotificationPlugin implements NotificationPlugin {
     payload: payload,
   );
 
-  /// Asks the OS for notification permission. Android only; Windows needs none.
-  Future<bool> requestPermission() async {
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    return await android?.requestNotificationsPermission() ?? true;
+  /// False when the user or the system blocks Finan's notifications. Android
+  /// only: true elsewhere.
+  Future<bool> areEnabled() async => await _android?.areNotificationsEnabled() ?? true;
+
+  /// Opens Finan's notification settings of the system. Android only.
+  Future<void> openSettings() async {
+    try {
+      await _android?.openAppNotificationSettings();
+    } on Object catch (e, s) {
+      AppLogger.error('Opening the notification settings failed', e, s);
+    }
   }
+
+  AndroidFlutterLocalNotificationsPlugin? get _android =>
+      _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+
+  /// Asks the OS for notification permission. Android only; Windows needs none.
+  Future<bool> requestPermission() async =>
+      await _android?.requestNotificationsPermission() ?? true;
 }

@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/optional_time_field.dart';
 import '../../../l10n/l10n.dart';
 import '../../transactions/domain/transaction_entry.dart';
 import '../domain/recurring_rule.dart';
@@ -37,9 +38,16 @@ class RecurringRuleTile extends StatelessWidget {
       _ => (Icons.north_east, colors.expense, AmountTone.expense),
     };
     final next = rule.nextDueOn;
-    final nextText = next == null
-        ? l10n.recurringNoNextDue
-        : l10n.recurringNextDue(LocalDates.short(LocalDates.parse(next)));
+    final minute = rule.noticeMinute;
+    final String nextText;
+    if (next == null) {
+      nextText = l10n.recurringNoNextDue;
+    } else {
+      final date = LocalDates.short(LocalDates.parse(next));
+      nextText = minute == null
+          ? l10n.recurringNextDue(date)
+          : l10n.recurringNextDueWithNotice(date, OptionalTimeField.format(context, minute));
+    }
 
     return ListTile(
       leading: TokenAvatar(icon: icon, color: tint),

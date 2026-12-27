@@ -174,4 +174,47 @@ void main() {
       },
     );
   });
+
+  test(
+    'v9 to v10 keeps rules, checks the notice time and pulls the rules again',
+    () async {
+      final schema = await verifier.schemaAt(9);
+      schema.rawDatabase
+        ..execute(
+          'INSERT INTO accounts (id, created_at, updated_at, name, type, currency_code, '
+          "opening_date) VALUES ('a1', 1, 1, 'Cash', 'cash', 'DOP', '2026-01-01')",
+        )
+        ..execute(
+          'INSERT INTO recurring_rules (id, created_at, updated_at, name, kind, account_id, '
+          'amount_minor, currency_code, frequency, "interval", start_on, mode) VALUES '
+          "('r1', 1, 1, 'Rent', 'expense', 'a1', 500, 'DOP', 'monthly', 1, '2026-01-01', 'ask')",
+        )
+        ..execute(
+          "INSERT INTO sync_cursors (table_name, cursor_us) VALUES ('recurring_rules', 9)",
+        )
+        ..execute(
+          "INSERT INTO sync_cursors (table_name, cursor_us) VALUES ('accounts', 9)",
+        );
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 10);
+      final rule = await db
+          .customSelect('SELECT * FROM recurring_rules')
+          .getSingle();
+      expect(rule.read<String>('id'), 'r1');
+      expect(rule.read<int?>('notice_minute'), isNull);
+      final cursors = await db
+          .customSelect('SELECT table_name FROM sync_cursors')
+          .get();
+      expect(cursors.map((c) => c.read<String>('table_name')), ['accounts']);
+      await db.customStatement(
+        'UPDATE recurring_rules SET notice_minute = 1439',
+      );
+      await expectLater(
+        db.customStatement('UPDATE recurring_rules SET notice_minute = 1440'),
+        throwsA(anything),
+      );
+      await db.close();
+    },
+  );
 }

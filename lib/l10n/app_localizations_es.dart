@@ -258,6 +258,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get periodThisYear => 'Este año';
 
   @override
+  String get recurringDueNoticeTitle => 'Hoy toca un movimiento recurrente';
+
+  @override
+  String recurringDueNoticeAuto(String name, String date) {
+    return '$name, $date. Finan lo registra al abrir la app.';
+  }
+
+  @override
+  String recurringDueNoticeAsk(String name, String date) {
+    return '$name, $date. Confírmalo en Finan.';
+  }
+
+  @override
   String get recurringNoticeTitle => 'Tienes un movimiento por confirmar';
 
   @override
@@ -538,6 +551,32 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recurringFieldStart => 'Inicio';
+
+  @override
+  String get recurringFieldNoticeTime => 'Hora del aviso (opcional)';
+
+  @override
+  String recurringNoticeTimeHelper(String time) {
+    return 'Sin hora, el aviso sale a las $time. El movimiento se registra por fecha.';
+  }
+
+  @override
+  String get recurringNoticeTimeClear => 'Quitar la hora';
+
+  @override
+  String get recurringNoticesBlockedTitle => 'Los avisos están desactivados';
+
+  @override
+  String get recurringNoticesBlockedBody =>
+      'Este dispositivo no deja que Finan te avise cuando toca un movimiento.';
+
+  @override
+  String get recurringNoticesBlockedAction => 'Abrir ajustes';
+
+  @override
+  String recurringNextDueWithNotice(String date, String time) {
+    return 'Próximo: $date · aviso $time';
+  }
 
   @override
   String get recurringStartFromTransaction => 'El movimiento original cuenta como la primera vez';

@@ -19429,6 +19429,18 @@ class $RecurringRulesTable extends RecurringRules
     requiredDuringInsert: false,
     defaultValue: const Constant('active'),
   );
+  static const VerificationMeta _noticeMinuteMeta = const VerificationMeta(
+    'noticeMinute',
+  );
+  @override
+  late final GeneratedColumn<int> noticeMinute = GeneratedColumn<int>(
+    'notice_minute',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(noticeMinute).isBetweenValues(0, 1439),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -19461,6 +19473,7 @@ class $RecurringRulesTable extends RecurringRules
     nextDueOn,
     mode,
     status,
+    noticeMinute,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -19711,6 +19724,15 @@ class $RecurringRulesTable extends RecurringRules
         status.isAcceptableOrUnknown(data['status']!, _statusMeta),
       );
     }
+    if (data.containsKey('notice_minute')) {
+      context.handle(
+        _noticeMinuteMeta,
+        noticeMinute.isAcceptableOrUnknown(
+          data['notice_minute']!,
+          _noticeMinuteMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -19840,6 +19862,10 @@ class $RecurringRulesTable extends RecurringRules
         DriftSqlType.string,
         data['${effectivePrefix}status'],
       )!,
+      noticeMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}notice_minute'],
+      ),
     );
   }
 
@@ -19895,6 +19921,10 @@ class RecurringRuleRow extends DataClass
   final String? nextDueOn;
   final String mode;
   final String status;
+
+  /// Time of the due-date notice, in minutes since local midnight; null means
+  /// the default time. It never changes when the movement is posted.
+  final int? noticeMinute;
   const RecurringRuleRow({
     required this.id,
     this.userId,
@@ -19926,6 +19956,7 @@ class RecurringRuleRow extends DataClass
     this.nextDueOn,
     required this.mode,
     required this.status,
+    this.noticeMinute,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -19988,6 +20019,9 @@ class RecurringRuleRow extends DataClass
     }
     map['mode'] = Variable<String>(mode);
     map['status'] = Variable<String>(status);
+    if (!nullToAbsent || noticeMinute != null) {
+      map['notice_minute'] = Variable<int>(noticeMinute);
+    }
     return map;
   }
 
@@ -20049,6 +20083,9 @@ class RecurringRuleRow extends DataClass
           : Value(nextDueOn),
       mode: Value(mode),
       status: Value(status),
+      noticeMinute: noticeMinute == null && nullToAbsent
+          ? const Value.absent()
+          : Value(noticeMinute),
     );
   }
 
@@ -20088,6 +20125,7 @@ class RecurringRuleRow extends DataClass
       nextDueOn: serializer.fromJson<String?>(json['nextDueOn']),
       mode: serializer.fromJson<String>(json['mode']),
       status: serializer.fromJson<String>(json['status']),
+      noticeMinute: serializer.fromJson<int?>(json['noticeMinute']),
     );
   }
   @override
@@ -20124,6 +20162,7 @@ class RecurringRuleRow extends DataClass
       'nextDueOn': serializer.toJson<String?>(nextDueOn),
       'mode': serializer.toJson<String>(mode),
       'status': serializer.toJson<String>(status),
+      'noticeMinute': serializer.toJson<int?>(noticeMinute),
     };
   }
 
@@ -20158,6 +20197,7 @@ class RecurringRuleRow extends DataClass
     Value<String?> nextDueOn = const Value.absent(),
     String? mode,
     String? status,
+    Value<int?> noticeMinute = const Value.absent(),
   }) => RecurringRuleRow(
     id: id ?? this.id,
     userId: userId.present ? userId.value : this.userId,
@@ -20201,6 +20241,7 @@ class RecurringRuleRow extends DataClass
     nextDueOn: nextDueOn.present ? nextDueOn.value : this.nextDueOn,
     mode: mode ?? this.mode,
     status: status ?? this.status,
+    noticeMinute: noticeMinute.present ? noticeMinute.value : this.noticeMinute,
   );
   RecurringRuleRow copyWithCompanion(RecurringRulesCompanion data) {
     return RecurringRuleRow(
@@ -20260,6 +20301,9 @@ class RecurringRuleRow extends DataClass
       nextDueOn: data.nextDueOn.present ? data.nextDueOn.value : this.nextDueOn,
       mode: data.mode.present ? data.mode.value : this.mode,
       status: data.status.present ? data.status.value : this.status,
+      noticeMinute: data.noticeMinute.present
+          ? data.noticeMinute.value
+          : this.noticeMinute,
     );
   }
 
@@ -20295,7 +20339,8 @@ class RecurringRuleRow extends DataClass
           ..write('occurrenceCount: $occurrenceCount, ')
           ..write('nextDueOn: $nextDueOn, ')
           ..write('mode: $mode, ')
-          ..write('status: $status')
+          ..write('status: $status, ')
+          ..write('noticeMinute: $noticeMinute')
           ..write(')'))
         .toString();
   }
@@ -20332,6 +20377,7 @@ class RecurringRuleRow extends DataClass
     nextDueOn,
     mode,
     status,
+    noticeMinute,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -20366,7 +20412,8 @@ class RecurringRuleRow extends DataClass
           other.occurrenceCount == this.occurrenceCount &&
           other.nextDueOn == this.nextDueOn &&
           other.mode == this.mode &&
-          other.status == this.status);
+          other.status == this.status &&
+          other.noticeMinute == this.noticeMinute);
 }
 
 class RecurringRulesCompanion extends UpdateCompanion<RecurringRuleRow> {
@@ -20400,6 +20447,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRuleRow> {
   final Value<String?> nextDueOn;
   final Value<String> mode;
   final Value<String> status;
+  final Value<int?> noticeMinute;
   final Value<int> rowid;
   const RecurringRulesCompanion({
     this.id = const Value.absent(),
@@ -20432,6 +20480,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRuleRow> {
     this.nextDueOn = const Value.absent(),
     this.mode = const Value.absent(),
     this.status = const Value.absent(),
+    this.noticeMinute = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RecurringRulesCompanion.insert({
@@ -20465,6 +20514,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRuleRow> {
     this.nextDueOn = const Value.absent(),
     required String mode,
     this.status = const Value.absent(),
+    this.noticeMinute = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -20509,6 +20559,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRuleRow> {
     Expression<String>? nextDueOn,
     Expression<String>? mode,
     Expression<String>? status,
+    Expression<int>? noticeMinute,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -20542,6 +20593,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRuleRow> {
       if (nextDueOn != null) 'next_due_on': nextDueOn,
       if (mode != null) 'mode': mode,
       if (status != null) 'status': status,
+      if (noticeMinute != null) 'notice_minute': noticeMinute,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -20577,6 +20629,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRuleRow> {
     Value<String?>? nextDueOn,
     Value<String>? mode,
     Value<String>? status,
+    Value<int?>? noticeMinute,
     Value<int>? rowid,
   }) {
     return RecurringRulesCompanion(
@@ -20610,6 +20663,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRuleRow> {
       nextDueOn: nextDueOn ?? this.nextDueOn,
       mode: mode ?? this.mode,
       status: status ?? this.status,
+      noticeMinute: noticeMinute ?? this.noticeMinute,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -20707,6 +20761,9 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRuleRow> {
     if (status.present) {
       map['status'] = Variable<String>(status.value);
     }
+    if (noticeMinute.present) {
+      map['notice_minute'] = Variable<int>(noticeMinute.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -20746,6 +20803,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRuleRow> {
           ..write('nextDueOn: $nextDueOn, ')
           ..write('mode: $mode, ')
           ..write('status: $status, ')
+          ..write('noticeMinute: $noticeMinute, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -40356,6 +40414,7 @@ typedef $$RecurringRulesTableCreateCompanionBuilder =
       Value<String?> nextDueOn,
       required String mode,
       Value<String> status,
+      Value<int?> noticeMinute,
       Value<int> rowid,
     });
 typedef $$RecurringRulesTableUpdateCompanionBuilder =
@@ -40390,6 +40449,7 @@ typedef $$RecurringRulesTableUpdateCompanionBuilder =
       Value<String?> nextDueOn,
       Value<String> mode,
       Value<String> status,
+      Value<int?> noticeMinute,
       Value<int> rowid,
     });
 
@@ -40621,6 +40681,11 @@ class $$RecurringRulesTableFilterComposer
 
   ColumnFilters<String> get status => $composableBuilder(
     column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get noticeMinute => $composableBuilder(
+    column: $table.noticeMinute,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -40874,6 +40939,11 @@ class $$RecurringRulesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get noticeMinute => $composableBuilder(
+    column: $table.noticeMinute,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$AccountsTableOrderingComposer get accountId {
     final $$AccountsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -41092,6 +41162,11 @@ class $$RecurringRulesTableAnnotationComposer
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
 
+  GeneratedColumn<int> get noticeMinute => $composableBuilder(
+    column: $table.noticeMinute,
+    builder: (column) => column,
+  );
+
   $$AccountsTableAnnotationComposer get accountId {
     final $$AccountsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -41274,6 +41349,7 @@ class $$RecurringRulesTableTableManager
                 Value<String?> nextDueOn = const Value.absent(),
                 Value<String> mode = const Value.absent(),
                 Value<String> status = const Value.absent(),
+                Value<int?> noticeMinute = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RecurringRulesCompanion(
                 id: id,
@@ -41306,6 +41382,7 @@ class $$RecurringRulesTableTableManager
                 nextDueOn: nextDueOn,
                 mode: mode,
                 status: status,
+                noticeMinute: noticeMinute,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -41340,6 +41417,7 @@ class $$RecurringRulesTableTableManager
                 Value<String?> nextDueOn = const Value.absent(),
                 required String mode,
                 Value<String> status = const Value.absent(),
+                Value<int?> noticeMinute = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RecurringRulesCompanion.insert(
                 id: id,
@@ -41372,6 +41450,7 @@ class $$RecurringRulesTableTableManager
                 nextDueOn: nextDueOn,
                 mode: mode,
                 status: status,
+                noticeMinute: noticeMinute,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

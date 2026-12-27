@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/optional_time_field.dart';
 import '../../../l10n/l10n.dart';
+import '../domain/notice_policy.dart';
 import '../domain/recurring_rule.dart';
 
 enum RecurringEndKind { never, onDate, afterCount }
@@ -22,6 +24,8 @@ class RecurringScheduleFields extends StatelessWidget {
     required this.start,
     required this.onStart,
     required this.startLocked,
+    required this.noticeMinute,
+    required this.onNoticeMinute,
     required this.endKind,
     required this.onEndKind,
     required this.endDate,
@@ -43,6 +47,10 @@ class RecurringScheduleFields extends StatelessWidget {
 
   /// "Hacer recurrente": the start is the original transaction's date.
   final bool startLocked;
+
+  /// Optional time of the notice, in minutes since midnight.
+  final int? noticeMinute;
+  final ValueChanged<int?> onNoticeMinute;
   final RecurringEndKind endKind;
   final ValueChanged<RecurringEndKind> onEndKind;
   final DateTime endDate;
@@ -133,6 +141,17 @@ class RecurringScheduleFields extends StatelessWidget {
           const SizedBox(height: Insets.xs),
           Text(l10n.recurringStartFromTransaction, style: text.bodySmall),
         ],
+        formGap,
+        OptionalTimeField(
+          label: l10n.recurringFieldNoticeTime,
+          clearTooltip: l10n.recurringNoticeTimeClear,
+          helperText: l10n.recurringNoticeTimeHelper(
+            OptionalTimeField.format(context, NoticePolicy.noticeHour * 60),
+          ),
+          value: noticeMinute,
+          errorText: errors['noticeTime'],
+          onChanged: onNoticeMinute,
+        ),
         formGap,
         DropdownButtonFormField<RecurringEndKind>(
           initialValue: endKind,

@@ -88,6 +88,7 @@ class RecurringFixture {
     TransactionKind kind = TransactionKind.expense,
     String? toAccountId,
     int? toAmountMinor,
+    int? noticeMinute,
   }) => RecurringRuleDraft(
     name: 'Netflix',
     kind: kind,
@@ -102,6 +103,7 @@ class RecurringFixture {
       endOn: endOn,
     ),
     mode: mode,
+    noticeMinute: noticeMinute,
   );
 
   Future<List<TransactionRow>> allTransactions() =>
