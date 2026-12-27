@@ -22,6 +22,7 @@ import '../domain/loan_progress.dart';
 import '../domain/loan_rate.dart';
 import '../domain/loan_terms_extra.dart';
 import '../providers.dart';
+import 'confirm_withdrawal.dart';
 import 'loan_account_fields.dart';
 import 'loan_draft_reader.dart';
 import 'loan_identity_fields.dart';
@@ -258,6 +259,37 @@ class _LoanFormState extends ConsumerState<LoanForm> {
     return draft == null ? null : LoanPreview.realCost(draft, _preview);
   }
 
+  /// Asks when saving takes money out of a locked or pledged account: what
+  /// is lent, or the closing cost of a loan that brings no money in. An edit
+  /// that takes out no more than before, on the same day, is not asked again.
+  Future<bool> _confirmOutflow(LoanDraft draft) async {
+    final account = _byId[draft.paymentAccountId];
+    if (account == null || _locked) return true;
+    final loan = widget.loan;
+    var amount = 0;
+    var before = 0;
+    if (!_payable && draft.recordDisbursement) {
+      amount = draft.disbursementAccountAmountMinor ?? draft.principalMinor;
+      if (loan != null &&
+          loan.hasDisbursement &&
+          loan.direction == LoanDirection.receivable &&
+          (loan.disbursementAccountId ?? loan.paymentAccountId) == account.id) {
+        before = loan.disbursementAccountAmountMinor ?? loan.principalMinor;
+      }
+    } else if (_payable && !draft.recordDisbursement && loan == null) {
+      amount = draft.closingCostMinor;
+    }
+    if (amount == 0 || (amount <= before && draft.startOn == loan?.startOn)) return true;
+    return confirmWithdrawal(
+      context,
+      ref,
+      account: account,
+      amountMinor: amount,
+      on: draft.startOn,
+      returnedMinor: before,
+    );
+  }
+
   Future<void> _save() async {
     final errors = <String, String>{};
     final draft = _reader.read(errors, l10n: context.l10n);
@@ -269,6 +301,11 @@ class _LoanFormState extends ConsumerState<LoanForm> {
       _saving = true;
       _errors = const {};
     });
+    if (!await _confirmOutflow(draft)) {
+      if (mounted) setState(() => _saving = false);
+      return;
+    }
+    if (!mounted) return;
     final repo = ref.read(loanRepositoryProvider);
     final l10n = context.l10n;
     final result = _isEdit ? await repo.update(draft) : await repo.create(draft);

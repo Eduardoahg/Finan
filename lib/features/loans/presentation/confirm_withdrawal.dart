@@ -15,18 +15,25 @@ import 'loan_payment_context.dart';
 /// is locked savings, or when loans pledge more than what stays.
 /// It warns, it does not block: true when there is nothing to warn about or
 /// the user records it anyway. A failed read means no known lock.
+/// [returnedMinor] is what the edited entry had already taken out.
 Future<bool> confirmWithdrawal(
   BuildContext context,
   WidgetRef ref, {
   required Account account,
   required int amountMinor,
   required String on,
+  int returnedMinor = 0,
 }) async {
   // Only savings accounts can be locked or pledged.
   if (account.type != AccountType.savings) return true;
   final (profile, shortfall) = await (
     _profile(ref, account.id),
-    guaranteeShortfall(ref, accountId: account.id, withdrawMinor: amountMinor),
+    guaranteeShortfall(
+      ref,
+      accountId: account.id,
+      withdrawMinor: amountMinor,
+      returnedMinor: returnedMinor,
+    ),
   ).wait;
   final lock = WithdrawalLock.reason(profile, on);
   if (!context.mounted) return false;

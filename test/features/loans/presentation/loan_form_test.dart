@@ -1,7 +1,13 @@
+import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:finan_app/core/db/app_database.dart';
+import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/features/loans/domain/loan.dart';
+import 'package:finan_app/features/savings/data/drift_savings_repository.dart';
+import 'package:finan_app/features/savings/domain/savings_profile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/loan_fixture.dart';
 import 'loan_ui_harness.dart';
 
 void main() {
@@ -262,5 +268,126 @@ void main() {
     final rows = await h.query(() => h.f.installments(saved.single.id));
     expect(rows.where((r) => r.deletedAt == null), hasLength(6));
     await h.dispose();
+  });
+
+  group('prestar desde un ahorro bloqueado', () {
+    const warning = '¿Sacar dinero de una cuenta bloqueada?';
+
+    /// A locked savings account (cooperative shares) as the only account.
+    Future<String> locked(LoanUiHarness h) async {
+      final id = (await h.query(() => h.f.newAccount('DOP'))).id;
+      await h.query(
+        () => (h.f.db.update(
+          h.f.db.accounts,
+        )..where((a) => a.id.equals(id))).write(const AccountsCompanion(type: Value('savings'))),
+      );
+      ok(
+        await h.query(
+          () => DriftSavingsRepository(h.f.db, h.f.clock, IdGenerator()).saveProfile(
+            SavingsProfileDraft(
+              accountId: id,
+              institution: SavingsInstitution.cooperative,
+              kind: SavingsKind.contributions,
+              compounding: Compounding.monthly,
+              initialRateBp: 600,
+              initialRateFrom: '2026-01-01',
+            ),
+          ),
+        ),
+      );
+      return id;
+    }
+
+    Future<int> movements(LoanUiHarness h) async =>
+        (await h.query(() => h.f.allTransactions())).where((t) => t.deletedAt == null).length;
+
+    Future<void> answer(WidgetTester tester, String label) async {
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(label)));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> fill(WidgetTester tester, {required bool lend}) async {
+      if (lend) {
+        await tester.tap(find.text('Me deben').last);
+        await tester.pumpAndSettle();
+      }
+      await type(tester, 'loan-name', 'Moto');
+      await type(tester, 'loan-principal', '1200');
+      await type(tester, 'loan-term', '12');
+      final account = find.byWidgetPredicate((w) => w.key.toString().contains('loan-account-'));
+      await tester.ensureVisible(account);
+      await tester.pumpAndSettle();
+      await tester.tap(account);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cuenta DOP · DOP').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('loan-disbursement')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('loan-disbursement')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('crear un "Me deben" avisa; Cancelar no guarda nada', (tester) async {
+      final h = LoanUiHarness(tester);
+      await h.start();
+      await locked(h);
+      await openForm(tester, h);
+      await fill(tester, lend: true);
+      await saveEdit(tester);
+      expect(find.text(warning), findsOneWidget);
+      await answer(tester, 'Cancelar');
+      expect(await movements(h), 0);
+
+      await saveEdit(tester);
+      await answer(tester, 'Registrar igual');
+      expect(await movements(h), 1);
+      await h.dispose();
+    });
+
+    testWidgets('recibir un préstamo en esa cuenta no avisa', (tester) async {
+      final h = LoanUiHarness(tester);
+      await h.start();
+      await locked(h);
+      await openForm(tester, h);
+      await fill(tester, lend: false);
+      await saveEdit(tester);
+      expect(find.text(warning), findsNothing);
+      expect(await movements(h), 1);
+      await h.dispose();
+    });
+
+    testWidgets('editar solo pregunta si sale más dinero', (tester) async {
+      final h = LoanUiHarness(tester);
+      await h.start();
+      final id = await locked(h);
+      await h.create(
+        h.f.draft(
+          name: 'Moto',
+          paymentAccountId: id,
+          direction: LoanDirection.receivable,
+          disbursement: true,
+        ),
+      );
+      await h.mount();
+      await h.openLoans();
+      await tester.tap(find.text('Me deben'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Moto'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Editar préstamo'));
+      await tester.pumpAndSettle();
+      await type(tester, 'loan-term', '6');
+      await saveEdit(tester);
+      expect(find.text(warning), findsNothing);
+
+      await tester.tap(find.byTooltip('Editar préstamo'));
+      await tester.pumpAndSettle();
+      await type(tester, 'loan-principal', '1500');
+      await saveEdit(tester);
+      expect(find.text(warning), findsOneWidget);
+      await answer(tester, 'Registrar igual');
+      expect((await h.query(() => h.f.repo.watchLoans().first)).single.principalMinor, 150000);
+      await h.dispose();
+    });
   });
 }
