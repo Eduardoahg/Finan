@@ -1,14 +1,14 @@
 # Arquitectura — Finan
 
-Versión del documento: 1.0 (2026-12-10). Estado: propuesta pendiente de aprobación.
+Versión del documento: 1.0 (2026-12-10). Estado: aprobada y en uso; se actualiza con cada cambio de diseño (última revisión: 2026-12-27).
 
-## 0. Estado inicial del repositorio
+## 0. Estado inicial del repositorio (2026-12-10, histórico)
 
 - Proyecto `flutter create` limpio: `finan_app`, Flutter 3.50.2 stable, Dart `^3.14.2`.
 - Plataformas generadas: `android/`, `windows/`, `web/`. (No hay `ios/`, `macos/`, `linux/`; fuera de alcance.)
-- Dependencias actuales: `material_ui` (Material desacoplado del framework), `cupertino_icons`, `flutter_lints`.
+- Dependencias iniciales: `material_ui` (Material desacoplado del framework), `cupertino_icons`, `flutter_lints`.
 - Android: `namespace`/`applicationId` = `com.finanapp.finan_app`, `minSdk = flutter.minSdkVersion`.
-- No es repositorio git todavía → `git init` es la primera tarea de la Fase 1.
+- Aún no era repositorio git: `git init` fue la primera tarea de la Fase 1.
 
 **Riesgo a verificar en Fase 1:** algunos paquetes de terceros pueden seguir importando `package:flutter/material.dart`. Antes de fijar cada dependencia se comprueba que compila con el Material desacoplado en las 3 plataformas.
 
@@ -59,7 +59,11 @@ lib/
     money/                      # Money, Currency (tabla ISO-4217), MoneyParser, MoneyFormatter, FxConverter
     db/                         # AppDatabase (Drift), tablas, migraciones, conexión por plataforma
     sync/                       # Motor de sync (Fase 4)
-    security/                   # AppLock, SecureStore, PrivacyMode, redactor de logs (Fase 4)
+    supabase/                   # Arranque de la nube, sesión segura, sonda de conexión (Fase 4)
+    connectivity/               # ConnectivityMonitor (Fase 4)
+    privacy/                    # Modo privacidad y privacidad del dispositivo (Fase 4)
+    notifications/              # NoticeHub: avisos del sistema
+    navigation/                 # Ayudas de navegación
     theme/                      # Tokens de color, tipografía, espaciado, AppTheme light/dark
     widgets/                    # AmountText, AdaptiveScaffold, EmptyState, etc.
     logging/                    # AppLogger con niveles y redacción
@@ -76,11 +80,21 @@ lib/
     goals/         (Fase 3)
     loans/         (Fase 3)
     recurring/     (Fase 3)
+    savings/       (Fase 3)  # rendimiento de cuentas de ahorro
+    cards/         (Fase 3)  # ciclo de tarjeta y cuotas
+    purchases/     (Fase 3)  # compras en línea y couriers
     auth/          (Fase 4)
+    sync/          (Fase 4)
+    app_lock/      (Fase 4)  # PIN y biometría
+    update/        (Fase 4)  # aviso de actualización
     settings/      (Fase 1+)
     inbox/         (Fase 5)  # bandeja "Pendientes de revisión"
-    email_import/  (Fase 5)
-    ai_assistant/  (Fase 5)
+    insights/      (Fase 5)  # "El asistente notó", local y sin IA
+    receipts/                # escanear factura
+    feedback/                # reportar un problema
+    tutorial/                # guía de primera vez
+    counterparties/          # contrapartes
+    exchange_rates/          # tasas de cambio
 test/                           # Espeja lib/
 supabase/
   migrations/                   # SQL versionado (Fase 4)
@@ -347,13 +361,13 @@ Verificación: `supabase/tests/isolation_test.sql` (dos usuarios simulados con `
 - **Puerta de entrada** (solo con `cloudEnabled == true`): el router redirige toda ruta a `/welcome` si no hay sesión, y `/welcome…` a `/` si la hay. El estado se lee síncrono de `AuthRepository.current` (el primer frame ya decide bien) y el router se refresca con cada cambio de `authStateProvider`. Con sesión guardada la app entra directo a Inicio aunque no haya conexión; el primer uso requiere internet e iniciar sesión.
 - **Rutas** (fuera del shell, sin barra de navegación): `/welcome` (logo, "Iniciar sesión", "Crear cuenta"), `/welcome/sign-in`, `/welcome/sign-up` y `/welcome/code` (6 dígitos, reutilizada para ambos modos; reenviar usa el mismo modo). El correo y el modo viajan en `extra` de go_router, nunca en la URL; sin `extra` se vuelve a `/welcome`. Ya no existen `/more/account/email` ni `/more/account/code`. Más > Cuenta solo muestra el correo, "Cerrar sesión" y "Borrar cuenta".
 - **Iniciar sesión vs. crear cuenta**: iniciar sesión envía el OTP con `shouldCreateUser: false`; si el correo no tiene cuenta se muestra "No encontramos una cuenta con ese correo" con botón "Crear cuenta" (lleva a crear cuenta con el correo ya escrito). Crear cuenta usa `shouldCreateUser: true`; si el correo ya existía, el código igual deja entrar. Riesgo aceptado: ese mensaje revela si un correo está registrado (enumeración); se acepta por usabilidad y el límite de envíos de Supabase lo frena. Sin conexión, el envío falla con `NetworkFailure`.
-- **Aviso sin conexión**: `ConnectivityMonitor` (core, Dart puro + `Timer`) ejecuta una sonda inyectada al arrancar, cada 60 s con conexión, cada 15 s sin ella y bajo demanda (`checkNow`, al volver la app a primer plano); emite `bool` solo al cambiar. La sonda de Supabase es `from('accounts').select('id').limit(1)` con límite de 5 s: cualquier respuesta del servidor (incluso un `PostgrestException`, p. ej. sin sesión) cuenta como conexión; error de transporte o tiempo agotado, como sin conexión. No se usa `connectivity_plus`. `OfflineBanner` va arriba de toda la app (también en Bienvenida), solo con nube configurada, en color de alerta (ámbar) con icono `cloud_off` y el texto "Sin conexión. Tus datos se guardan en este dispositivo y se subirán cuando vuelva la conexión." La subida real llega con la sincronización (parte 2); hasta entonces el texto adelanta un comportamiento que aún no existe (el usuario fue avisado).
-- **Logo**: `assets/branding/logo_app.png` (768 px) se muestra en Bienvenida; el icono de app y la nueva paleta están pendientes.
+- **Aviso sin conexión**: `ConnectivityMonitor` (core, Dart puro + `Timer`) ejecuta una sonda inyectada al arrancar, cada 60 s con conexión, cada 15 s sin ella y bajo demanda (`checkNow`, al volver la app a primer plano); emite `bool` solo al cambiar. La sonda de Supabase es `from('accounts').select('id').limit(1)` con límite de 5 s: cualquier respuesta del servidor (incluso un `PostgrestException`, p. ej. sin sesión) cuenta como conexión; error de transporte o tiempo agotado, como sin conexión. No se usa `connectivity_plus`. `OfflineBanner` va arriba de toda la app (también en Bienvenida), solo con nube configurada, en color de alerta (ámbar) con icono `cloud_off` y el texto "Sin conexión. Tus datos se guardan en este dispositivo y se subirán cuando vuelva la conexión." La subida la hace el motor de sincronización (§6.2).
+- **Logo**: `assets/branding/logo_app.png` (768 px) se muestra en Bienvenida; en tema oscuro, `logo_app_dark.png`. El icono de app (Android, Windows y Web) se genera desde `assets/branding/`. La nueva paleta sigue sin definir.
 - **`delete_my_account()`**: función `SECURITY DEFINER` (`search_path` fijo) que borra en orden de dependencias todas las filas del `auth.uid()` en las 23 tablas y luego el usuario de `auth.users`. `EXECUTE` solo para `authenticated`; sin `sub` en el JWT lanza 42501.
   - El advisor de Supabase emite el WARN 0029 (función `SECURITY DEFINER` ejecutable por `authenticated`). **Es intencional**: la cuenta se borra desde el cliente autenticado y no hay otra vía (sin `service_role` en el cliente). No "arreglarlo".
   - Al añadir una tabla sincronizable: nueva migración que reemplace `delete_my_account`, actualizar los arrays del test de aislamiento y el test de paridad.
 - `rls_auto_enable()` (helper de event trigger preexistente del proyecto) tenía `EXECUTE` para public/anon/authenticated; la migración `lock_rls_auto_enable` lo revocó.
-- **Pendientes para la parte 2 (sync)**: (1) *Resuelto en la parte 2:* las cuotas de préstamo tienen `id` determinista (UUID v5 de `"installment:<loanId>:<seq>"`); regenerar el calendario actualiza en su lugar y marca tombstone las cuotas sobrantes, así el único `(user_id, loan_id, seq)` del servidor no choca y no hace falta índice parcial. La migración local v7 re-clava las cuotas existentes (y `loan_payments.installment_id`); una cuota borrada que compartía `seq` con una viva recibe `id` v5 de `"installment-retired:<id viejo>"`; (2) `sync_guard` fija `server_updated_at = now()` (inicio de la transacción), así que el pull necesita la ventana de seguridad de §6.2; (3) la PK global funciona como oráculo de existencia (un insert con UUID ajeno falla distinto); riesgo bajo con UUIDv7.
+- **Notas de la parte 1 para sync**: (1) *Resuelto en la parte 2:* las cuotas de préstamo tienen `id` determinista (UUID v5 de `"installment:<loanId>:<seq>"`); regenerar el calendario actualiza en su lugar y marca tombstone las cuotas sobrantes, así el único `(user_id, loan_id, seq)` del servidor no choca y no hace falta índice parcial. La migración local v7 re-clava las cuotas existentes (y `loan_payments.installment_id`); una cuota borrada que compartía `seq` con una viva recibe `id` v5 de `"installment-retired:<id viejo>"`; (2) `sync_guard` fija `server_updated_at = now()` (inicio de la transacción), así que el pull necesita la ventana de seguridad de §6.2; (3) la PK global funciona como oráculo de existencia (un insert con UUID ajeno falla distinto); riesgo bajo con UUIDv7.
 
 ### 5.4 Límites de la capa gratuita (a tener en cuenta)
 500 MB de DB, 2 proyectos activos, el proyecto se **pausa tras 7 días sin actividad** (se reactiva desde el panel; los datos locales siguen funcionando), Realtime con cuota de conexiones/mensajes. El diseño no depende de Realtime para ser correcto.
@@ -363,7 +377,7 @@ Verificación: `supabase/tests/isolation_test.sql` (dos usuarios simulados con `
 ## 6. Motor de sincronización y seguridad local
 
 ### 6.1 Modos
-Parte 1 (servidor y cuentas): puerta de entrada (Bienvenida, ver §5.5), inicio/cierre de sesión y borrado de cuenta. Parte 2 (sync): base local por cuenta, adopción de datos y motor de sync (abajo). Bloqueo, privacidad y endurecimiento (partes 3 y 4) siguen pendientes.
+Parte 1 (servidor y cuentas): puerta de entrada (Bienvenida, ver §5.5), inicio/cierre de sesión y borrado de cuenta. Parte 2 (sync): base local por cuenta, adopción de datos y motor de sync (abajo). Bloqueo y privacidad (parte 3): §6.4. Endurecimiento (parte 4): §6.4, §6.5 y §9. Las cuatro partes están publicadas.
 
 - **Modo Solo Local** (sin cuenta): `user_id = null`, sin red. Con la nube configurada ya no es accesible para el usuario (la puerta exige iniciar sesión); queda solo para desarrollo y tests, sin claves en `env/*.json`.
 - **Activar nube**: el usuario inicia sesión → se ofrece "subir mis datos locales a esta cuenta". Se asigna `user_id` a todas las filas, `sync_state = 1`, y se hace el primer push. Si la cuenta ya tiene datos de otro dispositivo, los UUID permiten fusionar sin colisiones; duplicados semánticos (misma cuenta creada en 2 equipos) se muestran para fusión manual.
@@ -465,7 +479,7 @@ Ningún camino escribe en `transactions` sin pasar por la bandeja y una acción 
 ### 7.4 IA
 - **Sin IA en la nube** (decisión definitiva del usuario, 2026-12-26): ni proveedores, ni claves de la persona, ni textos o montos enviados fuera del dispositivo para interpretarlos.
 - Los valores `ai` de `transactions.origin` y `pending_items.source` se quedan en el esquema (migraciones ya publicadas) y no se usan.
-- La IA que trae Chrome de escritorio es una ayuda opcional, aprobada en diseño y sin programar; se prueba antes de decidir: `docs/superpowers/specs/2026-12-26-phase5-part4-local-reading-design.md`.
+- La IA que trae Chrome de escritorio se probó el 2026-12-27 y se descartó (decisión del usuario): completó 22 de 22 datos, pero inventó 8 comercios. Detalle: `docs/superpowers/specs/2026-12-26-phase5-part4-local-reading-design.md`.
 
 ### 7.5 Texto no confiable
 1. El texto de una alerta, notificación o captura es **dato no confiable**: nunca es una instrucción ni ejecuta acciones.

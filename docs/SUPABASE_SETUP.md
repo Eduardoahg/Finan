@@ -55,14 +55,15 @@ En Android, Windows y Web, con `env/dev.json` real:
 
 ## 5. Migraciones ya aplicadas
 
-Las 8 migraciones de `supabase/migrations/` ya están aplicadas en el proyecto. Para comprobarlo: Panel -> Database -> Migrations (lista de migraciones aplicadas; debe coincidir con los archivos de la carpeta POR NOMBRE, no por versión: se aplicaron por MCP y las versiones del servidor difieren de las marcas de tiempo de los archivos; ver tabla en `docs/ARCHITECTURE.md` §5.0). No hace falta volver a aplicarlas. La última, `server_now` (función RPC que da la hora del servidor al motor de sync), se aplicó el 2026-12-19; `authenticated` puede ejecutarla y `anon` no (verificado).
+Las 12 migraciones de `supabase/migrations/` ya están aplicadas en el proyecto. Para comprobarlo: Panel -> Database -> Migrations (lista de migraciones aplicadas; debe coincidir con los archivos de la carpeta POR NOMBRE, no por versión: se aplicaron por MCP y las versiones del servidor difieren de las marcas de tiempo de los archivos; ver tabla en `docs/ARCHITECTURE.md` §5.0). No hace falta volver a aplicarlas. La última, `bug_report_daily_cap` (tope diario de reportes), se aplicó el 2026-12-27. `server_now` (función RPC que da la hora del servidor al motor de sync) la puede ejecutar `authenticated` y `anon` no (verificado).
 
 ## 6. Probar el aislamiento (RLS)
 
 No hay Supabase CLI, Docker ni `psql`. Se ejecuta con el conector MCP de Supabase: envía todo `supabase/tests/isolation_test.sql` en una sola llamada `execute_sql`. Resultado esperado: `[{"result":"ISOLATION OK"}]`; el script corre en una transacción y hace `rollback`. Detalle y comprobación de que no queda nada: `supabase/tests/README.md`.
 
-Tras cualquier migración, revisa también el Security Advisor (`get_advisors`). Hoy salen dos WARN:
+Tras cualquier migración, revisa también el Security Advisor (`get_advisors`). Avisos conocidos:
 - 0029 sobre `delete_my_account`: intencional (ver `docs/ARCHITECTURE.md` §5.5).
+- Los de `bug_reports` (RLS sin políticas y función `security definer` ejecutable por `anon`): intencionales (ver `docs/ARCHITECTURE.md` §5.0).
 - `auth_leaked_password_protection` ("Leaked password protection is currently disabled"): es un ajuste del panel de Auth, sin relación con las migraciones. La app no usa contraseñas (solo OTP). Conocido; pendiente de que el usuario decida si lo activa.
 
 ## 7. Al añadir una tabla sincronizable
