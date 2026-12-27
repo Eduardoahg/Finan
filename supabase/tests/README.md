@@ -76,3 +76,11 @@ Single cases:
 - `delete_my_account()` without a `sub` in the JWT raises exactly 42501.
 - `delete_my_account()` as A removes every row of A in the 23 tables and A in
   `auth.users`, and leaves every row of B and B itself.
+
+## limits_test.sql
+
+Limits of `20261227000200_server_limits`. Run it the same way; success returns
+`[{"result":"LIMITS OK"}]`. It checks that the 22 tables have a row limit, that a
+full account can still update its rows, that another account is not affected,
+that long text is refused, and that old problem reports are deleted and the
+total is capped.
