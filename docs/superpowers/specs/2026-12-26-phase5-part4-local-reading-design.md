@@ -98,6 +98,7 @@ La tabla del Popular en capturas está probada con líneas simuladas, no con cap
 - Solo con la app abierta. Si tarda más de 10 s, falla o se agota el cupo, queda lo que leyeron las reglas.
 - Interruptor en Configuración, visible solo si el equipo es compatible y apagado por defecto: la primera vez puede descargar un modelo de varios GB y necesita conexión.
 - **Puerta de entrada:** antes de programarlo se prueba la IA de Chrome en un PC compatible con las mismas alertas. Se sigue solo si completa bien al menos la mitad de lo que las reglas dejen vacío y no pone ningún dato falso que pase la validación.
+- **Resultado (2026-12-27, Chrome 159 de escritorio): no pasa.** Con las 50 alertas, las reglas dejan vacíos 22 datos que sí están en el texto. La IA completó bien los 22: 6 de 6 en los últimos 4 dígitos, 2 de 2 fechas y 14 de 14 comercios, en 0,8 s de mediana y 1,6 s como máximo. Pero puso 8 comercios falsos que pasan la validación, todos en avisos que no son compras ni pagos a un comercio: el cajero de un retiro, el banco de un depósito o la persona de una transferencia. En dígitos y fechas no puso ningún dato falso. La categoría no se midió. El paso 3 queda fuera (decisión del usuario, 2026-12-27).
 - **Android** queda fuera hasta tener un teléfono compatible. Necesitaría una dependencia nueva de Gradle (`com.google.mlkit:genai-prompt:1.0.0`), con aprobación aparte, y Android 8 (API 26); Finan admite hoy desde Android 7 (API 24).
 
 ## Pruebas
