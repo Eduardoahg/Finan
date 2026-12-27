@@ -113,14 +113,7 @@ void main() {
     expect(await balanceOf(bank.id), 100000 + 50000 - 12345 - 20000);
     expect(await balanceOf(cash.id), 20000);
 
-    ok(
-      await txs.adjustBalance(
-        accountId: cash.id,
-        currentBalanceMinor: 20000,
-        targetMinor: 18050,
-        when: day,
-      ),
-    );
+    ok(await txs.adjustBalance(accountId: cash.id, targetMinor: 18050, when: day));
     expect(await balanceOf(cash.id), 18050);
   });
 

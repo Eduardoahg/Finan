@@ -404,7 +404,6 @@ class _AdjustBalanceDialogState extends ConsumerState<_AdjustBalanceDialog> {
         .read(transactionRepositoryProvider)
         .adjustBalance(
           accountId: a.id,
-          currentBalanceMinor: widget.item.balanceMinor,
           targetMinor: parsed.value!,
           when: DateTime.now(),
           fxRateE8: rate,

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
+import '../../../core/db/balance_sql.dart';
 import '../../../core/db/repository_guard.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/fx_converter.dart';
@@ -525,30 +526,52 @@ class DriftTransactionRepository implements TransactionRepository {
   @override
   Future<Result<void>> adjustBalance({
     required String accountId,
-    required int currentBalanceMinor,
     required int targetMinor,
     required DateTime when,
     int? fxRateE8,
-  }) async {
-    final difference = targetMinor - currentBalanceMinor;
-    if (difference == 0) return const Ok(null);
-    final result = await save(
-      TransactionDraft(
-        kind: TransactionKind.adjustment,
-        accountId: accountId,
-        amountMinor: difference,
-        occurredAt: when,
-        fxRateE8: fxRateE8,
-        description: 'Ajuste de saldo',
-      ),
-    );
-    return switch (result) {
-      Ok() => const Ok(null),
-      Err(:final failure) => Err(failure),
-    };
-  }
+  }) => guardStorage(
+    'transaction.adjust',
+    () => _db.transaction(() async {
+      // Read now, not when the dialog opened: a sync may have moved it since.
+      final row = await _db
+          .customSelect(
+            'SELECT $accountBalanceSql AS balance FROM accounts a '
+            'WHERE a.id = ?1 AND a.deleted_at IS NULL',
+            variables: [Variable.withString(accountId)],
+            readsFrom: {_db.accounts, _db.transactions},
+          )
+          .getSingleOrNull();
+      if (row == null) return const Err(NotFoundFailure());
+      final difference = targetMinor - row.read<int>('balance');
+      if (difference == 0) return const Ok(null);
+      final result = await save(
+        TransactionDraft(
+          kind: TransactionKind.adjustment,
+          accountId: accountId,
+          amountMinor: difference,
+          occurredAt: when,
+          fxRateE8: fxRateE8,
+          description: 'Ajuste de saldo',
+        ),
+      );
+      return switch (result) {
+        Ok() => const Ok(null),
+        Err(:final failure) => Err(failure),
+      };
+    }),
+  );
 
   // ------------------------------------------------------------- mapping
+
+  /// The moment [occurredAtMs] on this device, kept on the day the movement
+  /// was saved with ([occurredOn], what totals and filters use). In another
+  /// time zone the clock may be on the day before or after.
+  static DateTime _localMoment(int occurredAtMs, String occurredOn) {
+    final local = DateTime.fromMillisecondsSinceEpoch(occurredAtMs, isUtc: true).toLocal();
+    if (LocalDates.format(local) == occurredOn) return local;
+    final day = LocalDates.parse(occurredOn);
+    return DateTime(day.year, day.month, day.day, local.hour, local.minute, local.second);
+  }
 
   TransactionEntry _mapRow(
     TransactionRow r,
@@ -559,7 +582,7 @@ class DriftTransactionRepository implements TransactionRepository {
     id: r.id,
     kind: TransactionKind.values.byName(r.kind),
     status: TransactionStatus.values.byName(r.status),
-    occurredAt: DateTime.fromMillisecondsSinceEpoch(r.occurredAt, isUtc: true).toLocal(),
+    occurredAt: _localMoment(r.occurredAt, r.occurredOn),
     accountId: r.accountId,
     amountMinor: r.amountMinor,
     currencyCode: r.currencyCode,

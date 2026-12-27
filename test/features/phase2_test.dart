@@ -113,14 +113,7 @@ void main() {
           ),
         ),
       );
-      ok(
-        await env.txs.adjustBalance(
-          accountId: bank.id,
-          currentBalanceMinor: 0,
-          targetMinor: 999,
-          when: day,
-        ),
-      );
+      ok(await env.txs.adjustBalance(accountId: bank.id, targetMinor: 999, when: day));
 
       final months = await env.reports.watchMonthly(range).first;
       expect(months.map((m) => m.month), ['2026-09', '2026-10', '2026-11']);

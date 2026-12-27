@@ -41,10 +41,10 @@ abstract interface class TransactionRepository {
   /// (local `YYYY-MM-DD`), if any.
   Future<({int rateE8, String effectiveOn})?> rateOnOrBefore(String from, String to, String onDate);
 
-  /// Creates an adjustment so that the account balance becomes [targetMinor].
+  /// Creates an adjustment so that the account balance, as it is when this
+  /// runs, becomes [targetMinor].
   Future<Result<void>> adjustBalance({
     required String accountId,
-    required int currentBalanceMinor,
     required int targetMinor,
     required DateTime when,
     int? fxRateE8,
