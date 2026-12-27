@@ -6,7 +6,6 @@ import 'package:finan_app/core/theme/app_theme.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
-import 'package:finan_app/features/accounts/data/drift_main_wallet_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/accounts/presentation/account_form_page.dart';
 import 'package:finan_app/l10n/app_localizations.dart';
@@ -50,8 +49,13 @@ void main() {
     return (r as Ok<Account>).value.id;
   }
 
-  Future<Map<String, String>> main(WidgetTester tester) =>
-      query(tester, DriftMainWalletRepository(db).get);
+  Future<List<String>> main(WidgetTester tester) => query(tester, () async {
+    final rows = await db.select(db.accounts).get();
+    return [
+      for (final r in rows)
+        if (DriftAccountRepository.mapAccountRow(r).isMainWallet) r.id,
+    ];
+  });
 
   Future<void> pumpForms(WidgetTester tester) async {
     tester.view.physicalSize = const Size(500, 1800);
@@ -128,13 +132,13 @@ void main() {
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     await save(tester);
-    expect(await main(tester), {'DOP': wallet});
+    expect(await main(tester), [wallet]);
 
     // Saving another wallet does not take the choice away.
     await open(tester, box);
     expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
     await save(tester);
-    expect(await main(tester), {'DOP': wallet});
+    expect(await main(tester), [wallet]);
 
     await open(tester, wallet);
     expect(tester.widget<SwitchListTile>(toggle).value, isTrue);

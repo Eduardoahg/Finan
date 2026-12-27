@@ -30,11 +30,6 @@ class AccountFormPage extends ConsumerWidget {
     final settings = ref.watch(appSettingsProvider).value;
     if (settings == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
 
-    final wallets = ref.watch(mainWalletsProvider);
-    if (!wallets.hasValue && !wallets.hasError) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-
     final id = accountId;
     if (id == null) {
       return _AccountForm(initial: null, currencies: settings.enabledCurrencies);
@@ -106,7 +101,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     _openingDate = a?.openingDate ?? DateTime.now();
     _colorToken = a?.colorToken ?? 'forest';
     _includeInNetWorth = a?.includeInNetWorth ?? true;
-    _mainWallet = a != null && _mainWalletId == a.id;
+    _mainWallet = a?.isMainWallet ?? false;
     _name = TextEditingController(text: a?.name ?? '');
     final currency = Currency.of(_currencyCode);
     final opening = a?.openingBalanceMinor ?? 0;
@@ -136,8 +131,6 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     super.dispose();
   }
 
-  String? get _mainWalletId => ref.read(mainWalletsProvider).value?[_currencyCode];
-
   /// Choosing a main wallet only makes sense among several.
   bool _hasOtherWallets(List<AccountWithBalance> accounts) =>
       _type == AccountType.cash &&
@@ -150,14 +143,11 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
       );
 
   /// Returns false (with the error shown) when it fails.
-  Future<bool> _saveMainWallet(String accountId) async {
+  Future<bool> _saveMainWallet(Account saved) async {
     if (!_hasOtherWallets(ref.read(accountsProvider()).value ?? const [])) return true;
-    final isMain = _mainWalletId == accountId;
-    if (_mainWallet == isMain) return true;
-    final repo = ref.read(mainWalletRepositoryProvider);
-    final r = _mainWallet
-        ? await repo.set(_currencyCode, accountId)
-        : await repo.clear(_currencyCode);
+    // Also when it was main already: another wallet of a new currency may be.
+    if (!_mainWallet && !saved.isMainWallet) return true;
+    final r = await ref.read(accountRepositoryProvider).setMainWallet(saved.id, main: _mainWallet);
     if (!mounted) return false;
     if (r case Err(:final failure)) {
       setState(() => _saving = false);
@@ -223,7 +213,10 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
       icon: base?.icon,
       includeInNetWorth: _includeInNetWorth,
       isArchived: base?.isArchived ?? false,
-      sortOrder: base?.sortOrder ?? 0,
+      // Only a cash account can be the main wallet.
+      sortOrder: (base?.isMainWallet ?? false) && _type != AccountType.cash
+          ? 0
+          : base?.sortOrder ?? 0,
     );
 
     setState(() => _saving = true);
@@ -233,7 +226,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
       case Ok(:final value):
         _saved = value;
         if (!await _saveYield(value.id, yieldDraft)) return;
-        if (!mounted || !await _saveMainWallet(value.id)) return;
+        if (!mounted || !await _saveMainWallet(value)) return;
         if (!mounted) return;
         setState(() => _saving = false);
         context.pop();

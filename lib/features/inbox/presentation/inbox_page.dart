@@ -89,7 +89,7 @@ class _InboxPageState extends ConsumerState<InboxPage> {
     showMessage(context, r is Ok ? l10n.inboxWalletCreated : l10n.inboxError);
   }
 
-  Future<void> _chooseWallet(PendingDraft draft, List<Account> wallets) async {
+  Future<void> _chooseWallet(List<Account> wallets) async {
     final l10n = context.l10n;
     final id = await showDialog<String>(
       context: context,
@@ -112,7 +112,7 @@ class _InboxPageState extends ConsumerState<InboxPage> {
       ),
     );
     if (id == null || !mounted) return;
-    final r = await ref.read(mainWalletRepositoryProvider).set(draft.currencyCode, id);
+    final r = await ref.read(accountRepositoryProvider).setMainWallet(id, main: true);
     if (!mounted || r is Ok) return;
     showMessage(context, l10n.inboxError);
   }
@@ -128,7 +128,7 @@ class _InboxPageState extends ConsumerState<InboxPage> {
     final wallets = DraftBuilder.walletsFor(draft, accounts.toList());
     return wallets.isEmpty
         ? (label: context.l10n.inboxCreateWallet, onPressed: () => _createWallet(draft))
-        : (label: context.l10n.inboxChooseWallet, onPressed: () => _chooseWallet(draft, wallets));
+        : (label: context.l10n.inboxChooseWallet, onPressed: () => _chooseWallet(wallets));
   }
 
   Future<void> _discard(PendingItem item) async {

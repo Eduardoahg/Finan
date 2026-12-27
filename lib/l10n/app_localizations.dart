@@ -7373,7 +7373,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountMainWalletHelp.
   ///
   /// In es, this message translates to:
-  /// **'Los retiros que leas de tu banco entran aquí. Se guarda solo en este dispositivo.'**
+  /// **'Los retiros que leas de tu banco entran aquí.'**
   String get accountMainWalletHelp;
 
   /// No description provided for @accountsLoadError.

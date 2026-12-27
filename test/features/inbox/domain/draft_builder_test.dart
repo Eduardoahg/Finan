@@ -12,6 +12,7 @@ Account _acc(
   String? last4,
   String currency = 'DOP',
   bool archived = false,
+  bool main = false,
 }) => Account(
   id: id,
   name: id,
@@ -21,6 +22,7 @@ Account _acc(
   openingDate: DateTime(2026),
   last4: last4,
   isArchived: archived,
+  sortOrder: main ? Account.mainWalletSortOrder : 0,
 );
 
 const _alert = ReadAlert(
@@ -118,25 +120,18 @@ void main() {
     });
 
     test('with two cash accounts it goes to the main one of its currency', () {
-      final cash2 = _acc('cash2', AccountType.cash);
-      final usd = _acc('usd', AccountType.cash, currency: 'USD');
-      final accounts = [bank, cash, cash2, usd];
-      PendingDraft at(Map<String, String> main) =>
-          DraftBuilder.withWallet(_build(withdrawal, accounts), accounts, mainWallets: main);
-      expect(at({'DOP': 'cash2', 'USD': 'usd'}).toAccountId, 'cash2');
-      expect(at({'DOP': 'gone'}).toAccountId, isNull);
-      expect(at({'DOP': 'usd'}).toAccountId, isNull);
+      final main = _acc('main', AccountType.cash, main: true);
+      final usd = _acc('usd', AccountType.cash, currency: 'USD', main: true);
+      expect(_build(withdrawal, [bank, cash, main, usd]).toAccountId, 'main');
     });
 
-    test('an archived main wallet counts as none', () {
-      final old = _acc('old', AccountType.cash, archived: true);
-      final accounts = [bank, cash, old];
-      final d = DraftBuilder.withWallet(
-        _build(withdrawal, accounts),
-        accounts,
-        mainWallets: {'DOP': 'old'},
-      );
-      expect(d.toAccountId, 'cash');
+    test('two main ones, or an archived one, count as none', () {
+      final main = _acc('main', AccountType.cash, main: true);
+      final main2 = _acc('main2', AccountType.cash, main: true);
+      final old = _acc('old', AccountType.cash, main: true, archived: true);
+      final cash2 = _acc('cash2', AccountType.cash);
+      expect(_build(withdrawal, [bank, main, main2]).toAccountId, isNull);
+      expect(_build(withdrawal, [bank, cash, cash2, old]).toAccountId, isNull);
     });
 
     test('cash in another currency is not a destination', () {

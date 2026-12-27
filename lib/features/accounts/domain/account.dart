@@ -60,6 +60,13 @@ abstract class Account with _$Account {
 
   Currency get currency => Currency.of(currencyCode);
   bool get isCreditCard => type == AccountType.creditCard;
+
+  /// `sortOrder` of the main wallet, which puts it before the other accounts.
+  /// The order already syncs, so every device agrees on the main wallet.
+  static const mainWalletSortOrder = -1;
+
+  /// The cash account that receives withdrawals when there are several.
+  bool get isMainWallet => type == AccountType.cash && sortOrder == mainWalletSortOrder;
 }
 
 /// An account plus its balance derived from transactions.

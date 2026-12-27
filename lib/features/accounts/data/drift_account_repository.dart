@@ -142,6 +142,43 @@ FROM accounts a
       });
 
   @override
+  Future<Result<void>> setMainWallet(String id, {required bool main}) =>
+      guardStorage('account.mainWallet', () async {
+        return _db.transaction(() async {
+          final row =
+              await (_db.select(_db.accounts)..where(
+                    (a) =>
+                        a.id.equals(id) &
+                        a.type.equals(AccountType.cash.name) &
+                        a.isArchived.equals(false) &
+                        a.deletedAt.isNull(),
+                  ))
+                  .getSingleOrNull();
+          if (row == null) return const Err(NotFoundFailure());
+          AccountsCompanion order(int value) => AccountsCompanion(
+            sortOrder: Value(value),
+            updatedAt: Value(_clock.nowUtcMs()),
+            syncState: const Value(1),
+          );
+          await (_db.update(_db.accounts)..where(
+                (a) =>
+                    a.type.equals(AccountType.cash.name) &
+                    a.currencyCode.equals(row.currencyCode) &
+                    a.sortOrder.equals(Account.mainWalletSortOrder) &
+                    a.deletedAt.isNull() &
+                    (main ? a.id.equals(id).not() : a.id.equals(id)),
+              ))
+              .write(order(0));
+          if (main && row.sortOrder != Account.mainWalletSortOrder) {
+            await (_db.update(
+              _db.accounts,
+            )..where((a) => a.id.equals(id))).write(order(Account.mainWalletSortOrder));
+          }
+          return const Ok(null);
+        });
+      });
+
+  @override
   Future<Result<void>> delete(String id) => guardStorage('account.delete', () async {
     return _db.transaction(() async {
       if (await _hasTransactions(id)) {

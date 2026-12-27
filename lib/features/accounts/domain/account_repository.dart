@@ -16,6 +16,10 @@ abstract interface class AccountRepository {
 
   Future<Result<void>> setArchived(String id, {required bool archived});
 
+  /// Makes the live cash account [id] the main wallet of its currency, instead
+  /// of any other, or just a wallet again when [main] is false.
+  Future<Result<void>> setMainWallet(String id, {required bool main});
+
   /// Soft-deletes the account. Refuses with a `ValidationFailure` keyed by
   /// an [AccountDeleteRefusal] when it still has transactions, live goals or
   /// receives a certificate's interest.

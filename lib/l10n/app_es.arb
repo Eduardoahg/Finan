@@ -1372,7 +1372,7 @@
   "accountLast4Help": "Nunca guardes el número completo",
   "accountIncludeInNetWorth": "Incluir en patrimonio neto",
   "accountMainWallet": "Cartera principal",
-  "accountMainWalletHelp": "Los retiros que leas de tu banco entran aquí. Se guarda solo en este dispositivo.",
+  "accountMainWalletHelp": "Los retiros que leas de tu banco entran aquí.",
   "accountsLoadError": "No se pudieron cargar las cuentas",
   "accountsEmptyTitle": "Aún no tienes cuentas",
   "accountsEmptyMessage": "Agrega tu efectivo, cuentas bancarias o tarjetas para empezar a registrar movimientos.",

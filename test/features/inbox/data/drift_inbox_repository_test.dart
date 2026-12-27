@@ -7,7 +7,6 @@ import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
-import 'package:finan_app/features/accounts/data/drift_main_wallet_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/categories/data/drift_category_repository.dart';
 import 'package:finan_app/features/categories/domain/category.dart';
@@ -691,7 +690,6 @@ void main() {
 
   group('withdrawals and the wallet', () {
     late DriftAccountRepository accounts;
-    late DriftMainWalletRepository wallets;
     late String bankId;
 
     Future<String> account(String name, AccountType type, {String? last4}) async {
@@ -711,7 +709,6 @@ void main() {
 
     setUp(() async {
       accounts = DriftAccountRepository(db, clock, IdGenerator());
-      wallets = DriftMainWalletRepository(db);
       bankId = await account('Banco Demo', AccountType.checking, last4: '2222');
     });
 
@@ -737,7 +734,7 @@ void main() {
       final id = await paste(text);
       expect((await inbox.watchPending().first).single.isReady, isFalse);
 
-      expect(await wallets.set('DOP', wallet), isA<Ok<void>>());
+      expect(await accounts.setMainWallet(wallet, main: true), isA<Ok<void>>());
       expect((await inbox.watchPending().first).single.draft!.toAccountId, wallet);
       expect(await inbox.approve(id), isA<Ok<String>>());
       expect((await txRows()).single.toAccountId, wallet);
@@ -748,20 +745,8 @@ void main() {
       final wallet = await account('Cartera', AccountType.cash);
       await paste(text);
       final ready = inbox.watchPending().firstWhere((l) => l.single.isReady);
-      await wallets.set('DOP', wallet);
+      await accounts.setMainWallet(wallet, main: true);
       expect((await ready).single.draft!.toAccountId, wallet);
-    });
-
-    test('only a live cash account of that currency can be the main one', () async {
-      final cash = await account('Cartera', AccountType.cash);
-      expect(await wallets.set('DOP', bankId), isA<Err<void>>());
-      expect(await wallets.set('USD', cash), isA<Err<void>>());
-      expect(await wallets.set('DOP', 'nope'), isA<Err<void>>());
-      expect(await wallets.watch().first, isEmpty);
-      await wallets.set('DOP', cash);
-      expect(await wallets.watch().first, {'DOP': cash});
-      await wallets.clear('DOP');
-      expect(await wallets.watch().first, isEmpty);
     });
   });
 }

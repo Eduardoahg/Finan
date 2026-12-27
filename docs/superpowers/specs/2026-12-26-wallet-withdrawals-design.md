@@ -22,12 +22,18 @@ Un retiro leído ya proponía una transferencia, pero solo completaba el destino
 
 ## Dónde se guarda
 
-En `app_meta` (`wallet.main.<moneda>`), que es local. No cambia el esquema ni Supabase. La bandeja también es local, así que cada dispositivo elige la suya.
+El usuario pidió que se sincronice («Sicronizada», 2026-12-27). La principal es la cuenta de efectivo con `sort_order = -1`. Ese campo ya existe, ya se sincroniza y ya va en el respaldo, y la app no lo usaba para nada en las cuentas (todas valen 0).
+
+- No cambia el esquema local ni Supabase.
+- La principal sale primera en la lista de cuentas.
+- Una versión anterior conserva el valor al editar la cuenta y solo la muestra primera.
+- Si dos dispositivos sin conexión eligen carteras distintas, al sincronizar quedan dos. Cuenta como ninguna, y la bandeja vuelve a preguntar; elegir una quita la otra.
+- Si algún día se ordenan las cuentas a mano, ese orden debe empezar en 0.
 
 ## Alternativas descartadas
 
-- Columna nueva en `accounts` o `user_settings`: se sincronizaría, pero pide una migración local y otra en Supabase para una preferencia que solo usa la bandeja.
-- Reusar `sort_order`: ya se sincroniza, pero mezcla el orden de la lista con esta elección.
+- `app_meta`: fue la primera versión. Es local, así que habría que elegirla en cada dispositivo.
+- Columna nueva en `accounts` o `user_settings`: pide una migración local y otra en Supabase para un solo dato.
 
 ## Fuera de alcance
 

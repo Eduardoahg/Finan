@@ -9,7 +9,6 @@ import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/id_generator.dart';
-import '../../accounts/data/drift_main_wallet_repository.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/domain/account_repository.dart';
 import '../../settings/domain/app_settings.dart';
@@ -41,7 +40,6 @@ class DriftInboxRepository implements InboxRepository {
   final TransactionRepository _transactions;
   final AccountRepository _accounts;
   final SettingsRepository _settings;
-  late final _wallets = DriftMainWalletRepository(_db);
 
   static const _retention = Duration(days: 30);
   static final _sha256 = Sha256();
@@ -52,17 +50,16 @@ class DriftInboxRepository implements InboxRepository {
   Stream<List<PendingItem>> watchPending() => _db
       .customSelect(
         "SELECT * FROM pending_items WHERE status = 'pending' ORDER BY created_at DESC, id",
-        readsFrom: {_db.pendingItems, _db.accounts, _db.userSettings, _db.categories, _db.appMeta},
+        readsFrom: {_db.pendingItems, _db.accounts, _db.userSettings, _db.categories},
       )
       .watch()
       .asyncMap((rows) async {
         final accounts = await _activeAccounts();
         final base = (await _settings.get()).baseCurrency;
         final categories = await _liveExpenseCategoryIds();
-        final wallets = await _wallets.get();
         return [
           for (final row in rows)
-            _toItem(_db.pendingItems.map(row.data), accounts, base, categories, wallets),
+            _toItem(_db.pendingItems.map(row.data), accounts, base, categories),
         ];
       });
 
@@ -80,13 +77,12 @@ class DriftInboxRepository implements InboxRepository {
     List<Account> accounts,
     String base,
     Set<String> categories,
-    Map<String, String> wallets,
   ) {
     final raw = row.rawText;
     var draft = raw != null
         ? null
         : _withLiveCategory(PendingDraftCodec.decode(row.payloadJson), categories);
-    if (draft != null) draft = DraftBuilder.withWallet(draft, accounts, mainWallets: wallets);
+    if (draft != null) draft = DraftBuilder.withWallet(draft, accounts);
     return PendingItem(
       id: row.id,
       source: PendingSource.values.byName(row.source),
@@ -396,10 +392,7 @@ class DriftInboxRepository implements InboxRepository {
       final stored = PendingDraftCodec.decode(row.payloadJson);
       final accounts = await _activeAccounts();
       var draft = _withLiveCategory(stored, await _liveExpenseCategoryIds());
-      if (draft != null) {
-        final wallets = await _wallets.get();
-        draft = DraftBuilder.withWallet(draft, accounts, mainWallets: wallets);
-      }
+      if (draft != null) draft = DraftBuilder.withWallet(draft, accounts);
       final issues = DraftBuilder.issuesOf(
         draft,
         accounts: accounts,

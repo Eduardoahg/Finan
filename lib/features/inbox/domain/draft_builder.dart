@@ -52,23 +52,20 @@ abstract final class DraftBuilder {
         a,
   ];
 
-  /// [draft] with the destination that fits the current [accounts]: the main
-  /// wallet of its currency ([mainWallets], account id by currency) or the
-  /// only one. Nobody chooses the destination of a stored draft by hand, so
-  /// it is worked out again every time. Other kinds have no destination.
-  static PendingDraft withWallet(
-    PendingDraft draft,
-    List<Account> accounts, {
-    Map<String, String> mainWallets = const {},
-  }) {
+  /// [draft] with the destination that fits the current [accounts]: the only
+  /// wallet of its currency, or the main one. Two main ones (chosen on two
+  /// devices at once) count as none. Nobody chooses the destination of a
+  /// stored draft by hand, so it is worked out again every time. Other kinds
+  /// have no destination.
+  static PendingDraft withWallet(PendingDraft draft, List<Account> accounts) {
     String? id;
     if (draft.kind == AlertKind.withdrawal) {
       final wallets = walletsFor(draft, accounts);
-      final main = mainWallets[draft.currencyCode];
+      final main = wallets.where((a) => a.isMainWallet).toList();
       if (wallets.length == 1) {
         id = wallets.single.id;
-      } else if (wallets.any((a) => a.id == main)) {
-        id = main;
+      } else if (main.length == 1) {
+        id = main.single.id;
       }
     }
     return draft.copyWith(toAccountId: id);

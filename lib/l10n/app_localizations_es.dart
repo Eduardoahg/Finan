@@ -4143,8 +4143,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountMainWallet => 'Cartera principal';
 
   @override
-  String get accountMainWalletHelp =>
-      'Los retiros que leas de tu banco entran aquí. Se guarda solo en este dispositivo.';
+  String get accountMainWalletHelp => 'Los retiros que leas de tu banco entran aquí.';
 
   @override
   String get accountsLoadError => 'No se pudieron cargar las cuentas';
