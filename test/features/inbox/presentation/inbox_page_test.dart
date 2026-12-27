@@ -432,8 +432,10 @@ void main() {
       expect(find.textContaining('Falta cuenta destino'), findsOneWidget);
       expect(find.text('Elegir cartera'), findsNothing);
       await tapVisible(tester, find.text('Crear Cartera/monedero'));
+      expect(find.textContaining('Empieza con saldo 0'), findsOneWidget);
+      await tapVisible(tester, find.text('Entendido'));
 
-      expect(find.textContaining('Entra a Cartera/monedero'), findsOneWidget);
+      expect(find.textContaining('Entrará a Cartera/monedero'), findsOneWidget);
       expect(find.text('Crear Cartera/monedero'), findsNothing);
       expect(await query(tester, () => db.select(db.transactions).get()), isEmpty);
       final wallet = await query(
@@ -450,6 +452,61 @@ void main() {
       await dispose(tester, db);
     });
 
+    testWidgets('two quick taps create one wallet and approve nothing', (tester) async {
+      final db = await pumpApp(tester);
+      await addAccount(tester, db, 'Banco Demo', AccountType.checking, last4: '2222');
+      await openInbox(tester);
+      await pasteText(tester, withdrawal);
+      final at = tester.getCenter(find.text('Crear Cartera/monedero'));
+      for (var i = 0; i < 12; i++) {
+        await tester.tapAt(at);
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Entendido'));
+      final accounts = await query(tester, () => db.select(db.accounts).get());
+      expect(accounts.where((a) => a.type == 'cash'), hasLength(1));
+      expect(await query(tester, () => db.select(db.transactions).get()), isEmpty);
+      await dispose(tester, db);
+    });
+
+    testWidgets('a taken name gets the currency', (tester) async {
+      final db = await pumpApp(tester);
+      await addAccount(tester, db, 'Cartera/monedero', AccountType.savings);
+      await openInbox(tester);
+      await pasteText(tester, withdrawal);
+      await tapVisible(tester, find.text('Crear Cartera/monedero'));
+      await tapVisible(tester, find.text('Entendido'));
+      expect(find.textContaining('Entrará a Cartera/monedero DOP'), findsOneWidget);
+      await dispose(tester, db);
+    });
+
+    testWidgets('editing one with unknown digits starts from the bank', (tester) async {
+      final db = await pumpApp(tester);
+      final wallet = await addAccount(tester, db, 'Alcancía', AccountType.cash);
+      final bank = await addAccount(tester, db, 'Banco Demo', AccountType.checking);
+      await openInbox(tester);
+      await pasteText(tester, withdrawal);
+      await tapVisible(tester, find.widgetWithText(TextButton, 'Editar'));
+      await tapVisible(tester, find.text('Guardar'));
+      final tx = (await query(tester, () => db.select(db.transactions).get())).single;
+      expect((tx.kind, tx.accountId, tx.toAccountId), ('transfer', bank, wallet));
+      await dispose(tester, db);
+    });
+
+    testWidgets('editing one without a bank account leaves the origin empty', (tester) async {
+      final db = await pumpApp(tester);
+      await addAccount(tester, db, 'Cartera', AccountType.cash);
+      await openInbox(tester);
+      await pasteText(tester, withdrawal);
+      await tapVisible(tester, find.widgetWithText(TextButton, 'Editar'));
+      expect(find.widgetWithText(TextField, '3000.00'), findsOneWidget);
+      await tapVisible(tester, find.text('Guardar'));
+      expect(find.text('Selecciona una cuenta'), findsOneWidget);
+      expect(await query(tester, () => db.select(db.transactions).get()), isEmpty);
+      await dispose(tester, db);
+    });
+
     testWidgets('with several, choosing one keeps it for the next', (tester) async {
       final db = await pumpApp(tester);
       await addAccount(tester, db, 'Banco Demo', AccountType.checking, last4: '2222');
@@ -461,10 +518,10 @@ void main() {
       expect(find.text('Crear Cartera/monedero'), findsNothing);
       await tapVisible(tester, find.text('Elegir cartera'));
       await tapVisible(tester, find.widgetWithText(SimpleDialogOption, 'Cartera'));
-      expect(find.textContaining('Entra a Cartera'), findsOneWidget);
+      expect(find.textContaining('Entrará a Cartera'), findsOneWidget);
 
       await pasteText(tester, withdrawal.replaceAll('3,000', '500'));
-      expect(find.textContaining('Entra a Cartera'), findsNWidgets(2));
+      expect(find.textContaining('Entrará a Cartera'), findsNWidgets(2));
       expect(find.text('Elegir cartera'), findsNothing);
       await dispose(tester, db);
     });

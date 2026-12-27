@@ -61,9 +61,10 @@ abstract class Account with _$Account {
   Currency get currency => Currency.of(currencyCode);
   bool get isCreditCard => type == AccountType.creditCard;
 
-  /// `sortOrder` of the main wallet, which puts it before the other accounts.
-  /// The order already syncs, so every device agrees on the main wallet.
-  static const mainWalletSortOrder = -1;
+  /// `sortOrder` of the main wallet; every other account has 0. The field
+  /// already syncs, so every device agrees. It is above 0 because versions up
+  /// to 0.9.3 sort by it and start their forms on the first account.
+  static const mainWalletSortOrder = 1;
 
   /// The cash account that receives withdrawals when there are several.
   bool get isMainWallet => type == AccountType.cash && sortOrder == mainWalletSortOrder;

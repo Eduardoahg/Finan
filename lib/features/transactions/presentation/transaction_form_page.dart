@@ -77,7 +77,8 @@ class TransactionFormPage extends ConsumerWidget {
       return _TransactionForm(
         initial: null,
         initialKind: prefill?.kind ?? initialKind ?? TransactionKind.expense,
-        // A prefill without an account ('') leaves the form's first-account default.
+        // A prefill without an account ('') leaves the form's first-account
+        // default, or an empty origin in a transfer.
         initialAccountId: (prefill?.accountId.isNotEmpty ?? false)
             ? prefill!.accountId
             : initialAccountId,
@@ -240,6 +241,8 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     _date = p.occurredAt;
     _status = p.status;
     _toAccountId = p.toAccountId;
+    // A transfer with no known origin: the person picks it.
+    if (p.kind == TransactionKind.transfer && p.accountId.isEmpty) _accountId = null;
     _categoryId = p.categoryId;
     _incomeSourceId = p.incomeSourceId;
     _paymentMethod = p.paymentMethod;
@@ -247,7 +250,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     _description.text = p.description;
     _note.text = p.note ?? '';
     _tags.text = p.tags.join(', ');
-    final account = _byId[p.accountId];
+    final account = _byId[p.accountId] ?? _byId[p.toAccountId];
     if (account != null) {
       _amount.text = _formatter.toEditableText(p.amountMinor, account.currency);
     }

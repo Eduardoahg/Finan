@@ -1,3 +1,4 @@
+import 'package:finan_app/features/inbox/domain/read_alert.dart';
 import 'package:finan_app/features/inbox/domain/readers/reader_fields.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -107,6 +108,19 @@ void main() {
     for (final text in missing) {
       expect(ReaderFields.last4Of(text), isNull, reason: text);
     }
+  });
+
+  test('two different endings are told apart from none', () {
+    const card = 'tarjeta terminada en 1111';
+    expect(ReaderFields.hasMixedLast4('$card, cuenta terminada en 2222'), isTrue);
+    expect(ReaderFields.hasMixedLast4('$card. Su $card'), isFalse);
+    expect(ReaderFields.hasMixedLast4('Retiro de RD\$500.00'), isFalse);
+  });
+
+  test('a purchase to pick up in the shop is not a withdrawal', () {
+    expect(ReaderFields.kindOf('compra en línea con retiro en tienda'), AlertKind.expense);
+    expect(ReaderFields.kindOf('retiro en tienda por rd\$500'), AlertKind.withdrawal);
+    expect(ReaderFields.kindOf('retiro en cajero'), AlertKind.withdrawal);
   });
 
   test('a masked card never gives its first digits', () {

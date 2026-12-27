@@ -110,12 +110,17 @@ abstract final class ReaderFields {
   /// The only card or account ending named in [text], or null when there is
   /// none or there are two different ones: a wrong one picks a wrong account.
   static String? last4Of(String text) {
-    final found = {
-      for (final p in _last4)
-        for (final m in p.allMatches(text)) m.group(1)!,
-    };
+    final found = _endings(text);
     return found.length == 1 ? found.single : null;
   }
+
+  /// Whether [text] names two or more different endings.
+  static bool hasMixedLast4(String text) => _endings(text).length > 1;
+
+  static Set<String> _endings(String text) => {
+    for (final p in _last4)
+      for (final m in p.allMatches(text)) m.group(1)!,
+  };
 
   /// Kind by keywords in lower-cased [lower]; null when none is found.
   static AlertKind? kindOf(String lower) {
@@ -126,7 +131,9 @@ abstract final class ReaderFields {
         lower.contains('no fue aprobad')) {
       return AlertKind.declined;
     }
-    if (lower.contains('retiro')) return AlertKind.withdrawal;
+    // «Compra … retiro en tienda» is a purchase to pick up, not cash.
+    final pickup = lower.contains('compra') && lower.contains('retiro en tienda');
+    if (lower.contains('retiro') && !pickup) return AlertKind.withdrawal;
     if (lower.contains('depósito') ||
         lower.contains('deposito') ||
         lower.contains('crédito a su') ||

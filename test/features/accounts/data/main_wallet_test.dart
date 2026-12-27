@@ -41,7 +41,7 @@ void main() {
       if (a.account.isMainWallet) a.account.name,
   };
 
-  test('there is one per currency, and it comes first', () async {
+  test('there is one per currency, and the order of accounts stays', () async {
     await add('Banco', type: AccountType.checking);
     final box = await add('Caja');
     final wallet = await add('Cartera');
@@ -50,7 +50,10 @@ void main() {
     await repo.setMainWallet(usd, main: true);
     await repo.setMainWallet(wallet, main: true);
     expect(await mains(), {'Cartera', 'Dólares'});
-    expect((await repo.watchAccounts().first).first.account.name, 'Cartera');
+    expect(
+      [for (final a in await repo.watchAccounts().first) a.account.name],
+      ['Banco', 'Caja', 'Cartera', 'Dólares'],
+    );
 
     await repo.setMainWallet(wallet, main: false);
     expect(await mains(), {'Dólares'});
@@ -70,7 +73,7 @@ void main() {
   test('two main ones from two devices are settled by choosing again', () async {
     final box = await add('Caja');
     await add('Cartera');
-    await db.customStatement('UPDATE accounts SET sort_order = -1');
+    await db.customStatement('UPDATE accounts SET sort_order = 1');
     await repo.setMainWallet(box, main: true);
     expect(await mains(), {'Caja'});
   });

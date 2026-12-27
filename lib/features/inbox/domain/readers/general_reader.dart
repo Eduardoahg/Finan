@@ -174,6 +174,7 @@ final class GeneralReader implements AlertReader {
       currencyCode: first.currency,
       occurredOn: date,
       last4: ReaderFields.last4Of(text),
+      mixedLast4: ReaderFields.hasMixedLast4(text),
       merchant: MerchantFinder.find(text),
       confidenceBp: confidence < 1000 ? 1000 : confidence,
     );

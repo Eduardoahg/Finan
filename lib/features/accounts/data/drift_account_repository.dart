@@ -39,7 +39,9 @@ FROM accounts a
           '$_balanceSelect'
           'WHERE a.deleted_at IS NULL AND (?1 = 1 OR a.is_archived = 0) '
           "AND (?2 = 1 OR a.type NOT IN ('loanPayable', 'loanReceivable')) "
-          'ORDER BY a.sort_order, a.name COLLATE NOCASE',
+          // Not by sort_order: it marks the main wallet, and forms start on the
+          // first account.
+          'ORDER BY a.name COLLATE NOCASE',
           variables: [Variable.withBool(includeArchived), Variable.withBool(includeLoanAccounts)],
           readsFrom: {_db.accounts, _db.transactions},
         )

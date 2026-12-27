@@ -13,6 +13,7 @@ Account _acc(
   String currency = 'DOP',
   bool archived = false,
   bool main = false,
+  String? institution,
 }) => Account(
   id: id,
   name: id,
@@ -22,6 +23,7 @@ Account _acc(
   openingDate: DateTime(2026),
   last4: last4,
   isArchived: archived,
+  institution: institution,
   sortOrder: main ? Account.mainWalletSortOrder : 0,
 );
 
@@ -163,6 +165,27 @@ void main() {
       expect(_build(noDigits, [bank, bank2, cash]).accountId, isNull);
       expect(_build(noDigits, [savings, cash]).accountId, isNull);
       expect(_build(_alert.copyWith(last4: null), [bank]).accountId, isNull);
+    });
+
+    test('two endings or another bank are not guessed', () {
+      final noDigits = withdrawal.copyWith(last4: null, bankName: 'Banco Popular');
+      expect(_build(noDigits.copyWith(mixedLast4: true), [bank, cash]).accountId, isNull);
+      Account at(String? name) => _acc('b', AccountType.checking, institution: name);
+      expect(_build(noDigits, [at('Banco Demo'), cash]).accountId, isNull);
+      expect(_build(noDigits, [at('BANCO POPULAR DOMINICANO'), cash]).accountId, 'b');
+      expect(_build(noDigits, [at(' '), cash]).accountId, 'b');
+      expect(_build(noDigits.copyWith(bankName: null), [at('Banco Demo'), cash]).accountId, 'b');
+    });
+
+    test('a form never starts a withdrawal from cash', () {
+      final d = _build(withdrawal.copyWith(last4: '9999'), [bank, cash]);
+      final savings = _acc('savings', AccountType.savings);
+      final usd = _acc('usd', AccountType.checking, currency: 'USD');
+      expect(DraftBuilder.fallbackSource(d, [cash, savings, bank])?.id, 'bank');
+      expect(DraftBuilder.fallbackSource(d, [cash, usd, savings])?.id, 'savings');
+      expect(DraftBuilder.fallbackSource(d, [cash, usd, card]), isNull);
+      final expense = d.copyWith(kind: AlertKind.expense);
+      expect(DraftBuilder.fallbackSource(expense, [usd, cash, bank])?.id, 'cash');
     });
 
     test('digits that match no account are not guessed', () {

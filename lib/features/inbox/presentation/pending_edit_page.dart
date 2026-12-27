@@ -33,9 +33,8 @@ class _PendingEditPageState extends ConsumerState<PendingEditPage> {
     // No account matched: start from one in the alert's currency, as the
     // form itself would start from the first account.
     final accounts = ref.read(accountsProvider()).value ?? const [];
-    if (accounts.isEmpty) return prefill;
-    final same = accounts.where((a) => a.account.currencyCode == draft.currencyCode);
-    return prefill.copyWith(accountId: (same.isEmpty ? accounts.first : same.first).account.id);
+    final source = DraftBuilder.fallbackSource(draft, [for (final a in accounts) a.account]);
+    return source == null ? prefill : prefill.copyWith(accountId: source.id);
   }
 
   /// An unreadable notification: an empty expense dated when it arrived.

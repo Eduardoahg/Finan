@@ -68,6 +68,7 @@ final class PopularReader implements AlertReader {
       currencyCode: code,
       occurredOn: occurredOn,
       last4: last4,
+      mixedLast4: ReaderFields.hasMixedLast4(text),
       merchant: isCard ? field : null,
       channel: isCard ? null : field,
       bankName: bankName,

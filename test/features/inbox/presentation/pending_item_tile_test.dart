@@ -148,7 +148,7 @@ void main() {
         walletAction: (label: 'Crear Cartera/monedero', onPressed: () {}),
       );
       expect(tester.takeException(), isNull);
-      expect(find.textContaining('Entra a Cartera/monedero'), findsOneWidget);
+      expect(find.textContaining('Entrará a Cartera/monedero'), findsOneWidget);
       expect(find.text('Crear Cartera/monedero'), findsOneWidget);
     });
   }

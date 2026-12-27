@@ -18,12 +18,14 @@ abstract final class DraftBuilder {
         : active.where((a) => a.last4 == alert.last4).toList();
     var accountId = byLast4.length == 1 ? byLast4.single.id : null;
     // A withdrawal leaves a bank account: without digits, the only one. Digits
-    // that match nothing belong to an account Finan does not know.
-    if (alert.kind == AlertKind.withdrawal && alert.last4 == null) {
+    // that match nothing, or two endings, may be an account Finan does not know.
+    if (alert.kind == AlertKind.withdrawal && alert.last4 == null && !alert.mixedLast4) {
       final banks = active
           .where((a) => a.type == AccountType.checking && a.currencyCode == alert.currencyCode)
           .toList();
-      if (banks.length == 1) accountId = banks.single.id;
+      if (banks.length == 1 && _maybeSameBank(alert.bankName, banks.single.institution)) {
+        accountId = banks.single.id;
+      }
     }
 
     final draft = PendingDraft(
@@ -40,6 +42,25 @@ abstract final class DraftBuilder {
       possibleDuplicate: false,
     );
     return withWallet(draft, accounts);
+  }
+
+  /// False only when both names are known and [institution] does not have the
+  /// proper name of [bankName] («Popular» in «Banco Popular»).
+  static bool _maybeSameBank(String? bankName, String? institution) {
+    if (bankName == null || institution == null || institution.trim().isEmpty) return true;
+    final proper = bankName.toLowerCase().replaceFirst('banco ', '');
+    return institution.toLowerCase().contains(proper);
+  }
+
+  /// The account a form starts from when [draft] matched none. A withdrawal
+  /// starts only from a bank or savings account in its currency; without one
+  /// the person picks it.
+  static Account? fallbackSource(PendingDraft draft, List<Account> accounts) {
+    final active = accounts.where((a) => !a.isArchived).toList();
+    final same = active.where((a) => a.currencyCode == draft.currencyCode).toList();
+    if (draft.kind != AlertKind.withdrawal) return same.firstOrNull ?? active.firstOrNull;
+    return same.where((a) => a.type == AccountType.checking).firstOrNull ??
+        same.where((a) => a.type == AccountType.savings).firstOrNull;
   }
 
   /// The cash accounts that can receive the withdrawal [draft].

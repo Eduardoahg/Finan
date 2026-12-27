@@ -17,6 +17,9 @@ abstract class ReadAlert with _$ReadAlert {
     /// Local date `YYYY-MM-DD`, or null when the alert has no date.
     String? occurredOn,
     String? last4,
+
+    /// The text names two or more different endings, so [last4] is null.
+    @Default(false) bool mixedLast4,
     String? merchant,
     String? channel,
     String? bankName,

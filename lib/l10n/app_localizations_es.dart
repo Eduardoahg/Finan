@@ -3625,7 +3625,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String inboxDestination(String account) {
-    return 'Entra a $account';
+    return 'Entrará a $account';
   }
 
   @override
@@ -3645,8 +3645,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get inboxWalletName => 'Cartera/monedero';
 
   @override
+  String get inboxWalletCreatedTitle => 'Cartera creada';
+
+  @override
+  String get inboxWalletCreatedOk => 'Entendido';
+
+  @override
   String get inboxWalletCreated =>
-      'Cartera creada con saldo 0. Si ya tenías efectivo, edítala en Cuentas.';
+      'Empieza con saldo 0. Si ya tenías efectivo, edita su saldo inicial en Cuentas.';
 
   @override
   String get inboxNeedsRate => 'Necesita tasa';
@@ -4143,7 +4149,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountMainWallet => 'Cartera principal';
 
   @override
-  String get accountMainWalletHelp => 'Los retiros que leas de tu banco entran aquí.';
+  String get accountMainWalletHelp => 'Los retiros que avise tu banco entrarán aquí.';
 
   @override
   String get accountsLoadError => 'No se pudieron cargar las cuentas';

@@ -6443,7 +6443,7 @@ abstract class AppLocalizations {
   /// No description provided for @inboxDestination.
   ///
   /// In es, this message translates to:
-  /// **'Entra a {account}'**
+  /// **'Entrará a {account}'**
   String inboxDestination(String account);
 
   /// No description provided for @inboxCreateWallet.
@@ -6476,10 +6476,22 @@ abstract class AppLocalizations {
   /// **'Cartera/monedero'**
   String get inboxWalletName;
 
+  /// No description provided for @inboxWalletCreatedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cartera creada'**
+  String get inboxWalletCreatedTitle;
+
+  /// No description provided for @inboxWalletCreatedOk.
+  ///
+  /// In es, this message translates to:
+  /// **'Entendido'**
+  String get inboxWalletCreatedOk;
+
   /// No description provided for @inboxWalletCreated.
   ///
   /// In es, this message translates to:
-  /// **'Cartera creada con saldo 0. Si ya tenías efectivo, edítala en Cuentas.'**
+  /// **'Empieza con saldo 0. Si ya tenías efectivo, edita su saldo inicial en Cuentas.'**
   String get inboxWalletCreated;
 
   /// No description provided for @inboxNeedsRate.
@@ -7373,7 +7385,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountMainWalletHelp.
   ///
   /// In es, this message translates to:
-  /// **'Los retiros que leas de tu banco entran aquí.'**
+  /// **'Los retiros que avise tu banco entrarán aquí.'**
   String get accountMainWalletHelp;
 
   /// No description provided for @accountsLoadError.
