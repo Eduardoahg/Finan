@@ -173,22 +173,24 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
       return;
     }
     // Money leaving a locked savings account: warn, do not block.
-    if (action == GoalMoneyAction.withdraw) {
+    if (_isTransfer) {
+      final source = action == GoalMoneyAction.deposit ? other! : null;
+      final sourceId = source?.id ?? goal.accountId;
       // Wait for the profile when it is still loading, so the warning is
       // never skipped. A failed read means no known lock; the warning is
-      // advisory only, so the withdrawal goes on without it.
+      // advisory only, so the transfer goes on without it.
       SavingsProfile? profile;
       try {
-        profile = await ref.read(savingsProfileProvider(goal.accountId).future);
+        profile = await ref.read(savingsProfileProvider(sourceId).future);
       } on Object catch (error, stack) {
-        AppLogger.error('Savings profile read failed before a goal withdrawal', error, stack);
+        AppLogger.error('Savings profile read failed before a goal transfer', error, stack);
         profile = null;
       }
       if (!mounted) return;
       final reason = WithdrawalLock.reason(profile, LocalDates.format(_date));
       final shortfall = await guaranteeShortfall(
         ref,
-        accountId: goal.accountId,
+        accountId: sourceId,
         withdrawMinor: amount.value!,
       );
       if (!mounted) return;
@@ -197,7 +199,7 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
             context,
             lock: reason,
             guaranteeShortfallMinor: shortfall,
-            currencyCode: goal.currencyCode,
+            currencyCode: source?.currencyCode ?? goal.currencyCode,
           )) {
         return;
       }
@@ -275,14 +277,19 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
     final goal = widget.goal;
     final action = widget.action;
     final base = ref.watch(appSettingsProvider).value?.baseCurrency ?? goal.currencyCode;
-    // Loaded ahead of _save for the locked-withdrawal warning.
-    if (widget.action == GoalMoneyAction.withdraw) ref.watch(savingsProfileProvider(goal.accountId));
     final goalAccount = ref.watch(accountsByIdProvider)[goal.accountId];
     final others = [
       for (final a in ref.watch(accountsProvider()).value ?? const <AccountWithBalance>[])
         if (a.account.id != goal.accountId) a.account,
     ];
     final otherId = _otherId ?? (others.isEmpty ? null : others.first.id);
+    // Loaded ahead of _save for the locked-account warning.
+    final sourceId = switch (action) {
+      GoalMoneyAction.deposit => otherId,
+      GoalMoneyAction.withdraw => goal.accountId,
+      GoalMoneyAction.assign || GoalMoneyAction.release => null,
+    };
+    if (sourceId != null) ref.watch(savingsProfileProvider(sourceId));
     Account? other;
     for (final a in others) {
       if (a.id == otherId) other = a;
