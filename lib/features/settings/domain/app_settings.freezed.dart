@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppSettings {
 
- String get id; String get baseCurrency; List<String> get secondaryCurrencies; AppThemeMode get themeMode;
+ String get id; String get baseCurrency; List<String> get secondaryCurrencies; AppThemeMode get themeMode;/// Null while the account has not chosen one.
+ Appearance? get appearance;
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +28,20 @@ $AppSettingsCopyWith<AppSettings> get copyWith => _$AppSettingsCopyWithImpl<AppS
 @override
 bool operator ==(Object other) {
   final _this = this as AppSettings;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettings&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.baseCurrency, _this.baseCurrency) || other.baseCurrency == _this.baseCurrency)&&const DeepCollectionEquality().equals(other.secondaryCurrencies, _this.secondaryCurrencies)&&(identical(other.themeMode, _this.themeMode) || other.themeMode == _this.themeMode));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettings&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.baseCurrency, _this.baseCurrency) || other.baseCurrency == _this.baseCurrency)&&const DeepCollectionEquality().equals(other.secondaryCurrencies, _this.secondaryCurrencies)&&(identical(other.themeMode, _this.themeMode) || other.themeMode == _this.themeMode)&&(identical(other.appearance, _this.appearance) || other.appearance == _this.appearance));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AppSettings;
-  return Object.hash(runtimeType,_this.id,_this.baseCurrency,const DeepCollectionEquality().hash(_this.secondaryCurrencies),_this.themeMode);
+  return Object.hash(runtimeType,_this.id,_this.baseCurrency,const DeepCollectionEquality().hash(_this.secondaryCurrencies),_this.themeMode,_this.appearance);
 }
 
 @override
 String toString() {
   final _this = this as AppSettings;
-  return 'AppSettings(id: ${_this.id}, baseCurrency: ${_this.baseCurrency}, secondaryCurrencies: ${_this.secondaryCurrencies}, themeMode: ${_this.themeMode})';
+  return 'AppSettings(id: ${_this.id}, baseCurrency: ${_this.baseCurrency}, secondaryCurrencies: ${_this.secondaryCurrencies}, themeMode: ${_this.themeMode}, appearance: ${_this.appearance})';
 }
 
 
@@ -51,11 +52,11 @@ abstract mixin class $AppSettingsCopyWith<$Res>  {
   factory $AppSettingsCopyWith(AppSettings value, $Res Function(AppSettings) _then) = _$AppSettingsCopyWithImpl;
 @useResult
 $Res call({
- String id, String baseCurrency, List<String> secondaryCurrencies, AppThemeMode themeMode
+ String id, String baseCurrency, List<String> secondaryCurrencies, AppThemeMode themeMode, Appearance? appearance
 });
 
 
-
+$AppearanceCopyWith<$Res>? get appearance;
 
 }
 /// @nodoc
@@ -68,16 +69,29 @@ class _$AppSettingsCopyWithImpl<$Res>
 
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? baseCurrency = null,Object? secondaryCurrencies = null,Object? themeMode = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? baseCurrency = null,Object? secondaryCurrencies = null,Object? themeMode = null,Object? appearance = freezed,}) {
   return _then(AppSettings(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,baseCurrency: null == baseCurrency ? _self.baseCurrency : baseCurrency // ignore: cast_nullable_to_non_nullable
 as String,secondaryCurrencies: null == secondaryCurrencies ? _self.secondaryCurrencies : secondaryCurrencies // ignore: cast_nullable_to_non_nullable
 as List<String>,themeMode: null == themeMode ? _self.themeMode : themeMode // ignore: cast_nullable_to_non_nullable
-as AppThemeMode,
+as AppThemeMode,appearance: freezed == appearance ? _self.appearance : appearance // ignore: cast_nullable_to_non_nullable
+as Appearance?,
   ));
 }
+/// Create a copy of AppSettings
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AppearanceCopyWith<$Res>? get appearance {
+    if (_self.appearance == null) {
+    return null;
+  }
 
+  return $AppearanceCopyWith<$Res>(_self.appearance!, (value) {
+    return _then(_self.copyWith(appearance: value));
+  });
+}
 }
 
 
@@ -159,10 +173,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String baseCurrency,  List<String> secondaryCurrencies,  AppThemeMode themeMode)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String baseCurrency,  List<String> secondaryCurrencies,  AppThemeMode themeMode,  Appearance? appearance)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppSettings() when $default != null:
-return $default(_that.id,_that.baseCurrency,_that.secondaryCurrencies,_that.themeMode);case _:
+return $default(_that.id,_that.baseCurrency,_that.secondaryCurrencies,_that.themeMode,_that.appearance);case _:
   return orElse();
 
 }
@@ -180,10 +194,10 @@ return $default(_that.id,_that.baseCurrency,_that.secondaryCurrencies,_that.them
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String baseCurrency,  List<String> secondaryCurrencies,  AppThemeMode themeMode)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String baseCurrency,  List<String> secondaryCurrencies,  AppThemeMode themeMode,  Appearance? appearance)  $default,) {final _that = this;
 switch (_that) {
 case _AppSettings():
-return $default(_that.id,_that.baseCurrency,_that.secondaryCurrencies,_that.themeMode);case _:
+return $default(_that.id,_that.baseCurrency,_that.secondaryCurrencies,_that.themeMode,_that.appearance);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +214,10 @@ return $default(_that.id,_that.baseCurrency,_that.secondaryCurrencies,_that.them
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String baseCurrency,  List<String> secondaryCurrencies,  AppThemeMode themeMode)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String baseCurrency,  List<String> secondaryCurrencies,  AppThemeMode themeMode,  Appearance? appearance)?  $default,) {final _that = this;
 switch (_that) {
 case _AppSettings() when $default != null:
-return $default(_that.id,_that.baseCurrency,_that.secondaryCurrencies,_that.themeMode);case _:
+return $default(_that.id,_that.baseCurrency,_that.secondaryCurrencies,_that.themeMode,_that.appearance);case _:
   return null;
 
 }
@@ -215,7 +229,7 @@ return $default(_that.id,_that.baseCurrency,_that.secondaryCurrencies,_that.them
 
 
 class _AppSettings extends AppSettings {
-  const _AppSettings({required this.id, required this.baseCurrency,  List<String> secondaryCurrencies = const <String>[], this.themeMode = AppThemeMode.system}): _secondaryCurrencies = secondaryCurrencies,super._();
+  const _AppSettings({required this.id, required this.baseCurrency,  List<String> secondaryCurrencies = const <String>[], this.themeMode = AppThemeMode.system, this.appearance}): _secondaryCurrencies = secondaryCurrencies,super._();
   
 
 @override final  String id;
@@ -228,6 +242,8 @@ class _AppSettings extends AppSettings {
 }
 
 @override@JsonKey() final  AppThemeMode themeMode;
+/// Null while the account has not chosen one.
+@override final  Appearance? appearance;
 
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
@@ -239,18 +255,18 @@ _$AppSettingsCopyWith<_AppSettings> get copyWith => __$AppSettingsCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettings&&(identical(other.id, id) || other.id == id)&&(identical(other.baseCurrency, baseCurrency) || other.baseCurrency == baseCurrency)&&const DeepCollectionEquality().equals(other.secondaryCurrencies, _secondaryCurrencies)&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettings&&(identical(other.id, id) || other.id == id)&&(identical(other.baseCurrency, baseCurrency) || other.baseCurrency == baseCurrency)&&const DeepCollectionEquality().equals(other.secondaryCurrencies, _secondaryCurrencies)&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.appearance, appearance) || other.appearance == appearance));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,baseCurrency,const DeepCollectionEquality().hash(_secondaryCurrencies),themeMode);
+    return Object.hash(runtimeType,id,baseCurrency,const DeepCollectionEquality().hash(_secondaryCurrencies),themeMode,appearance);
 }
 
 @override
 String toString() {
-    return 'AppSettings(id: $id, baseCurrency: $baseCurrency, secondaryCurrencies: $secondaryCurrencies, themeMode: $themeMode)';
+    return 'AppSettings(id: $id, baseCurrency: $baseCurrency, secondaryCurrencies: $secondaryCurrencies, themeMode: $themeMode, appearance: $appearance)';
 }
 
 
@@ -261,11 +277,11 @@ abstract mixin class _$AppSettingsCopyWith<$Res> implements $AppSettingsCopyWith
   factory _$AppSettingsCopyWith(_AppSettings value, $Res Function(_AppSettings) _then) = __$AppSettingsCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String baseCurrency, List<String> secondaryCurrencies, AppThemeMode themeMode
+ String id, String baseCurrency, List<String> secondaryCurrencies, AppThemeMode themeMode, Appearance? appearance
 });
 
 
-
+@override $AppearanceCopyWith<$Res>? get appearance;
 
 }
 /// @nodoc
@@ -278,17 +294,30 @@ class __$AppSettingsCopyWithImpl<$Res>
 
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? baseCurrency = null,Object? secondaryCurrencies = null,Object? themeMode = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? baseCurrency = null,Object? secondaryCurrencies = null,Object? themeMode = null,Object? appearance = freezed,}) {
   return _then(_AppSettings(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,baseCurrency: null == baseCurrency ? _self.baseCurrency : baseCurrency // ignore: cast_nullable_to_non_nullable
 as String,secondaryCurrencies: null == secondaryCurrencies ? _self._secondaryCurrencies : secondaryCurrencies // ignore: cast_nullable_to_non_nullable
 as List<String>,themeMode: null == themeMode ? _self.themeMode : themeMode // ignore: cast_nullable_to_non_nullable
-as AppThemeMode,
+as AppThemeMode,appearance: freezed == appearance ? _self.appearance : appearance // ignore: cast_nullable_to_non_nullable
+as Appearance?,
   ));
 }
 
+/// Create a copy of AppSettings
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AppearanceCopyWith<$Res>? get appearance {
+    if (_self.appearance == null) {
+    return null;
+  }
 
+  return $AppearanceCopyWith<$Res>(_self.appearance!, (value) {
+    return _then(_self.copyWith(appearance: value));
+  });
+}
 }
 
 // dart format on

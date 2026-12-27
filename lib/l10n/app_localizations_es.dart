@@ -4490,6 +4490,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get categoryIcon => 'Ícono';
 
   @override
+  String get iconOriginal => 'Ícono original';
+
+  @override
   String get exchangeRatesIntro =>
       'Se usan para el patrimonio neto y como sugerencia al registrar movimientos. Cambiar una tasa no modifica movimientos ya guardados.';
 

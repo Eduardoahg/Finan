@@ -78,8 +78,9 @@ class CategoryPickerField extends ConsumerWidget {
     final l10n = context.l10n;
     final colors = context.finanColors;
     // Archived ones included: a saved movement keeps its category.
-    final saved = ref.watch(categoriesByIdProvider)[value];
-    final selected = saved?.kind == kind ? saved : null;
+    final byId = ref.watch(categoriesByIdProvider);
+    final saved = byId[value];
+    final selected = saved != null && saved.kind == kind ? shownCategory(saved, byId) : null;
     final label = selected?.name ?? l10n.categoryPickerNone;
     return InkWell(
       borderRadius: BorderRadius.circular(Radii.md),
@@ -205,9 +206,9 @@ class _CategoryPickerContentState extends ConsumerState<_CategoryPickerContent> 
             spacing: Insets.sm,
             runSpacing: Insets.sm,
             children: [
-              chip(l10n.categoryPickerGeneral(expanded.name), expanded.id),
+              chip(l10n.categoryPickerGeneral(expanded.name), expanded.id, category: expanded),
               for (final child in childrenOf[expanded.id] ?? const <Category>[])
-                chip(child.name, child.id),
+                chip(child.name, child.id, category: child.lookingLike(expanded)),
             ],
           ),
         ],
@@ -222,7 +223,9 @@ class _CategoryPickerContentState extends ConsumerState<_CategoryPickerContent> 
             Wrap(
               spacing: Insets.sm,
               runSpacing: Insets.sm,
-              children: [for (final c in recents) chip(c.name, c.id, category: c)],
+              children: [
+                for (final c in recents) chip(c.name, c.id, category: shownCategory(c, byId)),
+              ],
             ),
             const SizedBox(height: Insets.lg),
           ],

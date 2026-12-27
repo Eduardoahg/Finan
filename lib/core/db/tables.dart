@@ -48,6 +48,10 @@ class UserSettings extends Table with SyncColumns {
   /// Customs duty rate in basis points (20 % = 2000).
   IntColumn get customsDutyBp =>
       integer().withDefault(const Constant(2000)).check(customsDutyBp.isBetweenValues(0, 10000))();
+
+  /// Accent color and home cards, as JSON; null = never chosen. Untrusted:
+  /// it is validated when read.
+  TextColumn get appearance => text().withLength(max: 2000).nullable()();
 }
 
 @DataClassName('AccountRow')

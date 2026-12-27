@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/app_icons.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/goal.dart';
 import '../domain/goal_validator.dart';
@@ -51,8 +52,14 @@ extension GoalLabels on AppLocalizations {
 
 /// Visual helpers for goals.
 abstract final class GoalVisuals {
-  static IconData icon(Goal g) =>
-      g.icon == kChristmasGoalIcon ? Icons.celebration_outlined : Icons.flag_outlined;
+  /// Icon of a goal without a chosen one.
+  static const IconData original = Icons.flag_outlined;
+
+  static IconData icon(Goal g) => AppIcons.of(catalogKey(g.icon), fallback: original);
+
+  /// Key of [icon] in the catalog: the Christmas template had its own name
+  /// for the party icon.
+  static String? catalogKey(String? icon) => icon == kChristmasGoalIcon ? 'party' : icon;
 
   /// Saved share of the target, 0..100, floored. BigInt: `progress * 100`
   /// is not exact above 2^53 on the web.

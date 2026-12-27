@@ -132,7 +132,7 @@ class AppDatabase extends _$AppDatabase {
   });
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -273,6 +273,14 @@ class AppDatabase extends _$AppDatabase {
         // one lacked the column was dropped, and the cursor is already past it.
         await customUpdate(
           "DELETE FROM sync_cursors WHERE table_name = 'recurring_rules'",
+          updates: {},
+        );
+      },
+      from10To11: (m, schema) async {
+        await m.addColumn(schema.userSettings, schema.userSettings.appearance);
+        // Same reason as in v10: pull the settings again.
+        await customUpdate(
+          "DELETE FROM sync_cursors WHERE table_name = 'user_settings'",
           updates: {},
         );
       },

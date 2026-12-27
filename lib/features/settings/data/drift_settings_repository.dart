@@ -7,6 +7,7 @@ import '../../../core/db/repository_guard.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
+import '../../appearance/domain/appearance.dart';
 import '../domain/app_settings.dart';
 import '../domain/customs_settings.dart';
 
@@ -33,6 +34,7 @@ class DriftSettingsRepository implements SettingsRepository {
       baseCurrency: r.baseCurrency,
       secondaryCurrencies: secondary,
       themeMode: AppThemeMode.values.asNameMap()[r.themeMode] ?? AppThemeMode.system,
+      appearance: Appearance.tryDecode(r.appearance),
     );
   }
 
@@ -49,6 +51,10 @@ class DriftSettingsRepository implements SettingsRepository {
   @override
   Future<Result<void>> setThemeMode(AppThemeMode mode) =>
       _update('settings.theme', UserSettingsCompanion(themeMode: Value(mode.name)));
+
+  @override
+  Future<Result<void>> setAppearance(Appearance look) =>
+      _update('settings.appearance', UserSettingsCompanion(appearance: Value(look.encode())));
 
   @override
   Future<Result<void>> setSecondaryCurrencies(List<String> codes) async {

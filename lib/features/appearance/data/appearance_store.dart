@@ -1,10 +1,10 @@
-import 'dart:convert';
-
 import '../../../core/logging/app_logger.dart';
 import '../../../core/supabase/secure_session_storage.dart';
 import '../domain/appearance.dart';
 
-/// Look of the app on this device, for any account. No method throws.
+/// Copy of the last look shown on this device, so the first frame (and the
+/// welcome page) already has it. The settings of the account are the source
+/// of truth. No method throws.
 class AppearanceStore {
   const AppearanceStore(this._store);
 
@@ -12,11 +12,10 @@ class AppearanceStore {
 
   final KeyValueStore _store;
 
-  /// The saved look; the original one if there is none or it is damaged.
+  /// The original look if there is no copy or it is damaged.
   Future<Appearance> read() async {
     try {
-      final raw = await _store.read(key);
-      return raw == null ? Appearance.original : _decode(jsonDecode(raw));
+      return Appearance.tryDecode(await _store.read(key)) ?? Appearance.original;
     } on Object {
       AppLogger.warning('appearance unreadable');
       return Appearance.original;
@@ -25,36 +24,9 @@ class AppearanceStore {
 
   Future<void> write(Appearance look) async {
     try {
-      await (look == Appearance.original
-          ? _store.delete(key)
-          : _store.write(
-              key,
-              jsonEncode({
-                'accent': look.accent,
-                'sections': [for (final s in look.sections) s.name],
-                'hidden': [for (final s in look.hidden) s.name],
-              }),
-            ));
+      await _store.write(key, look.encode());
     } on Object {
       AppLogger.warning('appearance not saved');
     }
-  }
-
-  static Appearance _decode(Object? json) {
-    if (json is! Map<String, Object?>) return Appearance.original;
-    final accent = json['accent'];
-    return Appearance(
-      accent: accent is String ? accent : Appearance.original.accent,
-      sections: Appearance.complete(_sections(json['sections'])),
-      hidden: _sections(json['hidden']).toSet(),
-    );
-  }
-
-  static List<HomeSection> _sections(Object? names) {
-    final byName = HomeSection.values.asNameMap();
-    return [
-      if (names is List)
-        for (final name in names) ?byName[name],
-    ];
   }
 }

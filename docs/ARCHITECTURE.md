@@ -165,6 +165,7 @@ Tipos indicados en Drift / Postgres. `minor` = `int` / `bigint`. Enums se guarda
 **`user_settings`** (1 fila por usuario; `id` = id de perfil)
 - `base_currency` text(3) · `secondary_currencies` text (JSON array de códigos) · `locale` text · `first_day_of_week` int · `theme_mode` text(`system|light|dark`).
 - (v6) Aduana de compras en línea: `customs_threshold_minor` int ≥ 0, por defecto 20000 (umbral libre de impuestos, USD en unidad mínima) · `customs_itbis_bp` int 0–10 000, por defecto 1800 · `customs_duty_bp` int 0–10 000, por defecto 2000.
+- (v11) `appearance` text(≤2000) nullable: color de la app y tarjetas de Inicio en JSON (§8.1).
 - Preferencias de seguridad del dispositivo (PIN, biometría, auto-lock, privacidad) **no** se sincronizan: viven en almacenamiento seguro local.
 
 **`accounts`**
@@ -291,6 +292,7 @@ Estado: la parte 1 (servidor y cuentas) está fusionada en main (2026-12-13). La
 | `recurring_notice_minute` | `20261227000100` | `20261227021154` (aplicada el 2026-12-26, antes de publicar la 0.9.5; una versión anterior no borra la hora guardada) |
 | `server_limits` | `20261227000200` | `20261227051203` (aplicada el 2026-12-27; prueba `supabase/tests/limits_test.sql` en verde) |
 | `bug_report_daily_cap` | `20261227000300` | `20261227164821` (aplicada el 2026-12-27; pruebas `supabase/tests/limits_test.sql` y `supabase/tests/bug_report_test.sql` en verde) |
+| `user_settings_appearance` | `20261227000400` | `20261227215223` (aplicada el 2026-12-27, antes de publicar la 0.9.11; una versión anterior no borra el aspecto guardado) |
 
   Si se adopta la CLI de Supabase más adelante, hay que alinear el historial con `supabase migration repair`.
 - Cliente: `SUPABASE_URL` y `SUPABASE_ANON_KEY` vía `--dart-define-from-file=env/dev.json` (`env/*.json` ignorados; `env/example.json` versionado con claves vacías). Con alguno vacío (`cloudEnabled == false`), la app arranca en Modo Solo Local, sin puerta de entrada, sin aviso de conexión, sin sección Cuenta ni rutas `/welcome`; ese modo queda solo para desarrollo y tests. Pasos de configuración: `docs/SUPABASE_SETUP.md`.
@@ -527,7 +529,10 @@ Diseño completo: `docs/superpowers/specs/2026-12-21-phase5-part2-android-notifi
 - **Color de la app**: 8 acentos (`FinanColors.accents`), cada uno con 4.5:1 como texto y como botón en claro y oscuro (test). Terracota y ámbar no se ofrecen porque significan gasto y alerta. Los colores con significado no cambian con el acento.
 - **Categorías, cuentas y metas**: 20 colores (`FinanColors.paletteTokens`), con 3:1 como mínimo sobre las tarjetas, y 54 íconos (`AppIcons`). En la base se guarda el nombre; una versión anterior muestra un color desconocido como azul pizarra y un ícono desconocido como etiqueta.
 - **Inicio**: qué tarjetas se ven y en qué orden (`HomeSection`). Desde 1024 dp cada tarjeta conserva su columna y el orden vale dentro de ella.
-- El acento y las tarjetas se guardan por dispositivo (clave `finan.appearance`, JSON validado) y no se sincronizan ni van en el respaldo. El tema claro u oscuro sigue en `user_settings` y sí se sincroniza.
+- **Dónde se guarda** (desde la 0.9.11): el acento y las tarjetas van en `user_settings.appearance` (JSON, 2000 caracteres como máximo), así que se sincronizan y van en el respaldo, igual que el tema claro u oscuro. El JSON es dato no confiable: `Appearance.tryDecode` descarta lo que no entiende. Gana el último cambio, con la fila completa de ajustes.
+- La clave `finan.appearance` del dispositivo es solo una copia para que el primer cuadro ya salga con el aspecto elegido. Si la cuenta no tiene aspecto guardado, se ve el del dispositivo y no se sube hasta el primer cambio, para que un equipo recién actualizado no pise a los demás.
+- **Cuentas y metas**: ícono a elegir (`icon`; vacío = el del tipo de cuenta o la bandera). La clave antigua `christmas` se muestra como `party`.
+- **Subcategorías**: color e ícono propios. Sin ícono y con el color inicial (`slate`), como se guardaban antes, se ven como su categoría (`shownCategory`). Al cambiar el color o el ícono de una categoría, la siguen las subcategorías que tenían el mismo.
 
 Superficies planas con borde de 1 px y elevación mínima (0–1). Radios 12/16. Sin degradados.
 

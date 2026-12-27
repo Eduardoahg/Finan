@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'appearance.freezed.dart';
@@ -15,7 +17,7 @@ enum HomeSection {
   recent,
 }
 
-/// How this device shows the app, for any account.
+/// How the app looks for this account, on all its devices.
 @freezed
 abstract class Appearance with _$Appearance {
   const factory Appearance({
@@ -30,6 +32,42 @@ abstract class Appearance with _$Appearance {
   const Appearance._();
 
   static const original = Appearance();
+
+  /// Longest text accepted, as on the server.
+  static const maxEncodedLength = 2000;
+
+  String encode() => jsonEncode({
+    'accent': accent,
+    'sections': [for (final s in sections) s.name],
+    'hidden': [for (final s in hidden) s.name],
+  });
+
+  /// The look in [raw], which is untrusted (sync, backup, device storage):
+  /// null if it is not one, and without the parts this version does not know.
+  static Appearance? tryDecode(String? raw) {
+    if (raw == null || raw.length > maxEncodedLength) return null;
+    final Object? json;
+    try {
+      json = jsonDecode(raw);
+    } on FormatException {
+      return null;
+    }
+    if (json is! Map<String, Object?>) return null;
+    final accent = json['accent'];
+    return Appearance(
+      accent: accent is String && accent.length <= 64 ? accent : original.accent,
+      sections: complete(_known(json['sections'])),
+      hidden: _known(json['hidden']).toSet(),
+    );
+  }
+
+  static List<HomeSection> _known(Object? names) {
+    final byName = HomeSection.values.asNameMap();
+    return [
+      if (names is List)
+        for (final name in names) ?byName[name],
+    ];
+  }
 
   List<HomeSection> get visible => [
     for (final s in sections)

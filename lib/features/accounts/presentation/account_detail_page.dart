@@ -159,10 +159,7 @@ class _AccountDetail extends ConsumerWidget {
                       children: [
                         Row(
                           children: [
-                            TokenAvatar(
-                              icon: accountTypeIcon(a.type),
-                              color: colors.token(a.colorToken),
-                            ),
+                            TokenAvatar(icon: accountIcon(a), color: colors.token(a.colorToken)),
                             const SizedBox(width: Insets.md),
                             Expanded(
                               child: Text(

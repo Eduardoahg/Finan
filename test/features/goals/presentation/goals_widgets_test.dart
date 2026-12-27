@@ -11,6 +11,7 @@ import 'package:finan_app/core/theme/app_theme.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/core/widgets/form_fields.dart';
+import 'package:finan_app/core/widgets/icon_picker.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/counterparties/data/drift_counterparty_repository.dart';
@@ -174,6 +175,25 @@ void main() {
     expect(rows.single.deadline, '2027-12-15');
     expect(rows.single.targetMinor, 2000000);
     expect(rows.single.icon, 'christmas');
+    await h.dispose();
+  });
+
+  testWidgets('una meta toma el icono elegido, también desde la plantilla', (tester) async {
+    final h = _Harness(tester);
+    await h.account('Ahorro');
+    await h.mount();
+    await h.go(Routes.newGoal);
+    await h.tap(find.widgetWithText(ActionChip, 'Ahorro navideño'));
+    // The template's old key is shown as the party icon of the catalog.
+    expect(find.descendant(of: find.byType(IconField), matching: find.text('Fiesta')), findsOne);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Objetivo'), '20000');
+    await h.tap(find.byType(IconField));
+    await h.tap(find.byTooltip('Viajes'));
+    await h.tap(find.text('Crear meta'));
+
+    final rows = await h.query(() => h.db.select(h.db.savingsGoals).get());
+    expect(rows.single.icon, 'travel');
     await h.dispose();
   });
 

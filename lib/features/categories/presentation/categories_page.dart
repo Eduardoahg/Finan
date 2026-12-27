@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_picker.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/category.dart';
 import '../providers.dart';
@@ -22,9 +23,9 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
   CategoryKind _kind = CategoryKind.expense;
   bool _showArchived = false;
 
-  Future<void> _edit({Category? category, String? parentId}) => showDialog<void>(
+  Future<void> _edit({Category? category, Category? parent}) => showDialog<void>(
     context: context,
-    builder: (_) => _CategoryDialog(kind: _kind, category: category, parentId: parentId),
+    builder: (_) => _CategoryDialog(kind: _kind, category: category, parent: parent),
   );
 
   Future<void> _toggleArchive(Category c) async {
@@ -51,23 +52,24 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
         const [];
     final roots = categories.where((c) => c.isRoot).toList();
 
-    Widget tile(Category c, {bool child = false}) => ListTile(
-      contentPadding: EdgeInsets.only(left: child ? 72 : Insets.lg, right: Insets.xs),
-      leading: child
-          ? null
-          : TokenAvatar(icon: AppIcons.of(c.icon), color: colors.token(c.colorToken), size: 36),
+    Widget avatar(Category c, double size) =>
+        TokenAvatar(icon: AppIcons.of(c.icon), color: colors.token(c.colorToken), size: size);
+
+    Widget tile(Category c, {Category? parent}) => ListTile(
+      contentPadding: EdgeInsets.only(left: parent == null ? Insets.lg : 72, right: Insets.xs),
+      leading: parent == null ? avatar(c, 36) : avatar(c.lookingLike(parent), 28),
       title: Text(c.name),
       subtitle: c.isArchived ? Text(context.l10n.commonArchived) : null,
-      onTap: () => _edit(category: c),
+      onTap: () => _edit(category: c, parent: parent),
       trailing: PopupMenuButton<String>(
         tooltip: context.l10n.commonOptions,
         onSelected: (v) => switch (v) {
-          'sub' => _edit(parentId: c.id),
-          'edit' => _edit(category: c),
+          'sub' => _edit(parent: c),
+          'edit' => _edit(category: c, parent: parent),
           _ => _toggleArchive(c),
         },
         itemBuilder: (_) => [
-          if (!child) PopupMenuItem(value: 'sub', child: Text(context.l10n.categoryAddSub)),
+          if (parent == null) PopupMenuItem(value: 'sub', child: Text(context.l10n.categoryAddSub)),
           PopupMenuItem(value: 'edit', child: Text(context.l10n.commonEdit)),
           PopupMenuItem(
             value: 'archive',
@@ -120,7 +122,7 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
                         tile(root),
                         for (final c in categories.where((c) => c.parentId == root.id)) ...[
                           const Divider(indent: 72),
-                          tile(c, child: true),
+                          tile(c, parent: root),
                         ],
                       ],
                     ),
@@ -137,11 +139,13 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
 }
 
 class _CategoryDialog extends ConsumerStatefulWidget {
-  const _CategoryDialog({required this.kind, this.category, this.parentId});
+  const _CategoryDialog({required this.kind, this.category, this.parent});
 
   final CategoryKind kind;
   final Category? category;
-  final String? parentId;
+
+  /// Category it hangs from; null for a main one.
+  final Category? parent;
 
   @override
   ConsumerState<_CategoryDialog> createState() => _CategoryDialogState();
@@ -149,11 +153,12 @@ class _CategoryDialog extends ConsumerStatefulWidget {
 
 class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
   late final TextEditingController _name = TextEditingController(text: widget.category?.name ?? '');
-  late String _color = widget.category?.colorToken ?? 'slate';
-  late String? _icon = widget.category?.icon;
+  late final Category? _look = widget.category?.lookingLike(widget.parent) ?? widget.parent;
+  late String _color = _look?.colorToken ?? Category.defaultColor;
+  late String? _icon = _look?.icon;
   String? _error;
 
-  bool get _isChild => (widget.category?.parentId ?? widget.parentId) != null;
+  bool get _isChild => widget.parent != null;
 
   @override
   void dispose() {
@@ -169,7 +174,7 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
           id: '',
           kind: widget.kind,
           name: _name.text,
-          parentId: widget.parentId,
+          parentId: widget.parent?.id,
           colorToken: _color,
           icon: _icon,
           sortOrder: 999,
@@ -190,7 +195,6 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.finanColors;
     return AlertDialog(
       title: Text(
         widget.category == null
@@ -216,36 +220,18 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
                 ),
                 onSubmitted: (_) => _save(),
               ),
-              if (!_isChild) ...[
-                formGap,
-                Text(context.l10n.commonColor, style: Theme.of(context).textTheme.labelSmall),
-                const SizedBox(height: Insets.sm),
-                ColorTokenPicker(value: _color, onChanged: (c) => setState(() => _color = c)),
-                formGap,
-                Text(context.l10n.categoryIcon, style: Theme.of(context).textTheme.labelSmall),
-                const SizedBox(height: Insets.sm),
-                Wrap(
-                  spacing: Insets.xs,
-                  runSpacing: Insets.xs,
-                  children: [
-                    for (final entry in AppIcons.byKey.entries)
-                      IconButton(
-                        tooltip: context.l10n.iconName(entry.key),
-                        isSelected: _icon == entry.key,
-                        style: IconButton.styleFrom(
-                          backgroundColor: _icon == entry.key
-                              ? colors.token(_color).withValues(alpha: 0.16)
-                              : null,
-                        ),
-                        icon: Icon(
-                          entry.value,
-                          color: _icon == entry.key ? colors.token(_color) : null,
-                        ),
-                        onPressed: () => setState(() => _icon = entry.key),
-                      ),
-                  ],
-                ),
-              ],
+              formGap,
+              Text(context.l10n.commonColor, style: Theme.of(context).textTheme.labelSmall),
+              const SizedBox(height: Insets.sm),
+              ColorTokenPicker(value: _color, onChanged: (c) => setState(() => _color = c)),
+              formGap,
+              Text(context.l10n.categoryIcon, style: Theme.of(context).textTheme.labelSmall),
+              const SizedBox(height: Insets.sm),
+              IconGrid(
+                value: _icon,
+                color: context.finanColors.token(_color),
+                onChanged: (icon) => setState(() => _icon = icon),
+              ),
             ],
           ),
         ),

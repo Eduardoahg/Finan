@@ -25,8 +25,8 @@ class AppearancePage extends ConsumerWidget {
     final look = ref.watch(appearanceSettingsProvider);
     final notifier = ref.read(appearanceSettingsProvider.notifier);
 
-    Future<void> setTheme(AppThemeMode mode) async {
-      final result = await ref.read(settingsRepositoryProvider).setThemeMode(mode);
+    Future<void> run(Future<Result<void>> action) async {
+      final result = await action;
       if (!context.mounted) return;
       if (result case Err(:final failure)) handleFailure(context, failure);
     }
@@ -49,7 +49,9 @@ class AppearancePage extends ConsumerWidget {
                   selected: {?theme},
                   emptySelectionAllowed: theme == null,
                   showSelectedIcon: false,
-                  onSelectionChanged: theme == null ? null : (s) => setTheme(s.first),
+                  onSelectionChanged: theme == null
+                      ? null
+                      : (s) => run(ref.read(settingsRepositoryProvider).setThemeMode(s.first)),
                 ),
                 SectionLabel(l10n.appearanceAccent),
                 ColorSwatches(
@@ -58,7 +60,7 @@ class AppearancePage extends ConsumerWidget {
                   value: FinanColors.accentTokens.contains(look.accent)
                       ? look.accent
                       : FinanColors.defaultAccent,
-                  onChanged: notifier.setAccent,
+                  onChanged: (token) => run(notifier.setAccent(token)),
                 ),
                 const SizedBox(height: Insets.sm),
                 Text(l10n.appearanceAccentHelp, style: text.bodySmall),
@@ -78,11 +80,11 @@ class AppearancePage extends ConsumerWidget {
                               ? l10n.homeSectionLoanAlertsHidden
                               : null,
                           shown: !look.hidden.contains(section),
-                          onToggle: () => notifier.toggle(section),
-                          onUp: i == 0 ? null : () => notifier.move(section, up: true),
+                          onToggle: () => run(notifier.toggle(section)),
+                          onUp: i == 0 ? null : () => run(notifier.move(section, up: true)),
                           onDown: i == look.sections.length - 1
                               ? null
-                              : () => notifier.move(section, up: false),
+                              : () => run(notifier.move(section, up: false)),
                         ),
                       ],
                     ],
@@ -92,7 +94,7 @@ class AppearancePage extends ConsumerWidget {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
-                    onPressed: look == Appearance.original ? null : notifier.reset,
+                    onPressed: look == Appearance.original ? null : () => run(notifier.reset()),
                     icon: const Icon(Icons.restart_alt),
                     label: Text(l10n.appearanceReset),
                   ),

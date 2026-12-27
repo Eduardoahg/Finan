@@ -1,7 +1,5 @@
 import 'package:finan_app/features/appearance/data/appearance_store.dart';
 import 'package:finan_app/features/appearance/domain/appearance.dart';
-import 'package:finan_app/features/appearance/providers.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../core/supabase/memory_key_value_store.dart';
@@ -11,25 +9,15 @@ void main() {
   late AppearanceStore store;
   setUp(() => store = AppearanceStore(memory = MemoryKeyValueStore()));
 
-  test('accent, order and hidden cards survive a restart', () async {
-    final c = ProviderContainer(overrides: [appearanceStoreProvider.overrideWithValue(store)]);
-    addTearDown(c.dispose);
-    c.read(appearanceSettingsProvider.notifier)
-      ..setAccent('berry')
-      ..toggle(HomeSection.insights)
-      ..move(HomeSection.month, up: true);
-    await pumpEventQueue();
-
-    final look = await store.read();
-    expect(look, c.read(appearanceSettingsProvider));
-    expect(look.accent, 'berry');
+  test('the copy of this device survives a restart', () async {
+    final look = Appearance.original
+        .copyWith(accent: 'berry')
+        .toggled(HomeSection.insights)
+        .moved(HomeSection.month, up: true);
+    await store.write(look);
+    expect(await store.read(), look);
     expect(look.sections.take(2), [HomeSection.month, HomeSection.netWorth]);
     expect(look.visible, isNot(contains(HomeSection.insights)));
-
-    c.read(appearanceSettingsProvider.notifier).reset();
-    await pumpEventQueue();
-    expect(await memory.read(AppearanceStore.key), isNull);
-    expect(await store.read(), Appearance.original);
   });
 
   test('damaged or foreign data gives a usable look', () async {
@@ -51,14 +39,21 @@ void main() {
     expect(look.hidden, {HomeSection.week});
   });
 
-  test('a failing store neither throws nor undoes the choice', () async {
+  test('a failing store does not throw', () async {
     memory.broken = true;
     expect(await store.read(), Appearance.original);
-    final c = ProviderContainer(overrides: [appearanceStoreProvider.overrideWithValue(store)]);
-    addTearDown(c.dispose);
-    c.read(appearanceSettingsProvider.notifier).setAccent('ocean');
-    await pumpEventQueue();
-    expect(c.read(appearanceSettingsProvider).accent, 'ocean');
+    await store.write(Appearance.original);
+  });
+
+  test('a text longer than the server takes is not a look', () {
+    final long = '{"accent":"teal","x":"${'x' * Appearance.maxEncodedLength}"}';
+    expect(Appearance.tryDecode(long), isNull);
+    final biggest = Appearance.original.copyWith(
+      accent: 'a' * 64,
+      hidden: HomeSection.values.toSet(),
+    );
+    expect(biggest.encode().length, lessThan(Appearance.maxEncodedLength));
+    expect(Appearance.tryDecode(biggest.encode()), biggest);
   });
 
   test('moving past the ends changes nothing', () {

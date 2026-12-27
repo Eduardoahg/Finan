@@ -138,7 +138,7 @@ class AccountTile extends StatelessWidget {
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: Insets.lg, vertical: Insets.xs),
-      leading: TokenAvatar(icon: accountTypeIcon(a.type), color: colors.token(a.colorToken)),
+      leading: TokenAvatar(icon: accountIcon(a), color: colors.token(a.colorToken)),
       title: Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: available != null
           ? Row(

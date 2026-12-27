@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../../core/result/result.dart';
+import '../../appearance/domain/appearance.dart';
 import 'customs_settings.dart';
 
 part 'app_settings.freezed.dart';
@@ -21,6 +22,9 @@ abstract class AppSettings with _$AppSettings {
     required String baseCurrency,
     @Default(<String>[]) List<String> secondaryCurrencies,
     @Default(AppThemeMode.system) AppThemeMode themeMode,
+
+    /// Null while the account has not chosen one.
+    Appearance? appearance,
   }) = _AppSettings;
 
   const AppSettings._();
@@ -36,6 +40,8 @@ abstract interface class SettingsRepository {
   Future<AppSettings> get();
 
   Future<Result<void>> setThemeMode(AppThemeMode mode);
+
+  Future<Result<void>> setAppearance(Appearance look);
 
   Future<Result<void>> setSecondaryCurrencies(List<String> codes);
 

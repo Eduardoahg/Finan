@@ -1459,6 +1459,7 @@
   "categoryNew": "Nueva categoría",
   "categoryEdit": "Editar categoría",
   "categoryIcon": "Ícono",
+  "iconOriginal": "Ícono original",
   "exchangeRatesIntro": "Se usan para el patrimonio neto y como sugerencia al registrar movimientos. Cambiar una tasa no modifica movimientos ya guardados.",
   "exchangeRatesEmptyTitle": "Sin tasas registradas",
   "exchangeRatesEmptyMessage": "Se guardan solas al registrar movimientos en otra moneda, o puedes agregarlas aquí.",

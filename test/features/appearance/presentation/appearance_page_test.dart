@@ -8,6 +8,7 @@ import 'package:finan_app/core/theme/app_colors.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/core/widgets/app_icons.dart';
+import 'package:finan_app/core/widgets/icon_picker.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/appearance/data/appearance_store.dart';
@@ -171,6 +172,58 @@ void main() {
       rows.addAll(await (db.select(db.categories)..where((c) => c.name.equals('Colmado'))).get());
     });
     expect((rows.single.colorToken, rows.single.icon), ('lavender', 'groceries'));
+    await dispose(tester, db);
+  });
+
+  testWidgets('a subcategory starts like its category and takes its own look', (tester) async {
+    final db = await pumpApp(tester);
+    await go(tester, Routes.categories);
+    await tester.tap(find.byType(PopupMenuButton<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Agregar subcategoría'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Nombre'), 'Colmado');
+    await tester.tap(find.byKey(const ValueKey('color-lavender')));
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    late CategoryRow child;
+    late CategoryRow parent;
+    await query(tester, () async {
+      child = await (db.select(db.categories)..where((c) => c.name.equals('Colmado'))).getSingle();
+      parent = await (db.select(
+        db.categories,
+      )..where((c) => c.id.equals(child.parentId!))).getSingle();
+    });
+    expect((child.colorToken, child.icon), ('lavender', parent.icon));
+    await dispose(tester, db);
+  });
+
+  testWidgets('an account takes an icon and gives it back', (tester) async {
+    final db = await pumpApp(tester);
+    Future<String?> icon() async {
+      String? value;
+      await query(tester, () async => value = (await db.select(db.accounts).getSingle()).icon);
+      return value;
+    }
+
+    late String id;
+    await query(tester, () async => id = (await db.select(db.accounts).getSingle()).id);
+    for (final (pick, saved) in [('Mascotas', 'pets'), ('Ícono original', null)]) {
+      await go(tester, Routes.editAccount(id));
+      await tester.tap(find.byType(IconField));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(pick));
+      await tester.pumpAndSettle();
+      expect(find.text(pick), findsOneWidget);
+      await tester.tap(find.text('Guardar cambios'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(await icon(), saved);
+      await go(tester, Routes.accounts);
+      expect(find.byIcon(AppIcons.byKey['pets']!), saved == null ? findsNothing : findsWidgets);
+    }
     await dispose(tester, db);
   });
 

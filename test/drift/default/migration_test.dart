@@ -217,4 +217,36 @@ void main() {
       await db.close();
     },
   );
+
+  test(
+    'v10 to v11 keeps the settings and pulls them again for the look',
+    () async {
+      final schema = await verifier.schemaAt(10);
+      schema.rawDatabase
+        ..execute(
+          'INSERT INTO user_settings (id, created_at, updated_at, base_currency, theme_mode) '
+          "VALUES ('s1', 1, 1, 'DOP', 'dark')",
+        )
+        ..execute(
+          "INSERT INTO sync_cursors (table_name, cursor_us) VALUES ('user_settings', 9)",
+        )
+        ..execute(
+          "INSERT INTO sync_cursors (table_name, cursor_us) VALUES ('accounts', 9)",
+        );
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 11);
+      final row = await db
+          .customSelect('SELECT * FROM user_settings')
+          .getSingle();
+      expect(row.read<String>('id'), 's1');
+      expect(row.read<String>('theme_mode'), 'dark');
+      expect(row.read<String?>('appearance'), isNull);
+      final cursors = await db
+          .customSelect('SELECT table_name FROM sync_cursors')
+          .get();
+      expect(cursors.map((c) => c.read<String>('table_name')), ['accounts']);
+      await db.close();
+    },
+  );
 }

@@ -7,10 +7,12 @@ import '../../../core/money/currency.dart';
 import '../../../core/money/decimal_parser.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/result/result.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_picker.dart';
 import '../../../l10n/l10n.dart';
 import '../../savings/domain/savings_profile.dart';
 import '../../savings/presentation/savings_profile_section.dart';
@@ -18,6 +20,7 @@ import '../../savings/providers.dart';
 import '../../settings/providers.dart';
 import '../domain/account.dart';
 import '../providers.dart';
+import 'account_visuals.dart';
 
 /// Create (no [accountId]) or edit an account.
 class AccountFormPage extends ConsumerWidget {
@@ -73,6 +76,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
   late String _currencyCode;
   late DateTime _openingDate;
   late String _colorToken;
+  String? _icon;
   late bool _includeInNetWorth;
   late bool _mainWallet;
   late final TextEditingController _name;
@@ -100,6 +104,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     _currencyCode = a?.currencyCode ?? widget.currencies.first;
     _openingDate = a?.openingDate ?? DateTime.now();
     _colorToken = a?.colorToken ?? 'forest';
+    _icon = a?.icon;
     _includeInNetWorth = a?.includeInNetWorth ?? true;
     _mainWallet = a?.isMainWallet ?? false;
     _name = TextEditingController(text: a?.name ?? '');
@@ -210,7 +215,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
       institution: _institution.text,
       last4: _last4.text,
       colorToken: _colorToken,
-      icon: base?.icon,
+      icon: _icon,
       includeInNetWorth: _includeInNetWorth,
       isArchived: base?.isArchived ?? false,
       // Only a cash account can be the main wallet.
@@ -401,6 +406,13 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                 ColorTokenPicker(
                   value: _colorToken,
                   onChanged: (t) => setState(() => _colorToken = t),
+                ),
+                formGap,
+                IconField(
+                  value: _icon,
+                  color: context.finanColors.token(_colorToken),
+                  original: accountTypeIcon(_type),
+                  onChanged: (icon) => setState(() => _icon = icon),
                 ),
                 formGap,
                 SwitchListTile(

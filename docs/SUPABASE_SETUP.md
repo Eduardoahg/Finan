@@ -55,7 +55,7 @@ En Android, Windows y Web, con `env/dev.json` real:
 
 ## 5. Migraciones ya aplicadas
 
-Las 12 migraciones de `supabase/migrations/` ya están aplicadas en el proyecto. Para comprobarlo: Panel -> Database -> Migrations (lista de migraciones aplicadas; debe coincidir con los archivos de la carpeta POR NOMBRE, no por versión: se aplicaron por MCP y las versiones del servidor difieren de las marcas de tiempo de los archivos; ver tabla en `docs/ARCHITECTURE.md` §5.0). No hace falta volver a aplicarlas. La última, `bug_report_daily_cap` (tope diario de reportes), se aplicó el 2026-12-27. `server_now` (función RPC que da la hora del servidor al motor de sync) la puede ejecutar `authenticated` y `anon` no (verificado).
+Las 13 migraciones de `supabase/migrations/` ya están aplicadas en el proyecto. Para comprobarlo: Panel -> Database -> Migrations (lista de migraciones aplicadas; debe coincidir con los archivos de la carpeta POR NOMBRE, no por versión: se aplicaron por MCP y las versiones del servidor difieren de las marcas de tiempo de los archivos; ver tabla en `docs/ARCHITECTURE.md` §5.0). No hace falta volver a aplicarlas. La última, `user_settings_appearance` (aspecto de la app sincronizado), se aplicó el 2026-12-27. `server_now` (función RPC que da la hora del servidor al motor de sync) la puede ejecutar `authenticated` y `anon` no (verificado).
 
 ## 6. Probar el aislamiento (RLS)
 

@@ -7802,6 +7802,12 @@ abstract class AppLocalizations {
   /// **'Ícono'**
   String get categoryIcon;
 
+  /// No description provided for @iconOriginal.
+  ///
+  /// In es, this message translates to:
+  /// **'Ícono original'**
+  String get iconOriginal;
+
   /// No description provided for @exchangeRatesIntro.
   ///
   /// In es, this message translates to:

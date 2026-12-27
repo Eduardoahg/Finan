@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:finan_app/core/db/app_database.dart';
 import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/core/utils/clock.dart';
+import 'package:finan_app/features/appearance/domain/appearance.dart';
 import 'package:finan_app/features/backup/data/json_backup_service.dart';
 import 'package:finan_app/features/backup/domain/backup_models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -164,6 +165,38 @@ void main() {
     expect(loan.cardPlanKind, 'installmentPurchase');
     final settings = await target.db.select(target.db.userSettings).getSingle();
     expect(settings.customsThresholdMinor, 15000);
+  });
+
+  test('the look of the app is restored only if it is a valid one', () async {
+    final look = Appearance.original.copyWith(accent: 'berry').toggled(HomeSection.insights);
+    await (source.db.update(source.db.userSettings)).write(
+      UserSettingsCompanion(appearance: Value(look.encode()), updatedAt: const Value(1 << 50)),
+    );
+    final text = await sourceBackup.exportJson();
+    Future<Appearance?> after(String json) async {
+      final imported = await targetBackup.import(json);
+      expect(imported.isOk, isTrue, reason: _failure(imported));
+      return Appearance.tryDecode(
+        (await target.db.select(target.db.userSettings).getSingle()).appearance,
+      );
+    }
+
+    expect(await after(text), look);
+
+    String changed(Object? appearance) {
+      final json = jsonDecode(text) as Map<String, dynamic>;
+      final rows = (json['tables'] as Map<String, dynamic>)['userSettings'] as List;
+      final row = rows.single as Map<String, dynamic>;
+      row['updatedAt'] = (row['updatedAt'] as int) + 1;
+      row['appearance'] = appearance;
+      return jsonEncode(json);
+    }
+
+    for (final bad in [null, '{', 'x' * 3000]) {
+      expect(await after(changed(bad)), look, reason: '$bad');
+    }
+    final teal = look.copyWith(accent: 'teal');
+    expect(await after(changed(teal.encode())), teal);
   });
 
   test('v5 file imports into v6 with defaults', () async {

@@ -8,6 +8,7 @@ import '../../../core/money/currency.dart';
 import '../../../core/money/money.dart';
 import '../../../core/result/result.dart';
 import '../../../core/utils/clock.dart';
+import '../../appearance/domain/appearance.dart';
 import '../domain/backup_models.dart';
 import 'backup_rekey.dart';
 
@@ -942,6 +943,9 @@ class JsonBackupService {
       throw const _ImportRejected('Moneda base no soportada en el respaldo');
     }
     final local = await _db.select(_db.userSettings).getSingle();
+    // Untrusted: only what this version understands. A backup without it
+    // leaves the look as it is.
+    final look = Appearance.tryDecode(incoming.appearance)?.encode() ?? local.appearance;
     if (!pristine && incoming.baseCurrency != local.baseCurrency) {
       throw _ImportRejected(
         'El respaldo usa ${incoming.baseCurrency} como moneda base y este dispositivo '
@@ -955,6 +959,7 @@ class JsonBackupService {
         'id': local.id,
         'updatedAt': now,
         'syncState': 1,
+        'appearance': look,
       });
       await _db.update(_db.userSettings).replace(restored);
       counts.inserted++;
@@ -968,6 +973,7 @@ class JsonBackupService {
           customsThresholdMinor: Value(incoming.customsThresholdMinor),
           customsItbisBp: Value(incoming.customsItbisBp),
           customsDutyBp: Value(incoming.customsDutyBp),
+          appearance: Value(look),
           updatedAt: Value(incoming.updatedAt),
           syncState: const Value(1),
           userId: _owner,

@@ -219,7 +219,7 @@ return $default(_that.id,_that.kind,_that.name,_that.parentId,_that.icon,_that.c
 
 
 class _Category extends Category {
-  const _Category({required this.id, required this.kind, required this.name, this.parentId, this.icon, this.colorToken = 'slate', this.isArchived = false, this.sortOrder = 0}): super._();
+  const _Category({required this.id, required this.kind, required this.name, this.parentId, this.icon, this.colorToken = Category.defaultColor, this.isArchived = false, this.sortOrder = 0}): super._();
   
 
 @override final  String id;

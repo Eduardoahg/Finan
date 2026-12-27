@@ -15999,6 +15999,18 @@ class $UserSettingsTable extends UserSettings
     requiredDuringInsert: false,
     defaultValue: const Constant(2000),
   );
+  static const VerificationMeta _appearanceMeta = const VerificationMeta(
+    'appearance',
+  );
+  @override
+  late final GeneratedColumn<String> appearance = GeneratedColumn<String>(
+    'appearance',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 2000),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -16016,6 +16028,7 @@ class $UserSettingsTable extends UserSettings
     customsThresholdMinor,
     customsItbisBp,
     customsDutyBp,
+    appearance,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -16145,6 +16158,12 @@ class $UserSettingsTable extends UserSettings
         ),
       );
     }
+    if (data.containsKey('appearance')) {
+      context.handle(
+        _appearanceMeta,
+        appearance.isAcceptableOrUnknown(data['appearance']!, _appearanceMeta),
+      );
+    }
     return context;
   }
 
@@ -16214,6 +16233,10 @@ class $UserSettingsTable extends UserSettings
         DriftSqlType.int,
         data['${effectivePrefix}customs_duty_bp'],
       )!,
+      appearance: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}appearance'],
+      ),
     );
   }
 
@@ -16249,6 +16272,10 @@ class UserSettingsRow extends DataClass implements Insertable<UserSettingsRow> {
 
   /// Customs duty rate in basis points (20 % = 2000).
   final int customsDutyBp;
+
+  /// Accent color and home cards, as JSON; null = never chosen. Untrusted:
+  /// it is validated when read.
+  final String? appearance;
   const UserSettingsRow({
     required this.id,
     this.userId,
@@ -16265,6 +16292,7 @@ class UserSettingsRow extends DataClass implements Insertable<UserSettingsRow> {
     required this.customsThresholdMinor,
     required this.customsItbisBp,
     required this.customsDutyBp,
+    this.appearance,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -16290,6 +16318,9 @@ class UserSettingsRow extends DataClass implements Insertable<UserSettingsRow> {
     map['customs_threshold_minor'] = Variable<int>(customsThresholdMinor);
     map['customs_itbis_bp'] = Variable<int>(customsItbisBp);
     map['customs_duty_bp'] = Variable<int>(customsDutyBp);
+    if (!nullToAbsent || appearance != null) {
+      map['appearance'] = Variable<String>(appearance);
+    }
     return map;
   }
 
@@ -16316,6 +16347,9 @@ class UserSettingsRow extends DataClass implements Insertable<UserSettingsRow> {
       customsThresholdMinor: Value(customsThresholdMinor),
       customsItbisBp: Value(customsItbisBp),
       customsDutyBp: Value(customsDutyBp),
+      appearance: appearance == null && nullToAbsent
+          ? const Value.absent()
+          : Value(appearance),
     );
   }
 
@@ -16344,6 +16378,7 @@ class UserSettingsRow extends DataClass implements Insertable<UserSettingsRow> {
       ),
       customsItbisBp: serializer.fromJson<int>(json['customsItbisBp']),
       customsDutyBp: serializer.fromJson<int>(json['customsDutyBp']),
+      appearance: serializer.fromJson<String?>(json['appearance']),
     );
   }
   @override
@@ -16365,6 +16400,7 @@ class UserSettingsRow extends DataClass implements Insertable<UserSettingsRow> {
       'customsThresholdMinor': serializer.toJson<int>(customsThresholdMinor),
       'customsItbisBp': serializer.toJson<int>(customsItbisBp),
       'customsDutyBp': serializer.toJson<int>(customsDutyBp),
+      'appearance': serializer.toJson<String?>(appearance),
     };
   }
 
@@ -16384,6 +16420,7 @@ class UserSettingsRow extends DataClass implements Insertable<UserSettingsRow> {
     int? customsThresholdMinor,
     int? customsItbisBp,
     int? customsDutyBp,
+    Value<String?> appearance = const Value.absent(),
   }) => UserSettingsRow(
     id: id ?? this.id,
     userId: userId.present ? userId.value : this.userId,
@@ -16402,6 +16439,7 @@ class UserSettingsRow extends DataClass implements Insertable<UserSettingsRow> {
     customsThresholdMinor: customsThresholdMinor ?? this.customsThresholdMinor,
     customsItbisBp: customsItbisBp ?? this.customsItbisBp,
     customsDutyBp: customsDutyBp ?? this.customsDutyBp,
+    appearance: appearance.present ? appearance.value : this.appearance,
   );
   UserSettingsRow copyWithCompanion(UserSettingsCompanion data) {
     return UserSettingsRow(
@@ -16434,6 +16472,9 @@ class UserSettingsRow extends DataClass implements Insertable<UserSettingsRow> {
       customsDutyBp: data.customsDutyBp.present
           ? data.customsDutyBp.value
           : this.customsDutyBp,
+      appearance: data.appearance.present
+          ? data.appearance.value
+          : this.appearance,
     );
   }
 
@@ -16454,7 +16495,8 @@ class UserSettingsRow extends DataClass implements Insertable<UserSettingsRow> {
           ..write('themeMode: $themeMode, ')
           ..write('customsThresholdMinor: $customsThresholdMinor, ')
           ..write('customsItbisBp: $customsItbisBp, ')
-          ..write('customsDutyBp: $customsDutyBp')
+          ..write('customsDutyBp: $customsDutyBp, ')
+          ..write('appearance: $appearance')
           ..write(')'))
         .toString();
   }
@@ -16476,6 +16518,7 @@ class UserSettingsRow extends DataClass implements Insertable<UserSettingsRow> {
     customsThresholdMinor,
     customsItbisBp,
     customsDutyBp,
+    appearance,
   );
   @override
   bool operator ==(Object other) =>
@@ -16495,7 +16538,8 @@ class UserSettingsRow extends DataClass implements Insertable<UserSettingsRow> {
           other.themeMode == this.themeMode &&
           other.customsThresholdMinor == this.customsThresholdMinor &&
           other.customsItbisBp == this.customsItbisBp &&
-          other.customsDutyBp == this.customsDutyBp);
+          other.customsDutyBp == this.customsDutyBp &&
+          other.appearance == this.appearance);
 }
 
 class UserSettingsCompanion extends UpdateCompanion<UserSettingsRow> {
@@ -16514,6 +16558,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSettingsRow> {
   final Value<int> customsThresholdMinor;
   final Value<int> customsItbisBp;
   final Value<int> customsDutyBp;
+  final Value<String?> appearance;
   final Value<int> rowid;
   const UserSettingsCompanion({
     this.id = const Value.absent(),
@@ -16531,6 +16576,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSettingsRow> {
     this.customsThresholdMinor = const Value.absent(),
     this.customsItbisBp = const Value.absent(),
     this.customsDutyBp = const Value.absent(),
+    this.appearance = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   UserSettingsCompanion.insert({
@@ -16549,6 +16595,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSettingsRow> {
     this.customsThresholdMinor = const Value.absent(),
     this.customsItbisBp = const Value.absent(),
     this.customsDutyBp = const Value.absent(),
+    this.appearance = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -16570,6 +16617,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSettingsRow> {
     Expression<int>? customsThresholdMinor,
     Expression<int>? customsItbisBp,
     Expression<int>? customsDutyBp,
+    Expression<String>? appearance,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -16590,6 +16638,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSettingsRow> {
         'customs_threshold_minor': customsThresholdMinor,
       if (customsItbisBp != null) 'customs_itbis_bp': customsItbisBp,
       if (customsDutyBp != null) 'customs_duty_bp': customsDutyBp,
+      if (appearance != null) 'appearance': appearance,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -16610,6 +16659,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSettingsRow> {
     Value<int>? customsThresholdMinor,
     Value<int>? customsItbisBp,
     Value<int>? customsDutyBp,
+    Value<String?>? appearance,
     Value<int>? rowid,
   }) {
     return UserSettingsCompanion(
@@ -16629,6 +16679,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSettingsRow> {
           customsThresholdMinor ?? this.customsThresholdMinor,
       customsItbisBp: customsItbisBp ?? this.customsItbisBp,
       customsDutyBp: customsDutyBp ?? this.customsDutyBp,
+      appearance: appearance ?? this.appearance,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -16683,6 +16734,9 @@ class UserSettingsCompanion extends UpdateCompanion<UserSettingsRow> {
     if (customsDutyBp.present) {
       map['customs_duty_bp'] = Variable<int>(customsDutyBp.value);
     }
+    if (appearance.present) {
+      map['appearance'] = Variable<String>(appearance.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -16707,6 +16761,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSettingsRow> {
           ..write('customsThresholdMinor: $customsThresholdMinor, ')
           ..write('customsItbisBp: $customsItbisBp, ')
           ..write('customsDutyBp: $customsDutyBp, ')
+          ..write('appearance: $appearance, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -38456,6 +38511,7 @@ typedef $$UserSettingsTableCreateCompanionBuilder =
       Value<int> customsThresholdMinor,
       Value<int> customsItbisBp,
       Value<int> customsDutyBp,
+      Value<String?> appearance,
       Value<int> rowid,
     });
 typedef $$UserSettingsTableUpdateCompanionBuilder =
@@ -38475,6 +38531,7 @@ typedef $$UserSettingsTableUpdateCompanionBuilder =
       Value<int> customsThresholdMinor,
       Value<int> customsItbisBp,
       Value<int> customsDutyBp,
+      Value<String?> appearance,
       Value<int> rowid,
     });
 
@@ -38559,6 +38616,11 @@ class $$UserSettingsTableFilterComposer
 
   ColumnFilters<int> get customsDutyBp => $composableBuilder(
     column: $table.customsDutyBp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get appearance => $composableBuilder(
+    column: $table.appearance,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -38646,6 +38708,11 @@ class $$UserSettingsTableOrderingComposer
     column: $table.customsDutyBp,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get appearance => $composableBuilder(
+    column: $table.appearance,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$UserSettingsTableAnnotationComposer
@@ -38715,6 +38782,11 @@ class $$UserSettingsTableAnnotationComposer
     column: $table.customsDutyBp,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get appearance => $composableBuilder(
+    column: $table.appearance,
+    builder: (column) => column,
+  );
 }
 
 class $$UserSettingsTableTableManager
@@ -38763,6 +38835,7 @@ class $$UserSettingsTableTableManager
                 Value<int> customsThresholdMinor = const Value.absent(),
                 Value<int> customsItbisBp = const Value.absent(),
                 Value<int> customsDutyBp = const Value.absent(),
+                Value<String?> appearance = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UserSettingsCompanion(
                 id: id,
@@ -38780,6 +38853,7 @@ class $$UserSettingsTableTableManager
                 customsThresholdMinor: customsThresholdMinor,
                 customsItbisBp: customsItbisBp,
                 customsDutyBp: customsDutyBp,
+                appearance: appearance,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -38799,6 +38873,7 @@ class $$UserSettingsTableTableManager
                 Value<int> customsThresholdMinor = const Value.absent(),
                 Value<int> customsItbisBp = const Value.absent(),
                 Value<int> customsDutyBp = const Value.absent(),
+                Value<String?> appearance = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UserSettingsCompanion.insert(
                 id: id,
@@ -38816,6 +38891,7 @@ class $$UserSettingsTableTableManager
                 customsThresholdMinor: customsThresholdMinor,
                 customsItbisBp: customsItbisBp,
                 customsDutyBp: customsDutyBp,
+                appearance: appearance,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

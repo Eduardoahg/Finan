@@ -8,11 +8,13 @@ import '../../../core/money/currency.dart';
 import '../../../core/money/decimal_parser.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/result/result.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_picker.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/providers.dart';
@@ -316,6 +318,13 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                       ColorTokenPicker(
                         value: _colorToken,
                         onChanged: (t) => setState(() => _colorToken = t),
+                      ),
+                      formGap,
+                      IconField(
+                        value: GoalVisuals.catalogKey(_icon),
+                        color: context.finanColors.token(_colorToken),
+                        original: GoalVisuals.original,
+                        onChanged: (icon) => setState(() => _icon = icon),
                       ),
                       formGap,
                       TextField(

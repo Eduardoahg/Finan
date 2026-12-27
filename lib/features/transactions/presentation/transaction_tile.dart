@@ -56,16 +56,17 @@ class TransactionTile extends ConsumerWidget {
         ];
     }
 
+    final look = category == null ? null : shownCategory(category, categories);
     final (IconData icon, Color tint) = switch (e.kind) {
       TransactionKind.transfer => (Icons.swap_horiz, colors.transfer),
       TransactionKind.adjustment => (Icons.tune, colors.textSecondary),
       TransactionKind.income => (
-        AppIcons.of(category?.icon, fallback: Icons.south_west),
+        AppIcons.of(look?.icon, fallback: Icons.south_west),
         colors.income,
       ),
       TransactionKind.expense => (
-        AppIcons.of(category?.icon, fallback: Icons.north_east),
-        category == null ? colors.expense : colors.token(category.colorToken),
+        AppIcons.of(look?.icon, fallback: Icons.north_east),
+        look == null ? colors.expense : colors.token(look.colorToken),
       ),
     };
 

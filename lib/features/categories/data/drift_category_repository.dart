@@ -71,12 +71,39 @@ class DriftCategoryRepository implements CategoryRepository {
             .insert(companion.copyWith(id: Value(created.id), createdAt: Value(now)));
         return Ok(created);
       }
+      final before = await (_db.select(
+        _db.categories,
+      )..where((c) => c.id.equals(category.id) & c.deletedAt.isNull())).getSingleOrNull();
       final count = await (_db.update(
         _db.categories,
       )..where((c) => c.id.equals(category.id) & c.deletedAt.isNull())).write(companion);
+      if (before != null && category.isRoot) await _followLook(before, category, now);
       return count == 0 ? const Err(NotFoundFailure()) : Ok(category);
     });
   });
+
+  /// The subcategories that looked like their parent keep looking like it.
+  Future<void> _followLook(CategoryRow before, Category after, int now) async {
+    Future<void> follow(
+      Expression<bool> Function($CategoriesTable) same,
+      CategoriesCompanion look,
+    ) =>
+        (_db.update(_db.categories)
+              ..where((c) => c.parentId.equals(after.id) & c.deletedAt.isNull() & same(c)))
+            .write(look.copyWith(updatedAt: Value(now), syncState: const Value(1)));
+    if (before.colorToken != after.colorToken) {
+      await follow(
+        (c) => c.colorToken.equals(before.colorToken),
+        CategoriesCompanion(colorToken: Value(after.colorToken)),
+      );
+    }
+    if (before.icon != after.icon && before.icon != null) {
+      await follow(
+        (c) => c.icon.equals(before.icon!),
+        CategoriesCompanion(icon: Value(after.icon)),
+      );
+    }
+  }
 
   @override
   Future<Result<void>> setArchived(String id, {required bool archived}) => guardStorage(
