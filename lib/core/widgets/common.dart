@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../result/result.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'color_swatches.dart';
 import 'entrance.dart';
 
 /// Friendly empty state with an optional call to action.
@@ -136,40 +137,12 @@ class ColorTokenPicker extends StatelessWidget {
   final ValueChanged<String> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.finanColors;
-    return Wrap(
-      spacing: Insets.sm,
-      runSpacing: Insets.sm,
-      children: [
-        for (final token in FinanColors.paletteTokens)
-          Semantics(
-            label: 'Color $token',
-            selected: token == value,
-            button: true,
-            child: InkWell(
-              onTap: () => onChanged(token),
-              borderRadius: BorderRadius.circular(Radii.md),
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: colors.token(token),
-                  borderRadius: BorderRadius.circular(Radii.md),
-                  border: Border.all(
-                    color: token == value ? colors.textPrimary : Colors.transparent,
-                    width: 2,
-                  ),
-                ),
-                child: token == value
-                    ? Icon(Icons.check, size: 18, color: colors.background)
-                    : null,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => ColorSwatches(
+    tokens: FinanColors.paletteTokens,
+    colorOf: context.finanColors.token,
+    value: value,
+    onChanged: onChanged,
+  );
 }
 
 /// Shows a non-validation failure as a snackbar. Returns field errors for

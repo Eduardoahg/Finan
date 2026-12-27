@@ -190,7 +190,7 @@ class _Brand extends StatelessWidget {
       height: 36,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: colors.income,
+        color: colors.accent,
         borderRadius: BorderRadius.circular(Radii.md),
       ),
       child: Text(

@@ -16,6 +16,8 @@ import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/presentation/account_visuals.dart';
 import '../../accounts/providers.dart';
+import '../../appearance/domain/appearance.dart';
+import '../../appearance/providers.dart';
 import '../../inbox/presentation/inbox_home_card.dart';
 import '../../insights/presentation/insights_card.dart';
 import '../../loans/domain/loan_due_alerts.dart';
@@ -32,25 +34,54 @@ import '../providers.dart';
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
 
+  /// Sections of the main column on wide screens; the rest go beside it.
+  static const _wide = {HomeSection.netWorth, HomeSection.month, HomeSection.byType};
+
+  /// Each one brings the space above it, so that an empty one takes none.
+  static Widget _section(HomeSection section, {required int order, required bool first}) {
+    final gap = first ? 0.0 : Insets.lg;
+    Widget entrance(Widget child) => Entrance(order: order, child: child);
+    Widget spaced(Widget child) => Padding(
+      padding: EdgeInsets.only(top: gap),
+      child: child,
+    );
+    return switch (section) {
+      HomeSection.netWorth => spaced(_NetWorthCard(order: order)),
+      HomeSection.month => spaced(entrance(const MonthSummaryCard())),
+      HomeSection.byType => _ByTypeCard(order: order),
+      HomeSection.inbox => entrance(InboxHomeCard(topGap: gap)),
+      HomeSection.insights => entrance(const InsightsCard()),
+      HomeSection.loanAlerts => entrance(const LoanAlertsCard()),
+      HomeSection.cardPayments => entrance(const _UpcomingPaymentsCard()),
+      HomeSection.week => entrance(const UpcomingWeekCard()),
+      HomeSection.recent => entrance(const _RecentCard()),
+    };
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < Breakpoints.medium;
     final hasAccounts = ref.watch(accountsProvider()).value?.isNotEmpty ?? true;
 
-    final left = <Widget>[
-      const _NetWorthCard(),
-      const SizedBox(height: Insets.lg),
-      const Entrance(order: 1, child: MonthSummaryCard()),
-      const _ByTypeCard(),
-    ];
-    final right = <Widget>[
-      const Entrance(order: 3, child: InboxHomeCard()),
-      const Entrance(order: 3, child: InsightsCard()),
-      const Entrance(order: 4, child: LoanAlertsCard()),
-      const Entrance(order: 4, child: _UpcomingPaymentsCard()),
-      const Entrance(order: 5, child: UpcomingWeekCard()),
-      const Entrance(order: 6, child: _RecentCard()),
+    final visible = ref.watch(appearanceSettingsProvider).visible;
+    final customize = Padding(
+      padding: const EdgeInsets.only(top: Insets.lg),
+      child: Center(
+        child: TextButton.icon(
+          onPressed: () => context.push(Routes.appearance),
+          icon: const Icon(Icons.tune, size: 18),
+          label: Text(context.l10n.homeCustomize),
+        ),
+      ),
+    );
+
+    List<Widget> column(Iterable<HomeSection> sections) => [
+      for (final (i, section) in sections.indexed)
+        KeyedSubtree(
+          key: ValueKey(section),
+          child: _section(section, order: visible.indexOf(section), first: i == 0),
+        ),
     ];
 
     return Scaffold(
@@ -101,14 +132,29 @@ class DashboardPage extends ConsumerWidget {
                       ? Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(flex: 3, child: Column(children: left)),
+                            Expanded(
+                              flex: 3,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: column(visible.where(_wide.contains)),
+                              ),
+                            ),
                             const SizedBox(width: Insets.xl),
-                            Expanded(flex: 2, child: Column(children: right)),
+                            Expanded(
+                              flex: 2,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  ...column(visible.where((s) => !_wide.contains(s))),
+                                  customize,
+                                ],
+                              ),
+                            ),
                           ],
                         )
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [...left, ...right],
+                          children: [...column(visible), customize],
                         ),
                 ),
               ],
@@ -118,7 +164,9 @@ class DashboardPage extends ConsumerWidget {
 }
 
 class _NetWorthCard extends ConsumerWidget {
-  const _NetWorthCard();
+  const _NetWorthCard({required this.order});
+
+  final int order;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -130,6 +178,7 @@ class _NetWorthCard extends ConsumerWidget {
 
     // Comes in with its data, not before.
     return Entrance(
+      order: order,
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(Insets.xl),
@@ -194,7 +243,9 @@ class _NetWorthCard extends ConsumerWidget {
 }
 
 class _ByTypeCard extends ConsumerWidget {
-  const _ByTypeCard();
+  const _ByTypeCard({required this.order});
+
+  final int order;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -204,7 +255,7 @@ class _ByTypeCard extends ConsumerWidget {
     final types = AccountType.values.where(summary.byType.containsKey).toList();
     // Comes in with its data, not before.
     return Entrance(
-      order: 2,
+      order: order,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

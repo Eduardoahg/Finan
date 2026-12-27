@@ -6,7 +6,6 @@ import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
-import '../domain/app_settings.dart';
 import '../providers.dart';
 
 class PreferencesPage extends ConsumerWidget {
@@ -67,16 +66,6 @@ class PreferencesPage extends ConsumerWidget {
                           },
                         ),
                   ],
-                ),
-                SectionLabel(context.l10n.preferencesTheme),
-                SegmentedButton<AppThemeMode>(
-                  segments: [
-                    for (final m in AppThemeMode.values)
-                      ButtonSegment(value: m, label: Text(m.label)),
-                  ],
-                  selected: {settings.themeMode},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (s) => run(repo.setThemeMode(s.first)),
                 ),
               ],
             ),

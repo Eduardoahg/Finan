@@ -218,6 +218,10 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
               ),
               if (!_isChild) ...[
                 formGap,
+                Text(context.l10n.commonColor, style: Theme.of(context).textTheme.labelSmall),
+                const SizedBox(height: Insets.sm),
+                ColorTokenPicker(value: _color, onChanged: (c) => setState(() => _color = c)),
+                formGap,
                 Text(context.l10n.categoryIcon, style: Theme.of(context).textTheme.labelSmall),
                 const SizedBox(height: Insets.sm),
                 Wrap(
@@ -226,7 +230,7 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
                   children: [
                     for (final entry in AppIcons.byKey.entries)
                       IconButton(
-                        tooltip: entry.key,
+                        tooltip: context.l10n.iconName(entry.key),
                         isSelected: _icon == entry.key,
                         style: IconButton.styleFrom(
                           backgroundColor: _icon == entry.key
@@ -241,10 +245,6 @@ class _CategoryDialogState extends ConsumerState<_CategoryDialog> {
                       ),
                   ],
                 ),
-                formGap,
-                Text(context.l10n.commonColor, style: Theme.of(context).textTheme.labelSmall),
-                const SizedBox(height: Insets.sm),
-                ColorTokenPicker(value: _color, onChanged: (c) => setState(() => _color = c)),
               ],
             ],
           ),

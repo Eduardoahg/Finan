@@ -86,6 +86,7 @@ lib/
     auth/          (Fase 4)
     sync/          (Fase 4)
     app_lock/      (Fase 4)  # PIN y biometría
+    appearance/              # color de la app y tarjetas de Inicio
     update/        (Fase 4)  # aviso de actualización
     settings/      (Fase 1+)
     inbox/         (Fase 5)  # bandeja "Pendientes de revisión"
@@ -362,7 +363,7 @@ Verificación: `supabase/tests/isolation_test.sql` (dos usuarios simulados con `
 - **Rutas** (fuera del shell, sin barra de navegación): `/welcome` (logo, "Iniciar sesión", "Crear cuenta"), `/welcome/sign-in`, `/welcome/sign-up` y `/welcome/code` (6 dígitos, reutilizada para ambos modos; reenviar usa el mismo modo). El correo y el modo viajan en `extra` de go_router, nunca en la URL; sin `extra` se vuelve a `/welcome`. Ya no existen `/more/account/email` ni `/more/account/code`. Más > Cuenta solo muestra el correo, "Cerrar sesión" y "Borrar cuenta".
 - **Iniciar sesión vs. crear cuenta**: iniciar sesión envía el OTP con `shouldCreateUser: false`; si el correo no tiene cuenta se muestra "No encontramos una cuenta con ese correo" con botón "Crear cuenta" (lleva a crear cuenta con el correo ya escrito). Crear cuenta usa `shouldCreateUser: true`; si el correo ya existía, el código igual deja entrar. Riesgo aceptado: ese mensaje revela si un correo está registrado (enumeración); se acepta por usabilidad y el límite de envíos de Supabase lo frena. Sin conexión, el envío falla con `NetworkFailure`.
 - **Aviso sin conexión**: `ConnectivityMonitor` (core, Dart puro + `Timer`) ejecuta una sonda inyectada al arrancar, cada 60 s con conexión, cada 15 s sin ella y bajo demanda (`checkNow`, al volver la app a primer plano); emite `bool` solo al cambiar. La sonda de Supabase es `from('accounts').select('id').limit(1)` con límite de 5 s: cualquier respuesta del servidor (incluso un `PostgrestException`, p. ej. sin sesión) cuenta como conexión; error de transporte o tiempo agotado, como sin conexión. No se usa `connectivity_plus`. `OfflineBanner` va arriba de toda la app (también en Bienvenida), solo con nube configurada, en color de alerta (ámbar) con icono `cloud_off` y el texto "Sin conexión. Tus datos se guardan en este dispositivo y se subirán cuando vuelva la conexión." La subida la hace el motor de sincronización (§6.2).
-- **Logo**: `assets/branding/logo_app.png` (768 px) se muestra en Bienvenida; en tema oscuro, `logo_app_dark.png`. El icono de app (Android, Windows y Web) se genera desde `assets/branding/`. La nueva paleta sigue sin definir.
+- **Logo**: `assets/branding/logo_app.png` (768 px) se muestra en Bienvenida; en tema oscuro, `logo_app_dark.png`. El icono de app (Android, Windows y Web) se genera desde `assets/branding/`. Los colores que se pueden elegir están en §8.1.
 - **`delete_my_account()`**: función `SECURITY DEFINER` (`search_path` fijo) que borra en orden de dependencias todas las filas del `auth.uid()` en las 23 tablas y luego el usuario de `auth.users`. `EXECUTE` solo para `authenticated`; sin `sub` en el JWT lanza 42501.
   - El advisor de Supabase emite el WARN 0029 (función `SECURITY DEFINER` ejecutable por `authenticated`). **Es intencional**: la cuenta se borra desde el cliente autenticado y no hay otra vía (sin `service_role` en el cliente). No "arreglarlo".
   - Al añadir una tabla sincronizable: nueva migración que reemplace `delete_my_account`, actualizar los arrays del test de aislamiento y el test de paridad.
@@ -515,11 +516,18 @@ Diseño completo: `docs/superpowers/specs/2026-12-21-phase5-part2-android-notifi
 | `outline` | `#D8D2C7` | `#363E44` | Bordes de 1 px |
 | `textPrimary` | `#1E2421` | `#E9E6E0` | |
 | `textSecondary` | `#59605B` | `#A4AAA6` | |
-| `income` / `primary` | `#1E7355` | `#63C29C` | Ingresos, acento principal |
+| `income` | `#1E7355` | `#63C29C` | Ingresos (no cambia con el acento) |
+| `accent` / `primary` | `#1E7355` | `#63C29C` | Botones, selección y foco; se elige en Apariencia |
 | `expense` | `#B0503A` | `#E9967F` | Gastos |
 | `savings` / `transfer` | `#3B587D` | `#93AED0` | Ahorros, transferencias |
 | `warning` / `loan` | `#94600F` | `#E5B562` | Alertas, préstamos |
 | `error` | `#A8322A` | `#F0A39B` | Errores de validación (distinto de gasto) |
+
+**Apariencia** (pedido del usuario, 2026-12-27; `lib/features/appearance/`, Más > Configuración > Apariencia):
+- **Color de la app**: 8 acentos (`FinanColors.accents`), cada uno con 4.5:1 como texto y como botón en claro y oscuro (test). Terracota y ámbar no se ofrecen porque significan gasto y alerta. Los colores con significado no cambian con el acento.
+- **Categorías, cuentas y metas**: 20 colores (`FinanColors.paletteTokens`), con 3:1 como mínimo sobre las tarjetas, y 54 íconos (`AppIcons`). En la base se guarda el nombre; una versión anterior muestra un color desconocido como azul pizarra y un ícono desconocido como etiqueta.
+- **Inicio**: qué tarjetas se ven y en qué orden (`HomeSection`). Desde 1024 dp cada tarjeta conserva su columna y el orden vale dentro de ella.
+- El acento y las tarjetas se guardan por dispositivo (clave `finan.appearance`, JSON validado) y no se sincronizan ni van en el respaldo. El tema claro u oscuro sigue en `user_settings` y sí se sincroniza.
 
 Superficies planas con borde de 1 px y elevación mínima (0–1). Radios 12/16. Sin degradados.
 

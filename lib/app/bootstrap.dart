@@ -10,6 +10,8 @@ import '../core/supabase/supabase_bootstrap.dart';
 import '../core/supabase/supabase_config.dart';
 import '../features/app_lock/data/secure_lock_store.dart';
 import '../features/app_lock/providers.dart';
+import '../features/appearance/data/appearance_store.dart';
+import '../features/appearance/providers.dart';
 import '../features/recurring/providers.dart';
 import '../l10n/l10n.dart';
 import 'app_start.dart';
@@ -34,6 +36,7 @@ Future<void> bootstrap() async {
   Future<CloudStart> start() => initSupabase(SupabaseConfig.fromEnvironment);
   final store = FlutterSecureKeyValueStore();
   final lock = await SecureLockStore(store).read();
+  final appearance = await AppearanceStore(store).read();
   final privacy = await DevicePrivacyStore(store).read();
   if (privacy.contains(PrivacyFlag.blockScreenshots)) {
     await const ScreenshotGuard().setBlocked(blocked: true);
@@ -44,6 +47,7 @@ Future<void> bootstrap() async {
       retry: start,
       overrides: [
         initialLockProvider.overrideWithValue(lock),
+        initialAppearanceProvider.overrideWithValue(appearance),
         initialPrivacyProvider.overrideWithValue(privacy),
         systemNotificationPluginProvider.overrideWithValue(createSystemNotificationPlugin()),
       ],

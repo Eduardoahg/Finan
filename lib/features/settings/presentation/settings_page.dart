@@ -41,6 +41,12 @@ class SettingsPage extends ConsumerWidget {
         route: Routes.preferences,
       ),
       MoreTile(
+        icon: Icons.palette_outlined,
+        title: l10n.appearanceTitle,
+        subtitle: l10n.appearanceMoreSubtitle,
+        route: Routes.appearance,
+      ),
+      MoreTile(
         icon: Icons.currency_exchange,
         title: l10n.exchangeRatesTitle,
         subtitle: l10n.exchangeRatesMoreSubtitle,

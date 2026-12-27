@@ -30,19 +30,28 @@ abstract final class Breakpoints {
 }
 
 abstract final class AppTheme {
-  static ThemeData light() => _build(Brightness.light, FinanColors.light);
-  static ThemeData dark() => _build(Brightness.dark, FinanColors.dark);
+  static ThemeData light({String accent = FinanColors.defaultAccent}) => _build(
+    Brightness.light,
+    FinanColors.light.withAccent(accent),
+    inverse: FinanColors.dark.withAccent(accent),
+  );
 
-  static ThemeData _build(Brightness brightness, FinanColors c) {
+  static ThemeData dark({String accent = FinanColors.defaultAccent}) => _build(
+    Brightness.dark,
+    FinanColors.dark.withAccent(accent),
+    inverse: FinanColors.light.withAccent(accent),
+  );
+
+  static ThemeData _build(Brightness brightness, FinanColors c, {required FinanColors inverse}) {
     final isDark = brightness == Brightness.dark;
     final scheme =
         ColorScheme.fromSeed(
-          seedColor: c.income,
+          seedColor: c.accent,
           brightness: brightness,
           dynamicSchemeVariant: DynamicSchemeVariant.neutral,
         ).copyWith(
-          primary: c.income,
-          onPrimary: isDark ? const Color(0xFF0F2A20) : Colors.white,
+          primary: c.accent,
+          onPrimary: isDark ? Color.lerp(c.accent, Colors.black, 0.8) : Colors.white,
           secondary: c.transfer,
           onSecondary: isDark ? const Color(0xFF14202E) : Colors.white,
           tertiary: c.warning,
@@ -110,7 +119,7 @@ abstract final class AppTheme {
         fillColor: c.surface,
         border: border,
         enabledBorder: border,
-        focusedBorder: border.copyWith(borderSide: BorderSide(color: c.income, width: 1.5)),
+        focusedBorder: border.copyWith(borderSide: BorderSide(color: c.accent, width: 1.5)),
         errorBorder: border.copyWith(borderSide: BorderSide(color: c.error)),
         focusedErrorBorder: border.copyWith(borderSide: BorderSide(color: c.error, width: 1.5)),
         contentPadding: const EdgeInsets.symmetric(horizontal: Insets.lg, vertical: Insets.md),
@@ -133,9 +142,9 @@ abstract final class AppTheme {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.md)),
         ),
       ),
-      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: c.income)),
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: c.accent)),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: c.income,
+        backgroundColor: c.accent,
         foregroundColor: scheme.onPrimary,
         elevation: 1,
         focusElevation: 1,
@@ -146,14 +155,14 @@ abstract final class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: c.surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: c.income.withValues(alpha: isDark ? 0.22 : 0.14),
+        indicatorColor: c.accent.withValues(alpha: isDark ? 0.22 : 0.14),
         elevation: 0,
         height: 68,
         labelTextStyle: WidgetStatePropertyAll(textTheme.labelMedium),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: c.surface,
-        indicatorColor: c.income.withValues(alpha: isDark ? 0.22 : 0.14),
+        indicatorColor: c.accent.withValues(alpha: isDark ? 0.22 : 0.14),
         selectedIconTheme: IconThemeData(color: c.textPrimary),
         unselectedIconTheme: IconThemeData(color: c.textSecondary),
         selectedLabelTextStyle: textTheme.labelLarge,
@@ -161,14 +170,14 @@ abstract final class AppTheme {
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
-          selectedBackgroundColor: c.income.withValues(alpha: isDark ? 0.22 : 0.14),
+          selectedBackgroundColor: c.accent.withValues(alpha: isDark ? 0.22 : 0.14),
           selectedForegroundColor: c.textPrimary,
           side: BorderSide(color: c.outline),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: c.surface,
-        selectedColor: c.income.withValues(alpha: isDark ? 0.22 : 0.14),
+        selectedColor: c.accent.withValues(alpha: isDark ? 0.22 : 0.14),
         side: BorderSide(color: c.outline),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.sm)),
       ),
@@ -183,7 +192,7 @@ abstract final class AppTheme {
         contentTextStyle: textTheme.bodyMedium?.copyWith(
           color: isDark ? const Color(0xFF1E2421) : const Color(0xFFF6F4EF),
         ),
-        actionTextColor: isDark ? FinanColors.light.income : FinanColors.dark.income,
+        actionTextColor: inverse.accent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.md)),
       ),
       bottomSheetTheme: BottomSheetThemeData(

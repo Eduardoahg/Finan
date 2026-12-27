@@ -6,6 +6,7 @@ import '../features/accounts/presentation/account_detail_page.dart';
 import '../features/accounts/presentation/account_form_page.dart';
 import '../features/accounts/presentation/accounts_page.dart';
 import '../features/app_lock/presentation/security_page.dart';
+import '../features/appearance/presentation/appearance_page.dart';
 import '../features/auth/domain/auth_mode.dart';
 import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/account_page.dart';
@@ -97,6 +98,7 @@ abstract final class Routes {
   static const newIncomeSource = '/more/income-sources/new';
   static String editIncomeSource(String id) => '/more/income-sources/$id';
   static const preferences = '/more/preferences';
+  static const appearance = '/more/appearance';
   static const exchangeRates = '/more/exchange-rates';
   static const userAccount = '/more/account';
   static const security = '/more/security';
@@ -466,6 +468,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'preferences',
                     builder: (context, state) => const PreferencesPage(),
                   ),
+                  GoRoute(path: 'appearance', builder: (context, state) => const AppearancePage()),
                   GoRoute(
                     path: 'exchange-rates',
                     builder: (context, state) => const ExchangeRatesPage(),

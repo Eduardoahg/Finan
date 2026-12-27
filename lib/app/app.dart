@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
 import '../features/app_lock/presentation/app_lock_gate.dart';
+import '../features/appearance/providers.dart';
 import '../features/auth/presentation/offline_banner.dart';
 import '../features/inbox/presentation/notification_runner.dart';
 import '../features/inbox/presentation/share_runner.dart';
@@ -39,13 +40,14 @@ class FinanApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    final accent = ref.watch(appearanceSettingsProvider.select((look) => look.accent));
     final mode = ref.watch(appSettingsProvider).value?.themeMode ?? AppThemeMode.system;
     return MaterialApp.router(
       scaffoldMessengerKey: rootScaffoldMessengerKey,
       title: 'Finan',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: AppTheme.light(accent: accent),
+      darkTheme: AppTheme.dark(accent: accent),
       themeMode: switch (mode) {
         AppThemeMode.system => ThemeMode.system,
         AppThemeMode.light => ThemeMode.light,

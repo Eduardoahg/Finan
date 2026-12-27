@@ -58,7 +58,7 @@ Si una decisión contradice esos documentos, se actualiza el documento primero.
 
 - Fintech sereno y humano. Prohibido: degradados morados/cian, neón, glassmorphism, sombras pesadas, emojis decorativos en títulos.
 - Usar solo los tokens de `lib/core/theme/` (colores semánticos, espaciado, radios). Nada de colores hex sueltos en widgets.
-- Semántica de color: verde bosque = ingreso/acento; terracota = gasto; azul pizarra = ahorro/transferencia; ámbar = alertas/préstamos. El color nunca es el único indicador (signo, icono o texto).
+- Semántica de color: verde bosque = ingreso (y acento por defecto; el acento se elige en Apariencia y no cambia el significado de los demás); terracota = gasto; azul pizarra = ahorro/transferencia; ámbar = alertas/préstamos. El color nunca es el único indicador (signo, icono o texto).
 - Montos siempre con `FontFeature.tabularFigures()` (estilo `AppTextStyles.amount*`). Contraste WCAG AA mínimo.
 - Responsivo: < 600 dp `NavigationBar` inferior; 600–1023 dp `NavigationRail`; ≥ 1024 dp barra lateral + paneles lista/detalle.
 - Modo privacidad: todo monto se renderiza mediante `AmountText`, que respeta el flag de ocultar saldos.

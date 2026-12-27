@@ -6965,8 +6965,110 @@ abstract class AppLocalizations {
   /// No description provided for @preferencesMoreSubtitle.
   ///
   /// In es, this message translates to:
-  /// **'Moneda base, monedas y tema'**
+  /// **'Moneda base y otras monedas'**
   String get preferencesMoreSubtitle;
+
+  /// No description provided for @appearanceTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Apariencia'**
+  String get appearanceTitle;
+
+  /// No description provided for @appearanceMoreSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tema, color de la app y tarjetas de Inicio'**
+  String get appearanceMoreSubtitle;
+
+  /// No description provided for @appearanceAccent.
+  ///
+  /// In es, this message translates to:
+  /// **'Color de la app'**
+  String get appearanceAccent;
+
+  /// No description provided for @appearanceAccentHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambia botones y selecciones. Los ingresos siguen en verde y los gastos en terracota.'**
+  String get appearanceAccentHelp;
+
+  /// No description provided for @appearanceHome.
+  ///
+  /// In es, this message translates to:
+  /// **'Tarjetas de Inicio'**
+  String get appearanceHome;
+
+  /// No description provided for @appearanceHomeHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Marca las que quieres ver y usa las flechas para ordenarlas. Algunas solo salen cuando tienen algo que mostrar. En pantallas anchas se reparten en dos columnas.'**
+  String get appearanceHomeHelp;
+
+  /// No description provided for @appearanceReset.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver a lo original'**
+  String get appearanceReset;
+
+  /// No description provided for @homeSectionMonth.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen del mes'**
+  String get homeSectionMonth;
+
+  /// No description provided for @homeSectionByType.
+  ///
+  /// In es, this message translates to:
+  /// **'Por tipo de cuenta'**
+  String get homeSectionByType;
+
+  /// No description provided for @homeSectionInbox.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendientes de revisión'**
+  String get homeSectionInbox;
+
+  /// No description provided for @homeSectionLoanAlerts.
+  ///
+  /// In es, this message translates to:
+  /// **'Avisos de préstamos y ahorros'**
+  String get homeSectionLoanAlerts;
+
+  /// No description provided for @homeSectionLoanAlertsHidden.
+  ///
+  /// In es, this message translates to:
+  /// **'Las cuotas vencidas ya no saldrán en Inicio. Míralas en Préstamos.'**
+  String get homeSectionLoanAlertsHidden;
+
+  /// No description provided for @homeSectionUp.
+  ///
+  /// In es, this message translates to:
+  /// **'Subir {name}'**
+  String homeSectionUp(String name);
+
+  /// No description provided for @homeSectionDown.
+  ///
+  /// In es, this message translates to:
+  /// **'Bajar {name}'**
+  String homeSectionDown(String name);
+
+  /// No description provided for @homeCustomize.
+  ///
+  /// In es, this message translates to:
+  /// **'Personalizar Inicio'**
+  String get homeCustomize;
+
+  /// No description provided for @colorName.
+  ///
+  /// In es, this message translates to:
+  /// **'{token, select, forest{Verde bosque} sage{Salvia} olive{Oliva} mint{Menta} teal{Verde azulado} ocean{Azul océano} slate{Azul pizarra} indigo{Índigo} lavender{Lavanda} plum{Ciruela} berry{Frambuesa} rose{Rosa} wine{Vino} terracotta{Terracota} orange{Naranja} amber{Ámbar} mustard{Mostaza} sand{Arena} coffee{Café} graphite{Grafito} other{Color}}'**
+  String colorName(String token);
+
+  /// No description provided for @iconName.
+  ///
+  /// In es, this message translates to:
+  /// **'{icon, select, restaurant{Restaurante} home{Casa} bolt{Electricidad} car{Carro} health{Salud} school{Estudios} leisure{Entretenimiento} shopping{Compras} bank{Banco} more{Otros} work{Trabajo} store{Negocio} trending{Inversión} refund{Reembolso} gift{Regalo} pets{Mascotas} family{Familia} travel{Viajes} phone{Teléfono} sport{Ejercicio} cafe{Cafetería} groceries{Supermercado} fastfood{Comida rápida} bar{Bebidas} fuel{Combustible} bus{Transporte público} taxi{Taxi} motorcycle{Motor} parking{Parqueo} repair{Reparaciones} water{Agua} internet{Internet} tv{Televisión} music{Música} games{Videojuegos} movie{Cine} book{Libros} computer{Computadora} clothes{Ropa} beauty{Peluquería} medicine{Medicinas} baby{Bebé} savings{Ahorro} card{Tarjeta} cash{Efectivo} tax{Impuestos} insurance{Seguro} donation{Donaciones} church{Iglesia} beach{Playa} hotel{Hotel} cleaning{Limpieza} garden{Jardín} party{Fiesta} other{Ícono}}'**
+  String iconName(String icon);
 
   /// No description provided for @exchangeRatesTitle.
   ///

@@ -3930,7 +3930,149 @@ class AppLocalizationsEs extends AppLocalizations {
   String get preferencesTitle => 'Preferencias';
 
   @override
-  String get preferencesMoreSubtitle => 'Moneda base, monedas y tema';
+  String get preferencesMoreSubtitle => 'Moneda base y otras monedas';
+
+  @override
+  String get appearanceTitle => 'Apariencia';
+
+  @override
+  String get appearanceMoreSubtitle => 'Tema, color de la app y tarjetas de Inicio';
+
+  @override
+  String get appearanceAccent => 'Color de la app';
+
+  @override
+  String get appearanceAccentHelp =>
+      'Cambia botones y selecciones. Los ingresos siguen en verde y los gastos en terracota.';
+
+  @override
+  String get appearanceHome => 'Tarjetas de Inicio';
+
+  @override
+  String get appearanceHomeHelp =>
+      'Marca las que quieres ver y usa las flechas para ordenarlas. Algunas solo salen cuando tienen algo que mostrar. En pantallas anchas se reparten en dos columnas.';
+
+  @override
+  String get appearanceReset => 'Volver a lo original';
+
+  @override
+  String get homeSectionMonth => 'Resumen del mes';
+
+  @override
+  String get homeSectionByType => 'Por tipo de cuenta';
+
+  @override
+  String get homeSectionInbox => 'Pendientes de revisión';
+
+  @override
+  String get homeSectionLoanAlerts => 'Avisos de préstamos y ahorros';
+
+  @override
+  String get homeSectionLoanAlertsHidden =>
+      'Las cuotas vencidas ya no saldrán en Inicio. Míralas en Préstamos.';
+
+  @override
+  String homeSectionUp(String name) {
+    return 'Subir $name';
+  }
+
+  @override
+  String homeSectionDown(String name) {
+    return 'Bajar $name';
+  }
+
+  @override
+  String get homeCustomize => 'Personalizar Inicio';
+
+  @override
+  String colorName(String token) {
+    String _temp0 = intl.Intl.selectLogic(token, {
+      'forest': 'Verde bosque',
+      'sage': 'Salvia',
+      'olive': 'Oliva',
+      'mint': 'Menta',
+      'teal': 'Verde azulado',
+      'ocean': 'Azul océano',
+      'slate': 'Azul pizarra',
+      'indigo': 'Índigo',
+      'lavender': 'Lavanda',
+      'plum': 'Ciruela',
+      'berry': 'Frambuesa',
+      'rose': 'Rosa',
+      'wine': 'Vino',
+      'terracotta': 'Terracota',
+      'orange': 'Naranja',
+      'amber': 'Ámbar',
+      'mustard': 'Mostaza',
+      'sand': 'Arena',
+      'coffee': 'Café',
+      'graphite': 'Grafito',
+      'other': 'Color',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String iconName(String icon) {
+    String _temp0 = intl.Intl.selectLogic(icon, {
+      'restaurant': 'Restaurante',
+      'home': 'Casa',
+      'bolt': 'Electricidad',
+      'car': 'Carro',
+      'health': 'Salud',
+      'school': 'Estudios',
+      'leisure': 'Entretenimiento',
+      'shopping': 'Compras',
+      'bank': 'Banco',
+      'more': 'Otros',
+      'work': 'Trabajo',
+      'store': 'Negocio',
+      'trending': 'Inversión',
+      'refund': 'Reembolso',
+      'gift': 'Regalo',
+      'pets': 'Mascotas',
+      'family': 'Familia',
+      'travel': 'Viajes',
+      'phone': 'Teléfono',
+      'sport': 'Ejercicio',
+      'cafe': 'Cafetería',
+      'groceries': 'Supermercado',
+      'fastfood': 'Comida rápida',
+      'bar': 'Bebidas',
+      'fuel': 'Combustible',
+      'bus': 'Transporte público',
+      'taxi': 'Taxi',
+      'motorcycle': 'Motor',
+      'parking': 'Parqueo',
+      'repair': 'Reparaciones',
+      'water': 'Agua',
+      'internet': 'Internet',
+      'tv': 'Televisión',
+      'music': 'Música',
+      'games': 'Videojuegos',
+      'movie': 'Cine',
+      'book': 'Libros',
+      'computer': 'Computadora',
+      'clothes': 'Ropa',
+      'beauty': 'Peluquería',
+      'medicine': 'Medicinas',
+      'baby': 'Bebé',
+      'savings': 'Ahorro',
+      'card': 'Tarjeta',
+      'cash': 'Efectivo',
+      'tax': 'Impuestos',
+      'insurance': 'Seguro',
+      'donation': 'Donaciones',
+      'church': 'Iglesia',
+      'beach': 'Playa',
+      'hotel': 'Hotel',
+      'cleaning': 'Limpieza',
+      'garden': 'Jardín',
+      'party': 'Fiesta',
+      'other': 'Ícono',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get exchangeRatesTitle => 'Tasas de cambio';
