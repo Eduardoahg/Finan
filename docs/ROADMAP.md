@@ -126,7 +126,7 @@ Pedido por el usuario el 2026-12-27, fuera de las fases: animaciones breves para
 
 ## Transversal — Apariencia
 
-Pedido por el usuario el 2026-12-27 para la 0.9.10, fuera de las fases: 20 colores y 54 íconos, color de la app a elegir y tarjetas de Inicio que se ocultan y se ordenan. Sin paquetes nuevos ni cambios en la base de datos o Supabase. Reglas en `docs/ARCHITECTURE.md` §8.1.
+Pedido por el usuario el 2026-12-27, fuera de las fases (0.9.10): 20 colores y 54 íconos, color de la app a elegir y tarjetas de Inicio que se ocultan y se ordenan. Sin paquetes nuevos ni cambios en la base de datos o Supabase. Reglas en `docs/ARCHITECTURE.md` §8.1.
 
 ## Fase 5 — Captura de movimientos con bandeja de revisión
 
