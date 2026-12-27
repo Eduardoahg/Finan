@@ -19,6 +19,16 @@ abstract final class Motion {
   /// Whether the system asks for no animations.
   static bool isOff(BuildContext context) => MediaQuery.disableAnimationsOf(context);
 
+  /// Runs [start] once the first frames are out. They are the slow ones: a
+  /// clock that starts with them has run out before anything is seen.
+  static void afterFirstFrames(VoidCallback start, {int frames = 2}) {
+    WidgetsBinding.instance
+      ..addPostFrameCallback(
+        (_) => frames > 1 ? afterFirstFrames(start, frames: frames - 1) : start(),
+      )
+      ..scheduleFrame();
+  }
+
   /// [duration], or none when the system asks for no animations.
   static Duration of(BuildContext context, Duration duration) =>
       isOff(context) ? Duration.zero : duration;

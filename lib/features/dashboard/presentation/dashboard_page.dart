@@ -39,10 +39,10 @@ class DashboardPage extends ConsumerWidget {
     final hasAccounts = ref.watch(accountsProvider()).value?.isNotEmpty ?? true;
 
     final left = <Widget>[
-      const Entrance(child: _NetWorthCard()),
+      const _NetWorthCard(),
       const SizedBox(height: Insets.lg),
       const Entrance(order: 1, child: MonthSummaryCard()),
-      const Entrance(order: 2, child: _ByTypeCard()),
+      const _ByTypeCard(),
     ];
     final right = <Widget>[
       const Entrance(order: 3, child: InboxHomeCard()),
@@ -128,58 +128,65 @@ class _NetWorthCard extends ConsumerWidget {
     if (summary == null) return const SizedBox(height: 160);
     final base = summary.baseCurrency;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(Insets.xl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(context.l10n.dashboardNetWorth, style: text.labelSmall),
-            const SizedBox(height: Insets.xs),
-            CountingAmount(
-              summary.netMinor,
-              base,
-              style: AppTextStyles.amountHero,
-              textAlign: TextAlign.start,
-            ),
-            const SizedBox(height: Insets.lg),
-            Wrap(
-              spacing: Insets.xxl,
-              runSpacing: Insets.md,
-              children: [
-                _Metric(
-                  context.l10n.dashboardAssets,
-                  CountingAmount(summary.assetsMinor, base, textAlign: TextAlign.start),
-                ),
-                _Metric(
-                  context.l10n.dashboardLiabilities,
-                  CountingAmount(summary.liabilitiesMinor.abs(), base, textAlign: TextAlign.start),
-                ),
-              ],
-            ),
-            if (summary.missingRates.isNotEmpty) ...[
+    // Comes in with its data, not before.
+    return Entrance(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(Insets.xl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(context.l10n.dashboardNetWorth, style: text.labelSmall),
+              const SizedBox(height: Insets.xs),
+              CountingAmount(
+                summary.netMinor,
+                base,
+                style: AppTextStyles.amountHero,
+                textAlign: TextAlign.start,
+              ),
               const SizedBox(height: Insets.lg),
-              InkWell(
-                borderRadius: BorderRadius.circular(Radii.sm),
-                onTap: () => context.push(Routes.exchangeRates),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: Insets.xs),
-                  child: Row(
-                    children: [
-                      Icon(Icons.warning_amber_rounded, size: 18, color: colors.warning),
-                      const SizedBox(width: Insets.sm),
-                      Expanded(
-                        child: Text(
-                          context.l10n.dashboardMissingRates(summary.missingRates.join(', ')),
-                          style: text.bodySmall,
+              Wrap(
+                spacing: Insets.xxl,
+                runSpacing: Insets.md,
+                children: [
+                  _Metric(
+                    context.l10n.dashboardAssets,
+                    CountingAmount(summary.assetsMinor, base, textAlign: TextAlign.start),
+                  ),
+                  _Metric(
+                    context.l10n.dashboardLiabilities,
+                    CountingAmount(
+                      summary.liabilitiesMinor.abs(),
+                      base,
+                      textAlign: TextAlign.start,
+                    ),
+                  ),
+                ],
+              ),
+              if (summary.missingRates.isNotEmpty) ...[
+                const SizedBox(height: Insets.lg),
+                InkWell(
+                  borderRadius: BorderRadius.circular(Radii.sm),
+                  onTap: () => context.push(Routes.exchangeRates),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Insets.xs),
+                    child: Row(
+                      children: [
+                        Icon(Icons.warning_amber_rounded, size: 18, color: colors.warning),
+                        const SizedBox(width: Insets.sm),
+                        Expanded(
+                          child: Text(
+                            context.l10n.dashboardMissingRates(summary.missingRates.join(', ')),
+                            style: text.bodySmall,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -195,30 +202,34 @@ class _ByTypeCard extends ConsumerWidget {
     final colors = context.finanColors;
     if (summary == null || summary.byType.isEmpty) return const SizedBox.shrink();
     final types = AccountType.values.where(summary.byType.containsKey).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionLabel(context.l10n.dashboardByType(summary.baseCurrency)),
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (var i = 0; i < types.length; i++) ...[
-                if (i > 0) const Divider(indent: 56),
-                ListTile(
-                  leading: Icon(accountTypeIcon(types[i]), color: colors.textSecondary),
-                  title: Text(types[i].groupLabel),
-                  trailing: AmountText(summary.byType[types[i]]!, summary.baseCurrency),
-                  // Accounts never lists the accounts of loans.
-                  onTap: () => types[i].isLoan
-                      ? context.push(Routes.loans)
-                      : StatefulNavigationShell.maybeOf(context)?.goBranch(2),
-                ),
+    // Comes in with its data, not before.
+    return Entrance(
+      order: 2,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionLabel(context.l10n.dashboardByType(summary.baseCurrency)),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var i = 0; i < types.length; i++) ...[
+                  if (i > 0) const Divider(indent: 56),
+                  ListTile(
+                    leading: Icon(accountTypeIcon(types[i]), color: colors.textSecondary),
+                    title: Text(types[i].groupLabel),
+                    trailing: AmountText(summary.byType[types[i]]!, summary.baseCurrency),
+                    // Accounts never lists the accounts of loans.
+                    onTap: () => types[i].isLoan
+                        ? context.push(Routes.loans)
+                        : StatefulNavigationShell.maybeOf(context)?.goBranch(2),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

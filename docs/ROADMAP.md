@@ -122,7 +122,7 @@ Pedido por el usuario el 2026-12-22 para la 0.9.0, fuera de las fases: una guía
 
 ## Transversal — Animaciones
 
-Pedido por el usuario el 2026-12-27, fuera de las fases: animaciones breves para mejorar la estética, sin paquetes nuevos. Reglas en `docs/ARCHITECTURE.md` §8.5. Falta verlas en un teléfono y en Windows.
+Pedido por el usuario el 2026-12-27, fuera de las fases: animaciones breves para mejorar la estética, sin paquetes nuevos. Reglas en `docs/ARCHITECTURE.md` §8.5. Revisadas en el emulador de Android; falta verlas en un teléfono y en Windows.
 
 ## Fase 5 — Captura de movimientos con bandeja de revisión
 

@@ -525,6 +525,7 @@ Inter empaquetada. Escala: Display 32, Title 22/18, Body 15/14, Label 13/12. Tod
 - Duraciones y curva solo desde `Motion` (`lib/core/theme/motion.dart`): 180 ms al cambiar de pestaña, 260 ms para páginas y tarjetas, 600 ms para barras y montos. Sin rebotes ni efectos en bucle.
 - Piezas: `Entrance` (aparece una vez), `Growing` y `GrowingProgressBar` (barras y gráfica mensual), `CountingAmount` (saldos), `TabFade` (pestañas) y `FadeRisePageTransitionsBuilder` (páginas en Windows y Linux; Android, iOS y macOS conservan la suya).
 - `CountingAmount` interpola en enteros con `BigInt` y muestra el primer valor tal cual: abrir una pantalla nunca enseña un saldo falso.
+- El reloj de una entrada arranca después de los primeros cuadros (`Motion.afterFirstFrames`): son los lentos, y si no la animación termina antes de verse. Las pestañas parten de semitransparente, nunca de vacío.
 - Si el sistema pide quitar animaciones, las piezas propias muestran el resultado final. Los lectores de pantalla no leen los montos intermedios. Todo se puede tocar desde el primer cuadro.
 
 ## 9. Respaldo e importación (Fase 2)

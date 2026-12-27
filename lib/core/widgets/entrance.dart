@@ -25,6 +25,7 @@ class _EntranceState extends State<Entrance> with SingleTickerProviderStateMixin
 
   late final AnimationController _controller;
   late final Animation<double> _progress;
+  bool _started = false;
 
   @override
   void initState() {
@@ -44,8 +45,11 @@ class _EntranceState extends State<Entrance> with SingleTickerProviderStateMixin
     super.didChangeDependencies();
     if (Motion.isOff(context)) {
       _controller.value = 1;
-    } else if (_controller.isDismissed) {
-      _controller.forward();
+    } else if (!_started) {
+      _started = true;
+      Motion.afterFirstFrames(() {
+        if (mounted && _controller.isDismissed) _controller.forward();
+      });
     }
   }
 

@@ -136,7 +136,8 @@ void main() {
     expect(opacityOf(tester, fade), 1);
     await tester.enterText(find.byType(TextField), 'hola');
     await show(tester, const TabFade(index: 1, child: field));
-    expect(opacityOf(tester, fade), 0);
+    // Dimmed, never empty.
+    expect(opacityOf(tester, fade), 0.35);
     await tester.pumpAndSettle();
     expect(opacityOf(tester, fade), 1);
     expect(find.text('hola'), findsOneWidget);

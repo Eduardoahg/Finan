@@ -15,12 +15,19 @@ class TabFade extends StatefulWidget {
 
 class _TabFadeState extends State<TabFade> with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(vsync: this, duration: Motion.quick, value: 1);
-  late final _opacity = _controller.drive(CurveTween(curve: Motion.curve));
+  // Never from zero: a tab that takes long to build would flash empty.
+  late final _opacity = _controller.drive(
+    Tween<double>(begin: 0.35, end: 1).chain(CurveTween(curve: Motion.curve)),
+  );
 
   @override
   void didUpdateWidget(TabFade old) {
     super.didUpdateWidget(old);
-    if (old.index != widget.index && !Motion.isOff(context)) _controller.forward(from: 0);
+    if (old.index == widget.index || Motion.isOff(context)) return;
+    _controller.value = 0;
+    Motion.afterFirstFrames(() {
+      if (mounted) _controller.forward();
+    });
   }
 
   @override
