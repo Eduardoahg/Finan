@@ -63,24 +63,31 @@ class DriftSettingsRepository implements SettingsRepository {
     );
   }
 
+  /// Whether [table] has a row that is not deleted.
+  Future<bool> _hasLive(TableInfo<Table, dynamic> table, Column<int> deletedAt) async {
+    final query = _db.selectOnly(table)
+      ..addColumns([deletedAt])
+      ..where(deletedAt.isNull())
+      ..limit(1);
+    return (await query.get()).isNotEmpty;
+  }
+
   @override
   Future<Result<void>> setBaseCurrency(String code) => guardStorage('settings.base', () async {
     if (!Currency.isSupported(code)) {
       return const Err(ValidationFailure({'baseCurrency': 'Moneda no soportada'}));
     }
-    final t = _db.transactions;
-    final countExp = t.id.count();
-    final count =
-        await (_db.selectOnly(t)
-              ..addColumns([countExp])
-              ..where(t.deletedAt.isNull()))
-            .map((row) => row.read(countExp))
-            .getSingle();
-    if ((count ?? 0) > 0) {
-      return const Err(
+    final inUse = [
+      if (await _hasLive(_db.transactions, _db.transactions.deletedAt)) 'movimientos',
+      if (await _hasLive(_db.loans, _db.loans.deletedAt)) 'préstamos',
+      if (await _hasLive(_db.onlinePurchases, _db.onlinePurchases.deletedAt)) 'compras en línea',
+      if (await _hasLive(_db.recurringRules, _db.recurringRules.deletedAt)) 'recurrencias',
+    ];
+    if (inUse.isNotEmpty) {
+      return Err(
         ValidationFailure({
           'baseCurrency':
-              'Ya tienes movimientos registrados. '
+              'Ya tienes datos registrados: ${inUse.join(', ')}. '
               'Cambiar la moneda base estará disponible en una versión futura',
         }),
       );
