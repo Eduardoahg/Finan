@@ -23,7 +23,7 @@ Los recordatorios de 15/25/30/45 días no cambian y siguen a las 09:00.
 - Regla automática ya registrada hoy: el aviso de hoy se mantiene si su hora no ha pasado, incluso si era la última ocurrencia. Si no, crear una regla que empieza hoy y abrir la app dejaría la prueba sin aviso.
 - El movimiento original de "Hacer recurrente" no avisa: ya lo registró el usuario.
 - Sin montos en el texto: solo nombre y fecha.
-- Android usa alarmas inexactas (sin permiso de alarmas exactas): el sistema puede retrasar el aviso. Windows avisa a la hora indicada. En Web no hay avisos con la pestaña cerrada.
+- Android usa alarmas inexactas (sin permiso de alarmas exactas): el sistema puede retrasar el aviso hasta una hora si se programó con días de antelación (visto en el emulador: `window=+1h`); el campo de la hora lo dice. Windows avisa a la hora indicada. En Web no hay avisos con la pestaña cerrada.
 
 ## Sincronización
 

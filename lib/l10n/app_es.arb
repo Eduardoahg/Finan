@@ -186,7 +186,7 @@
   "recurringLastDay": "Último día del mes",
   "recurringFieldStart": "Inicio",
   "recurringFieldNoticeTime": "Hora del aviso (opcional)",
-  "recurringNoticeTimeHelper": "Sin hora, el aviso sale a las {time}. El movimiento se registra por fecha.",
+  "recurringNoticeTimeHelper": "Sin hora, el aviso sale a las {time}. En Android puede llegar hasta una hora tarde. El movimiento se registra por fecha.",
   "@recurringNoticeTimeHelper": {"placeholders": {"time": {"type": "String"}}},
   "recurringNoticeTimeClear": "Quitar la hora",
   "recurringNoticesBlockedTitle": "Los avisos están desactivados",

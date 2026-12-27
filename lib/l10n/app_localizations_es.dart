@@ -557,7 +557,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String recurringNoticeTimeHelper(String time) {
-    return 'Sin hora, el aviso sale a las $time. El movimiento se registra por fecha.';
+    return 'Sin hora, el aviso sale a las $time. En Android puede llegar hasta una hora tarde. El movimiento se registra por fecha.';
   }
 
   @override

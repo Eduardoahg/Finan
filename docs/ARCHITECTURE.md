@@ -273,7 +273,7 @@ Estado: la parte 1 (servidor y cuentas) está fusionada en main (2026-12-13). La
   | `lock_rls_auto_enable` | `20261213000510` | `20261213211914` |
 | `server_now` | `20261215000100` | aplicada el 2026-12-19; la versión del servidor se ve en el panel (se corresponde por nombre) |
 | `bug_reports` | `20261222000100` | `20261222040530` (aplicada el 2026-12-22; prueba `supabase/tests/bug_report_test.sql` en verde; los avisos de Supabase sobre RLS sin políticas y función `security definer` ejecutable por `anon` son a propósito) |
-| `recurring_notice_minute` | `20261227000100` | **pendiente de aplicar**; va antes de publicar una versión con el esquema v10 |
+| `recurring_notice_minute` | `20261227000100` | `20261227021154` (aplicada el 2026-12-26, antes de publicar la 0.9.5; una versión anterior no borra la hora guardada) |
 
   Si se adopta la CLI de Supabase más adelante, hay que alinear el historial con `supabase migration repair`.
 - Cliente: `SUPABASE_URL` y `SUPABASE_ANON_KEY` vía `--dart-define-from-file=env/dev.json` (`env/*.json` ignorados; `env/example.json` versionado con claves vacías). Con alguno vacío (`cloudEnabled == false`), la app arranca en Modo Solo Local, sin puerta de entrada, sin aviso de conexión, sin sección Cuenta ni rutas `/welcome`; ese modo queda solo para desarrollo y tests. Pasos de configuración: `docs/SUPABASE_SETUP.md`.

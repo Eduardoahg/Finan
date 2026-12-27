@@ -1049,7 +1049,7 @@ abstract class AppLocalizations {
   /// No description provided for @recurringNoticeTimeHelper.
   ///
   /// In es, this message translates to:
-  /// **'Sin hora, el aviso sale a las {time}. El movimiento se registra por fecha.'**
+  /// **'Sin hora, el aviso sale a las {time}. En Android puede llegar hasta una hora tarde. El movimiento se registra por fecha.'**
   String recurringNoticeTimeHelper(String time);
 
   /// No description provided for @recurringNoticeTimeClear.
