@@ -79,20 +79,39 @@ class DriftCategoryRepository implements CategoryRepository {
   });
 
   @override
-  Future<Result<void>> setArchived(String id, {required bool archived}) =>
-      guardStorage('category.archive', () async {
-        final now = _clock.nowUtcMs();
-        // Archiving a parent also archives its subcategories.
-        final count =
-            await (_db.update(_db.categories)
-                  ..where((c) => c.deletedAt.isNull() & (c.id.equals(id) | c.parentId.equals(id))))
-                .write(
-                  CategoriesCompanion(
-                    isArchived: Value(archived),
-                    updatedAt: Value(now),
-                    syncState: const Value(1),
-                  ),
-                );
-        return count == 0 ? const Err(NotFoundFailure()) : const Ok(null);
-      });
+  Future<Result<void>> setArchived(String id, {required bool archived}) => guardStorage(
+    'category.archive',
+    () => _db.transaction(() async {
+      final row = await (_db.select(
+        _db.categories,
+      )..where((c) => c.id.equals(id) & c.deletedAt.isNull())).getSingleOrNull();
+      if (row == null) return const Err(NotFoundFailure());
+      final parentId = row.parentId;
+      final update = _db.update(_db.categories)..where((c) => c.deletedAt.isNull());
+      if (archived) {
+        // Its subcategories go with it, in the same stamp.
+        update.where((c) => c.id.equals(id) | (c.parentId.equals(id) & c.isArchived.equals(false)));
+      } else {
+        // Only what was archived with it (same stamp) comes back: the
+        // subcategories the user had archived before stay so. A restored
+        // subcategory needs its parent to be seen.
+        update.where(
+          (c) =>
+              c.id.equals(id) |
+              (c.parentId.equals(id) & c.updatedAt.equals(row.updatedAt)) |
+              (parentId == null
+                  ? const Constant(false)
+                  : c.id.equals(parentId) & c.isArchived.equals(true)),
+        );
+      }
+      await update.write(
+        CategoriesCompanion(
+          isArchived: Value(archived),
+          updatedAt: Value(_clock.nowUtcMs()),
+          syncState: const Value(1),
+        ),
+      );
+      return const Ok(null);
+    }),
+  );
 }
