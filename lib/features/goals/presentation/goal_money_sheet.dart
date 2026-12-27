@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/logging/app_logger.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/money/decimal_parser.dart';
 import '../../../core/money/fx_converter.dart';
@@ -14,11 +13,7 @@ import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/providers.dart';
-import '../../loans/presentation/guarantee_shortfall.dart';
-import '../../savings/domain/savings_profile.dart';
-import '../../savings/domain/withdrawal_lock.dart';
-import '../../savings/presentation/withdrawal_lock.dart';
-import '../../savings/providers.dart';
+import '../../loans/presentation/confirm_withdrawal.dart';
 import '../../settings/providers.dart';
 import '../../transactions/providers.dart';
 import '../domain/goal.dart';
@@ -131,7 +126,11 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
     setState(() => _rate.text = FxConverter.formatRate(rate));
   }
 
-  Future<void> _save({required Account? other, required String base}) async {
+  Future<void> _save({
+    required Account? other,
+    required Account goalAccount,
+    required String base,
+  }) async {
     final l10n = context.l10n;
     final action = widget.action;
     final goal = widget.goal;
@@ -174,35 +173,15 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
     }
     // Money leaving a locked savings account: warn, do not block.
     if (_isTransfer) {
-      final source = action == GoalMoneyAction.deposit ? other! : null;
-      final sourceId = source?.id ?? goal.accountId;
-      // Wait for the profile when it is still loading, so the warning is
-      // never skipped. A failed read means no known lock; the warning is
-      // advisory only, so the transfer goes on without it.
-      SavingsProfile? profile;
-      try {
-        profile = await ref.read(savingsProfileProvider(sourceId).future);
-      } on Object catch (error, stack) {
-        AppLogger.error('Savings profile read failed before a goal transfer', error, stack);
-        profile = null;
-      }
-      if (!mounted) return;
-      final reason = WithdrawalLock.reason(profile, LocalDates.format(_date));
-      final shortfall = await guaranteeShortfall(
+      final source = action == GoalMoneyAction.deposit ? other! : goalAccount;
+      final confirmed = await confirmWithdrawal(
+        context,
         ref,
-        accountId: sourceId,
-        withdrawMinor: amount.value!,
+        account: source,
+        amountMinor: amount.value!,
+        on: LocalDates.format(_date),
       );
-      if (!mounted) return;
-      if ((reason != null || shortfall != null) &&
-          !await confirmLockedWithdrawal(
-            context,
-            lock: reason,
-            guaranteeShortfallMinor: shortfall,
-            currencyCode: source?.currencyCode ?? goal.currencyCode,
-          )) {
-        return;
-      }
+      if (!confirmed) return;
       if (!mounted) return;
     }
     setState(() {
@@ -283,13 +262,6 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
         if (a.account.id != goal.accountId) a.account,
     ];
     final otherId = _otherId ?? (others.isEmpty ? null : others.first.id);
-    // Loaded ahead of _save for the locked-account warning.
-    final sourceId = switch (action) {
-      GoalMoneyAction.deposit => otherId,
-      GoalMoneyAction.withdraw => goal.accountId,
-      GoalMoneyAction.assign || GoalMoneyAction.release => null,
-    };
-    if (sourceId != null) ref.watch(savingsProfileProvider(sourceId));
     Account? other;
     for (final a in others) {
       if (a.id == otherId) other = a;
@@ -418,9 +390,9 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
                 child: Text(l10n.goalDialogCancel),
               ),
               FilledButton(
-                onPressed: _saving || (_isTransfer && others.isEmpty)
+                onPressed: _saving || goalAccount == null || (_isTransfer && others.isEmpty)
                     ? null
-                    : () => _save(other: other, base: base),
+                    : () => _save(other: other, goalAccount: goalAccount, base: base),
                 child: Text(l10n.goalMoneySave),
               ),
             ],

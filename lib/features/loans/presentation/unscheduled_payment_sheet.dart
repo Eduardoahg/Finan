@@ -10,6 +10,7 @@ import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../../transactions/providers.dart';
 import '../providers.dart';
+import 'confirm_withdrawal.dart';
 import 'loan_payment_context.dart';
 import 'loan_payment_fields.dart';
 import 'loan_payment_inputs.dart';
@@ -85,6 +86,17 @@ class _RepayFormState extends ConsumerState<_RepayForm> {
       _saving = true;
       _errors = const {};
     });
+    if (!await confirmLoanPayment(
+      context,
+      ref,
+      widget.ctx,
+      accountMinor: fx.accountAmountMinor ?? principal.value! + interest.value!,
+      paidOn: _inputs.paidOn,
+    )) {
+      if (mounted) setState(() => _saving = false);
+      return;
+    }
+    if (!mounted) return;
     final result = await ref
         .read(loanRepositoryProvider)
         .recordUnscheduled(

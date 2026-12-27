@@ -3,12 +3,15 @@ import 'package:finan_app/core/db/app_database.dart';
 import 'package:finan_app/core/money/currency.dart';
 import 'package:finan_app/core/money/money_formatter.dart';
 import 'package:finan_app/core/utils/dates.dart';
+import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/core/widgets/amount_text.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/loans/domain/extra_payment_savings.dart';
 import 'package:finan_app/features/loans/domain/loan.dart';
 import 'package:finan_app/features/loans/presentation/loan_payment_history.dart';
 import 'package:finan_app/features/loans/presentation/loan_sheet_frame.dart';
+import 'package:finan_app/features/savings/data/drift_savings_repository.dart';
+import 'package:finan_app/features/savings/domain/savings_profile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -541,5 +544,96 @@ void main() {
     expect(await payments(h, loan), isEmpty);
     expect(find.text('Deshacer último pago'), findsNothing);
     await h.dispose();
+  });
+
+  group('desde un ahorro bloqueado', () {
+    const warning = '¿Sacar dinero de una cuenta bloqueada?';
+
+    /// Turns the payment account into locked savings (cooperative shares).
+    Future<void> lock(LoanUiHarness h, Loan loan) async {
+      final id = loan.paymentAccountId!;
+      await h.query(
+        () => (h.f.db.update(
+          h.f.db.accounts,
+        )..where((a) => a.id.equals(id))).write(const AccountsCompanion(type: Value('savings'))),
+      );
+      final savings = DriftSavingsRepository(h.f.db, h.f.clock, IdGenerator());
+      ok(
+        await h.query(
+          () => savings.saveProfile(
+            SavingsProfileDraft(
+              accountId: id,
+              institution: SavingsInstitution.cooperative,
+              kind: SavingsKind.contributions,
+              compounding: Compounding.monthly,
+              initialRateBp: 600,
+              initialRateFrom: '2026-01-01',
+            ),
+          ),
+        ),
+      );
+    }
+
+    /// Saving asks first: "Cancelar" records nothing and leaves the sheet
+    /// usable, "Registrar igual" records the payment.
+    Future<void> expectAsks(
+      WidgetTester tester,
+      LoanUiHarness h,
+      Loan loan, {
+      required String save,
+    }) async {
+      await _tap(tester, find.text(save));
+      expect(find.text(warning), findsOneWidget);
+      await _tap(
+        tester,
+        find.descendant(of: find.byType(AlertDialog), matching: find.text('Cancelar')),
+      );
+      expect(await payments(h, loan), isEmpty);
+      await _tap(tester, find.text(save));
+      await _tap(tester, find.text('Registrar igual'));
+      expect(await payments(h, loan), hasLength(1));
+      await h.dispose();
+    }
+
+    testWidgets('pagar la cuota avisa', (tester) async {
+      final (h, loan, _) = await open(tester, before: lock);
+      await _tap(tester, find.text('Registrar pago'));
+      await expectAsks(tester, h, loan, save: 'Guardar pago');
+    });
+
+    testWidgets('un abono extra avisa', (tester) async {
+      final (h, loan, _) = await open(tester, before: lock);
+      await _tap(tester, find.text('Abono extra'));
+      await _enter(tester, 'loan-extra-amount', '50');
+      await expectAsks(tester, h, loan, save: 'Guardar abono');
+    });
+
+    testWidgets('un abono sin plazo avisa', (tester) async {
+      final (h, loan, _) = await open(
+        tester,
+        before: lock,
+        method: InterestMethod.none,
+        termCount: null,
+      );
+      await _tap(tester, find.text('Registrar abono'));
+      await _enter(tester, 'loan-repay-principal', '50');
+      await expectAsks(tester, h, loan, save: 'Guardar abono');
+    });
+
+    testWidgets('cobrar un préstamo no avisa: el dinero entra', (tester) async {
+      final (h, loan, _) = await open(
+        tester,
+        before: lock,
+        direction: LoanDirection.receivable,
+        method: InterestMethod.none,
+        termCount: null,
+      );
+      await _tap(tester, find.text('Registrar abono'));
+      await _enter(tester, 'loan-repay-principal', '50');
+      await _tap(tester, find.text('Guardar abono'));
+      expect(find.text(warning), findsNothing);
+      expect(await payments(h, loan), hasLength(1));
+      await h.dispose();
+    });
   });
 }

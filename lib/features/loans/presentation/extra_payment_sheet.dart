@@ -16,6 +16,7 @@ import '../domain/extra_payment_savings.dart';
 import '../domain/loan.dart';
 import '../domain/loan_charges.dart';
 import '../providers.dart';
+import 'confirm_withdrawal.dart';
 import 'loan_payment_context.dart';
 import 'loan_payment_fields.dart';
 import 'loan_payment_inputs.dart';
@@ -159,6 +160,17 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
       _saving = true;
       _errors = const {};
     });
+    if (!await confirmLoanPayment(
+      context,
+      ref,
+      widget.ctx,
+      accountMinor: fx.accountAmountMinor ?? amount.value! + penalty.value!,
+      paidOn: _inputs.paidOn,
+    )) {
+      if (mounted) setState(() => _saving = false);
+      return;
+    }
+    if (!mounted) return;
     final result = await ref
         .read(loanRepositoryProvider)
         .payExtra(

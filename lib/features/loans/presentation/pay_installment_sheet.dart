@@ -19,6 +19,7 @@ import '../domain/loan.dart';
 import '../domain/loan_charges.dart';
 import '../domain/payment_split.dart';
 import '../providers.dart';
+import 'confirm_withdrawal.dart';
 import 'loan_payment_context.dart';
 import 'loan_payment_fields.dart';
 import 'loan_payment_inputs.dart';
@@ -266,6 +267,24 @@ class _PayFormState extends ConsumerState<_PayForm> {
       _saving = true;
       _errors = const {};
     });
+    if (!await confirmLoanPayment(
+      context,
+      ref,
+      widget.ctx,
+      accountMinor:
+          accountAmount ??
+          chosen.feeMinor +
+              chosen.insuranceMinor +
+              chosen.interestMinor +
+              chosen.principalMinor +
+              offered +
+              (offered > 0 ? penalty.value! : 0),
+      paidOn: _inputs.paidOn,
+    )) {
+      if (mounted) setState(() => _saving = false);
+      return;
+    }
+    if (!mounted) return;
     final result = await ref
         .read(loanRepositoryProvider)
         .payInstallment(
