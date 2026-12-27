@@ -2,16 +2,20 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cryptography/cryptography.dart';
+
 import '../../../core/logging/app_logger.dart';
 import '../../../core/result/result.dart';
 import '../domain/release_version.dart';
 import '../domain/update_info.dart';
 import '../domain/update_repository.dart';
+import 'update_signature.dart';
 
 /// Updates from the public releases repository (Android and Windows).
 ///
 /// Addresses are always built here from [base]; the manifest only gives a
-/// version and a file name, both checked by [UpdateInfo.tryParse].
+/// version and a file name, both checked by [UpdateInfo.tryParse]. The manifest
+/// must carry the signature of [publicKey] and the installer the hash in it.
 class IoUpdateRepository implements UpdateRepository {
   IoUpdateRepository({
     required this.base,
@@ -19,6 +23,7 @@ class IoUpdateRepository implements UpdateRepository {
     required this.target,
     required this.installer,
     required this.directory,
+    required this.publicKey,
   });
 
   static const int maxManifestBytes = 64 * 1024;
@@ -37,6 +42,9 @@ class IoUpdateRepository implements UpdateRepository {
   /// Where installers are downloaded to (a cache directory).
   final Future<Directory> Function() directory;
 
+  /// Ed25519, base64.
+  final String publicKey;
+
   Uri _url(List<String> path) => base.replace(pathSegments: [...base.pathSegments, ...path]);
 
   @override
@@ -53,6 +61,7 @@ class IoUpdateRepository implements UpdateRepository {
         if (bytes.length > maxManifestBytes) throw const FormatException('manifest too big');
       }
       final text = utf8.decode(bytes);
+      if (!await isSignedUpdate(text, publicKey)) throw const FormatException('bad signature');
       final info = UpdateInfo.tryParse(text, target);
       if (info == null) {
         // Valid, but without a file for this platform: nothing to offer.
@@ -89,7 +98,7 @@ class IoUpdateRepository implements UpdateRepository {
       complete = await _download(
         _url(['download', 'v${info.version}', remote.name]),
         file,
-        remote.size,
+        remote,
         onProgress,
         cancel,
       );
@@ -101,14 +110,16 @@ class IoUpdateRepository implements UpdateRepository {
   });
 
   /// Returns false if [cancel] completed first. Throws unless the file has
-  /// exactly [size] bytes.
+  /// exactly the size and the hash of [remote].
   Future<bool> _download(
     Uri url,
     File file,
-    int size,
+    UpdateFile remote,
     void Function(int percent)? onProgress,
     Future<void>? cancel,
   ) async {
+    final size = remote.size;
+    final hash = Sha256().newHashSink();
     final client = _client();
     var cancelled = false;
     unawaited(
@@ -131,12 +142,17 @@ class IoUpdateRepository implements UpdateRepository {
         if (cancelled) return false;
         received += chunk.length;
         if (received > size) throw const FormatException('installer too big');
+        hash.add(chunk);
         await out.writeFrom(chunk);
         final now = received * 100 ~/ size;
         if (now > percent) onProgress?.call(percent = now);
       }
       if (cancelled) return false;
       if (received != size) throw const FormatException('installer incomplete');
+      hash.close();
+      final digest = (await hash.hash()).bytes;
+      final hex = digest.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+      if (hex != remote.sha256) throw const FormatException('installer changed');
       return true;
     } on Object {
       // Closing the client breaks the transfer: that is not a failure.

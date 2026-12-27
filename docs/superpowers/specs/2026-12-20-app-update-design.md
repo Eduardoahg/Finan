@@ -16,7 +16,8 @@ Aprobado por el usuario el 2026-12-19 (diseño corto) y arrancado el 2026-12-20.
 
 ```json
 {"format": "finan-update", "version": "0.0.6", "notes": "- …",
- "files": {"android": {"name": "finan-0.0.6.apk", "size": 123}, "windows": {"name": "finan-0.0.6-setup.exe", "size": 123}}}
+ "files": {"android": {"name": "finan-0.0.6.apk", "size": 123, "sha256": "…"}, "windows": {"name": "finan-0.0.6-setup.exe", "size": 123, "sha256": "…"}},
+ "signature": "…"}
 ```
 
 - Una plataforma que no está en `files` no recibe aviso.
@@ -24,7 +25,7 @@ Aprobado por el usuario el 2026-12-19 (diseño corto) y arrancado el 2026-12-20.
 ## Seguridad
 - El manifiesto es contenido no confiable: tamaño máximo, formato, versión `X.Y.Z`, nombre de archivo con lista blanca de caracteres y extensión de la plataforma. La URL nunca viene en él: se arma con el repositorio fijo, la versión y el nombre.
 - Solo HTTPS, también en cada redirección. La descarga se corta si pasa del tamaño anunciado y se rechaza si no llega a él.
-- Android solo instala encima si la firma es la misma. En Windows no hay firma (costaría dinero): quien controle la cuenta de GitHub controla el instalador. La cuenta debe tener verificación en dos pasos.
+- Android solo instala encima si la firma es la misma. Windows no comprueba firmas (un certificado costaría dinero), así que lo hace la app desde la 0.9.8: el manifiesto va firmado con Ed25519 y lleva el SHA-256 de cada archivo; sin firma válida o con otro contenido no se instala nada. La clave privada no está en GitHub, así que controlar la cuenta no basta. Las versiones anteriores no lo comprueban. La cuenta debe tener igualmente verificación en dos pasos.
 - La petición no lleva ningún dato del usuario.
 
 ## Decisiones

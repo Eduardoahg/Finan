@@ -8,8 +8,9 @@ La app busca versiones en el repositorio público `Eduardoahg/Finan` (diseño: `
 3. Windows: `flutter build windows --release --dart-define-from-file=env/<entorno>.json` y luego Inno Setup 6:
    `iscc /DAppVersion=X.Y.Z /DRuntimeDir="<Visual Studio>\VC\Redist\MSVC\<versión>\x64\Microsoft.VC145.CRT" windows\installer\finan.iss`
    Sale `build/installer/finan-X.Y.Z-setup.exe`.
-4. Manifiesto: `dart run tool/make_update_manifest.dart --notes notas.md --android finan-X.Y.Z.apk --windows finan-X.Y.Z-setup.exe`
-   Sale `build/finan-update.json`. Sin `--windows`, los usuarios de Windows no reciben aviso.
+4. Manifiesto: `dart run tool/make_update_manifest.dart --notes notas.md --key <carpeta de las firmas>/finan-update-signing.key --android finan-X.Y.Z.apk --windows finan-X.Y.Z-setup.exe`
+   Sale `build/finan-update.json`, firmado con esa clave. La clave es secreta: vive fuera del repositorio, junto al almacén de firmas de Android, y necesita copia de seguridad. Si se pierde, las versiones instaladas rechazan toda actualización y hay que instalar a mano una versión con otra clave pública (`tool/make_update_key.dart`, `update_public_key.dart`).
+   Sin `--windows`, los usuarios de Windows no reciben aviso.
 5. En `Eduardoahg/Finan`, crear la release con etiqueta **`vX.Y.Z`** exacta (sin `-alpha`), **no** marcada como pre-release, con los instaladores y `finan-update.json`. Subir los archivos antes de publicarla (borrador primero): la app la ofrece desde ese momento.
 
 Las notas se muestran como texto simple: sin tablas, enlaces ni negritas.

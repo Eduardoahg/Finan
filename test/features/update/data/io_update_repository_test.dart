@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/features/update/data/io_update_repository.dart';
 import 'package:finan_app/features/update/domain/release_version.dart';
 import 'package:finan_app/features/update/domain/update_info.dart';
+import 'package:finan_app/features/update/domain/update_manifest.dart';
 import 'package:finan_app/features/update/domain/update_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,21 +38,34 @@ void main() {
   var manifestStatus = 200;
   String? redirect;
 
-  String manifest(String version) => jsonEncode({
-    'format': 'finan-update',
-    'version': version,
-    'notes': 'n',
-    'files': {
-      'android': {'name': 'finan-$version.apk', 'size': bytes.length},
-    },
-  });
+  late SimpleKeyPair key;
+
+  Future<String> manifest(String version, {SimpleKeyPair? by}) async {
+    final digest = (await Sha256().hash(bytes)).bytes;
+    final json = <String, Object?>{
+      'format': 'finan-update',
+      'version': version,
+      'notes': 'n',
+      'files': {
+        'android': {
+          'name': 'finan-$version.apk',
+          'size': bytes.length,
+          'sha256': digest.map((b) => b.toRadixString(16).padLeft(2, '0')).join(),
+        },
+      },
+    };
+    final signature = await Ed25519().sign(updateSignedBytes(json)!, keyPair: by ?? key);
+    return jsonEncode({...json, 'signature': base64Encode(signature.bytes)});
+  }
+
   var served = '';
 
   setUp(() async {
     body = bytes;
     manifestStatus = 200;
     redirect = null;
-    served = manifest('0.0.6');
+    key = await Ed25519().newKeyPair();
+    served = await manifest('0.0.6');
     temp = await Directory.systemTemp.createTemp('finan_update_test');
     installer = _Installer();
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -77,6 +92,7 @@ void main() {
       target: UpdateTarget.android,
       installer: installer,
       directory: () async => temp,
+      publicKey: base64Encode((await key.extractPublicKey()).bytes),
     );
   });
 
@@ -90,7 +106,7 @@ void main() {
   test('finds a newer version only', () async {
     expect((await newer()).version.toString(), '0.0.6');
     for (final version in ['0.0.5', '0.0.4']) {
-      served = manifest(version);
+      served = await manifest(version);
       final result = await repo.check();
       expect(result.isOk, isTrue);
       expect(result.valueOrNull, isNull, reason: version);
@@ -133,6 +149,32 @@ void main() {
       body = wrong;
       expect((await repo.install(info)).isOk, isFalse);
     }
+    expect(installer.installed, isEmpty);
+    expect(temp.listSync(recursive: true).whereType<File>(), isEmpty);
+  });
+
+  test('refuses a manifest that is not signed by the key or was changed', () async {
+    final signed = served;
+    final other = await Ed25519().newKeyPair();
+    for (final bad in [
+      jsonEncode((jsonDecode(signed) as Map)..remove('signature')),
+      jsonEncode((jsonDecode(signed) as Map)..['signature'] = 'AAAA'),
+      jsonEncode((jsonDecode(signed) as Map)..['signature'] = 'not base64'),
+      await manifest('0.0.6', by: other),
+      signed.replaceFirst('"version":"0.0.6"', '"version":"0.0.7"'),
+      signed.replaceFirst('"notes":"n"', '"notes":"otra"'),
+      signed.replaceFirst('"size":50000', '"size":50001'),
+    ]) {
+      expect(bad, isNot(signed));
+      served = bad;
+      expect((await repo.check()).isOk, isFalse, reason: bad);
+    }
+  });
+
+  test('never installs another file of the same size', () async {
+    final info = await newer();
+    body = [...bytes]..[100] ^= 1;
+    expect((await repo.install(info)).isOk, isFalse);
     expect(installer.installed, isEmpty);
     expect(temp.listSync(recursive: true).whereType<File>(), isEmpty);
   });

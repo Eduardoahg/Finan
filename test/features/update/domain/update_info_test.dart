@@ -11,8 +11,8 @@ Map<String, Object?> manifest() => {
   'version': '0.0.6',
   'notes': '- Algo nuevo',
   'files': {
-    'android': {'name': 'finan-0.0.6.apk', 'size': 10},
-    'windows': {'name': 'finan-0.0.6-setup.exe', 'size': 20},
+    'android': {'name': 'finan-0.0.6.apk', 'size': 10, 'sha256': 'a' * 64},
+    'windows': {'name': 'finan-0.0.6-setup.exe', 'size': 20, 'sha256': 'b' * 64},
   },
 };
 
@@ -44,10 +44,11 @@ void main() {
   });
 
   test('rejects anything that does not match the format', () {
-    Map<String, Object?> withFile(Object? name, Object? size) => manifest()
-      ..['files'] = {
-        'android': {'name': name, 'size': size},
-      };
+    Map<String, Object?> withFile(Object? name, Object? size, [Object? sha256]) =>
+        manifest()
+          ..['files'] = {
+            'android': {'name': name, 'size': size, 'sha256': sha256 ?? 'a' * 64},
+          };
     final bad = <String>[
       'not json',
       '[]',
@@ -62,6 +63,8 @@ void main() {
       jsonEncode(withFile('finan.apk', 0)),
       jsonEncode(withFile('finan.apk', 1.5)),
       jsonEncode(withFile('finan.apk', UpdateInfo.maxFileBytes + 1)),
+      jsonEncode(withFile('finan.apk', 10, 'abc')),
+      jsonEncode(withFile('finan.apk', 10, 3)),
     ];
     for (final text in bad) {
       expect(UpdateInfo.tryParse(text, UpdateTarget.android), isNull, reason: text);

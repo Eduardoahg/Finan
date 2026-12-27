@@ -9,7 +9,7 @@ import 'package:finan_app/features/update/domain/update_repository.dart';
 final UpdateInfo newVersion = UpdateInfo(
   version: ReleaseVersion.tryParse('9.0.0')!,
   notes: '- Algo nuevo',
-  file: const UpdateFile(name: 'finan-9.0.0.apk', size: 10),
+  file: UpdateFile(name: 'finan-9.0.0.apk', size: 10, sha256: 'a' * 64),
 );
 
 class FakeUpdateRepository implements UpdateRepository {

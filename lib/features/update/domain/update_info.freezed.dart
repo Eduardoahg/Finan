@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$UpdateFile {
 
- String get name; int get size;
+ String get name; int get size;/// SHA-256 of the file, in lowercase hexadecimal.
+ String get sha256;
 /// Create a copy of UpdateFile
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +28,20 @@ $UpdateFileCopyWith<UpdateFile> get copyWith => _$UpdateFileCopyWithImpl<UpdateF
 @override
 bool operator ==(Object other) {
   final _this = this as UpdateFile;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UpdateFile&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.size, _this.size) || other.size == _this.size));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UpdateFile&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.size, _this.size) || other.size == _this.size)&&(identical(other.sha256, _this.sha256) || other.sha256 == _this.sha256));
 }
 
 
 @override
 int get hashCode {
   final _this = this as UpdateFile;
-  return Object.hash(runtimeType,_this.name,_this.size);
+  return Object.hash(runtimeType,_this.name,_this.size,_this.sha256);
 }
 
 @override
 String toString() {
   final _this = this as UpdateFile;
-  return 'UpdateFile(name: ${_this.name}, size: ${_this.size})';
+  return 'UpdateFile(name: ${_this.name}, size: ${_this.size}, sha256: ${_this.sha256})';
 }
 
 
@@ -51,7 +52,7 @@ abstract mixin class $UpdateFileCopyWith<$Res>  {
   factory $UpdateFileCopyWith(UpdateFile value, $Res Function(UpdateFile) _then) = _$UpdateFileCopyWithImpl;
 @useResult
 $Res call({
- String name, int size
+ String name, int size, String sha256
 });
 
 
@@ -68,11 +69,12 @@ class _$UpdateFileCopyWithImpl<$Res>
 
 /// Create a copy of UpdateFile
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? size = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? size = null,Object? sha256 = null,}) {
   return _then(UpdateFile(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,size: null == size ? _self.size : size // ignore: cast_nullable_to_non_nullable
-as int,
+as int,sha256: null == sha256 ? _self.sha256 : sha256 // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -157,10 +159,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  int size)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  int size,  String sha256)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _UpdateFile() when $default != null:
-return $default(_that.name,_that.size);case _:
+return $default(_that.name,_that.size,_that.sha256);case _:
   return orElse();
 
 }
@@ -178,10 +180,10 @@ return $default(_that.name,_that.size);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  int size)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  int size,  String sha256)  $default,) {final _that = this;
 switch (_that) {
 case _UpdateFile():
-return $default(_that.name,_that.size);case _:
+return $default(_that.name,_that.size,_that.sha256);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -198,10 +200,10 @@ return $default(_that.name,_that.size);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  int size)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  int size,  String sha256)?  $default,) {final _that = this;
 switch (_that) {
 case _UpdateFile() when $default != null:
-return $default(_that.name,_that.size);case _:
+return $default(_that.name,_that.size,_that.sha256);case _:
   return null;
 
 }
@@ -213,11 +215,13 @@ return $default(_that.name,_that.size);case _:
 
 
 class _UpdateFile implements UpdateFile {
-  const _UpdateFile({required this.name, required this.size});
+  const _UpdateFile({required this.name, required this.size, required this.sha256});
   
 
 @override final  String name;
 @override final  int size;
+/// SHA-256 of the file, in lowercase hexadecimal.
+@override final  String sha256;
 
 /// Create a copy of UpdateFile
 /// with the given fields replaced by the non-null parameter values.
@@ -229,18 +233,18 @@ _$UpdateFileCopyWith<_UpdateFile> get copyWith => __$UpdateFileCopyWithImpl<_Upd
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UpdateFile&&(identical(other.name, name) || other.name == name)&&(identical(other.size, size) || other.size == size));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UpdateFile&&(identical(other.name, name) || other.name == name)&&(identical(other.size, size) || other.size == size)&&(identical(other.sha256, sha256) || other.sha256 == sha256));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,name,size);
+    return Object.hash(runtimeType,name,size,sha256);
 }
 
 @override
 String toString() {
-    return 'UpdateFile(name: $name, size: $size)';
+    return 'UpdateFile(name: $name, size: $size, sha256: $sha256)';
 }
 
 
@@ -251,7 +255,7 @@ abstract mixin class _$UpdateFileCopyWith<$Res> implements $UpdateFileCopyWith<$
   factory _$UpdateFileCopyWith(_UpdateFile value, $Res Function(_UpdateFile) _then) = __$UpdateFileCopyWithImpl;
 @override @useResult
 $Res call({
- String name, int size
+ String name, int size, String sha256
 });
 
 
@@ -268,11 +272,12 @@ class __$UpdateFileCopyWithImpl<$Res>
 
 /// Create a copy of UpdateFile
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? size = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? size = null,Object? sha256 = null,}) {
   return _then(_UpdateFile(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,size: null == size ? _self.size : size // ignore: cast_nullable_to_non_nullable
-as int,
+as int,sha256: null == sha256 ? _self.sha256 : sha256 // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
