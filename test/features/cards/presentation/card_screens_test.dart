@@ -1,5 +1,7 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:finan_app/app/app.dart';
 import 'package:finan_app/app/router.dart';
+import 'package:finan_app/core/db/app_database.dart';
 import 'package:finan_app/core/privacy/privacy_mode.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/cards/presentation/card_cycle_card.dart';
@@ -350,6 +352,32 @@ void main() {
     expect(saved.firstDueOn, plan.firstDueOn);
     final after = await h.query(() => h.f.installments(plan.id));
     expect([for (final i in after) i.id], [for (final i in before) i.id]);
+    await h.dispose();
+  });
+
+  testWidgets('a plan whose category was archived still opens and keeps it', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final card = await _card(h);
+    final category = await _categoryId(h, 'Supermercado');
+    final plan = await h.create(_purchase(card.id, category, startOn: '2026-12-01'));
+    await h.query(
+      () => (h.f.db.update(h.f.db.categories)..where((c) => c.id.equals(category))).write(
+        const CategoriesCompanion(isArchived: Value(true)),
+      ),
+    );
+    await h.mount();
+    _go(tester, Routes.editCardPlan(card.id, plan.id));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(_inside(CardPlanFormPage, find.textContaining('Supermercado')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('card-plan-name')), 'Nevera grande');
+    await tester.tap(find.byKey(const ValueKey('card-plan-save')));
+    await tester.pumpAndSettle();
+    final saved = (await h.query(() => h.f.repo.watchLoan(plan.id).first))!;
+    expect(saved.name, 'Nevera grande');
+    expect(saved.purchaseCategoryId, category);
     await h.dispose();
   });
 

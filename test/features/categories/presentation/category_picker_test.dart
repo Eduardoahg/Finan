@@ -5,6 +5,7 @@ import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/core/theme/app_theme.dart';
 import 'package:finan_app/features/categories/domain/category.dart';
 import 'package:finan_app/features/categories/presentation/category_picker.dart';
+import 'package:finan_app/features/recurring/presentation/recurring_category_field.dart';
 import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
 import 'package:finan_app/l10n/l10n.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -177,9 +178,7 @@ void main() {
     await pumpHost(tester);
     final chips = find.byType(ChoiceChip);
     expect(chips, findsNWidgets(2));
-    final labels = [
-      for (final w in tester.widgetList<ChoiceChip>(chips)) ((w.label) as Text).data,
-    ];
+    final labels = [for (final w in tester.widgetList<ChoiceChip>(chips)) ((w.label) as Text).data];
     expect(labels, ['Comida', 'Ocio']);
     expect(find.text('Vieja'), findsNothing);
     expect(find.text('Sueldo'), findsNothing);
@@ -205,7 +204,10 @@ void main() {
     expect(chipSelected(tester, 'Comida'), isFalse);
     expect(tileSelected(tester, 'Ocio'), isTrue);
     expect(tileSelected(tester, 'Comida'), isFalse);
-    expect(tester.widget<ListTile>(find.widgetWithText(ListTile, 'Sin categoría')).selected, isFalse);
+    expect(
+      tester.widget<ListTile>(find.widgetWithText(ListTile, 'Sin categoría')).selected,
+      isFalse,
+    );
     await close(tester);
   });
 
@@ -284,6 +286,49 @@ void main() {
     await _pump(tester);
     expect(result, isNull);
     expect(fieldValue, 'keep');
+    await close(tester);
+  });
+
+  testWidgets('a saved category that was archived later is still named', (tester) async {
+    await open(tester);
+    fieldValue = 'old';
+    await pumpHost(tester);
+    expect(
+      find.descendant(of: find.byType(CategoryPickerField), matching: find.text('Vieja')),
+      findsOneWidget,
+    );
+    await close(tester);
+  });
+
+  testWidgets('the rule form also names an archived category, but offers it to no other', (
+    tester,
+  ) async {
+    await open(tester);
+    Widget host(String? value) => ProviderScope(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        locale: const Locale('es'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        home: Scaffold(
+          body: RecurringCategoryField(kind: CategoryKind.expense, value: value, onChanged: (_) {}),
+        ),
+      ),
+    );
+    await tester.pumpWidget(host('old'));
+    await _pump(tester);
+    DropdownButton<String?> button() =>
+        tester.widget<DropdownButton<String?>>(find.byType(DropdownButton<String?>));
+    expect(button().value, 'old');
+
+    await tester.pumpWidget(host('fun'));
+    await _pump(tester);
+    expect(button().value, 'fun');
+    expect(button().items!.map((i) => i.value), isNot(contains('old')));
     await close(tester);
   });
 }

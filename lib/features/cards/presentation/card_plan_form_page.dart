@@ -19,6 +19,7 @@ import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/providers.dart';
 import '../../categories/domain/category.dart';
+import '../../categories/presentation/category_menu_items.dart';
 import '../../categories/providers.dart';
 import '../../loans/domain/amortization.dart';
 import '../../loans/domain/card_plan_kind.dart';
@@ -56,9 +57,9 @@ class CardPlanFormPage extends ConsumerWidget {
       final payments = ref.watch(loanPaymentsProvider(id)).value;
       if (loaded.isLoading || payments == null) return loading;
       loan = loaded.value;
-      // Same rule as the repository: any non-disbursement payment locks the
-      // amount, the dates and the terms.
-      locked = payments.any((p) => p.kind != LoanPaymentKind.disbursement);
+      // Same rule as the repository: a repayment locks the amount, the dates
+      // and the terms.
+      locked = payments.any((p) => p.kind.isRepayment);
     }
     if (card == null || (id != null && (loan == null || loan.cardAccountId != card.id))) {
       return Scaffold(
@@ -638,28 +639,20 @@ class _CardPlanFormState extends ConsumerState<_CardPlanForm> {
   Widget _categoryField(AppLocalizations l10n) {
     final categories =
         ref.watch(categoriesProvider(kind: CategoryKind.expense)).value ?? const <Category>[];
-    final roots = categories.where((c) => c.isRoot).toList();
-    return DropdownButtonFormField<String>(
+    final items = categoryMenuItems(
+      categories,
+      byId: ref.watch(categoriesByIdProvider),
+      currentId: _categoryId,
+    );
+    return DropdownButtonFormField<String?>(
       key: const ValueKey('card-plan-category'),
-      initialValue: _categoryId,
+      initialValue: items.any((i) => i.value == _categoryId) ? _categoryId : null,
       isExpanded: true,
       decoration: InputDecoration(
         labelText: l10n.cardPlanFormCategory,
         errorText: _errors['purchaseCategory'],
       ),
-      items: [
-        for (final root in roots) ...[
-          DropdownMenuItem(value: root.id, child: Text(root.name)),
-          for (final child in categories.where((c) => c.parentId == root.id))
-            DropdownMenuItem(
-              value: child.id,
-              child: Padding(
-                padding: const EdgeInsets.only(left: Insets.lg),
-                child: Text(child.name),
-              ),
-            ),
-        ],
-      ],
+      items: items,
       onChanged: (id) => _update(() => _categoryId = id),
     );
   }

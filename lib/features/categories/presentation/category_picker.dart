@@ -77,11 +77,9 @@ class CategoryPickerField extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final colors = context.finanColors;
-    final categories = ref.watch(categoriesProvider(kind: kind)).value ?? const <Category>[];
-    Category? selected;
-    for (final c in categories) {
-      if (c.id == value) selected = c;
-    }
+    // Archived ones included: a saved movement keeps its category.
+    final saved = ref.watch(categoriesByIdProvider)[value];
+    final selected = saved?.kind == kind ? saved : null;
     final label = selected?.name ?? l10n.categoryPickerNone;
     return InkWell(
       borderRadius: BorderRadius.circular(Radii.md),
@@ -281,10 +279,7 @@ class _CategoryPickerContentState extends ConsumerState<_CategoryPickerContent> 
               onTap: () => _pick(null),
             ),
             Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(Insets.lg),
-                child: body,
-              ),
+              child: SingleChildScrollView(padding: const EdgeInsets.all(Insets.lg), child: body),
             ),
           ],
         ),

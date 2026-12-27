@@ -100,7 +100,12 @@ class _IncomeSourceFormState extends ConsumerState<_IncomeSourceForm> {
     final accounts = ref.watch(accountsProvider()).value ?? const [];
     final categories =
         ref.watch(categoriesProvider(kind: CategoryKind.income)).value ?? const <Category>[];
-    final byId = {for (final c in categories) c.id: c};
+    final byId = ref.watch(categoriesByIdProvider);
+    // A category archived later is still shown while the source uses it.
+    final options = [
+      ...categories,
+      if (byId[_categoryId] case final saved? when !categories.any((c) => c.id == saved.id)) saved,
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -176,12 +181,12 @@ class _IncomeSourceFormState extends ConsumerState<_IncomeSourceForm> {
                 ),
                 formGap,
                 DropdownButtonFormField<String?>(
-                  initialValue: byId.containsKey(_categoryId) ? _categoryId : null,
+                  initialValue: options.any((c) => c.id == _categoryId) ? _categoryId : null,
                   isExpanded: true,
                   decoration: InputDecoration(labelText: context.l10n.incomeSourceCategory),
                   items: [
                     DropdownMenuItem(value: null, child: Text(context.l10n.commonNone)),
-                    for (final c in categories)
+                    for (final c in options)
                       DropdownMenuItem(value: c.id, child: Text(categoryPath(c, byId))),
                   ],
                   onChanged: (id) => setState(() => _categoryId = id),
