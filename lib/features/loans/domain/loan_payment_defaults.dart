@@ -35,6 +35,27 @@ abstract final class LoanPaymentDefaults {
     return oldest;
   }
 
+  /// Whether the repository will refuse a principal payment because it clears
+  /// the loan ([principalMinor] reaches [remainingMinor]) while a row due on
+  /// or before [paidOn] is still open. [payingId] is the installment paid in
+  /// full in the same step. The sheets warn with it before saving.
+  static bool blocksPayoff(
+    List<LoanInstallment> installments, {
+    required int principalMinor,
+    required int remainingMinor,
+    required String paidOn,
+    String? payingId,
+  }) {
+    if (remainingMinor <= 0 || principalMinor < remainingMinor) return false;
+    return installments.any(
+      (i) =>
+          i.id != payingId &&
+          (i.status == InstallmentStatus.due || i.status == InstallmentStatus.partial) &&
+          i.paidMinor < i.totalMinor &&
+          i.dueOn.compareTo(paidOn) <= 0,
+    );
+  }
+
   /// Splits what left the payment account between the installment and the
   /// excess (offered as an extra payment), in proportion to
   /// [installmentMinor] / [totalMinor] (half-even). The halves add up to

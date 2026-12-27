@@ -411,6 +411,41 @@ void main() {
     await h.dispose();
   });
 
+  testWidgets('el abono avisa de las cuotas vencidas antes de guardar', (tester) async {
+    final (h, _, _) = await open(
+      tester,
+      before: (h, _) async => h.f.clock.current = DateTime(2027, 2, 15, 8),
+    );
+    final notice = _inSheet('Registra primero las cuotas vencidas');
+    await _tap(tester, find.text('Abono extra'));
+    await _enter(tester, 'loan-extra-amount', '1199');
+    expect(notice, findsNothing);
+    await _enter(tester, 'loan-extra-amount', '1200');
+    expect(notice, findsOneWidget);
+
+    // After trying to save, the field says it: not twice.
+    await _tap(tester, find.text('Guardar abono'));
+    expect(notice, findsOneWidget);
+    await h.dispose();
+  });
+
+  testWidgets('el pago de cuota avisa si el excedente salda con otra cuota vencida', (
+    tester,
+  ) async {
+    final (h, _, _) = await open(
+      tester,
+      before: (h, _) async => h.f.clock.current = DateTime(2027, 2, 15, 8),
+    );
+    final notice = _inSheet('Registra primero las cuotas vencidas');
+    await _tap(tester, find.text('Registrar pago'));
+    expect(notice, findsNothing);
+    await _enter(tester, 'loan-pay-amount', '2000');
+    expect(notice, findsOneWidget);
+    await _enter(tester, 'loan-pay-amount', '200');
+    expect(notice, findsNothing);
+    await h.dispose();
+  });
+
   testWidgets('en flat el abono extra no ahorra interés', (tester) async {
     final (h, _, _) = await open(tester, method: InterestMethod.flat);
     await _tap(tester, find.text('Abono extra'));

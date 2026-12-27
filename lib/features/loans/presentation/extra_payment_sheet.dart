@@ -15,12 +15,14 @@ import '../../transactions/providers.dart';
 import '../domain/extra_payment_savings.dart';
 import '../domain/loan.dart';
 import '../domain/loan_charges.dart';
+import '../domain/loan_payment_defaults.dart';
 import '../providers.dart';
 import 'confirm_withdrawal.dart';
 import 'loan_payment_context.dart';
 import 'loan_payment_fields.dart';
 import 'loan_payment_inputs.dart';
 import 'loan_sheet_frame.dart';
+import 'overdue_first_notice.dart';
 
 /// "Abono extra": principal-only payment. "Reducir plazo" comes selected;
 /// each option shows the interest it saves, net of the prepayment penalty
@@ -101,6 +103,13 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
     final remaining = widget.ctx.loan.remainingPrincipalMinor;
     _capMinor = _amountMinor > remaining ? (remaining < 0 ? 0 : remaining) : null;
   }
+
+  bool get _blocked => LoanPaymentDefaults.blocksPayoff(
+    widget.ctx.installments,
+    principalMinor: _amountMinor,
+    remainingMinor: widget.ctx.loan.remainingPrincipalMinor,
+    paidOn: _inputs.paidOn,
+  );
 
   bool get _interestOnly => widget.ctx.loan.interestMethod == InterestMethod.interestOnly;
 
@@ -230,6 +239,7 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
               ],
             ),
           ),
+        if (_blocked && _errors['amount'] == null) const OverdueFirstNotice(),
         if (_hasPenaltyTerms)
           Padding(
             padding: const EdgeInsets.only(top: Insets.md),

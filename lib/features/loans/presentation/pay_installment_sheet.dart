@@ -17,6 +17,7 @@ import '../../transactions/providers.dart';
 import '../domain/extra_payment_savings.dart';
 import '../domain/loan.dart';
 import '../domain/loan_charges.dart';
+import '../domain/loan_payment_defaults.dart';
 import '../domain/payment_split.dart';
 import '../providers.dart';
 import 'confirm_withdrawal.dart';
@@ -24,6 +25,7 @@ import 'loan_payment_context.dart';
 import 'loan_payment_fields.dart';
 import 'loan_payment_inputs.dart';
 import 'loan_sheet_frame.dart';
+import 'overdue_first_notice.dart';
 import 'pay_extra_section.dart';
 
 /// "Registrar pago": pays the oldest open installment. Proposes what is
@@ -97,6 +99,8 @@ class _PayFormState extends ConsumerState<_PayForm> {
   int _excessMinor = 0;
   // Excess that can still go to principal after this installment (I2).
   int _offeredMinor = 0;
+  // Principal left after this installment.
+  int _capMinor = 0;
   Map<String, String> _errors = const {};
   bool _saving = false;
 
@@ -135,9 +139,19 @@ class _PayFormState extends ConsumerState<_PayForm> {
     final room = widget.ctx.loan.remainingPrincipalMinor - proposal.parts.principalMinor;
     final cap = room < 0 ? 0 : room;
     _offeredMinor = _excessMinor < cap ? _excessMinor : cap;
+    _capMinor = cap;
     _proposePenalty();
     _shortMinor = amountMinor < _leftTotal ? _leftTotal - amountMinor : 0;
   }
+
+  /// An excess is only offered once the installment is paid in full.
+  bool get _blocked => LoanPaymentDefaults.blocksPayoff(
+    widget.ctx.installments,
+    principalMinor: _offeredMinor,
+    remainingMinor: _capMinor,
+    paidOn: _inputs.paidOn,
+    payingId: _installment.id,
+  );
 
   bool get _hasPenaltyTerms => widget.ctx.loan.prepayPenaltyBp > 0;
 
@@ -353,6 +367,7 @@ class _PayFormState extends ConsumerState<_PayForm> {
           _offeredMinor == _excessMinor
               ? _Notice(text: l10n.loanPayExcess, minor: _excessMinor, code: code)
               : _Notice(text: l10n.loanPayExcessCapped, minor: _offeredMinor, code: code),
+        if (_blocked && _errors['amount'] == null) const OverdueFirstNotice(),
         if (_offeredMinor > 0)
           PayExtraSection(
             offeredMinor: _offeredMinor,
