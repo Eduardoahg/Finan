@@ -170,6 +170,39 @@ void main() {
     await h.dispose();
   });
 
+  testWidgets('an expense without description is offered by its category and date', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final account = await h.f.newAccount('DOP');
+    final categories = await h.query(() => h.f.db.select(h.f.db.categories).get());
+    ok(
+      await h.query(
+        () => h.f.txs.save(
+          TransactionDraft(
+            kind: TransactionKind.expense,
+            accountId: account.id,
+            amountMinor: 550000,
+            occurredAt: DateTime(2026, 12, 5),
+            categoryId: categories.firstWhere((c) => c.name == 'Supermercado').id,
+          ),
+        ),
+      ),
+    );
+    final id = await _seedPurchase(h);
+    await h.mount();
+    await _openDetail(tester, id);
+    await tester.tap(find.text('Recibí el paquete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('receive-product-mode')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enlazar gasto existente').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('receive-product-expense')));
+    await tester.pumpAndSettle();
+    expect(find.text('Supermercado · 5 dic 2026'), findsWidgets);
+    await h.dispose();
+  });
+
   testWidgets('privacy mode hides all amounts', (tester) async {
     final h = LoanUiHarness(tester);
     await h.start();

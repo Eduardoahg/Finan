@@ -11,8 +11,10 @@ import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/providers.dart';
+import '../../categories/providers.dart';
 import '../../loans/domain/loan.dart';
 import '../../transactions/domain/transaction_entry.dart';
+import '../../transactions/presentation/transaction_title.dart';
 import '../../transactions/providers.dart';
 import '../domain/online_purchase.dart';
 import '../domain/online_purchase_repository.dart';
@@ -265,6 +267,13 @@ class _ExpensePicker extends ConsumerWidget {
         if (t.kind == TransactionKind.expense && t.loanId == null && !linked.contains(t.id)) t,
     ];
     if (expenses.isEmpty) return Text(l10n.receiveNoExpenses);
+    final categories = ref.watch(categoriesByIdProvider);
+    // Without a description many expenses share a name: the date tells them
+    // apart.
+    String nameOf(TransactionEntry t) => t.description.isNotEmpty
+        ? t.description
+        : '${l10n.transactionTitle(t, categoryName: categories[t.categoryId]?.name)}'
+              ' · ${LocalDates.short(t.occurredAt)}';
     return DropdownButtonFormField<String>(
       key: const ValueKey('receive-product-expense'),
       isExpanded: true,
@@ -276,12 +285,7 @@ class _ExpensePicker extends ConsumerWidget {
             value: t.id,
             child: Row(
               children: [
-                Expanded(
-                  child: Text(
-                    t.description.isEmpty ? LocalDates.short(t.occurredAt) : t.description,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
+                Expanded(child: Text(nameOf(t), overflow: TextOverflow.ellipsis)),
                 const SizedBox(width: Insets.sm),
                 AmountText(t.amountMinor, t.currencyCode),
               ],
