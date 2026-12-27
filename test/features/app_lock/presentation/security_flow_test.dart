@@ -188,6 +188,7 @@ void main() {
       await h.type(goodPin);
       await h.go(Routes.userAccount);
       await tap(tester, find.text('Eliminar mi cuenta'));
+      await h.type(goodPin);
       await tester.enterText(find.byKey(const ValueKey('delete-account-field')), 'ELIMINAR');
       await tester.pump();
       await tap(tester, find.byKey(const ValueKey('delete-account-confirm')));

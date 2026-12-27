@@ -9,6 +9,7 @@ import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
+import '../../app_lock/presentation/confirm_pin_page.dart';
 import '../../app_lock/providers.dart';
 import '../../sync/presentation/sync_status_tile.dart';
 import '../../sync/providers.dart';
@@ -58,6 +59,10 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!ended && result is Err<void>) showMessage(context, result.failure.message);
+  }
+
+  Future<void> _deleteAccount() async {
+    if (await confirmCurrentPin(context, ref) && mounted) await showDeleteAccountDialog(context);
   }
 
   @override
@@ -114,7 +119,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
         const SizedBox(height: Insets.sm),
         TextButton.icon(
           style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
-          onPressed: _busy ? null : () => showDeleteAccountDialog(context),
+          onPressed: _busy ? null : _deleteAccount,
           icon: const Icon(Icons.delete_outline),
           label: Text(l10n.deleteAccountAction),
         ),

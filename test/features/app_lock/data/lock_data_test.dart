@@ -43,7 +43,7 @@ void main() {
     test('writes, reads and deletes without the PIN in clear', () async {
       final record = LockRecord(userId: 'u1', pin: await hasher.hash('135790'));
       expect(await store.write(record), isTrue);
-      expect(memory.values.values.single, isNot(contains('135790')));
+      expect(memory.values.values, everyElement(isNot(contains('135790'))));
       expect((await store.read() as SavedLock).record, record);
       expect(await store.delete(), isTrue);
       expect(await store.read(), isA<NoLock>());
@@ -53,6 +53,27 @@ void main() {
       memory.values[SecureLockStore.key] = '{broken';
       expect(await store.read(), isA<UnreadableLock>());
       memory.broken = true;
+      expect(await store.read(), isA<UnreadableLock>());
+    });
+
+    test('a record the device lost is unreadable, not "no lock"', () async {
+      final record = LockRecord(userId: 'u1', pin: await hasher.hash('135790'));
+      await store.write(record);
+      // The Android plugin deletes a value it cannot decrypt and answers null.
+      memory.values.remove(SecureLockStore.key);
+      expect(await store.read(), isA<UnreadableLock>());
+      expect(await store.write(record), isTrue);
+      expect(await store.read(), isA<SavedLock>());
+      expect(await store.delete(), isTrue);
+      expect(await store.read(), isA<NoLock>());
+      expect(memory.values, isEmpty);
+    });
+
+    test('a PIN of an earlier version is protected from its first read', () async {
+      final record = LockRecord(userId: 'u1', pin: await hasher.hash('135790'));
+      memory.values[SecureLockStore.key] = record.encode();
+      expect(await store.read(), isA<SavedLock>());
+      memory.values.remove(SecureLockStore.key);
       expect(await store.read(), isA<UnreadableLock>());
     });
 

@@ -19,15 +19,6 @@ import 'set_pin_page.dart';
 class SecurityPage extends ConsumerWidget {
   const SecurityPage({super.key});
 
-  Future<bool> _confirm(BuildContext context, WidgetRef ref) async {
-    // Without a readable record there is no PIN to ask for; getting here
-    // took confirming the account.
-    if (ref.read(appLockProvider).unreadable) return true;
-    return await Navigator.of(context)
-            .push<bool>(MaterialPageRoute(builder: (_) => const ConfirmPinPage())) ??
-        false;
-  }
-
   void _choosePin(BuildContext context) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SetPinPage()));
 
@@ -40,19 +31,19 @@ class SecurityPage extends ConsumerWidget {
   Future<void> _toggleLock(BuildContext context, WidgetRef ref, {required bool on}) async {
     if (on) return _choosePin(context);
     final lock = ref.read(appLockProvider.notifier);
-    if (!await _confirm(context, ref)) return;
+    if (!await confirmCurrentPin(context, ref)) return;
     final result = await lock.turnOff();
     if (context.mounted) _report(context, result);
   }
 
   Future<void> _changePin(BuildContext context, WidgetRef ref) async {
-    if (await _confirm(context, ref) && context.mounted) _choosePin(context);
+    if (await confirmCurrentPin(context, ref) && context.mounted) _choosePin(context);
   }
 
   Future<void> _toggleBiometrics(BuildContext context, WidgetRef ref, {required bool on}) async {
     final lock = ref.read(appLockProvider.notifier);
     if (on) {
-      if (!await _confirm(context, ref) || !context.mounted) return;
+      if (!await confirmCurrentPin(context, ref) || !context.mounted) return;
       // One good try first, so it is known to work here.
       if (!await askBiometrics(context, ref)) return;
     }

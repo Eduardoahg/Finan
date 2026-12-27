@@ -397,7 +397,8 @@ Parte 1 (servidor y cuentas): puerta de entrada (Bienvenida, ver §5.5), inicio/
 - Diseño completo: `docs/superpowers/specs/2026-12-20-phase4-part3-app-lock-design.md`. Código en `lib/features/app_lock/` y `lib/core/privacy/`.
 - PIN opcional de 6 dígitos, por cuenta y dispositivo, en un solo registro de `flutter_secure_storage`. Hash Argon2id (8 MiB, 2 pasadas, sal de 16 bytes), con sus parámetros guardados al lado. Protege la pantalla, no los archivos.
 - Cinco fallos seguidos sin espera; después 30 s, 1 min, 5 min, 15 min y 1 h. El intento se guarda antes de comprobar el PIN; si no se puede guardar, no se comprueba. Adelantar el reloj salta la espera: aceptado.
-- `AppLockGate` envuelve toda la app en el `builder` de `MaterialApp.router`. El registro se lee en `bootstrap`, antes del primer fotograma. Si no se puede leer, la app queda bloqueada.
+- `AppLockGate` envuelve toda la app en el `builder` de `MaterialApp.router`. El registro se lee en `bootstrap`, antes del primer fotograma. Si no se puede leer, la app queda bloqueada. Una segunda clave (`finan.app_lock.on`) recuerda que hay un PIN: en Android el plugin borra un valor que no puede descifrar y responde vacío, y sin esa marca un PIN dañado parecería «sin PIN». Si el dispositivo pierde todas las claves a la vez, se pierde también la sesión y hay que entrar con el código del correo.
+- Con PIN puesto, eliminar la cuenta y exportar datos (los dos respaldos y el CSV) lo piden otra vez (`confirmCurrentPin`). Sin PIN no se pide nada más.
 - PIN olvidado: código al correo de la cuenta en sesión (`requestIdentityCode` / `confirmIdentity`, que no cambian el estado de la sesión). Cerrar sesión o eliminar la cuenta borra el PIN.
 - Biometría (`local_auth`) solo en Android, como atajo al PIN. Sin Windows Hello.
 - Auto-bloqueo al salir (al momento, 1, 5 o 15 min) y, en Windows y Web, tras 5 min sin uso. En Windows y Web el contenido se tapa al perder el foco (se puede apagar).

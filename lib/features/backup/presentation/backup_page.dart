@@ -11,6 +11,7 @@ import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
+import '../../app_lock/presentation/confirm_pin_page.dart';
 import '../../loans/providers.dart';
 import '../domain/backup_models.dart';
 import '../domain/encrypted_backup.dart';
@@ -66,6 +67,11 @@ class _BackupPageState extends ConsumerState<BackupPage> {
         .read(fileIoProvider)
         .saveText(name: name, extension: 'json', text: text, mimeType: MimeType.json);
     if (mounted && saved) showMessage(context, context.l10n.backupSaved);
+  }
+
+  /// Everything leaves the app in a file: an open app is not enough.
+  Future<void> _afterPin(Future<void> Function() export) async {
+    if (await confirmCurrentPin(context, ref) && mounted) await export();
   }
 
   Future<void> _exportEncrypted() => _guard(() async {
@@ -193,21 +199,21 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                         Icons.lock_outline,
                         l10n.backupEncrypted,
                         l10n.backupEncryptedHint,
-                        _exportEncrypted,
+                        () => _afterPin(_exportEncrypted),
                       ),
                       const Divider(indent: 56),
                       action(
                         Icons.data_object,
                         l10n.backupPlain,
                         l10n.backupPlainHint,
-                        _exportPlain,
+                        () => _afterPin(_exportPlain),
                       ),
                       const Divider(indent: 56),
                       action(
                         Icons.table_view_outlined,
                         l10n.backupCsv,
                         l10n.backupCsvHint,
-                        _exportCsv,
+                        () => _afterPin(_exportCsv),
                       ),
                     ],
                   ),
