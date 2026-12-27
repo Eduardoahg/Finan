@@ -346,6 +346,41 @@ void main() {
       expect(extra.principalMinor, 50000);
       await h.dispose();
     });
+
+    testWidgets('abono extra de solo rédito no ofrece replanificar', (tester) async {
+      final (h, loan) = await open(
+        tester,
+        (h, id) => h.f.draft(
+          name: 'Moto',
+          paymentAccountId: id,
+          method: InterestMethod.interestOnly,
+          termCount: null,
+          rateBp: 2400,
+          principal: 1000000,
+        ),
+      );
+      await _tap(tester, find.text('Abono extra'));
+      expect(find.text('Reducir plazo'), findsNothing);
+      expect(find.text('Bajar cuota'), findsNothing);
+      await _enter(tester, 'loan-extra-amount', _fmt.toEditableText(50000, _dop));
+      expect(find.text('Ahorro de interés:'), findsOneWidget);
+      await _tap(
+        tester,
+        find.descendant(of: find.byType(LoanSheetFrame), matching: find.text('Guardar abono')),
+      );
+      expect((await payments(h, loan)).single.principalMinor, 50000);
+      await h.dispose();
+    });
+
+    testWidgets('con solo gastos de cierre no hay pago que deshacer', (tester) async {
+      final (h, loan) = await open(
+        tester,
+        (h, id) => french(h, id).copyWith(closingCostMinor: 35000),
+      );
+      expect((await payments(h, loan)).single.kind, 'closingCost');
+      expect(find.text('Deshacer último pago'), findsNothing);
+      await h.dispose();
+    });
   });
 
   group('seguros', () {

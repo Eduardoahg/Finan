@@ -26,7 +26,18 @@ enum LoanStatus { active, paid, writtenOff }
 
 enum InstallmentStatus { due, partial, paid, skipped }
 
-enum LoanPaymentKind { installment, extra, disbursement, writeOff, closingCost }
+enum LoanPaymentKind {
+  installment,
+  extra,
+  disbursement,
+  writeOff,
+  closingCost;
+
+  /// Whether it pays the loan down after it was created: only these lock the
+  /// terms and can be undone. The disbursement and the closing cost are part
+  /// of creating the loan.
+  bool get isRepayment => this == installment || this == extra || this == writeOff;
+}
 
 enum ExtraPaymentMode { reduceTerm, lowerInstallment }
 

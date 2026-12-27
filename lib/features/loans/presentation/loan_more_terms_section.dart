@@ -20,6 +20,7 @@ class LoanMoreTermsSection extends StatelessWidget {
     required this.state,
     required this.payable,
     required this.termsLocked,
+    required this.closingLocked,
     required this.currencyCode,
     required this.startOn,
     required this.savingsAccounts,
@@ -30,8 +31,11 @@ class LoanMoreTermsSection extends StatelessWidget {
   final LoanMoreTermsState state;
   final bool payable;
 
-  /// Closing cost and insurances are locked once the loan has payments.
+  /// Insurances are locked once the loan has payments.
   final bool termsLocked;
+
+  /// The closing cost is recorded when the loan is created and stays.
+  final bool closingLocked;
   final String currencyCode;
   final DateTime startOn;
   final List<Account> savingsAccounts;
@@ -124,7 +128,7 @@ class LoanMoreTermsSection extends StatelessWidget {
             label: l10n.loanClosingAmount,
             helperText: l10n.loanClosingHint,
             errorText: errors['closingCost'],
-            enabled: !termsLocked,
+            enabled: !closingLocked,
             onChanged: (_) {
               s.clearClosingHelper();
               onChanged();
@@ -141,7 +145,7 @@ class LoanMoreTermsSection extends StatelessWidget {
                   l10n.loanClosingPercent,
                   null,
                   onChanged,
-                  enabled: !termsLocked,
+                  enabled: !closingLocked,
                 ),
               ),
               const SizedBox(width: Insets.sm),
@@ -151,7 +155,7 @@ class LoanMoreTermsSection extends StatelessWidget {
                   controller: s.closingMin,
                   currency: currency,
                   label: l10n.loanClosingMin,
-                  enabled: !termsLocked,
+                  enabled: !closingLocked,
                   onChanged: (_) => onChanged(),
                 ),
               ),
@@ -162,7 +166,7 @@ class LoanMoreTermsSection extends StatelessWidget {
                   controller: s.closingMax,
                   currency: currency,
                   label: l10n.loanClosingMax,
-                  enabled: !termsLocked,
+                  enabled: !closingLocked,
                   onChanged: (_) => onChanged(),
                 ),
               ),

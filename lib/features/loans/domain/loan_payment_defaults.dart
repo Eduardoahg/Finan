@@ -3,12 +3,12 @@ import 'package:finan_app/features/loans/domain/loan.dart';
 
 /// Defaults and small rules shared by the payment sheets.
 abstract final class LoanPaymentDefaults {
-  /// Default payment date: max([today], latest paidOn; the disbursement
-  /// does not count). Only a default: earlier dates are allowed (R29).
+  /// Default payment date: max([today], latest paidOn; what was
+  /// recorded when creating the loan does not count). Only a default: earlier dates are allowed (R29).
   static String paidOn(String today, List<LoanPayment> payments) {
     var date = today;
     for (final p in payments) {
-      if (p.kind != LoanPaymentKind.disbursement && p.paidOn.compareTo(date) > 0) date = p.paidOn;
+      if (p.kind.isRepayment && p.paidOn.compareTo(date) > 0) date = p.paidOn;
     }
     return date;
   }
@@ -17,10 +17,10 @@ abstract final class LoanPaymentDefaults {
   static bool canUndo(List<LoanPayment> payments) => undoTarget(payments) != null;
 
   /// The payment "Deshacer último pago" reverts: the last one in
-  /// [payments] (recording order) that is not the disbursement (R29).
+  /// [payments] (recording order) that is a repayment (R29).
   static LoanPayment? undoTarget(List<LoanPayment> payments) {
     for (final p in payments.reversed) {
-      if (p.kind != LoanPaymentKind.disbursement) return p;
+      if (p.kind.isRepayment) return p;
     }
     return null;
   }

@@ -101,6 +101,8 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
     _capMinor = _amountMinor > remaining ? (remaining < 0 ? 0 : remaining) : null;
   }
 
+  bool get _interestOnly => widget.ctx.loan.interestMethod == InterestMethod.interestOnly;
+
   bool get _hasPenaltyTerms => widget.ctx.loan.prepayPenaltyBp > 0;
 
   /// Penalty on the principal this payment will apply (capped at what is
@@ -230,26 +232,35 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
             ),
           ),
         const SizedBox(height: Insets.md),
-        _ModeOption(
-          mode: ExtraPaymentMode.reduceTerm,
-          title: l10n.loanExtraReduceTerm,
-          hint: l10n.loanExtraReduceTermHint,
-          savingMinor: _savings.reduceTerm - _penaltyMinor,
-          net: _penaltyMinor > 0,
-          code: code,
-          selected: _mode == ExtraPaymentMode.reduceTerm,
-          onTap: () => setState(() => _mode = ExtraPaymentMode.reduceTerm),
-        ),
-        _ModeOption(
-          mode: ExtraPaymentMode.lowerInstallment,
-          title: l10n.loanExtraLowerInstallment,
-          hint: l10n.loanExtraLowerInstallmentHint,
-          savingMinor: _savings.lowerInstallment - _penaltyMinor,
-          net: _penaltyMinor > 0,
-          code: code,
-          selected: _mode == ExtraPaymentMode.lowerInstallment,
-          onTap: () => setState(() => _mode = ExtraPaymentMode.lowerInstallment),
-        ),
+        // Interest-only loans have nothing to replan.
+        if (_interestOnly)
+          _SavingLine(
+            savingMinor: _savings.reduceTerm - _penaltyMinor,
+            net: _penaltyMinor > 0,
+            code: code,
+          )
+        else ...[
+          _ModeOption(
+            mode: ExtraPaymentMode.reduceTerm,
+            title: l10n.loanExtraReduceTerm,
+            hint: l10n.loanExtraReduceTermHint,
+            savingMinor: _savings.reduceTerm - _penaltyMinor,
+            net: _penaltyMinor > 0,
+            code: code,
+            selected: _mode == ExtraPaymentMode.reduceTerm,
+            onTap: () => setState(() => _mode = ExtraPaymentMode.reduceTerm),
+          ),
+          _ModeOption(
+            mode: ExtraPaymentMode.lowerInstallment,
+            title: l10n.loanExtraLowerInstallment,
+            hint: l10n.loanExtraLowerInstallmentHint,
+            savingMinor: _savings.lowerInstallment - _penaltyMinor,
+            net: _penaltyMinor > 0,
+            code: code,
+            selected: _mode == ExtraPaymentMode.lowerInstallment,
+            onTap: () => setState(() => _mode = ExtraPaymentMode.lowerInstallment),
+          ),
+        ],
         formGap,
         LoanPaymentFields(
           inputs: _inputs,
@@ -265,6 +276,27 @@ class _ExtraFormState extends ConsumerState<_ExtraForm> {
       ],
     );
   }
+}
+
+/// Interest the extra payment saves.
+class _SavingLine extends StatelessWidget {
+  const _SavingLine({required this.savingMinor, required this.net, required this.code});
+
+  final int savingMinor;
+
+  /// [savingMinor] is net of a prepayment penalty.
+  final bool net;
+  final String code;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: Insets.xs,
+    children: [
+      Text(net ? context.l10n.loanExtraSavingNet : context.l10n.loanExtraSaving),
+      AmountText(savingMinor, code, textAlign: TextAlign.start),
+    ],
+  );
 }
 
 /// One replanning option: radio icon, title, hint and interest saved.
@@ -306,14 +338,7 @@ class _ModeOption extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(hint),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: Insets.xs,
-            children: [
-              Text(net ? context.l10n.loanExtraSavingNet : context.l10n.loanExtraSaving),
-              AmountText(savingMinor, code, textAlign: TextAlign.start),
-            ],
-          ),
+          _SavingLine(savingMinor: savingMinor, net: net, code: code),
         ],
       ),
     );

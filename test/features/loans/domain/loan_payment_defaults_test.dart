@@ -42,6 +42,14 @@ void main() {
     expect(LoanPaymentDefaults.canUndo([_p('2026-12-01', LoanPaymentKind.writeOff)]), isTrue);
   });
 
+  test('the closing cost is not a payment to undo nor a default date', () {
+    final cost = _p('2027-03-01', LoanPaymentKind.closingCost);
+    final paid = _p('2027-01-01', LoanPaymentKind.installment);
+    expect(LoanPaymentDefaults.canUndo([cost]), isFalse);
+    expect(LoanPaymentDefaults.undoTarget([paid, cost]), paid);
+    expect(LoanPaymentDefaults.paidOn('2026-12-01', [cost]), '2026-12-01');
+  });
+
   test('undoTarget is the last revertible payment in recording order (R32)', () {
     final later = _p('2027-02-01', LoanPaymentKind.installment);
     final backDated = _p('2027-01-01', LoanPaymentKind.extra);

@@ -91,7 +91,7 @@ class _LoanFormState extends ConsumerState<LoanForm> {
   bool get _isEdit => widget.loan != null;
 
   /// Terms are locked once an installment, extra or write-off payment exists.
-  bool get _locked => widget.payments.any((p) => p.kind != LoanPaymentKind.disbursement);
+  bool get _locked => widget.payments.any((p) => p.kind.isRepayment);
 
   bool get _interestOnly => !_openEnded && _method == InterestMethod.interestOnly;
 
@@ -385,6 +385,7 @@ class _LoanFormState extends ConsumerState<LoanForm> {
                   state: _more,
                   payable: _payable,
                   termsLocked: _locked,
+                  closingLocked: _isEdit,
                   currencyCode: _currency,
                   startOn: _startOn,
                   savingsAccounts: [

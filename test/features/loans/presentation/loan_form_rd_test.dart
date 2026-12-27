@@ -282,4 +282,32 @@ void main() {
     expect(amountField(tester, 'loan-late-value'), '5');
     await h.dispose();
   });
+
+  testWidgets('con gastos de cierre y sin pagos se editan los términos, no el cierre', (
+    tester,
+  ) async {
+    final h = LoanUiHarness(tester);
+    await h.start(size: const Size(500, 4000));
+    final account = await h.query(() => h.f.newAccount('DOP'));
+    await h.create(
+      h.f.draft(name: 'Moto', paymentAccountId: account.id).copyWith(closingCostMinor: 35000),
+    );
+    await h.mount();
+    await h.openLoans();
+    await tester.tap(find.text('Moto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Editar préstamo'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Con pagos registrados solo puedes'), findsNothing);
+    bool enabled(String key) => tester.widget<TextField>(input(key).first).enabled ?? true;
+    expect(enabled('loan-closing-amount'), isFalse);
+
+    await type(tester, 'loan-term', '6');
+    await save(tester);
+    final saved = await onlyLoan(h);
+    expect(saved.termCount, 6);
+    expect(saved.closingCostMinor, 35000);
+    await h.dispose();
+  });
 }
