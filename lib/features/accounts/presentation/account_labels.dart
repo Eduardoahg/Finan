@@ -8,6 +8,8 @@ extension AccountLabels on AppLocalizations {
     AccountDeleteRefusal.hasTransactions => accountDeleteHasTransactions,
     AccountDeleteRefusal.hasGoals => accountDeleteHasGoals,
     AccountDeleteRefusal.paysCertificateInterest => accountDeletePaysInterest,
+    AccountDeleteRefusal.hasRecurring => accountDeleteHasRecurring,
+    AccountDeleteRefusal.hasLoans => accountDeleteHasLoans,
     _ => null,
   };
 }

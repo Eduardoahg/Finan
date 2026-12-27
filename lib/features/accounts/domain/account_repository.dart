@@ -21,8 +21,9 @@ abstract interface class AccountRepository {
   Future<Result<void>> setMainWallet(String id, {required bool main});
 
   /// Soft-deletes the account. Refuses with a `ValidationFailure` keyed by
-  /// an [AccountDeleteRefusal] when it still has transactions, live goals or
-  /// receives a certificate's interest.
+  /// an [AccountDeleteRefusal] when it still has transactions or live goals,
+  /// receives a certificate's interest, or a recurring movement or an active
+  /// loan uses it.
   Future<Result<void>> delete(String id);
 }
 
@@ -32,4 +33,6 @@ abstract final class AccountDeleteRefusal {
   static const String hasTransactions = 'hasTransactions';
   static const String hasGoals = 'hasGoals';
   static const String paysCertificateInterest = 'paysCertificateInterest';
+  static const String hasRecurring = 'hasRecurring';
+  static const String hasLoans = 'hasLoans';
 }

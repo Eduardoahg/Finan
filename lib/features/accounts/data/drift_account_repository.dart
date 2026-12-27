@@ -113,12 +113,27 @@ FROM accounts a
         _db.accounts,
       )..where((a) => a.id.equals(account.id) & a.deletedAt.isNull())).getSingleOrNull();
       if (existing == null) return const Err(NotFoundFailure());
-      if (existing.currencyCode != account.currencyCode && await _hasTransactions(account.id)) {
-        return const Err(
-          ValidationFailure({
-            'currency': 'No se puede cambiar la moneda de una cuenta con movimientos',
-          }),
-        );
+      if (existing.currencyCode != account.currencyCode) {
+        if (await _hasTransactions(account.id)) {
+          return const Err(
+            ValidationFailure({
+              'currency': 'No se puede cambiar la moneda de una cuenta con movimientos',
+            }),
+          );
+        }
+        // Their amounts are kept in the currency the account has now.
+        if (await _hasGoals(account.id) ||
+            await _hasRecurring(account.id) ||
+            await _hasLoans(account.id) ||
+            await _paysCertificateInterest(account.id)) {
+          return const Err(
+            ValidationFailure({
+              'currency':
+                  'No se puede cambiar la moneda: la usan una meta, un movimiento recurrente, '
+                  'un préstamo o un certificado',
+            }),
+          );
+        }
       }
       await (_db.update(_db.accounts)..where((a) => a.id.equals(account.id))).write(
         _toCompanion(account).copyWith(updatedAt: Value(now), syncState: const Value(1)),
@@ -207,6 +222,22 @@ FROM accounts a
           }),
         );
       }
+      if (await _hasRecurring(id)) {
+        return const Err(
+          ValidationFailure({
+            AccountDeleteRefusal.hasRecurring:
+                'Un movimiento recurrente usa la cuenta. Bórralo o cámbiale la cuenta primero',
+          }),
+        );
+      }
+      if (await _hasLoans(id)) {
+        return const Err(
+          ValidationFailure({
+            AccountDeleteRefusal.hasLoans:
+                'Un préstamo o un plan de tarjeta usa la cuenta. Cámbialo o bórralo primero',
+          }),
+        );
+      }
       final now = _clock.nowUtcMs();
       final count =
           await (_db.update(
@@ -254,6 +285,44 @@ FROM accounts a
             ..limit(1))
           .getSingleOrNull() !=
       null;
+
+  /// A recurring movement that has not ended takes money from [accountId] or
+  /// puts it there.
+  Future<bool> _hasRecurring(String accountId) async =>
+      await (_db.select(_db.recurringRules)
+            ..where(
+              (r) =>
+                  (r.accountId.equals(accountId) | r.toAccountId.equals(accountId)) &
+                  r.status.equals('ended').not() &
+                  r.deletedAt.isNull(),
+            )
+            ..limit(1))
+          .getSingleOrNull() !=
+      null;
+
+  /// An active loan is paid from [accountId], or is one of its card plans or
+  /// guaranteed with its savings.
+  Future<bool> _hasLoans(String accountId) async {
+    final l = _db.loans;
+    final g = _db.loanGuarantees;
+    final live = l.deletedAt.isNull() & l.status.equals('active');
+    final loan =
+        await (_db.select(l)
+              ..where(
+                (l) =>
+                    live &
+                    (l.paymentAccountId.equals(accountId) | l.cardAccountId.equals(accountId)),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (loan != null) return true;
+    final guarantee =
+        await (_db.select(g).join([innerJoin(l, l.id.equalsExp(g.loanId))])
+              ..where(live & g.accountId.equals(accountId) & g.deletedAt.isNull())
+              ..limit(1))
+            .getSingleOrNull();
+    return guarantee != null;
+  }
 
   Future<bool> _hasGoals(String accountId) async =>
       await (_db.select(_db.savingsGoals)

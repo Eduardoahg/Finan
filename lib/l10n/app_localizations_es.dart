@@ -2313,6 +2313,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'La cuenta recibe el interés de un certificado. Cambia la cuenta de pago primero.';
 
   @override
+  String get accountDeleteHasRecurring =>
+      'Un movimiento recurrente usa la cuenta. Bórralo o cámbiale la cuenta primero.';
+
+  @override
+  String get accountDeleteHasLoans =>
+      'Un préstamo o un plan de tarjeta usa la cuenta. Cámbialo o bórralo primero.';
+
+  @override
   String get goalFormNewTitle => 'Nueva meta';
 
   @override

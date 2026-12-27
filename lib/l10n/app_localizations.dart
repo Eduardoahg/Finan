@@ -4142,6 +4142,18 @@ abstract class AppLocalizations {
   /// **'La cuenta recibe el interés de un certificado. Cambia la cuenta de pago primero.'**
   String get accountDeletePaysInterest;
 
+  /// No description provided for @accountDeleteHasRecurring.
+  ///
+  /// In es, this message translates to:
+  /// **'Un movimiento recurrente usa la cuenta. Bórralo o cámbiale la cuenta primero.'**
+  String get accountDeleteHasRecurring;
+
+  /// No description provided for @accountDeleteHasLoans.
+  ///
+  /// In es, this message translates to:
+  /// **'Un préstamo o un plan de tarjeta usa la cuenta. Cámbialo o bórralo primero.'**
+  String get accountDeleteHasLoans;
+
   /// No description provided for @goalFormNewTitle.
   ///
   /// In es, this message translates to:

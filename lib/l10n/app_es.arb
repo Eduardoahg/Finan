@@ -774,6 +774,8 @@
   "accountDeleteHasTransactions": "La cuenta tiene movimientos. Puedes archivarla en su lugar.",
   "accountDeleteHasGoals": "La cuenta tiene metas de ahorro. Bórralas o archiva la cuenta en su lugar.",
   "accountDeletePaysInterest": "La cuenta recibe el interés de un certificado. Cambia la cuenta de pago primero.",
+  "accountDeleteHasRecurring": "Un movimiento recurrente usa la cuenta. Bórralo o cámbiale la cuenta primero.",
+  "accountDeleteHasLoans": "Un préstamo o un plan de tarjeta usa la cuenta. Cámbialo o bórralo primero.",
   "goalFormNewTitle": "Nueva meta",
   "goalFormEditTitle": "Editar meta",
   "goalFormTemplateChristmas": "Ahorro navideño",
