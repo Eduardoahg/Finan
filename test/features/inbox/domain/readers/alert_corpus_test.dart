@@ -87,8 +87,8 @@ void main() {
     // ignore: avoid_print
     print(report.join('\n'));
 
-    // The numbers of 0.9.3: a change to the readers may only improve them.
-    expect(core, greaterThanOrEqualTo(33), reason: 'core');
+    // The best numbers so far: a change to the readers may only improve them.
+    expect(core, greaterThanOrEqualTo(35), reason: 'core');
     expect(right['last4'], greaterThanOrEqualTo(26), reason: 'last4');
     expect(right['occurredOn'], greaterThanOrEqualTo(25), reason: 'date');
     expect(right['merchant'], greaterThanOrEqualTo(14), reason: 'merchant');

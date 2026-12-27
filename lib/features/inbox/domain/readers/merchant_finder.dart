@@ -159,7 +159,7 @@ abstract final class MerchantFinder {
   /// A capitalized name after `en` needs one of these words or an amount
   /// before it in its sentence: `Síguenos en Instagram` is not a purchase.
   static final _purchase = RegExp(
-    r'(?<!\p{L})(?:compra|consumo|pago|transacci[oó]n|us[oó]|usad[ao]|utiliz[oó]|utilizad[ao]|cargo)(?!\p{L})|\$\s?\d',
+    r'(?<!\p{L})(?:compra|consumo|pago|transacci[oó]n|us[oó]|usaste|pagaste|usad[ao]|utiliz[oó]|utilizad[ao]|cargo)(?!\p{L})|\$\s?\d',
     caseSensitive: false,
     unicode: true,
   );
@@ -175,12 +175,79 @@ abstract final class MerchantFinder {
   /// Lower-case words a capitalized name may carry, but not end with.
   static const _connectors = {'and', 'de', 'del', 'la', 'las', 'los', 'of', 'y'};
 
+  /// `en colmado la esquina`: without capitals, only a kind of shop followed
+  /// by its name is taken.
+  static final _enShop = RegExp(
+    r'\ben[ \t]{1,3}(?=((?:colmado|farmacia|supermercado|minimarket|ferreter[ií]a|panader[ií]a'
+    r'|reposter[ií]a|restaurante|cafeter[ií]a|pizzer[ií]a|helader[ií]a|pica[ ]pollo|tienda'
+    r'|estaci[oó]n|bomba|gasolinera|librer[ií]a|papeler[ií]a|zapater[ií]a|muebler[ií]a'
+    r'|joyer[ií]a|[oó]ptica|cl[ií]nica|laboratorio|barber[ií]a|sal[oó]n|lavander[ií]a'
+    r'|gimnasio|hotel|veterinaria|carnicer[ií]a|repuestos)[ ]'
+    '$_segment)',
+    unicode: true,
+  );
+
+  /// In lower case nothing tells a name from the rest of the sentence, so a
+  /// phrase with one of these words is not taken at all.
+  static const _notInName = {
+    'a', 'afiliada', 'afiliado', 'al', 'cada', 'cercana', 'cercano', 'cualquier', 'cuando', //
+    'donde', 'en', 'es', 'esta', 'este', 'favorita', 'favorito', 'física', 'fisica', 'fue',
+    'ha', 'hoy', 'local', 'mas', 'más', 'mediante', 'mi', 'no', 'o', 'online', 'para',
+    'participante', 'pero', 'preferida', 'preferido', 'que', 'se', 'si', 'sin', 'su', 'sus',
+    'tu', 'tus', 'u', 'usando', 'virtual', 'ya', 'y',
+  };
+
+  static const _maxShopWords = 6;
+
+  static String? _afterEnShop(String text) {
+    switch (ReaderFields.kindOf(text.toLowerCase())) {
+      case AlertKind.income || AlertKind.withdrawal:
+        return null;
+      default:
+    }
+    for (final m in _enShop.allMatches(text)) {
+      final name = _shopIn(text, m.end, m.group(1)!);
+      if (name != null && _followsPurchase(text, m.start)) return name;
+    }
+    return null;
+  }
+
+  static String? _shopIn(String text, int start, String segment) {
+    final words = segment.split(' ').where((w) => w.isNotEmpty).toList();
+    final kind = words.first == 'pica' ? 2 : 1;
+    var length = kind;
+    while (length < words.length && !_endsShop(words, length)) {
+      length++;
+    }
+    if (length == words.length) {
+      final end = start + segment.length;
+      if (_nameEnd.matchAsPrefix(text, end) == null) return null;
+      // `en farmacia demo RD$300`: the `RD` belongs to the amount.
+      if (_isCurrencySign(words.last.toUpperCase())) length--;
+    }
+    if (length <= kind || length > _maxShopWords) return null;
+    final name = words.take(length).toList();
+    if (name.skip(kind).any(_notInName.contains) || _connectors.contains(name.last)) return null;
+    // `en tienda santiago` says where.
+    if (_places.contains(_plain(name.skip(kind).join(' ')))) return null;
+    final joined = name.join(' ');
+    return joined.length > _maxLength ? null : joined;
+  }
+
+  /// `el` is part of the name (`colmado el sol`) unless a date follows.
+  static bool _endsShop(List<String> words, int i) {
+    final word = words[i].toLowerCase();
+    if (word == 'el') return i + 1 < words.length && _digit.hasMatch(words[i + 1]);
+    return _endWords.contains(word);
+  }
+
   static String? find(String text) =>
       _after(_label, text, _Key.label) ??
       _afterEn(text) ??
       _after(_at, text, _Key.at) ??
       _after(_payment, text, _Key.payment) ??
-      _afterEnCapitalized(text);
+      _afterEnCapitalized(text) ??
+      _afterEnShop(text);
 
   /// Money that comes in or goes out in cash names a teller or a branch.
   static String? _afterEnCapitalized(String text) =>

@@ -24,6 +24,8 @@ final class GeneralReader implements AlertReader {
     caseSensitive: false,
   );
 
+  static final _word = RegExp(r'^[A-Za-z]{3}$');
+
   /// Words that mark the next amount as a balance, not the movement.
   static final _balance = RegExp(r'balance|saldo|disponible', caseSensitive: false);
 
@@ -139,7 +141,7 @@ final class GeneralReader implements AlertReader {
     for (final m in _before.allMatches(text)) {
       final token = m.group(1)!;
       // A three-letter word only counts in upper case (USD, not "por").
-      if (token.length == 3 && token != token.toUpperCase()) continue;
+      if (_word.hasMatch(token) && token != token.toUpperCase()) continue;
       final from = previousEnd;
       previousEnd = m.end;
       if (_isBalance(text, from, m.start, m.end)) {

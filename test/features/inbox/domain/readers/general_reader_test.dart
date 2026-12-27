@@ -391,7 +391,7 @@ void main() {
       'Cajero Automático', 'Sucursal Naco', 'Oficina Principal', 'Internet Banking',
       'App Popular', 'Dólares', 'Pesos Dominicanos', 'Efectivo', 'Diciembre',
       'Cuotas', 'Nuestra App', 'Hotel Valor Real', 'Tienda Ejemplo usando su tarjeta',
-      'tienda ejemplo', 'Tienda Ejemplo Fecha 12',
+      'marca ejemplo', 'Tienda Ejemplo Fecha 12',
     ]) {
       test('after "en", "$rest" is not a merchant', () {
         expect(_read('Compra RD\$100.00 en $rest')!.merchant, isNull);

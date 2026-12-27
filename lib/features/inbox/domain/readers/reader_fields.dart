@@ -122,6 +122,58 @@ abstract final class ReaderFields {
       for (final m in p.allMatches(text)) m.group(1)!,
   };
 
+  /// What someone receives or sends: a transfer or an amount.
+  static const _sum =
+      r'(?:una?\s{1,3}(?:nueva\s{1,3})?transferencia|(?:rd\s?\$|us\s?\$|\$|dop|usd|eur)\s{0,3}\d|\d)';
+
+  /// A transfer that came in. Who receives has to be the reader of the alert:
+  /// `Juan ha recibido…` and `Se le envió … a Juan` are money that went out.
+  static final _received = [
+    RegExp(
+      r'transferencia(?:\s{1,3}(?:ach|lbtr|swift|digital|bancaria|interbancaria|internacional'
+      r'|electr[oó]nica|inmediata|instant[aá]nea))?\s{1,3}recibida'
+      r'(?!\s{1,3}(?:por|en)\s{1,3}(?:el|la|su|tu)\s{1,3}(?:beneficiari|destinatari|banco))',
+    ),
+    RegExp(
+      r'(?:^|[.:;,!?\n]\s{0,3}|(?<!\p{L})(?:usted|ud|que)\s{1,3})(?:ha\s{1,3}recibido|recibi[oó])\s{1,3}'
+      '$_sum',
+      unicode: true,
+    ),
+    RegExp(
+      r'(?<!\p{L})(?<!(?<!\p{L})(?:se|no)\s{1,3})te\s{1,3}'
+      '$_gave$_sum',
+      unicode: true,
+    ),
+    // `le` may also be a third person, so it needs a name before it and no
+    // other receiver after it.
+    RegExp(
+      r'(?<=\p{L}\s{1,3})(?<!(?<!\p{L})(?:se|no|usted|ud|que)\s{1,3})le\s{1,3}'
+      '$_gave$_sum'
+      r'(?!.{0,60}\sa\s{1,3}(?!(?:su|tu)\s))',
+      unicode: true,
+    ),
+    RegExp(r'transferencia(?:\s{1,3}[^\s]{1,30}){0,6}?\s{1,3}a\s{1,3}(?:su|tu)\s{1,3}favor'),
+    RegExp(
+      r'(?:acredit|abon|deposit)[oó]\s{1,3}una\s{1,3}transferencia.{0,60}?\s(?:a|en)\s{1,3}(?:su|tu)\s{1,3}cuenta',
+    ),
+    RegExp(
+      r'transferencia.{0,60}?(?:acreditada|abonada|depositada)\s{1,3}(?:a|en)\s{1,3}(?:su|tu)\s{1,3}cuenta',
+    ),
+  ];
+  static const _gave =
+      r'(?:ha\s{1,3}(?:enviado|transferido|depositado)|envi[oó]|transfiri[oó]|deposit[oó])\s{1,3}';
+
+  /// The alert says that its reader sent the money.
+  static final _sent = RegExp(
+    r'transferencia(?:\s{1,3}\p{L}{1,20})?\s{1,3}enviada|(?<!\p{L})(?:enviaste|transferiste)(?!\p{L})'
+    r'|(?<!\p{L})has\s{1,3}(?:enviado|transferido)|(?<!\p{L})(?:usted|ud\.?)\s{1,3}(?:le\s{1,3})?'
+    r'(?:ha\s{1,3})?(?:envi|transf)',
+    unicode: true,
+  );
+
+  static bool _isReceived(String lower) =>
+      !_sent.hasMatch(lower) && _received.any((p) => p.hasMatch(lower));
+
   /// Kind by keywords in lower-cased [lower]; null when none is found.
   static AlertKind? kindOf(String lower) {
     if (lower.contains('declinad') ||
@@ -143,7 +195,8 @@ abstract final class ReaderFields {
         lower.contains('nómina') ||
         lower.contains('nomina') ||
         lower.contains('has recibido') ||
-        lower.contains('recibiste')) {
+        lower.contains('recibiste') ||
+        _isReceived(lower)) {
       return AlertKind.income;
     }
     if (lower.contains('consumo') ||
