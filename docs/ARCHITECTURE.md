@@ -275,6 +275,7 @@ Estado: la parte 1 (servidor y cuentas) está fusionada en main (2026-12-13). La
 | `bug_reports` | `20261222000100` | `20261222040530` (aplicada el 2026-12-22; prueba `supabase/tests/bug_report_test.sql` en verde; los avisos de Supabase sobre RLS sin políticas y función `security definer` ejecutable por `anon` son a propósito) |
 | `recurring_notice_minute` | `20261227000100` | `20261227021154` (aplicada el 2026-12-26, antes de publicar la 0.9.5; una versión anterior no borra la hora guardada) |
 | `server_limits` | `20261227000200` | `20261227051203` (aplicada el 2026-12-27; prueba `supabase/tests/limits_test.sql` en verde) |
+| `bug_report_daily_cap` | `20261227000300` | pendiente de aplicar; después, repetir `supabase/tests/limits_test.sql` y `supabase/tests/bug_report_test.sql` |
 
   Si se adopta la CLI de Supabase más adelante, hay que alinear el historial con `supabase migration repair`.
 - Cliente: `SUPABASE_URL` y `SUPABASE_ANON_KEY` vía `--dart-define-from-file=env/dev.json` (`env/*.json` ignorados; `env/example.json` versionado con claves vacías). Con alguno vacío (`cloudEnabled == false`), la app arranca en Modo Solo Local, sin puerta de entrada, sin aviso de conexión, sin sección Cuenta ni rutas `/welcome`; ese modo queda solo para desarrollo y tests. Pasos de configuración: `docs/SUPABASE_SETUP.md`.
@@ -282,7 +283,7 @@ Estado: la parte 1 (servidor y cuentas) está fusionada en main (2026-12-13). La
 ### 5.1 Principios
 - Mismo esquema que Drift, columnas en `snake_case`, tipos de §4. Migraciones SQL versionadas en `supabase/migrations/` (explícitas por tabla). Únicas excepciones de SQL dinámico: las funciones genéricas `assert_same_owner` (§5.3) y `limit_rows_per_user`; sus identificadores quedan fijos al crear cada trigger y nunca recibe texto del usuario.
 - Validación servidor con `CHECK` (enums, `amount_minor > 0`, `currency_code ~ '^[A-Z]{3}$'`, longitudes de texto, `abs(amount) <= 10^15`).
-- Límites por cuenta (`server_limits`): cada tabla sincronizable admite un máximo de filas, contando las borradas (100 000 movimientos, 200 000 etiquetas de movimientos, entre 2000 y 50 000 en el resto). Al pasarse, el servidor responde 23514 `row_limit_reached`: la fila queda rechazada y visible en el estado de sincronización, y lo ya guardado se puede seguir editando. Los reportes de problemas se guardan un año y son 5000 como máximo.
+- Límites por cuenta (`server_limits`): cada tabla sincronizable admite un máximo de filas, contando las borradas (100 000 movimientos, 200 000 etiquetas de movimientos, entre 2000 y 50 000 en el resto). Al pasarse, el servidor responde 23514 `row_limit_reached`: la fila queda rechazada y visible en el estado de sincronización, y lo ya guardado se puede seguir editando. Los reportes de problemas se guardan 45 días y se aceptan 60 por hora y 100 cada 24 horas como máximo (`bug_report_daily_cap`), así que nunca pasan de 4500.
 - FKs con `on delete restrict` (el cliente nunca borra físicamente).
 - Cliente usa solo la clave **anon/publishable**. Es pública por diseño; la protección real es RLS.
 

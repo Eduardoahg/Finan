@@ -25,7 +25,7 @@ Fuera de alcance: responder a quien reporta, adjuntar capturas, leer los reporte
 ## Servidor
 
 - Migración `20261222000100_bug_reports`: tabla `bug_reports` con RLS activo y sin políticas; los clientes no la pueden leer, cambiar ni borrar.
-- Función `submit_bug_report(kind, message, app_version, platform)`, `security definer`, permitida para `anon` y `authenticated`. Valida con los `CHECK` de la tabla y limita a 60 reportes por hora en total (si la clave pública se filtra, no pueden llenar la tabla; el costo es que un ataque bloquea los reportes legítimos durante una hora).
+- Función `submit_bug_report(kind, message, app_version, platform)`, `security definer`, permitida para `anon` y `authenticated`. Valida con los `CHECK` de la tabla y limita a 60 reportes por hora en total (si la clave pública se filtra, no pueden llenar la tabla; el costo es que un ataque bloquea los reportes legítimos durante una hora). Desde `20261227000300_bug_report_daily_cap`, además, 100 cada 24 horas como máximo, y cada reporte se borra a los 45 días.
 - Prueba: `supabase/tests/bug_report_test.sql` (se ejecuta con `execute_sql` y hace rollback).
 
 ## Correo (pendiente)

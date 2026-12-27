@@ -79,8 +79,9 @@ Single cases:
 
 ## limits_test.sql
 
-Limits of `20261227000200_server_limits`. Run it the same way; success returns
+Limits of `20261227000200_server_limits` and `20261227000300_bug_report_daily_cap`
+(apply both first). Run it the same way; success returns
 `[{"result":"LIMITS OK"}]`. It checks that the 22 tables have a row limit, that a
 full account can still update its rows, that another account is not affected,
-that long text is refused, and that old problem reports are deleted and the
-total is capped.
+that long text is refused, that problem reports older than 45 days are deleted,
+and that no more than 100 are accepted in 24 hours.
