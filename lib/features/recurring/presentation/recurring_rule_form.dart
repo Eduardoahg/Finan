@@ -20,6 +20,7 @@ import '../../categories/domain/category.dart';
 import '../../transactions/domain/transaction_entry.dart';
 import '../../transactions/presentation/own_transfer_hint.dart';
 import '../../transactions/providers.dart';
+import '../domain/notice_access.dart';
 import '../domain/recurring_rule.dart';
 import '../domain/schedule.dart';
 import '../providers.dart';
@@ -475,6 +476,7 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
                   startLocked: _fromTransaction,
                   noticeMinute: _noticeMinute,
                   onNoticeMinute: (m) => setState(() => _noticeMinute = m),
+                  noticesLate: ref.watch(noticeAccessProvider).value == NoticeAccess.late,
                   endKind: _endKind,
                   onEndKind: (k) => setState(() => _endKind = k),
                   endDate: _endDate,

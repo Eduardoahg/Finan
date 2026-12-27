@@ -557,8 +557,26 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String recurringNoticeTimeHelper(String time) {
-    return 'Sin hora, el aviso sale a las $time. En Android puede llegar hasta una hora tarde. El movimiento se registra por fecha.';
+    return 'Sin hora, el aviso sale a las $time. El movimiento se registra por fecha.';
   }
+
+  @override
+  String recurringNoticeTimeLateHelper(String time) {
+    return 'Sin hora, el aviso sale a las $time. En este dispositivo puede llegar hasta una hora tarde. El movimiento se registra por fecha.';
+  }
+
+  @override
+  String get recurringNoticesLateTitle => 'Los avisos pueden llegar tarde';
+
+  @override
+  String get recurringNoticesLateBody =>
+      'Android puede retrasarlos hasta una hora. Si permites las alarmas exactas, llegan a la hora puesta.';
+
+  @override
+  String get recurringNoticesLateAction => 'Permitir';
+
+  @override
+  String get recurringNoticesLateDismiss => 'Ahora no';
 
   @override
   String get recurringNoticeTimeClear => 'Quitar la hora';

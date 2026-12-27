@@ -3,6 +3,7 @@ import 'package:finan_app/app/app.dart';
 import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
+import 'package:finan_app/features/recurring/domain/notice_access.dart';
 import 'package:finan_app/features/recurring/providers.dart';
 import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,7 +31,11 @@ void main() {
     return value as T;
   }
 
-  Future<_Fx> pumpApp(WidgetTester tester, Size size, {bool noticesBlocked = false}) async {
+  Future<_Fx> pumpApp(
+    WidgetTester tester,
+    Size size, {
+    NoticeAccess access = NoticeAccess.punctual,
+  }) async {
     final f = _Fx(DateTime(2026, 12, 10, 8));
     f.account = await query(tester, () => f.newAccount('DOP'));
     tester.view.physicalSize = size;
@@ -41,7 +46,7 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(f.db),
           clockProvider.overrideWithValue(f.clock),
-          noticesBlockedProvider.overrideWith((ref) => noticesBlocked),
+          noticeAccessProvider.overrideWith((ref) => access),
         ],
         child: const FinanApp(),
       ),
@@ -206,19 +211,39 @@ void main() {
     await dispose(tester, f);
   });
 
-  for (final blocked in [true, false]) {
-    testWidgets('avisos ${blocked ? 'bloqueados: lo dice' : 'permitidos: no dice nada'}', (
-      tester,
-    ) async {
-      final f = await pumpApp(tester, const Size(320, 1800), noticesBlocked: blocked);
+  for (final access in NoticeAccess.values) {
+    testWidgets('avisos ${access.name}: solo dice lo que hay que arreglar', (tester) async {
+      final f = await pumpApp(tester, const Size(320, 1800), access: access);
       await query(tester, () async => ok(await f.repo.save(f.draft(f.account.id))));
       await openRules(tester);
-      final expected = blocked ? findsOneWidget : findsNothing;
-      expect(find.text('Los avisos están desactivados'), expected);
-      expect(find.text('Abrir ajustes'), expected);
+      Matcher shownIf(NoticeAccess a) => access == a ? findsOneWidget : findsNothing;
+      expect(find.text('Los avisos están desactivados'), shownIf(NoticeAccess.blocked));
+      expect(find.text('Abrir ajustes'), shownIf(NoticeAccess.blocked));
+      expect(find.text('Los avisos pueden llegar tarde'), shownIf(NoticeAccess.late));
+      expect(find.text('Permitir'), shownIf(NoticeAccess.late));
+
+      await tester.tap(find.text('Netflix'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('hasta una hora tarde'), shownIf(NoticeAccess.late));
       await dispose(tester, f);
     });
   }
+
+  testWidgets('"Ahora no" quita la tarjeta y no vuelve', (tester) async {
+    final f = await pumpApp(tester, const Size(500, 1800), access: NoticeAccess.late);
+    await query(tester, () async => ok(await f.repo.save(f.draft(f.account.id))));
+    await openRules(tester);
+    await tester.tap(find.text('Ahora no'));
+    await tester.pumpAndSettle();
+    expect(find.text('Los avisos pueden llegar tarde'), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Recurrencias'));
+    await tester.pumpAndSettle();
+    expect(find.text('Netflix'), findsOneWidget);
+    expect(find.text('Los avisos pueden llegar tarde'), findsNothing);
+    await dispose(tester, f);
+  });
 
   testWidgets('pausar cambia el estado mostrado', (tester) async {
     final f = await pumpApp(tester, const Size(500, 1800));

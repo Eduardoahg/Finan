@@ -19,6 +19,7 @@ import '../transactions/data/drift_transaction_repository.dart';
 import 'data/drift_recurring_repository.dart';
 import 'data/local_notification_scheduler.dart';
 import 'data/notification_permission_store.dart';
+import 'domain/notice_access.dart';
 import 'domain/notice_environment.dart';
 import 'domain/notification_scheduler.dart';
 import 'domain/pending_occurrence.dart';
@@ -79,12 +80,20 @@ FlutterNotificationPlugin? createSystemNotificationPlugin() {
   );
 }
 
-/// True when the system blocks Finan's notices, so no reminder can show.
+/// What the system lets Finan's notices do on this device. Punctual where
+/// there are no system notices (Web): there is nothing to fix.
 @riverpod
-Future<bool> noticesBlocked(Ref ref) async {
+Future<NoticeAccess> noticeAccess(Ref ref) async {
   final plugin = ref.watch(systemNotificationPluginProvider);
-  return plugin != null && !await plugin.areEnabled();
+  if (plugin == null) return NoticeAccess.punctual;
+  if (!await plugin.areEnabled()) return NoticeAccess.blocked;
+  return await plugin.canScheduleExact() ? NoticeAccess.punctual : NoticeAccess.late;
 }
+
+/// True once the user chose to live with late notices on this device.
+@riverpod
+Future<bool> lateNoticesAccepted(Ref ref) =>
+    ref.watch(notificationPermissionStoreProvider).lateAccepted();
 
 @Riverpod(keepAlive: true)
 NotificationPermissionStore notificationPermissionStore(Ref ref) =>

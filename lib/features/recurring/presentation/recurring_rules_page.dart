@@ -10,7 +10,7 @@ import '../../../l10n/l10n.dart';
 import '../../transactions/domain/transaction_entry.dart';
 import '../domain/recurring_rule.dart';
 import '../providers.dart';
-import 'notices_blocked_card.dart';
+import 'notice_access_card.dart';
 import 'recurring_rule_tile.dart';
 
 /// "Más → Recurrencias": rules grouped by kind.
@@ -112,7 +112,7 @@ class RecurringRulesPage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const NoticesBlockedCard(),
+                    const NoticeAccessCard(),
                     for (final (label, kind) in groups)
                       ..._group(context, ref, label, [
                         for (final r in list)

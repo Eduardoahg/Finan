@@ -25,12 +25,18 @@ abstract interface class NotificationPlugin {
   /// scheduler cancels everything and schedules the full list on each sync.
   bool get diffable;
 
+  /// Whether the OS lets Finan fire at the exact time. False when Android
+  /// needs a permission the user has not granted.
+  Future<bool> canScheduleExact();
+
+  /// Without [exact], Android may delay the notice up to an hour.
   Future<void> schedule({
     required int id,
     required DateTime at,
     required String title,
     required String body,
     required String payload,
+    required bool exact,
   });
 }
 
@@ -53,14 +59,25 @@ class LocalNotificationScheduler implements NotificationScheduler {
     }
   }
 
-  /// `<epoch ms>|<hash of title+body>`: detects time and content changes
-  /// without storing the content itself.
-  static String _payload(ScheduledNotice n) =>
-      '${n.at.millisecondsSinceEpoch}|${_digest('${n.title}\u0000${n.body}')}';
+  /// `<epoch ms>|<hash of title+body>`, plus `|exact`: detects time, content
+  /// and precision changes without storing the content itself.
+  static String _payload(ScheduledNotice n, {required bool exact}) =>
+      '${n.at.millisecondsSinceEpoch}|${_digest('${n.title}\u0000${n.body}')}'
+      '${exact ? '|exact' : ''}';
+
+  /// Asked on every sync: the user can grant or revoke it at any time.
+  Future<bool> _canScheduleExact() async {
+    try {
+      return await _plugin.canScheduleExact();
+    } on Object catch (e, s) {
+      AppLogger.error('Exact alarm check failed', e, s);
+      return false;
+    }
+  }
 
   static String _digest(String text) => fnv1a32(text).toRadixString(16);
 
-  Future<void> _schedule(ScheduledNotice n) async {
+  Future<void> _schedule(ScheduledNotice n, {required bool exact}) async {
     if (!n.at.isAfter(_now())) return;
     try {
       await _plugin.schedule(
@@ -68,7 +85,8 @@ class LocalNotificationScheduler implements NotificationScheduler {
         at: n.at,
         title: n.title,
         body: n.body,
-        payload: _payload(n),
+        payload: _payload(n, exact: exact),
+        exact: exact,
       );
     } on Object catch (e, s) {
       AppLogger.error('Notification schedule failed', e, s);
@@ -89,10 +107,11 @@ class LocalNotificationScheduler implements NotificationScheduler {
   Future<void> _syncNow(List<ScheduledNotice> notices) async {
     try {
       if (!await (_ready ??= _init())) return;
+      final exact = await _canScheduleExact();
       if (!_plugin.diffable) {
         await _plugin.cancelAll();
         for (final n in notices) {
-          await _schedule(n);
+          await _schedule(n, exact: exact);
         }
         return;
       }
@@ -105,10 +124,10 @@ class LocalNotificationScheduler implements NotificationScheduler {
       for (final n in notices) {
         if (!n.at.isAfter(now)) continue;
         if (pending.containsKey(n.id)) {
-          if (pending[n.id] == _payload(n)) continue;
+          if (pending[n.id] == _payload(n, exact: exact)) continue;
           await _plugin.cancel(n.id);
         }
-        await _schedule(n);
+        await _schedule(n, exact: exact);
       }
     } on Object catch (e, s) {
       AppLogger.error('Notification sync failed', e, s);
@@ -117,7 +136,8 @@ class LocalNotificationScheduler implements NotificationScheduler {
 }
 
 /// [NotificationPlugin] backed by `flutter_local_notifications` (Android and
-/// Windows). Android uses inexact alarms only.
+/// Windows). Android uses exact alarms when the user allows them, inexact
+/// ones otherwise.
 class FlutterNotificationPlugin implements NotificationPlugin {
   FlutterNotificationPlugin({required this.channelName, required this.channelDescription});
 
@@ -178,6 +198,7 @@ class FlutterNotificationPlugin implements NotificationPlugin {
     required String title,
     required String body,
     required String payload,
+    required bool exact,
   }) => _plugin.zonedSchedule(
     id: id,
     scheduledDate: tz.TZDateTime.from(at, tz.local),
@@ -190,7 +211,9 @@ class FlutterNotificationPlugin implements NotificationPlugin {
       ),
       windows: const WindowsNotificationDetails(),
     ),
-    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    androidScheduleMode: exact
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle,
     title: title,
     body: body,
     payload: payload,
@@ -199,6 +222,18 @@ class FlutterNotificationPlugin implements NotificationPlugin {
   /// False when the user or the system blocks Finan's notifications. Android
   /// only: true elsewhere.
   Future<bool> areEnabled() async => await _android?.areNotificationsEnabled() ?? true;
+
+  @override
+  Future<bool> canScheduleExact() async => await _android?.canScheduleExactNotifications() ?? true;
+
+  /// Opens the system page where the user allows exact alarms. Android only.
+  Future<void> requestExact() async {
+    try {
+      await _android?.requestExactAlarmsPermission();
+    } on Object catch (e, s) {
+      AppLogger.error('Exact alarm request failed', e, s);
+    }
+  }
 
   /// Opens Finan's notification settings of the system. Android only.
   Future<void> openSettings() async {

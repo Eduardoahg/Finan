@@ -164,30 +164,77 @@ final class SystemNotificationPluginProvider
 String _$systemNotificationPluginHash() =>
     r'83cfd5be3727ae9e667acac30e7bdf3cdd3bdeb9';
 
-/// True when the system blocks Finan's notices, so no reminder can show.
+/// What the system lets Finan's notices do on this device. Punctual where
+/// there are no system notices (Web): there is nothing to fix.
 
-@ProviderFor(noticesBlocked)
-final noticesBlockedProvider = NoticesBlockedProvider._();
+@ProviderFor(noticeAccess)
+final noticeAccessProvider = NoticeAccessProvider._();
 
-/// True when the system blocks Finan's notices, so no reminder can show.
+/// What the system lets Finan's notices do on this device. Punctual where
+/// there are no system notices (Web): there is nothing to fix.
 
-final class NoticesBlockedProvider
-    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
-    with $FutureModifier<bool>, $FutureProvider<bool> {
-  /// True when the system blocks Finan's notices, so no reminder can show.
-  NoticesBlockedProvider._()
+final class NoticeAccessProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<NoticeAccess>,
+          NoticeAccess,
+          FutureOr<NoticeAccess>
+        >
+    with $FutureModifier<NoticeAccess>, $FutureProvider<NoticeAccess> {
+  /// What the system lets Finan's notices do on this device. Punctual where
+  /// there are no system notices (Web): there is nothing to fix.
+  NoticeAccessProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'noticesBlockedProvider',
+        name: r'noticeAccessProvider',
         isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$noticesBlockedHash();
+  String debugGetCreateSourceHash() => _$noticeAccessHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<NoticeAccess> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<NoticeAccess> create(Ref ref) {
+    return noticeAccess(ref);
+  }
+}
+
+String _$noticeAccessHash() => r'cf8d0d70aa5bb7d47164b00f346d2d662762a0d8';
+
+/// True once the user chose to live with late notices on this device.
+
+@ProviderFor(lateNoticesAccepted)
+final lateNoticesAcceptedProvider = LateNoticesAcceptedProvider._();
+
+/// True once the user chose to live with late notices on this device.
+
+final class LateNoticesAcceptedProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+    with $FutureModifier<bool>, $FutureProvider<bool> {
+  /// True once the user chose to live with late notices on this device.
+  LateNoticesAcceptedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'lateNoticesAcceptedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$lateNoticesAcceptedHash();
 
   @$internal
   @override
@@ -196,11 +243,12 @@ final class NoticesBlockedProvider
 
   @override
   FutureOr<bool> create(Ref ref) {
-    return noticesBlocked(ref);
+    return lateNoticesAccepted(ref);
   }
 }
 
-String _$noticesBlockedHash() => r'70fd07a66714a82061a3cdb04525059a6ad36216';
+String _$lateNoticesAcceptedHash() =>
+    r'57116dadbd7fc37e8ae5808c8f85926aad9a6876';
 
 @ProviderFor(notificationPermissionStore)
 final notificationPermissionStoreProvider =

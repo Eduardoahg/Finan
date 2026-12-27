@@ -26,6 +26,7 @@ class RecurringScheduleFields extends StatelessWidget {
     required this.startLocked,
     required this.noticeMinute,
     required this.onNoticeMinute,
+    required this.noticesLate,
     required this.endKind,
     required this.onEndKind,
     required this.endDate,
@@ -51,6 +52,9 @@ class RecurringScheduleFields extends StatelessWidget {
   /// Optional time of the notice, in minutes since midnight.
   final int? noticeMinute;
   final ValueChanged<int?> onNoticeMinute;
+
+  /// The system may delay the notices of this device.
+  final bool noticesLate;
   final RecurringEndKind endKind;
   final ValueChanged<RecurringEndKind> onEndKind;
   final DateTime endDate;
@@ -66,6 +70,7 @@ class RecurringScheduleFields extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
+    final defaultTime = OptionalTimeField.format(context, NoticePolicy.noticeHour * 60);
     final hasDay =
         frequency == RecurrenceFrequency.monthly || frequency == RecurrenceFrequency.yearly;
     final unit = switch (frequency) {
@@ -145,9 +150,9 @@ class RecurringScheduleFields extends StatelessWidget {
         OptionalTimeField(
           label: l10n.recurringFieldNoticeTime,
           clearTooltip: l10n.recurringNoticeTimeClear,
-          helperText: l10n.recurringNoticeTimeHelper(
-            OptionalTimeField.format(context, NoticePolicy.noticeHour * 60),
-          ),
+          helperText: noticesLate
+              ? l10n.recurringNoticeTimeLateHelper(defaultTime)
+              : l10n.recurringNoticeTimeHelper(defaultTime),
           value: noticeMinute,
           errorText: errors['noticeTime'],
           onChanged: onNoticeMinute,

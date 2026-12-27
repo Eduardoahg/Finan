@@ -1049,8 +1049,38 @@ abstract class AppLocalizations {
   /// No description provided for @recurringNoticeTimeHelper.
   ///
   /// In es, this message translates to:
-  /// **'Sin hora, el aviso sale a las {time}. En Android puede llegar hasta una hora tarde. El movimiento se registra por fecha.'**
+  /// **'Sin hora, el aviso sale a las {time}. El movimiento se registra por fecha.'**
   String recurringNoticeTimeHelper(String time);
+
+  /// No description provided for @recurringNoticeTimeLateHelper.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin hora, el aviso sale a las {time}. En este dispositivo puede llegar hasta una hora tarde. El movimiento se registra por fecha.'**
+  String recurringNoticeTimeLateHelper(String time);
+
+  /// No description provided for @recurringNoticesLateTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Los avisos pueden llegar tarde'**
+  String get recurringNoticesLateTitle;
+
+  /// No description provided for @recurringNoticesLateBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Android puede retrasarlos hasta una hora. Si permites las alarmas exactas, llegan a la hora puesta.'**
+  String get recurringNoticesLateBody;
+
+  /// No description provided for @recurringNoticesLateAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Permitir'**
+  String get recurringNoticesLateAction;
+
+  /// No description provided for @recurringNoticesLateDismiss.
+  ///
+  /// In es, this message translates to:
+  /// **'Ahora no'**
+  String get recurringNoticesLateDismiss;
 
   /// No description provided for @recurringNoticeTimeClear.
   ///

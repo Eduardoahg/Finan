@@ -10,6 +10,11 @@ class _FakePlugin implements NotificationPlugin {
   final cancelled = <int>[];
   final scheduled = <({int id, DateTime at, String title, String body, String payload})>[];
   int initCalls = 0;
+
+  /// The exact alarm permission of Android.
+  bool exactAllowed = false;
+  bool failExactCheck = false;
+  final exact = <int, bool>{};
   bool failInit = false;
 
   @override
@@ -31,6 +36,12 @@ class _FakePlugin implements NotificationPlugin {
   int cancelledAll = 0;
 
   @override
+  Future<bool> canScheduleExact() async {
+    if (failExactCheck) throw StateError('boom');
+    return exactAllowed;
+  }
+
+  @override
   Future<Map<int, String?>> pendingPayloads() async => Map.of(pending);
 
   @override
@@ -46,7 +57,9 @@ class _FakePlugin implements NotificationPlugin {
     required String title,
     required String body,
     required String payload,
+    required bool exact,
   }) async {
+    this.exact[id] = exact;
     scheduled.add((id: id, at: at, title: title, body: body, payload: payload));
     pending[id] = payload;
     windowsToasts.add(id);
@@ -128,6 +141,34 @@ void main() {
     ]);
 
     expect(plugin.windowsToasts, [1, 2]);
+  });
+
+  test('exact only with the permission; a failed check means inexact', () async {
+    await scheduler.sync([notice(1, at)]);
+    expect(plugin.exact, {1: false});
+
+    plugin.failExactCheck = true;
+    await scheduler.sync([notice(1, at), notice(2, at)]);
+    expect(plugin.exact, {1: false, 2: false});
+  });
+
+  test('granting or losing the permission reschedules what is pending', () async {
+    await scheduler.sync([notice(1, at)]);
+    plugin
+      ..exactAllowed = true
+      ..scheduled.clear();
+    await scheduler.sync([notice(1, at)]);
+    expect(plugin.scheduled.map((s) => s.id), [1]);
+    expect(plugin.exact, {1: true});
+
+    plugin.scheduled.clear();
+    await scheduler.sync([notice(1, at)]);
+    expect(plugin.scheduled, isEmpty);
+
+    plugin.exactAllowed = false;
+    await scheduler.sync([notice(1, at)]);
+    expect(plugin.scheduled.map((s) => s.id), [1]);
+    expect(plugin.exact, {1: false});
   });
 
   test('skips notices in the past', () async {

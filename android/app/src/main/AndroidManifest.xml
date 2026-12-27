@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Reminders use inexact alarms only: no SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM. -->
+    <!-- Reminders on time. The user grants it in the settings (Android 14+); without it the
+         alarms are inexact. Not USE_EXACT_ALARM: that one is for alarm and calendar apps. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Updates from inside the app; the user grants it in the settings and confirms each one. -->

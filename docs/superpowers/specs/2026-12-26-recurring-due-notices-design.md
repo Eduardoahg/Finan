@@ -30,3 +30,14 @@ Los recordatorios de 15/25/30/45 días no cambian y siguen a las 09:00.
 - Local: esquema v10, columna nullable. La migración borra el cursor de `recurring_rules` para volver a bajar las reglas: sin eso, una hora puesta en otro dispositivo mientras este tenía la versión vieja no llegaría nunca.
 - Supabase: `20261227000100_recurring_notice_minute.sql`, columna nullable con `CHECK`. **Se aplica antes de publicar** una versión con la columna: sin ella, el servidor rechaza las reglas de la versión nueva.
 - Versiones anteriores: siguen sincronizando. No envían la columna, así que no borran la hora guardada.
+
+## Avisos puntuales (0.9.6)
+
+Pedido por el usuario el 2026-12-26: «Sí, que sean puntuales». Reemplaza la decisión de usar solo alarmas inexactas.
+
+- Permiso `SCHEDULE_EXACT_ALARM`. En Android 14 o más nuevo lo da el usuario en los ajustes del sistema. No se usa `USE_EXACT_ALARM`: no pide nada, pero está reservado a apps de alarma y calendario.
+- Sin el permiso todo sigue como antes: alarmas inexactas, hasta una hora tarde.
+- Vale para todos los avisos (recurrencias, préstamos, tarjetas y metas): comparten el programador.
+- El permiso se consulta en cada sincronización y forma parte del `payload`, así que al darlo o quitarlo se reprograma lo pendiente al volver a la app.
+- Recurrencias muestra una tarjeta «Los avisos pueden llegar tarde» con «Permitir» y «Ahora no» (se recuerda por dispositivo). El texto del campo de la hora solo habla de retraso si el permiso falta.
+- Límite de Android: si el usuario quita el permiso, el sistema borra las alarmas exactas. Los avisos vuelven, inexactos, la próxima vez que abra Finan.
