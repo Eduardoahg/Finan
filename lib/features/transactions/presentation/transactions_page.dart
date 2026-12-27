@@ -17,6 +17,7 @@ import '../../accounts/providers.dart';
 import '../../settings/providers.dart';
 import '../domain/transaction_entry.dart';
 import '../providers.dart';
+import 'more_transactions_notice.dart';
 import 'transaction_detail_panel.dart';
 import 'transaction_filter_sheet.dart';
 import 'transaction_shortcuts.dart';
@@ -158,13 +159,23 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
               onAction: () => context.push(Routes.newAccount),
             )
           : txs.when(
+              // Loading more keeps the list, and the place in it.
+              skipLoadingOnReload: true,
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (_, _) => EmptyState(
                 icon: Icons.error_outline,
                 title: context.l10n.transactionsLoadError,
                 message: context.l10n.commonReopenApp,
               ),
-              data: (visible) {
+              data: (page) {
+                final visible = page.entries;
+                final more = page.hasMore
+                    ? MoreTransactionsNotice(
+                        searched:
+                            filter.text.trim().isNotEmpty ||
+                            (filter.counterparty ?? '').trim().isNotEmpty,
+                      )
+                    : null;
                 final empty = visible.isEmpty
                     ? Padding(
                         padding: const EdgeInsets.only(top: Insets.xxl),
@@ -231,6 +242,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                             ],
                           ],
                         ),
+                      ?more,
                     ],
                   );
                 }
@@ -284,6 +296,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                               ),
                             ),
                           ],
+                          ?more,
                         ],
                       ),
                     ),

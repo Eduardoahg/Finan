@@ -8132,6 +8132,30 @@ abstract class AppLocalizations {
   /// **'Los movimientos siempre pertenecen a una cuenta: efectivo, banco o tarjeta.'**
   String get transactionsNoAccountMessage;
 
+  /// No description provided for @transactionsLimitShown.
+  ///
+  /// In es, this message translates to:
+  /// **'Se muestran los {count} movimientos más recientes.'**
+  String transactionsLimitShown(int count);
+
+  /// No description provided for @transactionsLimitSearched.
+  ///
+  /// In es, this message translates to:
+  /// **'Se buscó en los {count} movimientos más recientes.'**
+  String transactionsLimitSearched(int count);
+
+  /// No description provided for @transactionsLimitMore.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrar más'**
+  String get transactionsLimitMore;
+
+  /// No description provided for @transactionsLimitSearchMore.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar en los anteriores'**
+  String get transactionsLimitSearchMore;
+
   /// No description provided for @transactionsNoResultsTitle.
   ///
   /// In es, this message translates to:

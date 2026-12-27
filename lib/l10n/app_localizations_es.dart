@@ -4576,6 +4576,22 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los movimientos siempre pertenecen a una cuenta: efectivo, banco o tarjeta.';
 
   @override
+  String transactionsLimitShown(int count) {
+    return 'Se muestran los $count movimientos más recientes.';
+  }
+
+  @override
+  String transactionsLimitSearched(int count) {
+    return 'Se buscó en los $count movimientos más recientes.';
+  }
+
+  @override
+  String get transactionsLimitMore => 'Mostrar más';
+
+  @override
+  String get transactionsLimitSearchMore => 'Buscar en los anteriores';
+
+  @override
   String get transactionsNoResultsTitle => 'Sin resultados';
 
   @override

@@ -281,7 +281,7 @@ class _RecentCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final recent = (ref.watch(transactionsProvider()).value ?? const []).take(6).toList();
+    final recent = (ref.watch(transactionsProvider).value ?? const []).take(6).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

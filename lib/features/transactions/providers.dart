@@ -22,9 +22,39 @@ TransactionRepository transactionRepository(Ref ref) => DriftTransactionReposito
   ref.watch(counterpartyRepositoryProvider),
 );
 
+/// The newest transactions of a list, and whether older ones were left out.
+typedef TransactionPage = ({List<TransactionEntry> entries, bool hasMore});
+
+/// How many transactions a list loads: the transactions screen, or the
+/// account detail of [accountId]. Back to the first step when it closes.
 @riverpod
-Stream<List<TransactionEntry>> transactions(Ref ref, {String? accountId}) =>
-    ref.watch(transactionRepositoryProvider).watchTransactions(accountId: accountId);
+class TransactionListLimit extends _$TransactionListLimit {
+  int get _step => accountId == null ? 2000 : 500;
+
+  @override
+  int build({String? accountId}) => _step;
+
+  void more() => state += _step;
+}
+
+/// One row more than [limit] was asked for, to know whether there are more.
+TransactionPage _page(List<TransactionEntry> rows, int limit) =>
+    (entries: rows.length > limit ? rows.sublist(0, limit) : rows, hasMore: rows.length > limit);
+
+/// The newest transactions of every account.
+@riverpod
+Stream<List<TransactionEntry>> transactions(Ref ref) =>
+    ref.watch(transactionRepositoryProvider).watchTransactions();
+
+/// The transactions of one account, for its detail.
+@riverpod
+Stream<TransactionPage> accountTransactions(Ref ref, String accountId) {
+  final limit = ref.watch(transactionListLimitProvider(accountId: accountId));
+  return ref
+      .watch(transactionRepositoryProvider)
+      .watchTransactions(accountId: accountId, limit: limit + 1)
+      .map((rows) => _page(rows, limit));
+}
 
 @riverpod
 Future<TransactionEntry?> transactionById(Ref ref, String id) =>
@@ -71,7 +101,8 @@ class TransactionSearchRequest extends _$TransactionSearchRequest {
 
 /// Transactions matching the active filter (SQL + in-memory criteria).
 @riverpod
-Stream<List<TransactionEntry>> filteredTransactions(Ref ref) {
+Stream<TransactionPage> filteredTransactions(Ref ref) {
+  final limit = ref.watch(transactionListLimitProvider());
   final filter = ref.watch(activeTransactionFilterProvider);
   final categories = ref.watch(categoriesByIdProvider);
   final accounts = ref.watch(accountsByIdProvider);
@@ -87,9 +118,10 @@ Stream<List<TransactionEntry>> filteredTransactions(Ref ref) {
 
   return ref
       .watch(transactionRepositoryProvider)
-      .watchTransactions(filter: sqlFilter, limit: 2000)
-      .map(
-        (list) => list
+      .watchTransactions(filter: sqlFilter, limit: limit + 1)
+      .map((rows) {
+        final page = _page(rows, limit);
+        final entries = page.entries
             .where((e) {
               if (counterparty.isNotEmpty &&
                   !(e.counterpartyName ?? '').toLowerCase().contains(counterparty)) {
@@ -109,6 +141,7 @@ Stream<List<TransactionEntry>> filteredTransactions(Ref ref) {
                 ].join(' '),
               );
             })
-            .toList(growable: false),
-      );
+            .toList(growable: false);
+        return (entries: entries, hasMore: page.hasMore);
+      });
 }

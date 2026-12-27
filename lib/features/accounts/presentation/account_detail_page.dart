@@ -24,6 +24,7 @@ import '../../savings/presentation/savings_projection_card.dart';
 import '../../savings/presentation/savings_yield_card.dart';
 import '../../savings/providers.dart';
 import '../../settings/providers.dart';
+import '../../transactions/presentation/more_transactions_notice.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import '../../transactions/providers.dart';
 import '../domain/account.dart';
@@ -120,7 +121,7 @@ class _AccountDetail extends ConsumerWidget {
     final a = item.account;
     final colors = context.finanColors;
     final text = Theme.of(context).textTheme;
-    final txs = ref.watch(transactionsProvider(accountId: a.id));
+    final txs = ref.watch(accountTransactionsProvider(a.id));
     final profile = a.type == AccountType.savings ? ref.watch(savingsProfileProvider(a.id)) : null;
 
     return Scaffold(
@@ -292,12 +293,13 @@ class _AccountDetail extends ConsumerWidget {
                 ],
                 SectionLabel(context.l10n.navTransactions),
                 txs.when(
+                  skipLoadingOnReload: true,
                   loading: () => const Padding(
                     padding: EdgeInsets.all(Insets.xl),
                     child: Center(child: CircularProgressIndicator()),
                   ),
                   error: (_, _) => Text(context.l10n.transactionsLoadError),
-                  data: (list) => list.isEmpty
+                  data: (page) => page.entries.isEmpty
                       ? Padding(
                           padding: const EdgeInsets.symmetric(vertical: Insets.xl),
                           child: Text(
@@ -309,14 +311,15 @@ class _AccountDetail extends ConsumerWidget {
                           clipBehavior: Clip.antiAlias,
                           child: Column(
                             children: [
-                              for (var i = 0; i < list.length; i++) ...[
+                              for (var i = 0; i < page.entries.length; i++) ...[
                                 if (i > 0) const Divider(indent: 72),
-                                TransactionTile(entry: list[i], perspectiveAccountId: a.id),
+                                TransactionTile(entry: page.entries[i], perspectiveAccountId: a.id),
                               ],
                             ],
                           ),
                         ),
                 ),
+                if (txs.value?.hasMore ?? false) MoreTransactionsNotice(accountId: a.id),
               ],
             ),
           ),

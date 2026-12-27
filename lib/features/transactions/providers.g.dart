@@ -13,12 +13,7 @@ part of 'providers.dart';
 final transactionRepositoryProvider = TransactionRepositoryProvider._();
 
 final class TransactionRepositoryProvider
-    extends
-        $FunctionalProvider<
-          TransactionRepository,
-          TransactionRepository,
-          TransactionRepository
-        >
+    extends $FunctionalProvider<TransactionRepository, TransactionRepository, TransactionRepository>
     with $Provider<TransactionRepository> {
   TransactionRepositoryProvider._()
     : super(
@@ -36,9 +31,8 @@ final class TransactionRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<TransactionRepository> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<TransactionRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   TransactionRepository create(Ref ref) {
@@ -54,58 +48,52 @@ final class TransactionRepositoryProvider
   }
 }
 
-String _$transactionRepositoryHash() =>
-    r'3cd9c8dee6f07b1b388954010ebbcec4c54678ee';
+String _$transactionRepositoryHash() => r'3cd9c8dee6f07b1b388954010ebbcec4c54678ee';
 
-@ProviderFor(transactions)
-final transactionsProvider = TransactionsFamily._();
+/// How many transactions a list loads: the transactions screen, or the
+/// account detail of [accountId]. Back to the first step when it closes.
 
-final class TransactionsProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<TransactionEntry>>,
-          List<TransactionEntry>,
-          Stream<List<TransactionEntry>>
-        >
-    with
-        $FutureModifier<List<TransactionEntry>>,
-        $StreamProvider<List<TransactionEntry>> {
-  TransactionsProvider._({
-    required TransactionsFamily super.from,
+@ProviderFor(TransactionListLimit)
+final transactionListLimitProvider = TransactionListLimitFamily._();
+
+/// How many transactions a list loads: the transactions screen, or the
+/// account detail of [accountId]. Back to the first step when it closes.
+final class TransactionListLimitProvider extends $NotifierProvider<TransactionListLimit, int> {
+  /// How many transactions a list loads: the transactions screen, or the
+  /// account detail of [accountId]. Back to the first step when it closes.
+  TransactionListLimitProvider._({
+    required TransactionListLimitFamily super.from,
     required String? super.argument,
   }) : super(
          retry: null,
-         name: r'transactionsProvider',
+         name: r'transactionListLimitProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$transactionsHash();
+  String debugGetCreateSourceHash() => _$transactionListLimitHash();
 
   @override
   String toString() {
-    return r'transactionsProvider'
+    return r'transactionListLimitProvider'
         ''
         '($argument)';
   }
 
   @$internal
   @override
-  $StreamProviderElement<List<TransactionEntry>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  TransactionListLimit create() => TransactionListLimit();
 
-  @override
-  Stream<List<TransactionEntry>> create(Ref ref) {
-    final argument = this.argument as String?;
-    return transactions(ref, accountId: argument);
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<int>(value));
   }
 
   @override
   bool operator ==(Object other) {
-    return other is TransactionsProvider && other.argument == argument;
+    return other is TransactionListLimitProvider && other.argument == argument;
   }
 
   @override
@@ -114,24 +102,170 @@ final class TransactionsProvider
   }
 }
 
-String _$transactionsHash() => r'fa405a150b984d5dc791e8b7429962186d939641';
+String _$transactionListLimitHash() => r'203a7b9eaac23cf801245746e0df4883f28a3193';
 
-final class TransactionsFamily extends $Family
-    with $FunctionalFamilyOverride<Stream<List<TransactionEntry>>, String?> {
-  TransactionsFamily._()
+/// How many transactions a list loads: the transactions screen, or the
+/// account detail of [accountId]. Back to the first step when it closes.
+
+final class TransactionListLimitFamily extends $Family
+    with $ClassFamilyOverride<TransactionListLimit, int, int, int, String?> {
+  TransactionListLimitFamily._()
     : super(
         retry: null,
-        name: r'transactionsProvider',
+        name: r'transactionListLimitProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  TransactionsProvider call({String? accountId}) =>
-      TransactionsProvider._(argument: accountId, from: this);
+  /// How many transactions a list loads: the transactions screen, or the
+  /// account detail of [accountId]. Back to the first step when it closes.
+
+  TransactionListLimitProvider call({String? accountId}) =>
+      TransactionListLimitProvider._(argument: accountId, from: this);
 
   @override
-  String toString() => r'transactionsProvider';
+  String toString() => r'transactionListLimitProvider';
+}
+
+/// How many transactions a list loads: the transactions screen, or the
+/// account detail of [accountId]. Back to the first step when it closes.
+
+abstract class _$TransactionListLimit extends $Notifier<int> {
+  late final _$args = ref.$arg as String?;
+  String? get accountId => _$args;
+
+  int build({String? accountId});
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int, int>;
+    final element =
+        ref.element as $ClassProviderElement<AnyNotifier<int, int>, int, Object?, Object?>;
+    return element.handleCreate(ref, () => build(accountId: _$args));
+  }
+}
+
+/// The newest transactions of every account.
+
+@ProviderFor(transactions)
+final transactionsProvider = TransactionsProvider._();
+
+/// The newest transactions of every account.
+
+final class TransactionsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<TransactionEntry>>,
+          List<TransactionEntry>,
+          Stream<List<TransactionEntry>>
+        >
+    with $FutureModifier<List<TransactionEntry>>, $StreamProvider<List<TransactionEntry>> {
+  /// The newest transactions of every account.
+  TransactionsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'transactionsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$transactionsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<TransactionEntry>> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<TransactionEntry>> create(Ref ref) {
+    return transactions(ref);
+  }
+}
+
+String _$transactionsHash() => r'8b23dec54911cfbdd527cd1d45c9084f9abab8d3';
+
+/// The transactions of one account, for its detail.
+
+@ProviderFor(accountTransactions)
+final accountTransactionsProvider = AccountTransactionsFamily._();
+
+/// The transactions of one account, for its detail.
+
+final class AccountTransactionsProvider
+    extends
+        $FunctionalProvider<AsyncValue<TransactionPage>, TransactionPage, Stream<TransactionPage>>
+    with $FutureModifier<TransactionPage>, $StreamProvider<TransactionPage> {
+  /// The transactions of one account, for its detail.
+  AccountTransactionsProvider._({
+    required AccountTransactionsFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'accountTransactionsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$accountTransactionsHash();
+
+  @override
+  String toString() {
+    return r'accountTransactionsProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<TransactionPage> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<TransactionPage> create(Ref ref) {
+    final argument = this.argument as String;
+    return accountTransactions(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is AccountTransactionsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$accountTransactionsHash() => r'bcc523c848622a89ec3ba394a03df7cd72ea7506';
+
+/// The transactions of one account, for its detail.
+
+final class AccountTransactionsFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<TransactionPage>, String> {
+  AccountTransactionsFamily._()
+    : super(
+        retry: null,
+        name: r'accountTransactionsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The transactions of one account, for its detail.
+
+  AccountTransactionsProvider call(String accountId) =>
+      AccountTransactionsProvider._(argument: accountId, from: this);
+
+  @override
+  String toString() => r'accountTransactionsProvider';
 }
 
 @ProviderFor(transactionById)
@@ -144,9 +278,7 @@ final class TransactionByIdProvider
           TransactionEntry?,
           FutureOr<TransactionEntry?>
         >
-    with
-        $FutureModifier<TransactionEntry?>,
-        $FutureProvider<TransactionEntry?> {
+    with $FutureModifier<TransactionEntry?>, $FutureProvider<TransactionEntry?> {
   TransactionByIdProvider._({
     required TransactionByIdFamily super.from,
     required String super.argument,
@@ -170,9 +302,8 @@ final class TransactionByIdProvider
 
   @$internal
   @override
-  $FutureProviderElement<TransactionEntry?> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
+  $FutureProviderElement<TransactionEntry?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
   FutureOr<TransactionEntry?> create(Ref ref) {
@@ -204,8 +335,7 @@ final class TransactionByIdFamily extends $Family
         isAutoDispose: true,
       );
 
-  TransactionByIdProvider call(String id) =>
-      TransactionByIdProvider._(argument: id, from: this);
+  TransactionByIdProvider call(String id) => TransactionByIdProvider._(argument: id, from: this);
 
   @override
   String toString() => r'transactionByIdProvider';
@@ -219,12 +349,7 @@ final recentCategoryIdsProvider = RecentCategoryIdsFamily._();
 /// Category ids most recently used by transactions of [kind], newest first.
 
 final class RecentCategoryIdsProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<String>>,
-          List<String>,
-          Stream<List<String>>
-        >
+    extends $FunctionalProvider<AsyncValue<List<String>>, List<String>, Stream<List<String>>>
     with $FutureModifier<List<String>>, $StreamProvider<List<String>> {
   /// Category ids most recently used by transactions of [kind], newest first.
   RecentCategoryIdsProvider._({
@@ -250,9 +375,8 @@ final class RecentCategoryIdsProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<String>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  $StreamProviderElement<List<String>> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
 
   @override
   Stream<List<String>> create(Ref ref) {
@@ -303,12 +427,7 @@ final currentMonthTotalsProvider = CurrentMonthTotalsProvider._();
 /// Income/expense of the current calendar month in base currency.
 
 final class CurrentMonthTotalsProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<PeriodTotals>,
-          PeriodTotals,
-          Stream<PeriodTotals>
-        >
+    extends $FunctionalProvider<AsyncValue<PeriodTotals>, PeriodTotals, Stream<PeriodTotals>>
     with $FutureModifier<PeriodTotals>, $StreamProvider<PeriodTotals> {
   /// Income/expense of the current calendar month in base currency.
   CurrentMonthTotalsProvider._()
@@ -327,9 +446,8 @@ final class CurrentMonthTotalsProvider
 
   @$internal
   @override
-  $StreamProviderElement<PeriodTotals> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  $StreamProviderElement<PeriodTotals> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
 
   @override
   Stream<PeriodTotals> create(Ref ref) {
@@ -337,8 +455,7 @@ final class CurrentMonthTotalsProvider
   }
 }
 
-String _$currentMonthTotalsHash() =>
-    r'28ff376f606f44d19d32697aec18397cfe26fa9a';
+String _$currentMonthTotalsHash() => r'28ff376f606f44d19d32697aec18397cfe26fa9a';
 
 /// Filter currently applied on the transactions screen.
 
@@ -376,8 +493,7 @@ final class ActiveTransactionFilterProvider
   }
 }
 
-String _$activeTransactionFilterHash() =>
-    r'af81fc3d5259b7e1047fbba013803697b6105168';
+String _$activeTransactionFilterHash() => r'af81fc3d5259b7e1047fbba013803697b6105168';
 
 /// Filter currently applied on the transactions screen.
 
@@ -431,15 +547,11 @@ final class TransactionSearchRequestProvider
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<bool>(value));
   }
 }
 
-String _$transactionSearchRequestHash() =>
-    r'06e6b6c4c1fe63b653a083efcab0b4e355ad1b52';
+String _$transactionSearchRequestHash() => r'06e6b6c4c1fe63b653a083efcab0b4e355ad1b52';
 
 /// True while something outside the transactions screen (the `/` shortcut)
 /// waits for its search box to take the focus.
@@ -451,13 +563,7 @@ abstract class _$TransactionSearchRequest extends $Notifier<bool> {
   WhenComplete runBuild() {
     final ref = this.ref as $Ref<bool, bool>;
     final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
-              Object?,
-              Object?
-            >;
+        ref.element as $ClassProviderElement<AnyNotifier<bool, bool>, bool, Object?, Object?>;
     return element.handleCreate(ref, build);
   }
 }
@@ -471,14 +577,8 @@ final filteredTransactionsProvider = FilteredTransactionsProvider._();
 
 final class FilteredTransactionsProvider
     extends
-        $FunctionalProvider<
-          AsyncValue<List<TransactionEntry>>,
-          List<TransactionEntry>,
-          Stream<List<TransactionEntry>>
-        >
-    with
-        $FutureModifier<List<TransactionEntry>>,
-        $StreamProvider<List<TransactionEntry>> {
+        $FunctionalProvider<AsyncValue<TransactionPage>, TransactionPage, Stream<TransactionPage>>
+    with $FutureModifier<TransactionPage>, $StreamProvider<TransactionPage> {
   /// Transactions matching the active filter (SQL + in-memory criteria).
   FilteredTransactionsProvider._()
     : super(
@@ -496,15 +596,13 @@ final class FilteredTransactionsProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<TransactionEntry>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  $StreamProviderElement<TransactionPage> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
 
   @override
-  Stream<List<TransactionEntry>> create(Ref ref) {
+  Stream<TransactionPage> create(Ref ref) {
     return filteredTransactions(ref);
   }
 }
 
-String _$filteredTransactionsHash() =>
-    r'6976df57992ae10ad88e1c06e5b6e05bcad1e998';
+String _$filteredTransactionsHash() => r'c14a254174e27112f4a41717529146ae3b878aa5';

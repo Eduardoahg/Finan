@@ -263,7 +263,7 @@ class _ExpensePicker extends ConsumerWidget {
     final l10n = context.l10n;
     final linked = _linked(ref.watch(onlinePurchasesProvider).value ?? const []).transactions;
     final expenses = [
-      for (final t in ref.watch(transactionsProvider()).value ?? const <TransactionEntry>[])
+      for (final t in ref.watch(transactionsProvider).value ?? const <TransactionEntry>[])
         if (t.kind == TransactionKind.expense && t.loanId == null && !linked.contains(t.id)) t,
     ];
     if (expenses.isEmpty) return Text(l10n.receiveNoExpenses);
