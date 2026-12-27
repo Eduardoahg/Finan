@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/growing.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/loan.dart';
 import '../domain/loan_progress.dart';
@@ -58,8 +59,8 @@ class LoanTile extends StatelessWidget {
             Text(l10n.loanCounterparty(who), style: text.bodySmall),
           const SizedBox(height: Insets.xs),
           // Percent as text too: the bar is never the only cue.
-          LinearProgressIndicator(
-            value: percent / 100,
+          GrowingProgressBar(
+            percent: percent,
             color: colors.warning,
             backgroundColor: colors.surfaceMuted,
             minHeight: 6,

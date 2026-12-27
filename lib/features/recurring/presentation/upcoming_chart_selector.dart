@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/entrance.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/upcoming_chart.dart';
 import 'outflow_heatmap.dart';
@@ -47,11 +48,15 @@ class UpcomingChartSelector extends ConsumerWidget {
                         ref.read(upcomingChartPreferenceProvider.notifier).select(s.single),
                   ),
                   const SizedBox(height: Insets.lg),
-                  switch (chart) {
-                    UpcomingChart.projection => const ProjectionLineChart(),
-                    UpcomingChart.calendar => const OutflowHeatmap(),
-                    UpcomingChart.byCategory => const UpcomingCategoryBars(),
-                  },
+                  Entrance(
+                    key: ValueKey(chart),
+                    rise: 0,
+                    child: switch (chart) {
+                      UpcomingChart.projection => const ProjectionLineChart(),
+                      UpcomingChart.calendar => const OutflowHeatmap(),
+                      UpcomingChart.byCategory => const UpcomingCategoryBars(),
+                    },
+                  ),
                 ],
               ),
       ),

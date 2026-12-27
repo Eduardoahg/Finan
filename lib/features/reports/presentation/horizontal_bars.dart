@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/amount_text.dart';
+import '../../../core/widgets/growing.dart';
 
 typedef BarItem = ({String label, int valueMinor, String? caption});
 
@@ -56,7 +57,7 @@ class HorizontalBars extends StatelessWidget {
                   const SizedBox(height: Insets.xs),
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      final fraction = max == 0 ? 0 : item.valueMinor / max;
+                      final fraction = max == 0 ? 0.0 : item.valueMinor / max;
                       return Stack(
                         children: [
                           Container(
@@ -66,12 +67,15 @@ class HorizontalBars extends StatelessWidget {
                               borderRadius: BorderRadius.circular(4),
                             ),
                           ),
-                          Container(
-                            height: 8,
-                            width: (constraints.maxWidth * fraction).clamp(4, constraints.maxWidth),
-                            decoration: BoxDecoration(
-                              color: color,
-                              borderRadius: BorderRadius.circular(4),
+                          Growing(
+                            value: fraction,
+                            builder: (context, value) => Container(
+                              height: 8,
+                              width: (constraints.maxWidth * value).clamp(4, constraints.maxWidth),
+                              decoration: BoxDecoration(
+                                color: color,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
                             ),
                           ),
                         ],

@@ -58,6 +58,7 @@ import '../features/transactions/domain/transaction_entry.dart';
 import '../features/transactions/presentation/transaction_form_page.dart';
 import '../features/transactions/presentation/transactions_page.dart';
 import 'shell.dart';
+import 'tab_fade.dart';
 
 /// Route paths, so navigation never uses string literals in widgets.
 abstract final class Routes {
@@ -206,18 +207,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => AdaptiveShell(shell: shell),
         // An indexed stack whose hidden tabs also stay out of hero animations:
         // every tab shows the same snackbar and has the same kind of button.
-        navigatorContainerBuilder: (context, shell, children) => IndexedStack(
+        navigatorContainerBuilder: (context, shell, children) => TabFade(
           index: shell.currentIndex,
-          children: [
-            for (final (i, child) in children.indexed)
-              Offstage(
-                offstage: i != shell.currentIndex,
-                child: TickerMode(
-                  enabled: i == shell.currentIndex,
-                  child: HeroMode(enabled: i == shell.currentIndex, child: child),
+          child: IndexedStack(
+            index: shell.currentIndex,
+            children: [
+              for (final (i, child) in children.indexed)
+                Offstage(
+                  offstage: i != shell.currentIndex,
+                  child: TickerMode(
+                    enabled: i == shell.currentIndex,
+                    child: HeroMode(enabled: i == shell.currentIndex, child: child),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
         branches: [
           StatefulShellBranch(

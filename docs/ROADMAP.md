@@ -120,6 +120,10 @@ Pedido por el usuario el 2026-12-22, fuera de las fases: pantalla en Configuraci
 
 Pedido por el usuario el 2026-12-22 para la 0.9.0, fuera de las fases: una guía de ocho pasos que señala los botones reales de la app. Sale una vez por dispositivo, también a quien actualiza, y se repite desde Configuración. Diseño: `docs/superpowers/specs/2026-12-22-first-run-tutorial-design.md`.
 
+## Transversal — Animaciones
+
+Pedido por el usuario el 2026-12-27, fuera de las fases: animaciones breves para mejorar la estética, sin paquetes nuevos. Reglas en `docs/ARCHITECTURE.md` §8.5. Falta verlas en un teléfono y en Windows.
+
 ## Fase 5 — Captura de movimientos con bandeja de revisión
 
 **Estado (2026-12-22):** partes 1 (bandeja y pegar), 2 (notificaciones de Android) y 3 (compartir y leer capturas) publicadas, igual que la primera parte del asistente local. Falta probarlas en un teléfono. La IA en la nube se descartó definitivamente (decisión del usuario, 2026-12-26). La parte 4 pasa a ser mejorar la lectura en el dispositivo; el paso 1 (lectores y tabla de capturas) está programado para la 0.9.1, sin probar con capturas reales; el paso 2 (categoría sugerida) está programado para la 0.9.2; la IA de Chrome sigue sin programar. Diseño: `docs/superpowers/specs/2026-12-26-phase5-part4-local-reading-design.md`.

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../result/result.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'entrance.dart';
 
 /// Friendly empty state with an optional call to action.
 class EmptyState extends StatelessWidget {
@@ -37,21 +38,25 @@ class EmptyState extends StatelessWidget {
         padding: const EdgeInsets.all(Insets.xl),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 40, color: colors.textSecondary),
-              const SizedBox(height: Insets.lg),
-              Text(title, style: text.titleMedium, textAlign: TextAlign.center),
-              const SizedBox(height: Insets.sm),
-              Text(message, style: text.bodySmall, textAlign: TextAlign.center),
-              if (actionLabel != null && onAction != null) ...[
-                const SizedBox(height: Insets.xl),
-                (wrapAction ?? _plain)(
-                  FilledButton(onPressed: onAction, child: Text(actionLabel!)),
-                ),
+          // It only fades: the tutorial measures where the button is.
+          child: Entrance(
+            rise: 0,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 40, color: colors.textSecondary),
+                const SizedBox(height: Insets.lg),
+                Text(title, style: text.titleMedium, textAlign: TextAlign.center),
+                const SizedBox(height: Insets.sm),
+                Text(message, style: text.bodySmall, textAlign: TextAlign.center),
+                if (actionLabel != null && onAction != null) ...[
+                  const SizedBox(height: Insets.xl),
+                  (wrapAction ?? _plain)(
+                    FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

@@ -13,6 +13,8 @@ import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/counting_amount.dart';
+import '../../../core/widgets/growing.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/providers.dart';
 import '../../savings/presentation/savings_labels.dart';
@@ -225,9 +227,10 @@ class _Summary extends ConsumerWidget {
               spacing: Insets.sm,
               crossAxisAlignment: WrapCrossAlignment.end,
               children: [
-                AmountText(
+                CountingAmount(
                   g.progressMinor,
                   g.currencyCode,
+                  key: ValueKey(g.id),
                   style: AppTextStyles.amountLarge,
                   textAlign: TextAlign.start,
                 ),
@@ -237,8 +240,8 @@ class _Summary extends ConsumerWidget {
             ),
             const SizedBox(height: Insets.sm),
             // Percent as text too: the bar is never the only cue.
-            LinearProgressIndicator(
-              value: percent / 100,
+            GrowingProgressBar(
+              percent: percent,
               color: colors.savings,
               backgroundColor: colors.surfaceMuted,
               minHeight: 8,

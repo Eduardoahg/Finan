@@ -5,6 +5,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/growing.dart';
 import '../../../l10n/l10n.dart';
 import '../../savings/presentation/savings_labels.dart';
 import '../domain/goal.dart';
@@ -76,8 +77,8 @@ class GoalTile extends StatelessWidget {
                     ),
                     const SizedBox(height: Insets.sm),
                     // Percent as text too: the bar is never the only cue.
-                    LinearProgressIndicator(
-                      value: percent / 100,
+                    GrowingProgressBar(
+                      percent: percent,
                       color: colors.savings,
                       backgroundColor: colors.surfaceMuted,
                       minHeight: 6,

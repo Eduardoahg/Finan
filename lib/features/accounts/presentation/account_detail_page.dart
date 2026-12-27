@@ -12,6 +12,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/counting_amount.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../../cards/presentation/card_cycle_card.dart';
@@ -183,9 +184,10 @@ class _AccountDetail extends ConsumerWidget {
                           style: text.labelSmall,
                         ),
                         const SizedBox(height: Insets.xs),
-                        AmountText(
+                        CountingAmount(
                           item.balanceMinor,
                           a.currencyCode,
+                          key: ValueKey(a.id),
                           style: AppTextStyles.amountHero,
                           textAlign: TextAlign.start,
                         ),

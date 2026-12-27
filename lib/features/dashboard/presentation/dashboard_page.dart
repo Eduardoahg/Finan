@@ -10,6 +10,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/counting_amount.dart';
+import '../../../core/widgets/entrance.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/presentation/account_visuals.dart';
@@ -37,18 +39,18 @@ class DashboardPage extends ConsumerWidget {
     final hasAccounts = ref.watch(accountsProvider()).value?.isNotEmpty ?? true;
 
     final left = <Widget>[
-      const _NetWorthCard(),
+      const Entrance(child: _NetWorthCard()),
       const SizedBox(height: Insets.lg),
-      const MonthSummaryCard(),
-      const _ByTypeCard(),
+      const Entrance(order: 1, child: MonthSummaryCard()),
+      const Entrance(order: 2, child: _ByTypeCard()),
     ];
     final right = <Widget>[
-      const InboxHomeCard(),
-      const InsightsCard(),
-      const LoanAlertsCard(),
-      const _UpcomingPaymentsCard(),
-      const UpcomingWeekCard(),
-      const _RecentCard(),
+      const Entrance(order: 3, child: InboxHomeCard()),
+      const Entrance(order: 3, child: InsightsCard()),
+      const Entrance(order: 4, child: LoanAlertsCard()),
+      const Entrance(order: 4, child: _UpcomingPaymentsCard()),
+      const Entrance(order: 5, child: UpcomingWeekCard()),
+      const Entrance(order: 6, child: _RecentCard()),
     ];
 
     return Scaffold(
@@ -134,7 +136,7 @@ class _NetWorthCard extends ConsumerWidget {
           children: [
             Text(context.l10n.dashboardNetWorth, style: text.labelSmall),
             const SizedBox(height: Insets.xs),
-            AmountText(
+            CountingAmount(
               summary.netMinor,
               base,
               style: AppTextStyles.amountHero,
@@ -147,11 +149,11 @@ class _NetWorthCard extends ConsumerWidget {
               children: [
                 _Metric(
                   context.l10n.dashboardAssets,
-                  AmountText(summary.assetsMinor, base, textAlign: TextAlign.start),
+                  CountingAmount(summary.assetsMinor, base, textAlign: TextAlign.start),
                 ),
                 _Metric(
                   context.l10n.dashboardLiabilities,
-                  AmountText(summary.liabilitiesMinor.abs(), base, textAlign: TextAlign.start),
+                  CountingAmount(summary.liabilitiesMinor.abs(), base, textAlign: TextAlign.start),
                 ),
               ],
             ),

@@ -520,6 +520,13 @@ Inter empaquetada. Escala: Display 32, Title 22/18, Body 15/14, Label 13/12. Tod
 
 ---
 
+### 8.5 Movimiento
+
+- Duraciones y curva solo desde `Motion` (`lib/core/theme/motion.dart`): 180 ms al cambiar de pestaña, 260 ms para páginas y tarjetas, 600 ms para barras y montos. Sin rebotes ni efectos en bucle.
+- Piezas: `Entrance` (aparece una vez), `Growing` y `GrowingProgressBar` (barras y gráfica mensual), `CountingAmount` (saldos), `TabFade` (pestañas) y `FadeRisePageTransitionsBuilder` (páginas en Windows y Linux; Android, iOS y macOS conservan la suya).
+- `CountingAmount` interpola en enteros con `BigInt` y muestra el primer valor tal cual: abrir una pantalla nunca enseña un saldo falso.
+- Si el sistema pide quitar animaciones, las piezas propias muestran el resultado final. Los lectores de pantalla no leen los montos intermedios. Todo se puede tocar desde el primer cuadro.
+
 ## 9. Respaldo e importación (Fase 2)
 - **JSON** (`JsonBackupService`): sobre versionado `{ "format": "finan-backup", "schemaVersion": n, "appVersion", "exportedAt", "baseCurrency", "tables": { … } }` con todas las filas de las tablas sincronizables, incluidos los registros borrados (tombstones). El `toJson()` de Drift garantiza que los nombres de campo coinciden con el esquema.
   - Validación: formato, versión, tamaño (≤ 20 MB, ≤ 500 000 filas), cada fila con `id` y `updatedAt`, monedas soportadas. Los `CHECK` y claves foráneas de la DB son la última barrera: cualquier violación aborta todo.

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 import 'app_text_styles.dart';
+import 'motion.dart';
 
 /// Spacing scale (logical pixels).
 abstract final class Insets {
@@ -77,6 +78,14 @@ abstract final class AppTheme {
       canvasColor: c.background,
       dividerColor: c.outline,
       extensions: [c],
+      // Phones and Macs keep their own, with their back gestures.
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          ...const PageTransitionsTheme().builders,
+          TargetPlatform.windows: const FadeRisePageTransitionsBuilder(),
+          TargetPlatform.linux: const FadeRisePageTransitionsBuilder(),
+        },
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: c.background,
         foregroundColor: c.textPrimary,

@@ -12,6 +12,7 @@ import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/counting_amount.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/providers.dart';
 import '../../settings/providers.dart';
@@ -343,7 +344,7 @@ class MonthSummaryCard extends ConsumerWidget {
               style: text.titleSmall?.copyWith(color: colors.textSecondary),
             ),
             const SizedBox(height: Insets.sm),
-            AmountText(
+            CountingAmount(
               net,
               base,
               tone: AmountTone.signed,
@@ -357,7 +358,7 @@ class MonthSummaryCard extends ConsumerWidget {
                 Expanded(
                   child: metric(
                     context.l10n.income,
-                    AmountText(
+                    CountingAmount(
                       totals.incomeBaseMinor,
                       base,
                       tone: AmountTone.income,
@@ -368,7 +369,7 @@ class MonthSummaryCard extends ConsumerWidget {
                 Expanded(
                   child: metric(
                     context.l10n.expenses,
-                    AmountText(
+                    CountingAmount(
                       totals.expenseBaseMinor,
                       base,
                       tone: AmountTone.expense,

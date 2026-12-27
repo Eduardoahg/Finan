@@ -5,6 +5,8 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
+import '../../../core/widgets/counting_amount.dart';
+import '../../../core/widgets/growing.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/loan.dart';
 import '../domain/loan_charges.dart';
@@ -66,15 +68,16 @@ class LoanSummaryCard extends StatelessWidget {
             if (who != null && who.isNotEmpty)
               Text(l10n.loanCounterparty(who), style: text.bodySmall),
             Text(l10n.loanRemaining, style: text.bodySmall),
-            AmountText(
+            CountingAmount(
               loan.remainingPrincipalMinor,
               loan.currencyCode,
+              key: ValueKey(loan.id),
               style: AppTextStyles.amountLarge,
               textAlign: TextAlign.start,
             ),
             const SizedBox(height: Insets.sm),
-            LinearProgressIndicator(
-              value: percent / 100,
+            GrowingProgressBar(
+              percent: percent,
               color: colors.warning,
               backgroundColor: colors.surfaceMuted,
               minHeight: 8,
