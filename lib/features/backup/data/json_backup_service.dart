@@ -17,11 +17,36 @@ class _DryRun implements Exception {
   final ImportSummary summary;
 }
 
-typedef _Handler = ({
-  String name,
-  TableInfo<Table, DataClass> table,
-  Insertable<DataClass> Function(Map<String, dynamic> json) fromJson,
-});
+/// One table of the backup. [D] must be written out where it is created: the
+/// table refuses a row of any other type.
+class _Handler<D extends DataClass> {
+  const _Handler(this.name, this.table, this._fromJson);
+
+  final String name;
+  final TableInfo<Table, DataClass> table;
+  final Insertable<D> Function(Map<String, dynamic> json) _fromJson;
+
+  /// [json] as a row that also writes the columns the file carries as null.
+  /// A data class upsert leaves them alone, so a field emptied, a movement
+  /// brought back or a transfer turned into an expense would keep the old
+  /// value on the local row it replaces.
+  ///
+  /// A column the file does not carry (it comes from an older version) keeps
+  /// its local value, unless [clearMissing].
+  Insertable<D> row(Map<String, dynamic> json, {required bool clearMissing}) {
+    final row = _fromJson(json);
+    final columns = row.toColumns(false);
+    if (!clearMissing) {
+      // Backup fields are the camel case of the column names.
+      final carried = {for (final key in json.keys) key.toLowerCase()};
+      final withValue = row.toColumns(true);
+      columns.removeWhere(
+        (name, _) => !withValue.containsKey(name) && !carried.contains(name.replaceAll('_', '')),
+      );
+    }
+    return RawValuesInsertable<D>(columns);
+  }
+}
 
 /// Full JSON backup of every synced table, tombstones included.
 ///
@@ -52,45 +77,49 @@ class JsonBackupService {
   Value<String?> get _owner => Value.absentIfNull(_userId);
 
   /// Tables in dependency order (parents before children).
-  late final List<_Handler> _handlers = [
-    (name: 'accounts', table: _db.accounts, fromJson: AccountRow.fromJson),
-    (name: 'categories', table: _db.categories, fromJson: CategoryRow.fromJson),
-    (name: 'counterparties', table: _db.counterparties, fromJson: CounterpartyRow.fromJson),
-    (name: 'incomeSources', table: _db.incomeSources, fromJson: IncomeSourceRow.fromJson),
-    (name: 'tags', table: _db.tags, fromJson: TagRow.fromJson),
-    (name: 'exchangeRates', table: _db.exchangeRates, fromJson: ExchangeRateRow.fromJson),
+  late final List<_Handler<DataClass>> _handlers = [
+    _Handler<AccountRow>('accounts', _db.accounts, AccountRow.fromJson),
+    _Handler<CategoryRow>('categories', _db.categories, CategoryRow.fromJson),
+    _Handler<CounterpartyRow>('counterparties', _db.counterparties, CounterpartyRow.fromJson),
+    _Handler<IncomeSourceRow>('incomeSources', _db.incomeSources, IncomeSourceRow.fromJson),
+    _Handler<TagRow>('tags', _db.tags, TagRow.fromJson),
+    _Handler<ExchangeRateRow>('exchangeRates', _db.exchangeRates, ExchangeRateRow.fromJson),
     // Before transactions: they reference rules via recurring_rule_id.
-    (name: 'recurringRules', table: _db.recurringRules, fromJson: RecurringRuleRow.fromJson),
+    _Handler<RecurringRuleRow>('recurringRules', _db.recurringRules, RecurringRuleRow.fromJson),
     // Loans reference accounts and counterparties; installments reference loans.
-    (name: 'loans', table: _db.loans, fromJson: LoanRow.fromJson),
-    (name: 'loanInstallments', table: _db.loanInstallments, fromJson: LoanInstallmentRow.fromJson),
+    _Handler<LoanRow>('loans', _db.loans, LoanRow.fromJson),
+    _Handler<LoanInstallmentRow>(
+      'loanInstallments',
+      _db.loanInstallments,
+      LoanInstallmentRow.fromJson,
+    ),
     // RD terms of a loan: part of the loan aggregate (R30). Guarantees also
     // reference accounts, which are already written.
-    (name: 'loanRateChanges', table: _db.loanRateChanges, fromJson: LoanRateChangeRow.fromJson),
-    (name: 'loanInsurances', table: _db.loanInsurances, fromJson: LoanInsuranceRow.fromJson),
-    (name: 'loanGuarantees', table: _db.loanGuarantees, fromJson: LoanGuaranteeRow.fromJson),
+    _Handler<LoanRateChangeRow>('loanRateChanges', _db.loanRateChanges, LoanRateChangeRow.fromJson),
+    _Handler<LoanInsuranceRow>('loanInsurances', _db.loanInsurances, LoanInsuranceRow.fromJson),
+    _Handler<LoanGuaranteeRow>('loanGuarantees', _db.loanGuarantees, LoanGuaranteeRow.fromJson),
     // Purchases reference couriers and loans, and transactions reference them.
-    (name: 'couriers', table: _db.couriers, fromJson: CourierRow.fromJson),
-    (name: 'onlinePurchases', table: _db.onlinePurchases, fromJson: OnlinePurchaseRow.fromJson),
-    (name: 'transactions', table: _db.transactions, fromJson: TransactionRow.fromJson),
+    _Handler<CourierRow>('couriers', _db.couriers, CourierRow.fromJson),
+    _Handler<OnlinePurchaseRow>('onlinePurchases', _db.onlinePurchases, OnlinePurchaseRow.fromJson),
+    _Handler<TransactionRow>('transactions', _db.transactions, TransactionRow.fromJson),
     // Statement notes reference accounts only.
-    (
-      name: 'cardStatementNotes',
-      table: _db.cardStatementNotes,
-      fromJson: CardStatementNoteRow.fromJson,
+    _Handler<CardStatementNoteRow>(
+      'cardStatementNotes',
+      _db.cardStatementNotes,
+      CardStatementNoteRow.fromJson,
     ),
     // Payments reference installments and the transactions they created.
-    (name: 'loanPayments', table: _db.loanPayments, fromJson: LoanPaymentRow.fromJson),
-    (name: 'transactionTags', table: _db.transactionTags, fromJson: TransactionTagRow.fromJson),
+    _Handler<LoanPaymentRow>('loanPayments', _db.loanPayments, LoanPaymentRow.fromJson),
+    _Handler<TransactionTagRow>('transactionTags', _db.transactionTags, TransactionTagRow.fromJson),
     // Profiles and rates reference accounts; goals reference accounts;
     // contributions reference goals and the transfers they created.
-    (name: 'savingsProfiles', table: _db.savingsProfiles, fromJson: SavingsProfileRow.fromJson),
-    (name: 'savingsRates', table: _db.savingsRates, fromJson: SavingsRateRow.fromJson),
-    (name: 'savingsGoals', table: _db.savingsGoals, fromJson: SavingsGoalRow.fromJson),
-    (
-      name: 'goalContributions',
-      table: _db.goalContributions,
-      fromJson: GoalContributionRow.fromJson,
+    _Handler<SavingsProfileRow>('savingsProfiles', _db.savingsProfiles, SavingsProfileRow.fromJson),
+    _Handler<SavingsRateRow>('savingsRates', _db.savingsRates, SavingsRateRow.fromJson),
+    _Handler<SavingsGoalRow>('savingsGoals', _db.savingsGoals, SavingsGoalRow.fromJson),
+    _Handler<GoalContributionRow>(
+      'goalContributions',
+      _db.goalContributions,
+      GoalContributionRow.fromJson,
     ),
   ];
 
@@ -405,7 +434,7 @@ class JsonBackupService {
         await _db
             .into(h.table)
             .insertOnConflictUpdate(
-              forced || _exactTables.contains(h.name) ? _exact(h.name, json) : h.fromJson(json),
+              h.row(json, clearMissing: forced || _exactTables.contains(h.name)),
             );
         if (h.name == 'onlinePurchases') wonPurchases.add(id);
         if (h.name == 'transactions' && json['onlinePurchaseId'] == null) {
@@ -429,24 +458,6 @@ class JsonBackupService {
     AppLogger.info('Backup import applied at $now (${summary.mode.name})');
     return summary;
   }
-
-  /// [json] as a companion that also writes its null columns, so an incoming
-  /// row that won its loan fully replaces the local one (a data class upsert
-  /// leaves columns that are null in it untouched, e.g. `deletedAt`).
-  /// Installments never need it: the local ones were deleted.
-  static Insertable<DataClass> _exact(String table, Map<String, dynamic> json) => switch (table) {
-    'loanPayments' => LoanPaymentRow.fromJson(json).toCompanion(false),
-    'transactions' => TransactionRow.fromJson(json).toCompanion(false),
-    'savingsProfiles' => SavingsProfileRow.fromJson(json).toCompanion(false),
-    'savingsRates' => SavingsRateRow.fromJson(json).toCompanion(false),
-    'savingsGoals' => SavingsGoalRow.fromJson(json).toCompanion(false),
-    'goalContributions' => GoalContributionRow.fromJson(json).toCompanion(false),
-    'loanRateChanges' => LoanRateChangeRow.fromJson(json).toCompanion(false),
-    'loanInsurances' => LoanInsuranceRow.fromJson(json).toCompanion(false),
-    'loanGuarantees' => LoanGuaranteeRow.fromJson(json).toCompanion(false),
-    'onlinePurchases' => OnlinePurchaseRow.fromJson(json).toCompanion(false),
-    _ => LoanInstallmentRow.fromJson(json).toCompanion(false),
-  };
 
   /// Tables whose winning rows always replace the local ones whole: their
   /// nullable columns are cleared on edit (e.g. a certificate profile turned
@@ -476,7 +487,7 @@ class JsonBackupService {
   /// becomes a tombstone, never older than the row that replaced it.
   /// The replaced local row counts as updated.
   Future<bool> _winsNaturalKey(
-    _Handler h,
+    _Handler<DataClass> h,
     Map<String, dynamic> json,
     int now,
     TableImportCounts counts,
