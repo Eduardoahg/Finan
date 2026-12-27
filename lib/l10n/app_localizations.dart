@@ -6440,6 +6440,48 @@ abstract class AppLocalizations {
   /// **'Falta cuenta destino'**
   String get inboxMissingDestination;
 
+  /// No description provided for @inboxDestination.
+  ///
+  /// In es, this message translates to:
+  /// **'Entra a {account}'**
+  String inboxDestination(String account);
+
+  /// No description provided for @inboxCreateWallet.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear Cartera/monedero'**
+  String get inboxCreateWallet;
+
+  /// No description provided for @inboxChooseWallet.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir cartera'**
+  String get inboxChooseWallet;
+
+  /// No description provided for @inboxChooseWalletTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿A qué cartera entran los retiros?'**
+  String get inboxChooseWalletTitle;
+
+  /// No description provided for @inboxChooseWalletBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Los próximos retiros también entrarán ahí. Puedes cambiarla al editar la cuenta.'**
+  String get inboxChooseWalletBody;
+
+  /// No description provided for @inboxWalletName.
+  ///
+  /// In es, this message translates to:
+  /// **'Cartera/monedero'**
+  String get inboxWalletName;
+
+  /// No description provided for @inboxWalletCreated.
+  ///
+  /// In es, this message translates to:
+  /// **'Cartera creada con saldo 0. Si ya tenías efectivo, edítala en Cuentas.'**
+  String get inboxWalletCreated;
+
   /// No description provided for @inboxNeedsRate.
   ///
   /// In es, this message translates to:
@@ -7321,6 +7363,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Incluir en patrimonio neto'**
   String get accountIncludeInNetWorth;
+
+  /// No description provided for @accountMainWallet.
+  ///
+  /// In es, this message translates to:
+  /// **'Cartera principal'**
+  String get accountMainWallet;
+
+  /// No description provided for @accountMainWalletHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Los retiros que leas de tu banco entran aquí. Se guarda solo en este dispositivo.'**
+  String get accountMainWalletHelp;
 
   /// No description provided for @accountsLoadError.
   ///

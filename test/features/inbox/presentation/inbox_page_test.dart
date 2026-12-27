@@ -395,4 +395,78 @@ void main() {
     expect(row.rawText, isNull);
     await dispose(tester, db);
   });
+
+  group('a withdrawal and the wallet', () {
+    const withdrawal = r'Retiro de RD$3,000.00 de su cuenta ****2222 el 19/12/2026';
+
+    Future<String> addAccount(
+      WidgetTester tester,
+      AppDatabase db,
+      String name,
+      AccountType type, {
+      String? last4,
+    }) async {
+      final r = await query(
+        tester,
+        () => DriftAccountRepository(db, _Clock(), IdGenerator()).save(
+          Account(
+            id: '',
+            name: name,
+            type: type,
+            currencyCode: 'DOP',
+            openingBalanceMinor: 0,
+            openingDate: DateTime(2026, 1),
+            last4: last4,
+          ),
+        ),
+      );
+      return (r as Ok<Account>).value.id;
+    }
+
+    testWidgets('offers to create it, and then waits for approval', (tester) async {
+      final db = await pumpApp(tester);
+      final bank = await addAccount(tester, db, 'Banco Demo', AccountType.checking, last4: '2222');
+      await openInbox(tester);
+      await pasteText(tester, withdrawal);
+
+      expect(find.textContaining('Falta cuenta destino'), findsOneWidget);
+      expect(find.text('Elegir cartera'), findsNothing);
+      await tapVisible(tester, find.text('Crear Cartera/monedero'));
+
+      expect(find.textContaining('Entra a Cartera/monedero'), findsOneWidget);
+      expect(find.text('Crear Cartera/monedero'), findsNothing);
+      expect(await query(tester, () => db.select(db.transactions).get()), isEmpty);
+      final wallet = await query(
+        tester,
+        () => (db.select(db.accounts)..where((a) => a.type.equals('cash'))).getSingle(),
+      );
+      expect(wallet.name, 'Cartera/monedero');
+      expect(wallet.openingBalanceMinor, 0);
+      expect(wallet.openingDate, '2026-12-19');
+
+      await tapVisible(tester, find.widgetWithText(TextButton, 'Aprobar'));
+      final tx = (await query(tester, () => db.select(db.transactions).get())).single;
+      expect((tx.kind, tx.accountId, tx.toAccountId), ('transfer', bank, wallet.id));
+      await dispose(tester, db);
+    });
+
+    testWidgets('with several, choosing one keeps it for the next', (tester) async {
+      final db = await pumpApp(tester);
+      await addAccount(tester, db, 'Banco Demo', AccountType.checking, last4: '2222');
+      await addAccount(tester, db, 'Caja', AccountType.cash);
+      await addAccount(tester, db, 'Cartera', AccountType.cash);
+      await openInbox(tester);
+      await pasteText(tester, withdrawal);
+
+      expect(find.text('Crear Cartera/monedero'), findsNothing);
+      await tapVisible(tester, find.text('Elegir cartera'));
+      await tapVisible(tester, find.widgetWithText(SimpleDialogOption, 'Cartera'));
+      expect(find.textContaining('Entra a Cartera'), findsOneWidget);
+
+      await pasteText(tester, withdrawal.replaceAll('3,000', '500'));
+      expect(find.textContaining('Entra a Cartera'), findsNWidgets(2));
+      expect(find.text('Elegir cartera'), findsNothing);
+      await dispose(tester, db);
+    });
+  });
 }

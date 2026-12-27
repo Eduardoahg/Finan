@@ -3624,6 +3624,31 @@ class AppLocalizationsEs extends AppLocalizations {
   String get inboxMissingDestination => 'Falta cuenta destino';
 
   @override
+  String inboxDestination(String account) {
+    return 'Entra a $account';
+  }
+
+  @override
+  String get inboxCreateWallet => 'Crear Cartera/monedero';
+
+  @override
+  String get inboxChooseWallet => 'Elegir cartera';
+
+  @override
+  String get inboxChooseWalletTitle => '¿A qué cartera entran los retiros?';
+
+  @override
+  String get inboxChooseWalletBody =>
+      'Los próximos retiros también entrarán ahí. Puedes cambiarla al editar la cuenta.';
+
+  @override
+  String get inboxWalletName => 'Cartera/monedero';
+
+  @override
+  String get inboxWalletCreated =>
+      'Cartera creada con saldo 0. Si ya tenías efectivo, edítala en Cuentas.';
+
+  @override
   String get inboxNeedsRate => 'Necesita tasa';
 
   @override
@@ -4113,6 +4138,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountIncludeInNetWorth => 'Incluir en patrimonio neto';
+
+  @override
+  String get accountMainWallet => 'Cartera principal';
+
+  @override
+  String get accountMainWalletHelp =>
+      'Los retiros que leas de tu banco entran aquí. Se guarda solo en este dispositivo.';
 
   @override
   String get accountsLoadError => 'No se pudieron cargar las cuentas';

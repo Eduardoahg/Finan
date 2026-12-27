@@ -40,6 +40,8 @@ Future<void> _pump(
   required double width,
   required double scale,
   required int amountMinor,
+  String? destinationName,
+  ({String label, VoidCallback onPressed})? walletAction,
 }) async {
   tester.view.physicalSize = Size(width, 900);
   tester.view.devicePixelRatio = 1;
@@ -67,6 +69,8 @@ Future<void> _pump(
                 onApprove: () {},
                 onEdit: () {},
                 onDiscard: () {},
+                destinationName: destinationName,
+                walletAction: walletAction,
               ),
             ],
           ),
@@ -130,6 +134,22 @@ void main() {
       expect(order, everyElement(isNonNegative), reason: spoken);
       expect(order.toList(), order.toList()..sort(), reason: spoken);
       semantics.dispose();
+    });
+  }
+
+  for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets('a withdrawal with its wallet button fits 320 dp at scale $scale', (tester) async {
+      await _pump(
+        tester,
+        width: 320,
+        scale: scale,
+        amountMinor: 12345678,
+        destinationName: 'Cartera/monedero',
+        walletAction: (label: 'Crear Cartera/monedero', onPressed: () {}),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('Entra a Cartera/monedero'), findsOneWidget);
+      expect(find.text('Crear Cartera/monedero'), findsOneWidget);
     });
   }
 }

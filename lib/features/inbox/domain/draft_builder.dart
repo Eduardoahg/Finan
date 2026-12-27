@@ -16,28 +16,62 @@ abstract final class DraftBuilder {
     final byLast4 = alert.last4 == null
         ? const <Account>[]
         : active.where((a) => a.last4 == alert.last4).toList();
-    final accountId = byLast4.length == 1 ? byLast4.single.id : null;
-
-    String? toAccountId;
-    if (alert.kind == AlertKind.withdrawal) {
-      final cash = active.where((a) => a.type == AccountType.cash && a.id != accountId).toList();
-      if (cash.length == 1) toAccountId = cash.single.id;
+    var accountId = byLast4.length == 1 ? byLast4.single.id : null;
+    // A withdrawal leaves a bank account: without digits, the only one. Digits
+    // that match nothing belong to an account Finan does not know.
+    if (alert.kind == AlertKind.withdrawal && alert.last4 == null) {
+      final banks = active
+          .where((a) => a.type == AccountType.checking && a.currencyCode == alert.currencyCode)
+          .toList();
+      if (banks.length == 1) accountId = banks.single.id;
     }
 
-    return PendingDraft(
+    final draft = PendingDraft(
       kind: alert.kind,
       amountMinor: alert.amountMinor,
       currencyCode: alert.currencyCode,
       occurredOn: alert.occurredOn ?? todayIso,
       dateFromAlert: alert.occurredOn != null,
       accountId: accountId,
-      toAccountId: toAccountId,
       last4: alert.last4,
       description: sanitizeImportedText(alert.merchant ?? alert.channel ?? ''),
       bankName: alert.bankName,
       confidenceBp: alert.confidenceBp,
       possibleDuplicate: false,
     );
+    return withWallet(draft, accounts);
+  }
+
+  /// The cash accounts that can receive the withdrawal [draft].
+  static List<Account> walletsFor(PendingDraft draft, List<Account> accounts) => [
+    for (final a in accounts)
+      if (!a.isArchived &&
+          a.type == AccountType.cash &&
+          a.currencyCode == draft.currencyCode &&
+          a.id != draft.accountId)
+        a,
+  ];
+
+  /// [draft] with the destination that fits the current [accounts]: the main
+  /// wallet of its currency ([mainWallets], account id by currency) or the
+  /// only one. Nobody chooses the destination of a stored draft by hand, so
+  /// it is worked out again every time. Other kinds have no destination.
+  static PendingDraft withWallet(
+    PendingDraft draft,
+    List<Account> accounts, {
+    Map<String, String> mainWallets = const {},
+  }) {
+    String? id;
+    if (draft.kind == AlertKind.withdrawal) {
+      final wallets = walletsFor(draft, accounts);
+      final main = mainWallets[draft.currencyCode];
+      if (wallets.length == 1) {
+        id = wallets.single.id;
+      } else if (wallets.any((a) => a.id == main)) {
+        id = main;
+      }
+    }
+    return draft.copyWith(toAccountId: id);
   }
 
   /// The shop whose history may suggest a category, or null when [alert]

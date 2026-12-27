@@ -7,6 +7,7 @@ import 'package:finan_app/core/result/result.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
+import 'package:finan_app/features/accounts/data/drift_main_wallet_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/categories/data/drift_category_repository.dart';
 import 'package:finan_app/features/categories/domain/category.dart';
@@ -685,6 +686,82 @@ void main() {
       expect(CapturedNotification.fromMap({...ok, 'postedAtMs': '5'}), isNull);
       expect(CapturedNotification.fromMap({...ok, 'extra': 1}), isNull);
       expect(CapturedNotification.fromMap({...ok}..remove('text')), isNull);
+    });
+  });
+
+  group('withdrawals and the wallet', () {
+    late DriftAccountRepository accounts;
+    late DriftMainWalletRepository wallets;
+    late String bankId;
+
+    Future<String> account(String name, AccountType type, {String? last4}) async {
+      final r = await accounts.save(
+        Account(
+          id: '',
+          name: name,
+          type: type,
+          currencyCode: 'DOP',
+          openingBalanceMinor: 0,
+          openingDate: DateTime(2026, 1),
+          last4: last4,
+        ),
+      );
+      return (r as Ok<Account>).value.id;
+    }
+
+    setUp(() async {
+      accounts = DriftAccountRepository(db, clock, IdGenerator());
+      wallets = DriftMainWalletRepository(db);
+      bankId = await account('Banco Demo', AccountType.checking, last4: '2222');
+    });
+
+    const text = r'Retiro de RD$3,000.00 de su cuenta ****2222 el 19/12/2026';
+
+    test('a wallet created later completes the waiting withdrawal', () async {
+      final id = await paste(text);
+      expect((await inbox.watchPending().first).single.issues, [PendingIssue.missingDestination]);
+      expect(await inbox.approve(id), isA<Err<String>>());
+
+      final wallet = await account('Cartera/monedero', AccountType.cash);
+      final item = (await inbox.watchPending().first).single;
+      expect(item.isReady, isTrue);
+      expect(item.draft!.toAccountId, wallet);
+      expect(await inbox.approve(id), isA<Ok<String>>());
+      final tx = (await txRows()).single;
+      expect((tx.kind, tx.accountId, tx.toAccountId), ('transfer', bankId, wallet));
+    });
+
+    test('with several it goes to the main one, chosen before or after', () async {
+      await account('Caja', AccountType.cash);
+      final wallet = await account('Cartera', AccountType.cash);
+      final id = await paste(text);
+      expect((await inbox.watchPending().first).single.isReady, isFalse);
+
+      expect(await wallets.set('DOP', wallet), isA<Ok<void>>());
+      expect((await inbox.watchPending().first).single.draft!.toAccountId, wallet);
+      expect(await inbox.approve(id), isA<Ok<String>>());
+      expect((await txRows()).single.toAccountId, wallet);
+    });
+
+    test('choosing the main wallet refreshes the open inbox', () async {
+      await account('Caja', AccountType.cash);
+      final wallet = await account('Cartera', AccountType.cash);
+      await paste(text);
+      final ready = inbox.watchPending().firstWhere((l) => l.single.isReady);
+      await wallets.set('DOP', wallet);
+      expect((await ready).single.draft!.toAccountId, wallet);
+    });
+
+    test('only a live cash account of that currency can be the main one', () async {
+      final cash = await account('Cartera', AccountType.cash);
+      expect(await wallets.set('DOP', bankId), isA<Err<void>>());
+      expect(await wallets.set('USD', cash), isA<Err<void>>());
+      expect(await wallets.set('DOP', 'nope'), isA<Err<void>>());
+      expect(await wallets.watch().first, isEmpty);
+      await wallets.set('DOP', cash);
+      expect(await wallets.watch().first, {'DOP': cash});
+      await wallets.clear('DOP');
+      expect(await wallets.watch().first, isEmpty);
     });
   });
 }

@@ -20,6 +20,8 @@ class PendingItemTile extends ConsumerWidget {
     required this.onApprove,
     required this.onEdit,
     required this.onDiscard,
+    this.destinationName,
+    this.walletAction,
   });
 
   final PendingItem item;
@@ -32,6 +34,12 @@ class PendingItemTile extends ConsumerWidget {
   final VoidCallback onApprove;
   final VoidCallback onEdit;
   final VoidCallback onDiscard;
+
+  /// Name of the account a withdrawal goes to, or null when there is none.
+  final String? destinationName;
+
+  /// Creates or chooses the missing wallet of a withdrawal.
+  final ({String label, VoidCallback onPressed})? walletAction;
 
   /// Approvable without editing: ready, or only flagged as a possible
   /// duplicate (the user decides).
@@ -68,6 +76,7 @@ class PendingItemTile extends ConsumerWidget {
     final details = [
       if (draft != null) _localDate(draft.occurredOn),
       ?accountName,
+      if (destinationName != null) l10n.inboxDestination(destinationName!),
       state,
     ].join(' · ');
 
@@ -141,6 +150,8 @@ class PendingItemTile extends ConsumerWidget {
               children: [
                 if (!_closedForEdit && canApprove)
                   TextButton(onPressed: onApprove, child: Text(l10n.inboxApprove)),
+                if (!_closedForEdit && walletAction != null)
+                  TextButton(onPressed: walletAction!.onPressed, child: Text(walletAction!.label)),
                 if (!_closedForEdit) TextButton(onPressed: onEdit, child: Text(l10n.inboxEdit)),
                 TextButton(onPressed: onDiscard, child: Text(l10n.inboxDiscard)),
                 const SizedBox(width: Insets.sm),

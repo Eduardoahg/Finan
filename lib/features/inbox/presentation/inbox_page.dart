@@ -5,13 +5,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/clock.dart';
+import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/providers.dart';
 import '../../categories/domain/category.dart';
 import '../../categories/providers.dart';
+import '../domain/draft_builder.dart';
 import '../domain/inbox_repository.dart';
+import '../domain/pending_draft.dart';
 import '../domain/pending_item.dart';
 import '../providers.dart';
 import 'pending_item_tile.dart';
@@ -57,6 +61,76 @@ class _InboxPageState extends ConsumerState<InboxPage> {
     }
   }
 
+  bool _creatingWallet = false;
+
+  /// Creates the cash account the withdrawal [draft] needs. The withdrawal
+  /// still waits for approval.
+  Future<void> _createWallet(PendingDraft draft) async {
+    if (_creatingWallet) return;
+    _creatingWallet = true;
+    final l10n = context.l10n;
+    final now = ref.read(clockProvider).now();
+    final today = DateTime(now.year, now.month, now.day);
+    final withdrawn = LocalDates.parse(draft.occurredOn);
+    final r = await ref
+        .read(accountRepositoryProvider)
+        .save(
+          Account(
+            id: '',
+            name: l10n.inboxWalletName,
+            type: AccountType.cash,
+            currencyCode: draft.currencyCode,
+            openingBalanceMinor: 0,
+            openingDate: withdrawn.isBefore(today) ? withdrawn : today,
+          ),
+        );
+    _creatingWallet = false;
+    if (!mounted) return;
+    showMessage(context, r is Ok ? l10n.inboxWalletCreated : l10n.inboxError);
+  }
+
+  Future<void> _chooseWallet(PendingDraft draft, List<Account> wallets) async {
+    final l10n = context.l10n;
+    final id = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(l10n.inboxChooseWalletTitle),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Insets.xl, 0, Insets.xl, Insets.sm),
+            child: Text(l10n.inboxChooseWalletBody),
+          ),
+          for (final a in wallets)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, a.id),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Insets.sm),
+                child: Text(a.name),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (id == null || !mounted) return;
+    final r = await ref.read(mainWalletRepositoryProvider).set(draft.currencyCode, id);
+    if (!mounted || r is Ok) return;
+    showMessage(context, l10n.inboxError);
+  }
+
+  /// What fixes a withdrawal with no destination: a new wallet, or choosing
+  /// the main one.
+  ({String label, VoidCallback onPressed})? _walletAction(
+    PendingItem item,
+    Iterable<Account> accounts,
+  ) {
+    final draft = item.draft;
+    if (draft == null || !item.issues.contains(PendingIssue.missingDestination)) return null;
+    final wallets = DraftBuilder.walletsFor(draft, accounts.toList());
+    return wallets.isEmpty
+        ? (label: context.l10n.inboxCreateWallet, onPressed: () => _createWallet(draft))
+        : (label: context.l10n.inboxChooseWallet, onPressed: () => _chooseWallet(draft, wallets));
+  }
+
   Future<void> _discard(PendingItem item) async {
     // Captured now: the SnackBar can outlive this page, and `ref` with it.
     final repo = _repo;
@@ -82,9 +156,11 @@ class _InboxPageState extends ConsumerState<InboxPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final items = ref.watch(pendingItemsProvider);
+    final accountList = ref.watch(accountsProvider()).value;
+    // Before the accounts load, "no wallet" is not known yet.
+    final accountsReady = accountList != null;
     final accounts = {
-      for (final a in ref.watch(accountsProvider()).value ?? const <AccountWithBalance>[])
-        a.account.id: a.account,
+      for (final a in accountList ?? const <AccountWithBalance>[]) a.account.id: a.account,
     };
 
     String? accountName(PendingItem item) {
@@ -144,6 +220,8 @@ class _InboxPageState extends ConsumerState<InboxPage> {
                       item: item,
                       accountName: accountName(item),
                       categoryName: categoryName(item),
+                      destinationName: accounts[item.draft?.toAccountId]?.name,
+                      walletAction: accountsReady ? _walletAction(item, accounts.values) : null,
                       onApprove: () => _approve(item),
                       onEdit: () => context.push(Routes.editPending(item.id), extra: item),
                       onDiscard: () => _discard(item),

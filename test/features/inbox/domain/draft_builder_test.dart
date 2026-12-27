@@ -116,6 +116,63 @@ void main() {
       final cash2 = _acc('cash2', AccountType.cash);
       expect(_build(withdrawal, [bank, cash, cash2]).toAccountId, isNull);
     });
+
+    test('with two cash accounts it goes to the main one of its currency', () {
+      final cash2 = _acc('cash2', AccountType.cash);
+      final usd = _acc('usd', AccountType.cash, currency: 'USD');
+      final accounts = [bank, cash, cash2, usd];
+      PendingDraft at(Map<String, String> main) =>
+          DraftBuilder.withWallet(_build(withdrawal, accounts), accounts, mainWallets: main);
+      expect(at({'DOP': 'cash2', 'USD': 'usd'}).toAccountId, 'cash2');
+      expect(at({'DOP': 'gone'}).toAccountId, isNull);
+      expect(at({'DOP': 'usd'}).toAccountId, isNull);
+    });
+
+    test('an archived main wallet counts as none', () {
+      final old = _acc('old', AccountType.cash, archived: true);
+      final accounts = [bank, cash, old];
+      final d = DraftBuilder.withWallet(
+        _build(withdrawal, accounts),
+        accounts,
+        mainWallets: {'DOP': 'old'},
+      );
+      expect(d.toAccountId, 'cash');
+    });
+
+    test('cash in another currency is not a destination', () {
+      final usd = _acc('usd', AccountType.cash, currency: 'USD');
+      expect(_build(withdrawal, [bank, usd]).toAccountId, isNull);
+      expect(_build(withdrawal, [bank, usd, cash]).toAccountId, 'cash');
+    });
+
+    test('a wallet that appears or goes later is taken into account', () {
+      final waiting = _build(withdrawal, [bank]);
+      expect(DraftBuilder.withWallet(waiting, [bank, cash]).toAccountId, 'cash');
+      final ready = _build(withdrawal, [bank, cash]);
+      expect(DraftBuilder.withWallet(ready, [bank]).toAccountId, isNull);
+    });
+
+    test('only a withdrawal has a wallet', () {
+      expect(
+        DraftBuilder.withWallet(_build(_alert, [card, cash]), [card, cash]).toAccountId,
+        isNull,
+      );
+    });
+
+    test('without digits it leaves the only bank account', () {
+      final noDigits = withdrawal.copyWith(last4: null);
+      final savings = _acc('savings', AccountType.savings);
+      final usdBank = _acc('usdBank', AccountType.checking, currency: 'USD');
+      expect(_build(noDigits, [savings, usdBank, bank, cash]).accountId, 'bank');
+      final bank2 = _acc('bank2', AccountType.checking);
+      expect(_build(noDigits, [bank, bank2, cash]).accountId, isNull);
+      expect(_build(noDigits, [savings, cash]).accountId, isNull);
+      expect(_build(_alert.copyWith(last4: null), [bank]).accountId, isNull);
+    });
+
+    test('digits that match no account are not guessed', () {
+      expect(_build(withdrawal.copyWith(last4: '9999'), [bank, cash]).accountId, isNull);
+    });
   });
 
   test('declined is only declined', () {

@@ -30,6 +30,11 @@ class AccountFormPage extends ConsumerWidget {
     final settings = ref.watch(appSettingsProvider).value;
     if (settings == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
 
+    final wallets = ref.watch(mainWalletsProvider);
+    if (!wallets.hasValue && !wallets.hasError) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
     final id = accountId;
     if (id == null) {
       return _AccountForm(initial: null, currencies: settings.enabledCurrencies);
@@ -74,6 +79,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
   late DateTime _openingDate;
   late String _colorToken;
   late bool _includeInNetWorth;
+  late bool _mainWallet;
   late final TextEditingController _name;
   late final TextEditingController _opening;
   late final TextEditingController _limit;
@@ -100,6 +106,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     _openingDate = a?.openingDate ?? DateTime.now();
     _colorToken = a?.colorToken ?? 'forest';
     _includeInNetWorth = a?.includeInNetWorth ?? true;
+    _mainWallet = a != null && _mainWalletId == a.id;
     _name = TextEditingController(text: a?.name ?? '');
     final currency = Currency.of(_currencyCode);
     final opening = a?.openingBalanceMinor ?? 0;
@@ -127,6 +134,37 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     }
     _savings.dispose();
     super.dispose();
+  }
+
+  String? get _mainWalletId => ref.read(mainWalletsProvider).value?[_currencyCode];
+
+  /// Choosing a main wallet only makes sense among several.
+  bool _hasOtherWallets(List<AccountWithBalance> accounts) =>
+      _type == AccountType.cash &&
+      !(widget.initial?.isArchived ?? false) &&
+      accounts.any(
+        (a) =>
+            a.account.type == AccountType.cash &&
+            a.account.currencyCode == _currencyCode &&
+            a.account.id != (_saved ?? widget.initial)?.id,
+      );
+
+  /// Returns false (with the error shown) when it fails.
+  Future<bool> _saveMainWallet(String accountId) async {
+    if (!_hasOtherWallets(ref.read(accountsProvider()).value ?? const [])) return true;
+    final isMain = _mainWalletId == accountId;
+    if (_mainWallet == isMain) return true;
+    final repo = ref.read(mainWalletRepositoryProvider);
+    final r = _mainWallet
+        ? await repo.set(_currencyCode, accountId)
+        : await repo.clear(_currencyCode);
+    if (!mounted) return false;
+    if (r case Err(:final failure)) {
+      setState(() => _saving = false);
+      handleFailure(context, failure);
+      return false;
+    }
+    return true;
   }
 
   Future<void> _save() async {
@@ -195,6 +233,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
       case Ok(:final value):
         _saved = value;
         if (!await _saveYield(value.id, yieldDraft)) return;
+        if (!mounted || !await _saveMainWallet(value.id)) return;
         if (!mounted) return;
         setState(() => _saving = false);
         context.pop();
@@ -377,6 +416,14 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                   value: _includeInNetWorth,
                   onChanged: (v) => setState(() => _includeInNetWorth = v),
                 ),
+                if (_hasOtherWallets(ref.watch(accountsProvider()).value ?? const []))
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(context.l10n.accountMainWallet),
+                    subtitle: Text(context.l10n.accountMainWalletHelp),
+                    value: _mainWallet,
+                    onChanged: (v) => setState(() => _mainWallet = v),
+                  ),
                 const SizedBox(height: Insets.xl),
                 FilledButton(
                   onPressed: _saving ? null : _save,
