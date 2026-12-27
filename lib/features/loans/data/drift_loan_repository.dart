@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
@@ -1021,7 +1023,13 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     final now = _clock.nowUtcMs();
     await _terms.insertRateChange(loanId, effectiveOn, rateBp, now);
     await _touchLoan(loanId, now);
-    await _repriceAfterRate(row, effectiveOn, rateBp, now);
+    await _repriceAfterRate(
+      row,
+      effectiveOn,
+      rateBp,
+      now,
+      flatInterest: _flatInterestMove(row, changes, await _terms.rateChanges(loanId)),
+    );
   });
 
   @override
@@ -1059,7 +1067,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
         last.effectiveOn,
         previous,
         now,
-        interestBySeq: await _originalFlatInterest(row, changes.length == 1),
+        flatInterest: _flatInterestMove(row, changes, changes.sublist(0, changes.length - 1)),
         levelPaymentMinor: await _levelPaymentBefore(
           row,
           last.effectiveOn,
@@ -1069,15 +1077,28 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     },
   );
 
-  /// Per-seq interest of the original flat plan (its total is spread with
-  /// remainders on the first rows), for an undo that returns to the loan's
-  /// own rate. Null for other methods, or when an earlier change remains
-  /// (it wrote uniform interest, which re-deriving reproduces).
-  Future<Map<int, int>?> _originalFlatInterest(LoanRow row, bool backToOriginal) async {
+  /// How much the own interest of each row (per seq) moves when the rate
+  /// changes go from [before] to [after]. Adding the difference, instead of
+  /// writing the new interest, keeps what a shorter term moved onto the row.
+  /// Null for other methods.
+  Map<int, int>? _flatInterestMove(
+    LoanRow row,
+    List<LoanRateChange> before,
+    List<LoanRateChange> after,
+  ) {
+    final from = _flatInterest(row, before);
+    final to = _flatInterest(row, after);
+    if (from == null || to == null) return null;
+    return {for (final MapEntry(key: seq, :value) in to.entries) seq: value - from[seq]!};
+  }
+
+  /// Per-seq interest of a flat loan with [changes] and no extra payments:
+  /// that of the original plan (its total is spread with remainders on the
+  /// first rows), and from each change on, one period at its rate on the
+  /// original principal. Null for other methods.
+  Map<int, int>? _flatInterest(LoanRow row, List<LoanRateChange> changes) {
     final term = row.termCount;
-    if (!backToOriginal || term == null || row.interestMethod != InterestMethod.flat.name) {
-      return null;
-    }
+    if (term == null || row.interestMethod != InterestMethod.flat.name) return null;
     final frequency = LoanFrequency.values.byName(row.frequency);
     final plan = Amortization.plan(
       principalMinor: row.principalMinor,
@@ -1090,7 +1111,15 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
           row.firstDueOn ??
           Amortization.firstDueOnDefault(frequency, row.intervalDays, row.startOn),
     );
-    return {for (final p in plan) p.seq: p.interestMinor};
+    int own(PlannedInstallment p) => changes.any((c) => c.effectiveOn.compareTo(p.dueOn) < 0)
+        ? Amortization.periodInterest(
+            balanceMinor: row.principalMinor,
+            rateBp: LoanScheduleChanges.rateFor(p.dueOn, row.interestRateBp, changes),
+            frequency: frequency,
+            intervalDays: row.intervalDays,
+          )
+        : p.interestMinor;
+    return {for (final p in plan) p.seq: own(p)};
   }
 
   /// Level payment (principal + interest) of the schedule in force before a
@@ -1139,13 +1168,14 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
   /// Rebuilds the unpaid `due` installments after [effectiveOn] for [rateBp]:
   /// the whole schedule for french / flat, the interest of each row for
   /// interest-only. Paid and partly paid rows are never touched.
+  /// [flatInterest] is the [_flatInterestMove] of a flat loan.
   Future<void> _repriceAfterRate(
     LoanRow row,
     String effectiveOn,
     int rateBp,
     int now, {
     int? levelPaymentMinor,
-    Map<int, int>? interestBySeq,
+    Map<int, int>? flatInterest,
   }) async {
     if (_isInterestOnly(row)) {
       // Same boundary as rateFor: only rows due after the change; rédito
@@ -1181,7 +1211,8 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
     final bySeq = {for (final r in open) r.seq: r};
     for (final p in planned) {
       final r = bySeq[p.seq]!;
-      final interest = interestBySeq?[p.seq] ?? p.interestMinor;
+      final move = flatInterest?[p.seq];
+      final interest = move == null ? p.interestMinor : math.max(0, r.interestMinor + move);
       if (r.principalMinor == p.principalMinor && r.interestMinor == interest) continue;
       await _updateInstallment(
         r.id,
@@ -2203,6 +2234,14 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       intervalDays: loan.intervalDays,
     );
     final bySeq = {for (final p in planned) p.seq: p};
+    // Each flat row gets its own interest back (it may differ from row to row
+    // after a rate change), plus its part of what an earlier extra moved.
+    final own = _flatInterest(loan, changes);
+    final flatInterests = own == null
+        ? null
+        : Amortization.spreadOver([
+            for (final r in rebuildSet) own[r.seq] ?? r.interestMinor,
+          ], interest);
     // Never below what a row already received per part (R25): the excess
     // comes from the other rebuilt rows, so the sums stay exact.
     final paid = [for (final r in rebuildSet) _paidParts(r, recorded)];
@@ -2211,7 +2250,7 @@ LEFT JOIN counterparties c ON c.id = l.counterparty_id
       [for (final p in paid) p.principalMinor],
     );
     final interests = Amortization.raiseToFloors(
-      [for (final r in rebuildSet) bySeq[r.seq]?.interestMinor ?? r.interestMinor],
+      flatInterests ?? [for (final r in rebuildSet) bySeq[r.seq]?.interestMinor ?? r.interestMinor],
       [for (final p in paid) p.interestMinor],
     );
     for (var n = 0; n < rebuildSet.length; n++) {

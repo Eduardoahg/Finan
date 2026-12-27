@@ -404,6 +404,16 @@ abstract final class Amortization {
     return out;
   }
 
+  /// [total] over rows that should carry [own] each: what is left over goes
+  /// evenly on top (first rows take the remainder). When [total] is below the
+  /// sum of [own] it is split evenly, so the sum is always exact.
+  static List<int> spreadOver(List<int> own, int total) {
+    final rest = total - own.fold<int>(0, (a, b) => a + b);
+    if (rest < 0) return _allocate(total < 0 ? 0 : total, own.length);
+    final extra = _allocate(rest, own.length);
+    return [for (var i = 0; i < own.length; i++) own[i] + extra[i]];
+  }
+
   static int interestSaving(List<PlannedInstallment> before, List<PlannedInstallment> after) {
     int sum(List<PlannedInstallment> l) => l.fold<int>(0, (a, b) => a + b.interestMinor);
     return sum(before) - sum(after);
