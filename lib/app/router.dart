@@ -202,8 +202,23 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootKey,
         builder: (context, state) => const AccountSetupPage(),
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (context, state, shell) => AdaptiveShell(shell: shell),
+        // An indexed stack whose hidden tabs also stay out of hero animations:
+        // every tab shows the same snackbar and has the same kind of button.
+        navigatorContainerBuilder: (context, shell, children) => IndexedStack(
+          index: shell.currentIndex,
+          children: [
+            for (final (i, child) in children.indexed)
+              Offstage(
+                offstage: i != shell.currentIndex,
+                child: TickerMode(
+                  enabled: i == shell.currentIndex,
+                  child: HeroMode(enabled: i == shell.currentIndex, child: child),
+                ),
+              ),
+          ],
+        ),
         branches: [
           StatefulShellBranch(
             routes: [
