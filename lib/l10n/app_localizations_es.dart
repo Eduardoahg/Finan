@@ -4362,6 +4362,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exchangeRatesNew => 'Nueva tasa';
 
   @override
+  String get exchangeRateDeleteTitle => '¿Eliminar esta tasa?';
+
+  @override
+  String exchangeRateDeleteBody(String rate, String date) {
+    return '$rate, del $date. Los movimientos ya guardados no cambian.';
+  }
+
+  @override
   String get incomeSourceLoadError => 'No se pudo cargar la fuente';
 
   @override

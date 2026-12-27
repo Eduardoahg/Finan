@@ -20,7 +20,8 @@ abstract class ExchangeRate with _$ExchangeRate {
 abstract interface class ExchangeRateRepository {
   Stream<List<ExchangeRate>> watchHistory({String? currency});
 
-  /// Latest rate of each currency into [baseCurrency]: code → rateE8.
+  /// Rate in force of each currency into [baseCurrency]: code → rateE8. A
+  /// currency with only future rates gets the nearest one.
   Stream<Map<String, int>> watchLatestToBase(String baseCurrency);
 
   Future<Result<ExchangeRate>> add({

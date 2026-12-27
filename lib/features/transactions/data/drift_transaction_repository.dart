@@ -173,6 +173,10 @@ class DriftTransactionRepository implements TransactionRepository {
 
   @override
   Future<int?> latestRate(String fromCurrency, String toCurrency) async {
+    final today = LocalDates.format(_clock.now());
+    final current = await rateOnOrBefore(fromCurrency, toCurrency, today);
+    if (current != null) return current.rateE8;
+    // Only future rates: the nearest one is a better guess than none.
     final r = _db.exchangeRates;
     final row =
         await (_db.select(r)
@@ -183,7 +187,7 @@ class DriftTransactionRepository implements TransactionRepository {
                     x.toCurrency.equals(toCurrency),
               )
               ..orderBy([
-                (x) => OrderingTerm.desc(x.effectiveOn),
+                (x) => OrderingTerm.asc(x.effectiveOn),
                 (x) => OrderingTerm.desc(x.createdAt),
               ])
               ..limit(1))

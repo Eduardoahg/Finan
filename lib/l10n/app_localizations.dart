@@ -7724,6 +7724,18 @@ abstract class AppLocalizations {
   /// **'Nueva tasa'**
   String get exchangeRatesNew;
 
+  /// No description provided for @exchangeRateDeleteTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar esta tasa?'**
+  String get exchangeRateDeleteTitle;
+
+  /// No description provided for @exchangeRateDeleteBody.
+  ///
+  /// In es, this message translates to:
+  /// **'{rate}, del {date}. Los movimientos ya guardados no cambian.'**
+  String exchangeRateDeleteBody(String rate, String date);
+
   /// No description provided for @incomeSourceLoadError.
   ///
   /// In es, this message translates to:

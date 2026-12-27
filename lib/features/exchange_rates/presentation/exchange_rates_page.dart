@@ -10,10 +10,41 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../../settings/providers.dart';
+import '../domain/exchange_rate.dart';
 import '../providers.dart';
 
 class ExchangeRatesPage extends ConsumerWidget {
   const ExchangeRatesPage({super.key});
+
+  static String _label(ExchangeRate r) =>
+      '1 ${r.fromCurrency} = ${FxConverter.formatRate(r.rateE8)} ${r.toCurrency}';
+
+  Future<void> _delete(BuildContext context, WidgetRef ref, ExchangeRate rate) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.exchangeRateDeleteTitle),
+        content: Text(
+          l10n.exchangeRateDeleteBody(_label(rate), LocalDates.short(rate.effectiveOn)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final result = await ref.read(exchangeRateRepositoryProvider).delete(rate.id);
+    if (!context.mounted) return;
+    if (result case Err(:final failure)) handleFailure(context, failure);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -62,8 +93,7 @@ class ExchangeRatesPage extends ConsumerWidget {
                           if (i > 0) const Divider(),
                           ListTile(
                             title: Text(
-                              '1 ${history[i].fromCurrency} = '
-                              '${FxConverter.formatRate(history[i].rateE8)} ${history[i].toCurrency}',
+                              _label(history[i]),
                               style: text.bodyLarge?.copyWith(
                                 fontFeatures: const [FontFeature.tabularFigures()],
                               ),
@@ -72,15 +102,7 @@ class ExchangeRatesPage extends ConsumerWidget {
                             trailing: IconButton(
                               tooltip: context.l10n.commonDelete,
                               icon: const Icon(Icons.delete_outline),
-                              onPressed: () async {
-                                final result = await ref
-                                    .read(exchangeRateRepositoryProvider)
-                                    .delete(history[i].id);
-                                if (!context.mounted) return;
-                                if (result case Err(:final failure)) {
-                                  handleFailure(context, failure);
-                                }
-                              },
+                              onPressed: () => _delete(context, ref, history[i]),
                             ),
                           ),
                         ],

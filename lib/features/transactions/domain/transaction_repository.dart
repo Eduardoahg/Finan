@@ -34,7 +34,7 @@ abstract interface class TransactionRepository {
   /// Which of [refs] already exist as `externalRef` (import dedupe).
   Future<Set<String>> existingExternalRefs(Iterable<String> refs);
 
-  /// Most recent stored rate from → to, if any.
+  /// Rate from → to in force today; with only future rates, the nearest one.
   Future<int?> latestRate(String fromCurrency, String toCurrency);
 
   /// Most recent non-deleted rate from → to with `effectiveOn` <= [onDate]

@@ -44,8 +44,18 @@ class DriftExchangeRateRepository implements ExchangeRateRepository {
       ..where((x) => x.deletedAt.isNull() & x.toCurrency.equals(baseCurrency))
       ..orderBy([(x) => OrderingTerm.desc(x.effectiveOn), (x) => OrderingTerm.desc(x.createdAt)]);
     return q.watch().map((rows) {
+      final today = LocalDates.format(_clock.now());
       final latest = <String, int>{};
+      final upcoming = <String, ExchangeRateRow>{};
       for (final r in rows) {
+        if (r.effectiveOn.compareTo(today) <= 0) {
+          latest.putIfAbsent(r.fromCurrency, () => r.rateE8);
+        } else if (upcoming[r.fromCurrency]?.effectiveOn != r.effectiveOn) {
+          upcoming[r.fromCurrency] = r;
+        }
+      }
+      // A currency with only future rates uses the nearest one.
+      for (final r in upcoming.values) {
         latest.putIfAbsent(r.fromCurrency, () => r.rateE8);
       }
       return latest;
