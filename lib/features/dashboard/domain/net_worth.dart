@@ -103,7 +103,6 @@ List<UpcomingPayment> upcomingCardPayments(
   Map<String, CardCycleView> cycles,
   DateTime today,
 ) {
-  final start = DateTime(today.year, today.month, today.day);
   final result = <UpcomingPayment>[];
   for (final item in accounts) {
     final account = item.account;
@@ -114,7 +113,7 @@ List<UpcomingPayment> upcomingCardPayments(
       result.add((
         card: item,
         dueOn: due,
-        daysLeft: due.difference(start).inDays,
+        daysLeft: LocalDates.daysBetween(today, due),
         dueMinor: -item.balanceMinor,
       ));
       continue;
@@ -126,7 +125,7 @@ List<UpcomingPayment> upcomingCardPayments(
     result.add((
       card: item,
       dueOn: due,
-      daysLeft: due.difference(start).inDays,
+      daysLeft: LocalDates.daysBetween(today, due),
       dueMinor: cycle.dueFromStatementMinor,
     ));
   }

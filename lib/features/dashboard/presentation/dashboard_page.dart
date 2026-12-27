@@ -207,7 +207,10 @@ class _ByTypeCard extends ConsumerWidget {
                   leading: Icon(accountTypeIcon(types[i]), color: colors.textSecondary),
                   title: Text(types[i].groupLabel),
                   trailing: AmountText(summary.byType[types[i]]!, summary.baseCurrency),
-                  onTap: () => StatefulNavigationShell.maybeOf(context)?.goBranch(2),
+                  // Accounts never lists the accounts of loans.
+                  onTap: () => types[i].isLoan
+                      ? context.push(Routes.loans)
+                      : StatefulNavigationShell.maybeOf(context)?.goBranch(2),
                 ),
               ],
             ],

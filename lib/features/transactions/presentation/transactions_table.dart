@@ -5,9 +5,11 @@ import '../../../core/utils/dates.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/providers.dart';
+import '../../categories/domain/category.dart';
 import '../../categories/providers.dart';
 import '../../income_sources/providers.dart';
 import '../domain/transaction_entry.dart';
+import 'transaction_title.dart';
 
 enum _SortColumn { date, description, account, category, amount }
 
@@ -44,17 +46,30 @@ class _TransactionsTableState extends ConsumerState<TransactionsTable> {
     }
 
     String category(TransactionEntry e) => e.categoryId != null
-        ? categories[e.categoryId]?.name ?? ''
+        ? switch (categories[e.categoryId]) {
+            final c? => categoryPath(c, categories),
+            null => '',
+          }
         : e.incomeSourceId != null
         ? sources[e.incomeSourceId]?.name ?? ''
         : '';
 
-    String description(TransactionEntry e) =>
-        e.description.isNotEmpty ? e.description : (e.counterpartyName ?? e.kind.label);
+    String description(TransactionEntry e) {
+      final title = context.l10n.transactionTitle(
+        e,
+        sourceName: sources[e.incomeSourceId]?.name,
+        categoryName: categories[e.categoryId]?.name,
+      );
+      final who = e.counterpartyName;
+      return who == null || who == title ? title : '$title · $who';
+    }
 
     int signedBase(TransactionEntry e) =>
         e.kind == TransactionKind.expense ? -e.baseAmountMinor : e.baseAmountMinor;
 
+    // The entries come newest first: their place settles a tie, since `sort`
+    // alone may shuffle movements of the same instant.
+    final place = {for (final (i, e) in widget.entries.indexed) e.id: i};
     final sorted = [...widget.entries]
       ..sort((a, b) {
         final c = switch (_sort) {
@@ -66,6 +81,7 @@ class _TransactionsTableState extends ConsumerState<TransactionsTable> {
           _SortColumn.category => category(a).toLowerCase().compareTo(category(b).toLowerCase()),
           _SortColumn.amount => signedBase(a).compareTo(signedBase(b)),
         };
+        if (c == 0) return place[a.id]!.compareTo(place[b.id]!);
         return _ascending ? c : -c;
       });
 

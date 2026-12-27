@@ -15,6 +15,7 @@ import '../../categories/providers.dart';
 import '../../income_sources/providers.dart';
 import '../../settings/providers.dart';
 import '../domain/transaction_entry.dart';
+import 'transaction_title.dart';
 
 /// Read-only detail of a transaction for the desktop list/detail layout.
 class TransactionDetailPanel extends ConsumerWidget {
@@ -76,7 +77,14 @@ class TransactionDetailPanel extends ConsumerWidget {
                 ),
               ],
             ),
-            Text(e.description.isEmpty ? e.kind.label : e.description, style: text.titleMedium),
+            Text(
+              context.l10n.transactionTitle(
+                e,
+                sourceName: sources[e.incomeSourceId]?.name,
+                categoryName: category?.name,
+              ),
+              style: text.titleMedium,
+            ),
             const SizedBox(height: Insets.sm),
             AmountText(
               e.kind == TransactionKind.expense ? -e.amountMinor : e.amountMinor,

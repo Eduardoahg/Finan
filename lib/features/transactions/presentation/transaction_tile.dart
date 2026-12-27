@@ -14,6 +14,7 @@ import '../../categories/domain/category.dart';
 import '../../categories/providers.dart';
 import '../../income_sources/providers.dart';
 import '../domain/transaction_entry.dart';
+import 'transaction_title.dart';
 
 /// One movement in a list. With [perspectiveAccountId], transfers are shown
 /// as money leaving (−) or entering (+) that account.
@@ -35,22 +36,19 @@ class TransactionTile extends ConsumerWidget {
     final source = e.incomeSourceId == null ? null : sources[e.incomeSourceId];
     final accountName = accounts[e.accountId]?.name ?? context.l10n.commonAccount;
 
-    final String title;
+    final title = context.l10n.transactionTitle(
+      e,
+      sourceName: source?.name,
+      categoryName: category?.name,
+    );
     final List<String> details;
     switch (e.kind) {
       case TransactionKind.transfer:
-        title = e.description.isNotEmpty ? e.description : context.l10n.transactionTransfer;
-        details = ['$accountName → ${accounts[e.toAccountId]?.name ?? 'Cuenta'}'];
+        details = ['$accountName → ${accounts[e.toAccountId]?.name ?? context.l10n.commonAccount}'];
       case TransactionKind.adjustment:
-        title = e.description.isNotEmpty
-            ? e.description
-            : context.l10n.transactionBalanceAdjustment;
         details = [accountName];
       case TransactionKind.income:
       case TransactionKind.expense:
-        title = e.description.isNotEmpty
-            ? e.description
-            : (source?.name ?? category?.name ?? e.counterpartyName ?? e.kind.label);
         details = [
           accountName,
           if (category != null) categoryPath(category, categories),

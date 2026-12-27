@@ -37,11 +37,17 @@ abstract final class LocalDates {
   /// "Diciembre 2026"
   static String monthYear(DateTime date) => '${_monthsLong[date.month - 1]} ${date.year}';
 
+  /// Calendar days from [from] to [to]. In UTC: across a clock change a local
+  /// day lasts 23 hours, which would count as none.
+  static int daysBetween(DateTime from, DateTime to) => DateTime.utc(
+    to.year,
+    to.month,
+    to.day,
+  ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+
   /// "Hoy", "Ayer" or a short date.
   static String relative(DateTime date, DateTime now) {
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(date.year, date.month, date.day);
-    final diff = today.difference(day).inDays;
+    final diff = daysBetween(date, now);
     if (diff == 0) return 'Hoy';
     if (diff == 1) return 'Ayer';
     return short(date);

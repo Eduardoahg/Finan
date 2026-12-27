@@ -32,6 +32,9 @@ enum AccountType {
     loanReceivable => 'Préstamos por cobrar',
   };
 
+  /// The hidden account behind a loan: listed in Loans, never in Accounts.
+  bool get isLoan => this == loanPayable || this == loanReceivable;
+
   bool get isLiability => this == creditCard || this == loanPayable;
 }
 
