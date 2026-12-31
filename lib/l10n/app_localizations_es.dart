@@ -4324,6 +4324,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountNewTitle => 'Nueva cuenta';
 
   @override
+  String get accountsSelectOne => 'Elige una cuenta para ver su detalle';
+
+  @override
   String get accountNameHint => 'Ej. Banco Popular nómina';
 
   @override

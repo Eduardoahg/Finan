@@ -7520,6 +7520,12 @@ abstract class AppLocalizations {
   /// **'Nueva cuenta'**
   String get accountNewTitle;
 
+  /// No description provided for @accountsSelectOne.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una cuenta para ver su detalle'**
+  String get accountsSelectOne;
+
   /// No description provided for @accountNameHint.
   ///
   /// In es, this message translates to:

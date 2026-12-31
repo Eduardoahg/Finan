@@ -12,6 +12,7 @@ import '../../../core/widgets/common.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/account.dart';
 import '../providers.dart';
+import 'account_detail_page.dart';
 import 'account_shortcuts.dart';
 import 'account_visuals.dart';
 
@@ -24,12 +25,17 @@ class AccountsPage extends ConsumerStatefulWidget {
 
 class _AccountsPageState extends ConsumerState<AccountsPage> {
   bool _showArchived = false;
+  String? _selectedId;
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < Breakpoints.medium;
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = width < Breakpoints.medium;
+    final wide = width >= Breakpoints.expanded;
     final accounts = ref.watch(accountsProvider(includeArchived: _showArchived));
 
+    final list = _list(accounts, wide: wide);
+    final selected = _selectedId;
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.navAccounts),
@@ -64,7 +70,29 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
               label: Text(context.l10n.accountNewTitle),
             )
           : null,
-      body: accounts.when(
+      body: wide && (accounts.value?.isNotEmpty ?? false)
+          ? Row(
+              children: [
+                SizedBox(width: 420, child: list),
+                const VerticalDivider(width: 1),
+                Expanded(
+                  child: selected == null
+                      ? Center(child: Text(context.l10n.accountsSelectOne))
+                      : AccountDetailPage(
+                          key: ValueKey(selected),
+                          accountId: selected,
+                          embedded: true,
+                          onClosed: () => setState(() => _selectedId = null),
+                        ),
+                ),
+              ],
+            )
+          : list,
+    );
+  }
+
+  Widget _list(AsyncValue<List<AccountWithBalance>> accounts, {required bool wide}) =>
+      accounts.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => EmptyState(
           icon: Icons.error_outline,
@@ -93,7 +121,8 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const AccountShortcuts(),
+                    // The sidebar already has them.
+                    if (!wide) const AccountShortcuts(),
                     for (final type in AccountType.values)
                       if (groups[type] case final items?) ...[
                         SectionLabel(type.groupLabel),
@@ -103,7 +132,13 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
                             children: [
                               for (var i = 0; i < items.length; i++) ...[
                                 if (i > 0) const Divider(indent: 72),
-                                AccountTile(item: items[i]),
+                                AccountTile(
+                                  item: items[i],
+                                  selected: wide && items[i].account.id == _selectedId,
+                                  onTap: wide
+                                      ? () => setState(() => _selectedId = items[i].account.id)
+                                      : null,
+                                ),
                               ],
                             ],
                           ),
@@ -115,15 +150,17 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
             ],
           );
         },
-      ),
-    );
-  }
+      );
 }
 
 class AccountTile extends StatelessWidget {
-  const AccountTile({super.key, required this.item});
+  const AccountTile({super.key, required this.item, this.selected = false, this.onTap});
 
   final AccountWithBalance item;
+  final bool selected;
+
+  /// Opens its page if null.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +199,10 @@ class AccountTile extends StatelessWidget {
                 ? Text(a.currencyCode)
                 : Text(details, maxLines: 1, overflow: TextOverflow.ellipsis)),
       trailing: AmountText(item.balanceMinor, a.currencyCode),
-      onTap: () => context.push(Routes.account(a.id)),
+      selected: selected,
+      selectedColor: colors.textPrimary,
+      selectedTileColor: colors.surfaceMuted,
+      onTap: onTap ?? () => context.push(Routes.account(a.id)),
     );
   }
 }

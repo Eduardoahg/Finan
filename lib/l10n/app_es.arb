@@ -1406,6 +1406,7 @@
   "accountCreated": "Cuenta creada",
   "accountEditTitle": "Editar cuenta",
   "accountNewTitle": "Nueva cuenta",
+  "accountsSelectOne": "Elige una cuenta para ver su detalle",
   "accountNameHint": "Ej. Banco Popular nómina",
   "accountCurrencyHelp": "Agrega más monedas en Más › Preferencias",
   "accountCurrentDebt": "Deuda actual",

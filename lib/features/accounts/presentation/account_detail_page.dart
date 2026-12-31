@@ -36,9 +36,20 @@ import 'account_visuals.dart';
 enum _Action { edit, archive, delete }
 
 class AccountDetailPage extends ConsumerWidget {
-  const AccountDetailPage({super.key, required this.accountId});
+  const AccountDetailPage({
+    super.key,
+    required this.accountId,
+    this.embedded = false,
+    this.onClosed,
+  });
 
   final String accountId;
+
+  /// Beside the list, on wide screens.
+  final bool embedded;
+
+  /// Called when the account is gone, if [embedded].
+  final VoidCallback? onClosed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,18 +59,20 @@ class AccountDetailPage extends ConsumerWidget {
       error: (_, _) => Scaffold(body: Center(child: Text(context.l10n.accountLoadError))),
       data: (item) => item == null
           ? Scaffold(
-              appBar: AppBar(),
+              appBar: AppBar(automaticallyImplyLeading: !embedded),
               body: Center(child: Text(context.l10n.accountNotFound)),
             )
-          : _AccountDetail(item: item),
+          : _AccountDetail(item: item, embedded: embedded, onClosed: onClosed),
     );
   }
 }
 
 class _AccountDetail extends ConsumerWidget {
-  const _AccountDetail({required this.item});
+  const _AccountDetail({required this.item, required this.embedded, required this.onClosed});
 
   final AccountWithBalance item;
+  final bool embedded;
+  final VoidCallback? onClosed;
 
   Future<void> _onAction(BuildContext context, WidgetRef ref, _Action action) async {
     final repo = ref.read(accountRepositoryProvider);
@@ -102,8 +115,8 @@ class _AccountDetail extends ConsumerWidget {
         if (!context.mounted) return;
         switch (result) {
           case Ok():
-            context.pop();
             showMessage(context, context.l10n.accountDeleted);
+            embedded ? onClosed?.call() : context.pop();
           case Err(:final failure):
             final refusal = failure is ValidationFailure && failure.fieldErrors.length == 1
                 ? context.l10n.accountDeleteRefusal(failure.fieldErrors.keys.single)
@@ -127,6 +140,7 @@ class _AccountDetail extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: !embedded,
         title: Text(a.name),
         actions: [
           PopupMenuButton<_Action>(
