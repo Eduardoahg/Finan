@@ -6,7 +6,7 @@ Estado: opción A elegida por Eduardo el 2026-12-31. Este documento espera su ap
 
 Eduardo probó la web y le pareció «la misma app del cell». Desde 1024 dp hay barra lateral, pero lleva los 5 destinos del teléfono: préstamos, metas, recurrentes y pendientes quedan a dos o tres clics, dentro de «Más». Cuentas es una columna de 820 dp y los formularios ocupan toda la pantalla.
 
-**Objetivo**: en una pantalla de 1024 dp o más, llegar a cualquier sección con un clic y ver lista y detalle a la vez.
+**Objetivo**: en una pantalla de 1024 dp o más, llegar con un clic a lo que más se mira y ver lista y detalle a la vez.
 
 **Fuera de alcance**: el teléfono y las ventanas de menos de 1024 dp, que no cambian; funciones nuevas; paquetes nuevos; cambios de esquema o de servidor; publicar.
 
@@ -14,25 +14,32 @@ Eduardo probó la web y le pareció «la misma app del cell». Desde 1024 dp hay
 
 ## 2. Opciones consideradas
 
-- **A. Escritorio completo (elegida)**: barra con todas las secciones, Inicio en tablero, Cuentas con detalle al lado, formularios en ventana. Más trabajo; aprovecha la pantalla.
+- **A. Escritorio completo (elegida)**: barra con las secciones que más se miran, Inicio en tablero, Cuentas con detalle al lado, formularios en ventana. Más trabajo; aprovecha la pantalla.
 - **B. Solo la barra lateral**: poco trabajo, pero las pantallas seguirían siendo las del teléfono.
 
 ## 3. Barra lateral (≥ 1024 dp)
 
-| Grupo | Secciones |
-|---|---|
-| (sin título) | Inicio, Movimientos, Cuentas, Reportes |
-| Planes | Próximos, Recurrentes, Préstamos, Metas, Compras en línea |
-| Organizar | Pendientes de revisión (con su número), Categorías, Fuentes de ingreso |
-| Abajo | Ajustes, Ocultar montos, estado de la sincronización |
+Siete opciones, a petición de Eduardo (2026-12-31: menos opciones, y la configuración como está):
 
-- «Más» y «Otras opciones» no aparecen: todo lo suyo está en la barra. Las rutas no cambian.
-- La sección marcada se deduce de la dirección actual, también dentro de un detalle.
+**Inicio, Movimientos, Cuentas, Reportes, Préstamos, Metas y Más.** Abajo, ocultar montos y el estado de la sincronización.
+
+Criterio: va en la barra lo que se abre para mirar cómo va el dinero; se queda en «Más» lo que se configura de vez en cuando.
+
+| Sección | Dónde | Por qué |
+|---|---|---|
+| Préstamos, Metas | Barra | Se consultan a menudo y hoy están a tres clics |
+| Pendientes de revisión | «Más», con el número a la vista en la barra | Solo importa cuando hay algo |
+| Próximos | Inicio, en su tarjeta | Ya se llega con un clic |
+| Recurrentes, Compras en línea, Categorías, Fuentes de ingreso | «Más» → Otras opciones | Se tocan de vez en cuando |
+| Ajustes y todo lo suyo | «Más» → Ajustes | Queda como está |
+
+- «Más» y sus menús no cambian; las rutas tampoco. Préstamos y Metas siguen también en Otras opciones.
+- La sección marcada se deduce de la dirección actual, también dentro de un detalle; lo demás que vive en «Más» marca «Más».
 - Una sección abierta desde la barra no muestra la flecha de volver; un detalle o formulario, sí.
 - Si la ventana es baja, la barra se desplaza; lo de abajo queda siempre visible.
 - El estado de la sincronización dice cuándo fue la última y, al tocarlo, sincroniza. Sin nube no aparece.
 - Se maneja con teclado y lector de pantalla; `Ctrl+N` y `/` siguen igual.
-- El tutorial señala los botones de la barra en los pasos de Pendientes, Otras opciones y Ajustes.
+- El tutorial no cambia: sus pasos siguen en los mismos sitios.
 
 Al estrechar la ventana por debajo de 1024 dp vuelve la navegación actual, en la misma pantalla.
 
@@ -60,7 +67,7 @@ Movimientos, Préstamos, Metas, Próximos y Reportes ya usan la pantalla grande 
 - Solo colores, espacios y radios de `core/theme`. Textos nuevos, en `app_es.arb`.
 - Un solo diseño por ancho, no por plataforma.
 
-Decisiones mías, que se pueden cambiar: los nombres de los grupos, el corte de 1280 dp para los cuatro resúmenes y que el clic fuera no cierre los formularios.
+Decisiones mías, que se pueden cambiar: qué va en la barra (tabla de §3), el corte de 1280 dp para los cuatro resúmenes y que el clic fuera no cierre los formularios.
 
 ## 6. Sincronización (aprobado)
 
