@@ -58,6 +58,7 @@ import '../features/sync/providers.dart';
 import '../features/transactions/domain/transaction_entry.dart';
 import '../features/transactions/presentation/transaction_form_page.dart';
 import '../features/transactions/presentation/transactions_page.dart';
+import 'form_window_page.dart';
 import 'shell.dart';
 import 'tab_fade.dart';
 
@@ -139,6 +140,15 @@ abstract final class Routes {
 }
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+/// Same page as the router makes for a `builder`, but for its window.
+FormWindowPage<void> _formPage(GoRouterState state, Widget form) => FormWindowPage(
+  key: state.pageKey,
+  name: state.name ?? state.path,
+  arguments: {...state.pathParameters, ...state.uri.queryParameters},
+  restorationId: state.pageKey.value,
+  child: form,
+);
 
 final routerProvider = Provider<GoRouter>((ref) {
   final cloud = ref.read(cloudEnabledProvider);
@@ -243,9 +253,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'edit',
                         parentNavigatorKey: _rootKey,
-                        builder: (context, state) => OccurrenceEditPage(
-                          ruleId: state.uri.queryParameters['rule'] ?? '',
-                          dueOn: state.uri.queryParameters['due'] ?? '',
+                        pageBuilder: (context, state) => _formPage(
+                          state,
+                          OccurrenceEditPage(
+                            ruleId: state.uri.queryParameters['rule'] ?? '',
+                            dueOn: state.uri.queryParameters['due'] ?? '',
+                          ),
                         ),
                       ),
                     ],
@@ -263,23 +276,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'new',
                     parentNavigatorKey: _rootKey,
-                    builder: (context, state) => TransactionFormPage(
-                      initialKind: TransactionKind.values
-                          .asNameMap()[state.uri.queryParameters['kind']],
-                      initialAccountId: state.uri.queryParameters['account'],
-                      initialToAccountId: state.uri.queryParameters['to'],
-                      // In-app prefill (e.g. "Registrar interés real"); lost
-                      // on a web reload, where the plain form opens.
-                      prefill: state.extra is TransactionDraft
-                          ? state.extra! as TransactionDraft
-                          : null,
+                    pageBuilder: (context, state) => _formPage(
+                      state,
+                      TransactionFormPage(
+                        initialKind: TransactionKind.values
+                            .asNameMap()[state.uri.queryParameters['kind']],
+                        initialAccountId: state.uri.queryParameters['account'],
+                        initialToAccountId: state.uri.queryParameters['to'],
+                        // In-app prefill (e.g. "Registrar interés real"); lost
+                        // on a web reload, where the plain form opens.
+                        prefill: state.extra is TransactionDraft
+                            ? state.extra! as TransactionDraft
+                            : null,
+                      ),
                     ),
                   ),
                   GoRoute(
                     path: ':id',
                     parentNavigatorKey: _rootKey,
-                    builder: (context, state) =>
-                        TransactionFormPage(transactionId: state.pathParameters['id']),
+                    pageBuilder: (context, state) => _formPage(
+                      state,
+                      TransactionFormPage(transactionId: state.pathParameters['id']),
+                    ),
                   ),
                 ],
               ),
@@ -294,7 +312,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'new',
                     parentNavigatorKey: _rootKey,
-                    builder: (context, state) => const AccountFormPage(),
+                    pageBuilder: (context, state) => _formPage(state, const AccountFormPage()),
                   ),
                   GoRoute(
                     path: ':id',
@@ -304,14 +322,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'edit',
                         parentNavigatorKey: _rootKey,
-                        builder: (context, state) =>
-                            AccountFormPage(accountId: state.pathParameters['id']),
+                        pageBuilder: (context, state) => _formPage(
+                          state,
+                          AccountFormPage(accountId: state.pathParameters['id']),
+                        ),
                       ),
                       GoRoute(
                         path: 'plans/new',
                         parentNavigatorKey: _rootKey,
-                        builder: (context, state) =>
-                            CardPlanFormPage(cardAccountId: state.pathParameters['id']!),
+                        pageBuilder: (context, state) => _formPage(
+                          state,
+                          CardPlanFormPage(cardAccountId: state.pathParameters['id']!),
+                        ),
                       ),
                       GoRoute(
                         path: 'plans/:loanId',
@@ -324,9 +346,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                           GoRoute(
                             path: 'edit',
                             parentNavigatorKey: _rootKey,
-                            builder: (context, state) => CardPlanFormPage(
-                              cardAccountId: state.pathParameters['id']!,
-                              loanId: state.pathParameters['loanId'],
+                            pageBuilder: (context, state) => _formPage(
+                              state,
+                              CardPlanFormPage(
+                                cardAccountId: state.pathParameters['id']!,
+                                loanId: state.pathParameters['loanId'],
+                              ),
                             ),
                           ),
                         ],
@@ -363,13 +388,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'new',
                         parentNavigatorKey: _rootKey,
-                        builder: (context, state) => const IncomeSourceFormPage(),
+                        pageBuilder: (context, state) =>
+                            _formPage(state, const IncomeSourceFormPage()),
                       ),
                       GoRoute(
                         path: ':id',
                         parentNavigatorKey: _rootKey,
-                        builder: (context, state) =>
-                            IncomeSourceFormPage(sourceId: state.pathParameters['id']),
+                        pageBuilder: (context, state) => _formPage(
+                          state,
+                          IncomeSourceFormPage(sourceId: state.pathParameters['id']),
+                        ),
                       ),
                     ],
                   ),
@@ -380,15 +408,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'new',
                         parentNavigatorKey: _rootKey,
-                        builder: (context, state) => RecurringRuleFormPage(
-                          fromTransactionId: state.uri.queryParameters['tx'],
+                        pageBuilder: (context, state) => _formPage(
+                          state,
+                          RecurringRuleFormPage(fromTransactionId: state.uri.queryParameters['tx']),
                         ),
                       ),
                       GoRoute(
                         path: ':id',
                         parentNavigatorKey: _rootKey,
-                        builder: (context, state) =>
-                            RecurringRuleFormPage(ruleId: state.pathParameters['id']),
+                        pageBuilder: (context, state) => _formPage(
+                          state,
+                          RecurringRuleFormPage(ruleId: state.pathParameters['id']),
+                        ),
                       ),
                     ],
                   ),
@@ -399,7 +430,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'new',
                         parentNavigatorKey: _rootKey,
-                        builder: (context, state) => const LoanFormPage(),
+                        pageBuilder: (context, state) => _formPage(state, const LoanFormPage()),
                       ),
                       GoRoute(
                         path: ':id',
@@ -410,8 +441,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                           GoRoute(
                             path: 'edit',
                             parentNavigatorKey: _rootKey,
-                            builder: (context, state) =>
-                                LoanFormPage(loanId: state.pathParameters['id']),
+                            pageBuilder: (context, state) =>
+                                _formPage(state, LoanFormPage(loanId: state.pathParameters['id'])),
                           ),
                         ],
                       ),
@@ -424,7 +455,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'new',
                         parentNavigatorKey: _rootKey,
-                        builder: (context, state) => const CustomsCalculatorPage(),
+                        pageBuilder: (context, state) =>
+                            _formPage(state, const CustomsCalculatorPage()),
                       ),
                       GoRoute(
                         path: 'settings',
@@ -446,7 +478,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'new',
                         parentNavigatorKey: _rootKey,
-                        builder: (context, state) => const GoalFormPage(),
+                        pageBuilder: (context, state) => _formPage(state, const GoalFormPage()),
                       ),
                       GoRoute(
                         path: ':id',
@@ -457,8 +489,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                           GoRoute(
                             path: 'edit',
                             parentNavigatorKey: _rootKey,
-                            builder: (context, state) =>
-                                GoalFormPage(goalId: state.pathParameters['id']),
+                            pageBuilder: (context, state) =>
+                                _formPage(state, GoalFormPage(goalId: state.pathParameters['id'])),
                           ),
                         ],
                       ),

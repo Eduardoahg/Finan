@@ -6,6 +6,7 @@ import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
+import 'package:finan_app/features/accounts/presentation/account_detail_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,9 +56,19 @@ void main() {
 
       // Twice: the second form opens over the message of the first.
       for (var i = 0; i < 2; i++) {
-        await tester.tap(find.byWidgetPredicate((w) => w is PopupMenuButton).first);
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(AccountDetailPage),
+                matching: find.byWidgetPredicate((w) => w is PopupMenuButton),
+              )
+              .first,
+        );
         await tester.pumpAndSettle();
         await tester.tap(find.text('Editar').last);
+        await tester.pumpAndSettle();
+        // On a wide window the form has its own, lower one.
+        await tester.ensureVisible(find.text('Guardar cambios'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Guardar cambios'));
         await tester.pumpAndSettle();
