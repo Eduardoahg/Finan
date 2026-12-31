@@ -3129,6 +3129,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get signInCodeHint =>
+      'Si no lo ves, míralo en Spam. Si pediste varios, solo sirve el último.';
+
+  @override
   String get signInCodeLabel => 'Código de 6 dígitos';
 
   @override

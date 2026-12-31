@@ -59,6 +59,11 @@ class FakeAuthRepository implements AuthRepository {
     return r;
   }
 
+  Duration wait = const Duration(seconds: 60);
+
+  @override
+  Duration codeWait(String email) => wait;
+
   @override
   Future<Result<void>> verifyCode(String email, String code) async {
     final clean = normalizeOtp(code);

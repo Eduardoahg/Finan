@@ -13,7 +13,7 @@ import '../domain/auth_state.dart';
 import 'auth_gateway.dart';
 
 class GatewayAuthRepository implements AuthRepository {
-  GatewayAuthRepository(this._gateway) {
+  GatewayAuthRepository(this._gateway, {this._now = DateTime.now}) {
     final u = _gateway.currentUser;
     if (u != null && u.email.isNotEmpty) {
       _last = AuthState.signedIn(email: u.email, userId: u.userId);
@@ -23,6 +23,13 @@ class GatewayAuthRepository implements AuthRepository {
   }
 
   final AuthGateway _gateway;
+  final DateTime Function() _now;
+
+  /// How long the server makes one email wait between codes.
+  static const _codeInterval = Duration(seconds: 60);
+
+  /// Last code sent, and whether it was already used to sign in.
+  ({String email, DateTime at, bool used})? _sent;
 
   // Pending-code state lives here; the gateway only knows the session.
   String? _pendingEmail;
@@ -115,15 +122,37 @@ class GatewayAuthRepository implements AuthRepository {
   }
 
   @override
+  Duration codeWait(String email) {
+    final sent = _sent;
+    if (sent == null || sent.email != normalizeEmail(email)) return Duration.zero;
+    final elapsed = _now().difference(sent.at);
+    // Negative: the device clock moved back, so the time is unknown.
+    if (elapsed.isNegative || elapsed >= _codeInterval) return Duration.zero;
+    return _codeInterval - elapsed;
+  }
+
+  @override
   Future<Result<void>> requestCode(String email, {required AuthMode mode}) async {
     final e = normalizeEmail(email);
     if (e == null) {
       return const Err(ValidationFailure({'email': 'Escribe un correo válido'}));
     }
-    try {
-      await _gateway.sendOtp(e, createUser: mode == AuthMode.signUp);
-    } on Object catch (err) {
-      return Err(_map(err, signIn: mode == AuthMode.signIn));
+    final used = _sent?.email == e && _sent!.used;
+    final wait = codeWait(e);
+    if (wait > Duration.zero) {
+      if (used) return Err(_tooSoon((wait.inMilliseconds / 1000).ceil()));
+    } else {
+      try {
+        await _gateway.sendOtp(e, createUser: mode == AuthMode.signUp);
+        _sent = (email: e, at: _now(), used: false);
+      } on Object catch (err) {
+        final seconds = _secondsToWait(err);
+        // Only an email that got a code moments ago has to wait: go to it.
+        // The app may have forgotten it by restarting.
+        if (seconds == null || used) return Err(_map(err, signIn: mode == AuthMode.signIn));
+        final left = Duration(seconds: seconds);
+        _sent = (email: e, at: _now().subtract(_codeInterval - left), used: false);
+      }
     }
     _pendingEmail = e;
     _emit(AuthState.codeSent(e));
@@ -146,6 +175,9 @@ class GatewayAuthRepository implements AuthRepository {
       await _gateway.verifyOtp(e, c);
     } on Object catch (err) {
       return Err(_map(err, invalidCode: true));
+    }
+    if (_sent case final sent? when sent.email == e) {
+      _sent = (email: e, at: sent.at, used: true);
     }
     return const Ok(null);
   }
@@ -257,7 +289,10 @@ class GatewayAuthRepository implements AuthRepository {
       return const AuthFailure('El servidor tuvo un problema. Inténtalo más tarde');
     }
     if (err is AuthException) {
-      if (_isRateLimit(err)) return const RateLimitFailure();
+      if (_isRateLimit(err)) {
+        final seconds = _secondsToWait(err);
+        return seconds == null ? const RateLimitFailure() : _tooSoon(seconds);
+      }
       if (signIn && (err.code == 'otp_disabled' || err.message.toLowerCase().contains('signups not allowed'))) {
         return const AccountNotFoundFailure();
       }
@@ -285,6 +320,19 @@ class GatewayAuthRepository implements AuthRepository {
 
   bool _isRateLimit(AuthException e) =>
       e.statusCode == '429' || (e.code?.contains('rate_limit') ?? false);
+
+  static Failure _tooSoon(int seconds) =>
+      RateLimitFailure('Espera $seconds s para pedir otro código');
+
+  static final _waitText = RegExp(r'after (\d{1,2}) seconds?');
+
+  /// Seconds the server makes this email wait since its last code; null for
+  /// any other refusal, such as the limit of all the emails of the project.
+  int? _secondsToWait(Object err) {
+    if (err is! AuthException || !_isRateLimit(err)) return null;
+    final seconds = int.tryParse(_waitText.firstMatch(err.message)?.group(1) ?? '');
+    return seconds == null || seconds < 1 || seconds > _codeInterval.inSeconds ? null : seconds;
+  }
 
   /// Releases the gateway subscription.
   Future<void> dispose() async {

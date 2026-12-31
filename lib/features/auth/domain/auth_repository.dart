@@ -10,7 +10,13 @@ abstract interface class AuthRepository {
 
   /// Sends a 6-digit code to [email]. Invalid email → [ValidationFailure].
   /// In [AuthMode.signIn] an unknown email → [AccountNotFoundFailure].
+  ///
+  /// `Ok` means that a code is on its way: during [codeWait] the one already
+  /// sent to [email] still works, so no other is sent.
   Future<Result<void>> requestCode(String email, {required AuthMode mode});
+
+  /// How long until another code can be sent to [email]; zero if now.
+  Duration codeWait(String email);
 
   /// Verifies the code. Invalid input → [ValidationFailure] (no network call).
   Future<Result<void>> verifyCode(String email, String code);

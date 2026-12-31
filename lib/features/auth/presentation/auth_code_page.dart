@@ -14,7 +14,8 @@ import '../../app_lock/providers.dart';
 import '../domain/auth_mode.dart';
 import '../providers.dart';
 
-/// Seconds the user must wait before asking for another code.
+/// Seconds the user must wait before asking for another code, when the
+/// repository does not know how many are left.
 const resendCooldownSeconds = 60;
 
 /// Step 2 of sign-in or sign-up: enter the 6-digit code. [email] is already
@@ -32,8 +33,7 @@ class AuthCodePage extends ConsumerStatefulWidget {
 class _AuthCodePageState extends ConsumerState<AuthCodePage> {
   final _controller = TextEditingController();
   Timer? _timer;
-  // The code was just sent by the previous step, so the cooldown starts now.
-  // It follows this screen's own request results, not the auth stream: the
+  // Follows this screen's own request results, not the auth stream: the
   // repository does not re-emit `codeSent` for the same email.
   int _remaining = resendCooldownSeconds;
   bool _verifying = false;
@@ -55,7 +55,11 @@ class _AuthCodePageState extends ConsumerState<AuthCodePage> {
 
   void _startCooldown() {
     _timer?.cancel();
-    setState(() => _remaining = resendCooldownSeconds);
+    // The code may have been sent before this page opened: the person went
+    // back and asked for it again.
+    final wait = ref.read(authRepositoryProvider).codeWait(widget.email);
+    final seconds = (wait.inMilliseconds / 1000).ceil();
+    setState(() => _remaining = seconds > 0 ? seconds : resendCooldownSeconds);
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) return;
       setState(() => _remaining = _remaining - 1);
@@ -129,6 +133,8 @@ class _AuthCodePageState extends ConsumerState<AuthCodePage> {
                   l10n.signInCodeSentTo(widget.email),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
+                const SizedBox(height: Insets.sm),
+                Text(l10n.signInCodeHint, style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: Insets.lg),
                 TextField(
                   key: const ValueKey('sign-in-code-field'),

@@ -1043,6 +1043,7 @@
   "signInCodeTitle": "Escribe el código",
   "signInCodeSentTo": "Enviamos un código de 6 dígitos a {email}",
   "@signInCodeSentTo": {"placeholders": {"email": {"type": "String"}}},
+  "signInCodeHint": "Si no lo ves, míralo en Spam. Si pediste varios, solo sirve el último.",
   "signInCodeLabel": "Código de 6 dígitos",
   "signInCodeAction": "Entrar",
   "signInResend": "Reenviar código",

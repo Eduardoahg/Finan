@@ -14,10 +14,12 @@ import '../fake_auth_gateway.dart';
 void main() {
   late FakeAuthGateway gw;
   late GatewayAuthRepository repo;
+  late DateTime now;
 
   setUp(() {
     gw = FakeAuthGateway();
-    repo = GatewayAuthRepository(gw);
+    now = DateTime.utc(2026, 12, 31, 12);
+    repo = GatewayAuthRepository(gw, now: () => now);
   });
   tearDown(() => repo.dispose());
 
@@ -69,6 +71,73 @@ void main() {
     expect(((await repo.requestCode('a@b.co', mode: AuthMode.signUp)) as Err<void>).failure, isA<RateLimitFailure>());
     gw.sendError = const AuthApiException('slow down', code: 'over_email_send_rate_limit');
     expect(((await repo.requestCode('a@b.co', mode: AuthMode.signUp)) as Err<void>).failure, isA<RateLimitFailure>());
+  });
+
+  group('the wait between codes', () {
+    Future<Result<void>> ask([String email = 'a@b.co']) =>
+        repo.requestCode(email, mode: AuthMode.signIn);
+    const tooSoon = AuthApiException(
+      'For security purposes, you can only request this after 25 seconds.',
+      statusCode: '429',
+      code: 'over_email_send_rate_limit',
+    );
+
+    test('asking again within the minute keeps the code already sent', () async {
+      await ask();
+      now = now.add(const Duration(seconds: 20));
+      expect((await ask(' A@b.co ')).isOk, isTrue);
+      expect(gw.calls, ['send:a@b.co']);
+      expect(repo.codeWait('a@b.co'), const Duration(seconds: 40));
+    });
+
+    test('after the minute another code is sent', () async {
+      await ask();
+      now = now.add(const Duration(seconds: 60));
+      expect(repo.codeWait('a@b.co'), Duration.zero);
+      await ask();
+      expect(gw.calls, ['send:a@b.co', 'send:a@b.co']);
+      expect(repo.codeWait('a@b.co'), const Duration(seconds: 60));
+    });
+
+    test('another email does not wait', () async {
+      await ask();
+      expect(repo.codeWait('c@d.co'), Duration.zero);
+      await ask('c@d.co');
+      expect(gw.calls, ['send:a@b.co', 'send:c@d.co']);
+    });
+
+    test('a clock moved back does not lengthen the wait', () async {
+      await ask();
+      now = now.subtract(const Duration(hours: 1));
+      expect(repo.codeWait('a@b.co'), Duration.zero);
+    });
+
+    test('a used code is not offered again: it says how long to wait', () async {
+      await ask();
+      await repo.verifyCode('a@b.co', '123456');
+      await repo.signOut();
+      now = now.add(const Duration(seconds: 20));
+      final failure = ((await ask()) as Err<void>).failure;
+      expect(failure, isA<RateLimitFailure>());
+      expect(failure.message, 'Espera 40 s para pedir otro código');
+    });
+
+    test('the server remembering a code this app forgot leads to that code', () async {
+      gw.sendError = tooSoon;
+      expect((await ask()).isOk, isTrue);
+      expect(repo.codeWait('a@b.co'), const Duration(seconds: 25));
+      expect(repo.current, const AuthState.codeSent('a@b.co'));
+    });
+
+    test('the server still counting after a used code says how long to wait', () async {
+      await ask();
+      await repo.verifyCode('a@b.co', '123456');
+      await repo.signOut();
+      now = now.add(const Duration(seconds: 61));
+      gw.sendError = tooSoon;
+      final failure = ((await ask()) as Err<void>).failure;
+      expect(failure.message, 'Espera 25 s para pedir otro código');
+    });
   });
 
   test('verifyCode maps invalid token to AuthFailure', () async {

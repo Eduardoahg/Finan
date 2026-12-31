@@ -252,6 +252,26 @@ void main() {
     await h.dispose();
   });
 
+  testWidgets('leaving the code page and coming back keeps the countdown', (tester) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final repo = FakeAuthRepository();
+    await _mount(tester, h.f, repo);
+    await _signIn(tester);
+    expect(find.text('Reenviar código en 60 s'), findsOneWidget);
+
+    await tester.tap(find.text('Cambiar correo'));
+    await tester.pumpAndSettle();
+    repo.wait = const Duration(seconds: 34, milliseconds: 200);
+    await tester.tap(find.text('Enviar código'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reenviar código en 35 s'), findsOneWidget);
+    expect(find.textContaining('Spam'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 36));
+    await h.dispose();
+  });
+
   testWidgets('delete requires typing ELIMINAR and returns to the welcome gate', (tester) async {
     final h = LoanUiHarness(tester);
     await h.start();

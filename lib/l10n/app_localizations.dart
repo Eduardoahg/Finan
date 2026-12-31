@@ -5642,6 +5642,12 @@ abstract class AppLocalizations {
   /// **'Enviamos un código de 6 dígitos a {email}'**
   String signInCodeSentTo(String email);
 
+  /// No description provided for @signInCodeHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Si no lo ves, míralo en Spam. Si pediste varios, solo sirve el último.'**
+  String get signInCodeHint;
+
   /// No description provided for @signInCodeLabel.
   ///
   /// In es, this message translates to:
