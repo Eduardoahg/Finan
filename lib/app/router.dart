@@ -206,7 +206,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const AccountSetupPage(),
       ),
       StatefulShellRoute(
-        builder: (context, state, shell) => AdaptiveShell(shell: shell),
+        builder: (context, state, shell) => AdaptiveShell(shell: shell, path: state.uri.path),
         // An indexed stack whose hidden tabs also stay out of hero animations:
         // every tab shows the same snackbar and has the same kind of button.
         navigatorContainerBuilder: (context, shell, children) => TabFade(

@@ -22,7 +22,7 @@ class _FixedClock extends Clock {
 void main() {
   late int syncCalls;
 
-  Future<void> mount(WidgetTester tester, SyncStatus status) async {
+  Future<void> mount(WidgetTester tester, SyncStatus status, {bool compact = false}) async {
     syncCalls = 0;
     final scheduler = SyncScheduler(
       sync: () async {
@@ -50,7 +50,7 @@ void main() {
             AppLocalizations.delegate,
             ...GlobalMaterialLocalizations.delegates,
           ],
-          home: const Scaffold(body: SyncStatusTile()),
+          home: Scaffold(body: SyncStatusTile(compact: compact)),
         ),
       ),
     );
@@ -71,6 +71,17 @@ void main() {
     expect(find.text('Sincronizado hace un momento'), findsOneWidget);
     await mount(tester, const SyncStatus());
     expect(find.text('Aún no se ha sincronizado'), findsOneWidget);
+  });
+
+  testWidgets('compact: one line that syncs when tapped', (tester) async {
+    await mount(tester, SyncStatus(lastSuccess: ago(const Duration(seconds: 20))), compact: true);
+    expect(find.text('Sincronizar ahora'), findsNothing);
+    final before = syncCalls;
+    await tester.tap(find.text('Sincronizado hace un momento'));
+    await tester.pump();
+    expect(syncCalls, before + 1);
+    await mount(tester, const SyncStatus(rejected: 1), compact: true);
+    expect(find.text('1 cambio no se pudo subir'), findsOneWidget);
   });
 
   testWidgets('pending changes', (tester) async {

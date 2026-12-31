@@ -60,7 +60,8 @@ class LoanUiHarness {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Otras opciones'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Préstamos'));
+    // The last one: a wide window also has it in the sidebar.
+    await tester.tap(find.text('Préstamos').last);
     await tester.pumpAndSettle();
   }
 

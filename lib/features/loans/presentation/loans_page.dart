@@ -48,6 +48,8 @@ class _LoansPageState extends ConsumerState<LoansPage> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
+          // The sidebar is the way out.
+          automaticallyImplyLeading: !wide,
           title: Text(l10n.loansTitle),
           bottom: TabBar(
             tabs: [

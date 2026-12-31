@@ -99,7 +99,8 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
 
     final selected = _selectedId;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.goalsTitle)),
+      // With the sidebar in view, it is the way out.
+      appBar: AppBar(automaticallyImplyLeading: !wide, title: Text(l10n.goalsTitle)),
       floatingActionButton: FloatingActionButton.extended(
         // Other shell branches also keep a FAB alive; avoid Hero tag clashes.
         heroTag: 'goals-add',

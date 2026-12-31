@@ -10,11 +10,14 @@ import '../../../l10n/l10n.dart';
 import '../domain/sync_status.dart';
 import '../providers.dart';
 
-/// Sync state in Más > Cuenta (spec §5.5): changes the server refused,
+/// Sync state in Más > Cuenta and in the sidebar (spec §5.5): changes the server refused,
 /// changes waiting for upload, when the last sync ended, and "Sincronizar
 /// ahora". The icon and the text carry the meaning, not the color.
 class SyncStatusTile extends ConsumerStatefulWidget {
-  const SyncStatusTile({super.key});
+  const SyncStatusTile({super.key, this.compact = false});
+
+  /// One line that syncs when tapped, for the sidebar.
+  final bool compact;
 
   @override
   ConsumerState<SyncStatusTile> createState() => _SyncStatusTileState();
@@ -66,6 +69,19 @@ class _SyncStatusTileState extends ConsumerState<SyncStatusTile> {
       if (title != synced) synced,
       if (status.running) l10n.syncRunning,
     ];
+
+    if (widget.compact) {
+      return Tooltip(
+        message: l10n.syncNow,
+        child: TextButton.icon(
+          onPressed: status.running
+              ? null
+              : () => unawaited(ref.read(syncSchedulerProvider)?.syncNow()),
+          icon: Icon(icon, color: color),
+          label: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+        ),
+      );
+    }
 
     return Card(
       child: Padding(
