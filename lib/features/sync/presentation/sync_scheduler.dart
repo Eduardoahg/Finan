@@ -8,12 +8,13 @@ import '../../../core/sync/sync_report.dart';
 ///
 /// A cycle runs when the scheduler starts in the foreground, when the app
 /// comes back to the foreground, 3 s after the last local change to a synced
-/// table, 5 min after the previous cycle while in the foreground, and when
-/// the connection comes back. Nothing runs in the background: [pause] drops
+/// table, 30 s after the previous cycle while in the foreground (what other
+/// devices changed only arrives by asking), and when the connection comes
+/// back. Nothing runs in the background: [pause] drops
 /// every timer, including a pending debounce. After a failed cycle (any
 /// [SyncFailure], also `unexpected`) the next try waits 5 s, 10 s, 20 s… up to
 /// 5 min; a successful cycle resets the wait. Rows still pending after a
-/// successful cycle are tried again after 3 s, 6 s, 12 s… up to 5 min while
+/// successful cycle are tried again after 3 s, 6 s, 12 s… up to 30 s while
 /// they are the same, unedited rows. One cycle at a time.
 ///
 /// Built per signed-in account: on an account switch the old scheduler is
@@ -28,7 +29,7 @@ class SyncScheduler {
     this._online = true,
     this._onReport,
     this.debounce = const Duration(seconds: 3),
-    this.period = const Duration(minutes: 5),
+    this.period = const Duration(seconds: 30),
     this.backoffBase = const Duration(seconds: 5),
     this.backoffMax = const Duration(minutes: 5),
   });

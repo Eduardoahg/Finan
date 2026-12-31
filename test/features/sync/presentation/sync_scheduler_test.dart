@@ -80,14 +80,16 @@ void main() {
       expect(c.calls, 2);
     });
 
-    testWidgets('every 5 min while in the foreground', (tester) async {
+    testWidgets('every 30 s while in the foreground', (tester) async {
       final c = _Cycles();
       c.scheduler().start();
       await tester.pump();
       expect(c.calls, 1);
-      await tester.pump(const Duration(minutes: 5));
+      await tester.pump(const Duration(seconds: 29));
+      expect(c.calls, 1);
+      await tester.pump(const Duration(seconds: 1));
       expect(c.calls, 2);
-      await tester.pump(const Duration(minutes: 5));
+      await tester.pump(const Duration(seconds: 30));
       expect(c.calls, 3);
     });
 
@@ -201,7 +203,7 @@ void main() {
       c.pending = 0;
       await tester.pump(const Duration(seconds: 3));
       expect(c.calls, 2);
-      await tester.pump(const Duration(seconds: 30));
+      await tester.pump(const Duration(seconds: 29));
       expect(c.calls, 2);
     });
 
@@ -212,10 +214,10 @@ void main() {
       for (var i = 0; i < 60 * 60; i++) {
         await tester.pump(const Duration(seconds: 1));
       }
-      // 3, 6, 12… 192 s, then every 5 min for the rest of the hour.
-      expect(c.calls, lessThan(20));
+      // 3, 6, 12, 24 s, then every 30 s for the rest of the hour.
+      expect(c.calls, lessThan(130));
       final settled = c.calls;
-      await tester.pump(const Duration(minutes: 5));
+      await tester.pump(const Duration(seconds: 30));
       expect(c.calls, settled + 1, reason: 'the period still runs');
 
       // A change made during a cycle raises the count: upload it soon.
@@ -236,7 +238,7 @@ void main() {
         await tester.pump(const Duration(seconds: 3));
         expect(c.calls, 6 - left);
       }
-      await tester.pump(const Duration(minutes: 4));
+      await tester.pump(const Duration(seconds: 29));
       expect(c.calls, 6);
     });
 

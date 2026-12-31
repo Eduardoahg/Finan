@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,10 +31,20 @@ class _SyncRunnerState extends ConsumerState<SyncRunner> {
     // Same states as the connectivity monitor: hidden or paused is the
     // background, where nothing syncs.
     _lifecycle = AppLifecycleListener(
-      onResume: () => _foreground(true),
+      onResume: _resumed,
       onHide: () => _foreground(false),
       onPause: () => _foreground(false),
     );
+  }
+
+  /// Coming back from the background syncs by itself. A window that only lost
+  /// the focus never left the foreground, so it has to ask.
+  void _resumed() {
+    final onlyLostFocus = ref.read(appForegroundProvider);
+    _foreground(true);
+    if (onlyLostFocus && ref.read(cloudEnabledProvider)) {
+      unawaited(ref.read(syncSchedulerProvider)?.syncNow());
+    }
   }
 
   void _foreground(bool value) => ref.read(appForegroundProvider.notifier).set(value);
