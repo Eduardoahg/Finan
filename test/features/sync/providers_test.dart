@@ -65,6 +65,13 @@ void main() {
 
   Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
 
+  /// The first test of a file runs cold: a fixed wait is not always enough.
+  Future<void> engineReady(ProviderContainer c) async {
+    for (var i = 0; i < 250 && c.read(syncEngineProvider) == null; i++) {
+      await settle();
+    }
+  }
+
   test('cloud off: generators may run at once and there is no engine', () async {
     final c = container(cloud: false, setup: () async => const SetupNeedsConnection());
     expect(c.read(firstPullDoneProvider), isTrue);
@@ -81,7 +88,7 @@ void main() {
   test('ready: generators wait for the first sync cycle of the session to end', () async {
     final remote = GatedRemote();
     final c = container(cloud: true, setup: () async => const SetupReady(), remote: remote);
-    await settle();
+    await engineReady(c);
     expect(c.read(syncEngineProvider), isNotNull);
     expect(c.read(firstPullDoneProvider), isFalse);
 
@@ -92,7 +99,7 @@ void main() {
 
   test('the engine shares the app clock skew', () async {
     final c = container(cloud: true, setup: () async => const SetupReady());
-    await settle();
+    await engineReady(c);
     final skew = c.read(clockSkewProvider);
     final remote = c.read(syncRemoteProvider) as GatedRemote;
     final engine = c.read(syncEngineProvider)!;
