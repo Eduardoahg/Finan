@@ -30,15 +30,25 @@ import '../../tutorial/domain/tutorial_step.dart';
 import '../../tutorial/presentation/tutorial_target.dart';
 import '../domain/net_worth.dart';
 import '../providers.dart';
+import 'dashboard_summaries.dart';
+import 'missing_rates_notice.dart';
+import 'month_flow_card.dart';
+import 'recent_table_card.dart';
 
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
 
-  /// Sections of the main column on wide screens; the rest go beside it.
-  static const _wide = {HomeSection.netWorth, HomeSection.month, HomeSection.byType};
+  /// Sections of the main column on wide screens; the rest go beside it, but
+  /// for the net worth, which is one of the summaries on top.
+  static const _wide = {HomeSection.month, HomeSection.recent};
 
   /// Each one brings the space above it, so that an empty one takes none.
-  static Widget _section(HomeSection section, {required int order, required bool first}) {
+  static Widget _section(
+    HomeSection section, {
+    required int order,
+    required bool first,
+    bool wide = false,
+  }) {
     final gap = first ? 0.0 : Insets.lg;
     Widget entrance(Widget child) => Entrance(order: order, child: child);
     Widget spaced(Widget child) => Padding(
@@ -47,6 +57,8 @@ class DashboardPage extends ConsumerWidget {
     );
     return switch (section) {
       HomeSection.netWorth => spaced(_NetWorthCard(order: order)),
+      HomeSection.month when wide => spaced(entrance(const MonthFlowCard())),
+      HomeSection.recent when wide => spaced(entrance(const RecentTableCard())),
       HomeSection.month => spaced(entrance(const MonthSummaryCard())),
       HomeSection.byType => _ByTypeCard(order: order),
       HomeSection.inbox => entrance(InboxHomeCard(topGap: gap)),
@@ -62,6 +74,7 @@ class DashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < Breakpoints.medium;
+    final wide = width >= Breakpoints.expanded;
     final hasAccounts = ref.watch(accountsProvider()).value?.isNotEmpty ?? true;
 
     final visible = ref.watch(appearanceSettingsProvider).visible;
@@ -80,14 +93,41 @@ class DashboardPage extends ConsumerWidget {
       for (final (i, section) in sections.indexed)
         KeyedSubtree(
           key: ValueKey(section),
-          child: _section(section, order: visible.indexOf(section), first: i == 0),
+          child: _section(
+            section,
+            order: visible.indexOf(section),
+            // On wide screens the summaries are above.
+            first: i == 0 && !wide,
+            wide: wide,
+          ),
         ),
     ];
+
+    final main = column(visible.where(_wide.contains));
+    final side = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ...column(visible.where((s) => !_wide.contains(s) && s != HomeSection.netWorth)),
+        customize,
+      ],
+    );
 
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.navHome),
         actions: [
+          if (wide && hasAccounts)
+            Padding(
+              padding: const EdgeInsets.only(right: Insets.md),
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  StatefulNavigationShell.maybeOf(context)?.goBranch(1, initialLocation: true);
+                  ref.read(transactionSearchRequestProvider.notifier).request();
+                },
+                icon: const Icon(Icons.search),
+                label: Text(context.l10n.dashboardSearch),
+              ),
+            ),
           if (compact)
             const TutorialTarget(step: TutorialStep.privacy, child: PrivacyToggleButton()),
           if (!compact && hasAccounts)
@@ -128,28 +168,28 @@ class DashboardPage extends ConsumerWidget {
               children: [
                 ConstrainedContent(
                   maxWidth: 1180,
-                  child: width >= Breakpoints.expanded
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  child: wide
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Expanded(
-                              flex: 3,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: column(visible.where(_wide.contains)),
-                              ),
-                            ),
-                            const SizedBox(width: Insets.xl),
-                            Expanded(
-                              flex: 2,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                            DashboardSummaries(visible: visible),
+                            if (main.isEmpty)
+                              side
+                            else
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  ...column(visible.where((s) => !_wide.contains(s))),
-                                  customize,
+                                  Expanded(
+                                    flex: 5,
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: main,
+                                    ),
+                                  ),
+                                  const SizedBox(width: Insets.lg),
+                                  Expanded(flex: 3, child: side),
                                 ],
                               ),
-                            ),
                           ],
                         )
                       : Column(
@@ -172,7 +212,6 @@ class _NetWorthCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(netWorthProvider);
     final text = Theme.of(context).textTheme;
-    final colors = context.finanColors;
     if (summary == null) return const SizedBox(height: 160);
     final base = summary.baseCurrency;
 
@@ -214,25 +253,7 @@ class _NetWorthCard extends ConsumerWidget {
               ),
               if (summary.missingRates.isNotEmpty) ...[
                 const SizedBox(height: Insets.lg),
-                InkWell(
-                  borderRadius: BorderRadius.circular(Radii.sm),
-                  onTap: () => context.push(Routes.exchangeRates),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Insets.xs),
-                    child: Row(
-                      children: [
-                        Icon(Icons.warning_amber_rounded, size: 18, color: colors.warning),
-                        const SizedBox(width: Insets.sm),
-                        Expanded(
-                          child: Text(
-                            context.l10n.dashboardMissingRates(summary.missingRates.join(', ')),
-                            style: text.bodySmall,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                MissingRatesNotice(currencies: summary.missingRates),
               ],
             ],
           ),

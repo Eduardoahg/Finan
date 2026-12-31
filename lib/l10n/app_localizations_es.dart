@@ -56,6 +56,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String get dashboardNetWorth => 'Patrimonio neto';
 
   @override
+  String get dashboardMonthIncome => 'Ingresos del mes';
+
+  @override
+  String get dashboardMonthExpenses => 'Gastos del mes';
+
+  @override
+  String get dashboardDueWeek => 'Por pagar en 7 días';
+
+  @override
+  String get dashboardFlow => 'Ingresos y gastos, últimos 6 meses';
+
+  @override
+  String get dashboardSearch => 'Buscar movimientos';
+
+  @override
   String get dashboardAssets => 'Lo que tienes';
 
   @override

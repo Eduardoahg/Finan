@@ -176,6 +176,36 @@ abstract class AppLocalizations {
   /// **'Patrimonio neto'**
   String get dashboardNetWorth;
 
+  /// No description provided for @dashboardMonthIncome.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresos del mes'**
+  String get dashboardMonthIncome;
+
+  /// No description provided for @dashboardMonthExpenses.
+  ///
+  /// In es, this message translates to:
+  /// **'Gastos del mes'**
+  String get dashboardMonthExpenses;
+
+  /// No description provided for @dashboardDueWeek.
+  ///
+  /// In es, this message translates to:
+  /// **'Por pagar en 7 días'**
+  String get dashboardDueWeek;
+
+  /// No description provided for @dashboardFlow.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresos y gastos, últimos 6 meses'**
+  String get dashboardFlow;
+
+  /// No description provided for @dashboardSearch.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar movimientos'**
+  String get dashboardSearch;
+
   /// No description provided for @dashboardAssets.
   ///
   /// In es, this message translates to:

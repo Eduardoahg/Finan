@@ -2,14 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/dates.dart';
-import '../../../core/widgets/amount_text.dart';
 import '../../../l10n/l10n.dart';
-import '../../accounts/providers.dart';
-import '../../categories/domain/category.dart';
-import '../../categories/providers.dart';
-import '../../income_sources/providers.dart';
 import '../domain/transaction_entry.dart';
-import 'transaction_title.dart';
+import 'transaction_texts.dart';
 
 enum _SortColumn { date, description, account, category, amount }
 
@@ -36,33 +31,7 @@ class _TransactionsTableState extends ConsumerState<TransactionsTable> {
 
   @override
   Widget build(BuildContext context) {
-    final accounts = ref.watch(accountsByIdProvider);
-    final categories = ref.watch(categoriesByIdProvider);
-    final sources = ref.watch(incomeSourcesByIdProvider);
-
-    String account(TransactionEntry e) {
-      final from = accounts[e.accountId]?.name ?? '';
-      return e.toAccountId == null ? from : '$from → ${accounts[e.toAccountId]?.name ?? ''}';
-    }
-
-    String category(TransactionEntry e) => e.categoryId != null
-        ? switch (categories[e.categoryId]) {
-            final c? => categoryPath(c, categories),
-            null => '',
-          }
-        : e.incomeSourceId != null
-        ? sources[e.incomeSourceId]?.name ?? ''
-        : '';
-
-    String description(TransactionEntry e) {
-      final title = context.l10n.transactionTitle(
-        e,
-        sourceName: sources[e.incomeSourceId]?.name,
-        categoryName: categories[e.categoryId]?.name,
-      );
-      final who = e.counterpartyName;
-      return who == null || who == title ? title : '$title · $who';
-    }
+    final TransactionTexts(:account, :category, :description) = TransactionTexts.of(context, ref);
 
     int signedBase(TransactionEntry e) =>
         e.kind == TransactionKind.expense ? -e.baseAmountMinor : e.baseAmountMinor;
@@ -157,18 +126,7 @@ class _Source extends DataTableSource {
         DataCell(clipped(description(e))),
         DataCell(clipped(account(e))),
         DataCell(clipped(category(e))),
-        DataCell(
-          AmountText(
-            e.kind == TransactionKind.expense ? -e.amountMinor : e.amountMinor,
-            e.currencyCode,
-            tone: switch (e.kind) {
-              TransactionKind.income => AmountTone.income,
-              TransactionKind.expense => AmountTone.expense,
-              TransactionKind.transfer => AmountTone.transfer,
-              TransactionKind.adjustment => AmountTone.signed,
-            },
-          ),
-        ),
+        DataCell(TransactionTexts.amount(e)),
       ],
     );
   }

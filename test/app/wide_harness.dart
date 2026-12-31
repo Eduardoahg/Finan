@@ -7,8 +7,14 @@ import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/core/utils/id_generator.dart';
 import 'package:finan_app/features/accounts/data/drift_account_repository.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
+import 'package:finan_app/features/appearance/domain/appearance.dart';
+import 'package:finan_app/features/appearance/providers.dart';
+import 'package:finan_app/features/counterparties/data/drift_counterparty_repository.dart';
 import 'package:finan_app/features/inbox/providers.dart';
+import 'package:finan_app/features/transactions/data/drift_transaction_repository.dart';
+import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,10 +64,35 @@ class WideHarness {
     return saved.valueOrNull!;
   }
 
+  Future<void> movement(TransactionKind kind, Account account, int amount, String description) =>
+      query(
+        () =>
+            DriftTransactionRepository(
+              db,
+              clock,
+              ids,
+              DriftCounterpartyRepository(db, clock, ids),
+            ).save(
+              TransactionDraft(
+                kind: kind,
+                accountId: account.id,
+                amountMinor: amount,
+                occurredAt: DateTime.now(),
+                description: description,
+              ),
+            ),
+      );
+
   void resize(double width, [double height = 900]) =>
       tester.view.physicalSize = Size(width, height);
 
-  Future<void> mount(double width, {double height = 900, int pending = 0}) async {
+  Future<void> mount(
+    double width, {
+    double height = 900,
+    int pending = 0,
+    Set<HomeSection> hidden = const {},
+    List<Override> overrides = const [],
+  }) async {
     resize(width, height);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -70,6 +101,8 @@ class WideHarness {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           pendingCountProvider.overrideWith((ref) => Stream.value(pending)),
+          initialAppearanceProvider.overrideWithValue(Appearance(hidden: hidden)),
+          ...overrides,
         ],
         child: const FinanApp(),
       ),

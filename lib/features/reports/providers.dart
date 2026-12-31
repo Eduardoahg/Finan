@@ -28,6 +28,12 @@ DateRange reportRange(Ref ref) =>
 Stream<List<MonthTotals>> monthlyTotals(Ref ref) =>
     ref.watch(reportsRepositoryProvider).watchMonthly(ref.watch(reportRangeProvider));
 
+/// The last six months, whatever period the reports show.
+@riverpod
+Stream<List<MonthTotals>> lastMonthsTotals(Ref ref) => ref
+    .watch(reportsRepositoryProvider)
+    .watchMonthly(ReportPeriod.last6Months.range(ref.watch(clockProvider).now()));
+
 @riverpod
 Stream<List<CategoryTotal>> expenseByCategory(Ref ref) =>
     ref.watch(reportsRepositoryProvider).watchExpenseByCategory(ref.watch(reportRangeProvider));

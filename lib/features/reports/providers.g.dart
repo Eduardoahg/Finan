@@ -197,6 +197,52 @@ final class MonthlyTotalsProvider
 
 String _$monthlyTotalsHash() => r'e0cc07d14b0a697bb15a27e063e79932ef4a26ec';
 
+/// The last six months, whatever period the reports show.
+
+@ProviderFor(lastMonthsTotals)
+final lastMonthsTotalsProvider = LastMonthsTotalsProvider._();
+
+/// The last six months, whatever period the reports show.
+
+final class LastMonthsTotalsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<MonthTotals>>,
+          List<MonthTotals>,
+          Stream<List<MonthTotals>>
+        >
+    with
+        $FutureModifier<List<MonthTotals>>,
+        $StreamProvider<List<MonthTotals>> {
+  /// The last six months, whatever period the reports show.
+  LastMonthsTotalsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'lastMonthsTotalsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$lastMonthsTotalsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<MonthTotals>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<MonthTotals>> create(Ref ref) {
+    return lastMonthsTotals(ref);
+  }
+}
+
+String _$lastMonthsTotalsHash() => r'fcb09c3294389aad5ad9dcc67b6fc7974690e3b4';
+
 @ProviderFor(expenseByCategory)
 final expenseByCategoryProvider = ExpenseByCategoryProvider._();
 
