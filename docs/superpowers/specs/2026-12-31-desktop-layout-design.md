@@ -1,6 +1,6 @@
 # Diseño: Finan en pantalla grande (Web y Windows)
 
-Estado: opción A elegida por Eduardo el 2026-12-31. Este documento espera su aprobación. El arreglo de la sincronización (§6) ya está aprobado.
+Estado: opción A elegida y diseño aprobado por Eduardo el 2026-12-31.
 
 ## 1. Por qué
 
