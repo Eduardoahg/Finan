@@ -128,6 +128,10 @@ Pedido por el usuario el 2026-12-27, fuera de las fases: animaciones breves para
 
 Pedido por el usuario el 2026-12-27, fuera de las fases (0.9.10): 20 colores y 54 íconos, color de la app a elegir y tarjetas de Inicio que se ocultan y se ordenan. Sin paquetes nuevos ni cambios en la base de datos o Supabase. En la 0.9.11: el aspecto se sincroniza entre dispositivos (esquema v11 y migración `user_settings_appearance`), ícono a elegir en cuentas y metas, y color e ícono propios en las subcategorías. Reglas en `docs/ARCHITECTURE.md` §8.1.
 
+## Transversal — Pantalla grande y web publicada
+
+Pedido por el usuario el 2026-12-31, fuera de las fases (0.9.12): barra lateral con Préstamos y Metas, Inicio en tablero, Cuentas con el detalle al lado y formularios en ventana desde 1024 dp; la sincronización busca cambios cada 30 s; los formularios empiezan en la última cuenta usada y «Aportar» a una meta ofrece todas las cuentas. Web en `https://finan-rd.pages.dev` (Cloudflare Pages gratis, pasos en `docs/RELEASES.md`). Sin paquetes nuevos ni cambios en la base de datos o Supabase. Diseño: `docs/superpowers/specs/2026-12-31-desktop-layout-design.md`.
+
 ## Fase 5 — Captura de movimientos con bandeja de revisión
 
 **Estado (2026-12-27):** las cuatro partes están publicadas (la última mejora, en la 0.9.9), igual que la primera parte del asistente local. Falta probarlas en un teléfono con notificaciones y capturas reales. La IA en la nube (2026-12-26) y la de Chrome (2026-12-27) se descartaron por decisión del usuario. Diseño: `docs/superpowers/specs/2026-12-26-phase5-part4-local-reading-design.md`.
