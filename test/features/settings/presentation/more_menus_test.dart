@@ -78,9 +78,9 @@ void main() {
   }
 
   Future<void> go(WidgetTester tester, String location) async {
-    ProviderScope.containerOf(
-      tester.element(find.byType(FinanApp)),
-    ).read(routerProvider).go(location);
+    ProviderScope.containerOf(tester.element(find.byType(FinanApp)))
+        .read(routerProvider)
+        .go(location);
     await tester.pumpAndSettle();
   }
 
@@ -171,9 +171,8 @@ void main() {
 
   testWidgets('each Movimientos shortcut opens its screen', (tester) async {
     final db = await pumpApp(tester);
-    final router = ProviderScope.containerOf(
-      tester.element(find.byType(FinanApp)),
-    ).read(routerProvider);
+    final router = ProviderScope.containerOf(tester.element(find.byType(FinanApp)))
+        .read(routerProvider);
     final targets = {
       'Pendientes': Routes.inbox,
       'Recurrencias': Routes.recurring,
@@ -197,15 +196,15 @@ void main() {
     await dispose(tester, db);
   });
 
+  // From 1024 the sidebar has them: see accounts_page_wide_test.
   testWidgets('Cuentas has Préstamos and Metas shortcuts', (tester) async {
-    final db = await pumpApp(tester, width: 1280);
+    final db = await pumpApp(tester, width: 1000);
     await go(tester, Routes.accounts);
     final strip = find.byType(ShortcutStrip);
     expect(find.descendant(of: strip, matching: find.text('Préstamos')), findsOneWidget);
     expect(find.descendant(of: strip, matching: find.text('Metas')), findsOneWidget);
-    final router = ProviderScope.containerOf(
-      tester.element(find.byType(FinanApp)),
-    ).read(routerProvider);
+    final router = ProviderScope.containerOf(tester.element(find.byType(FinanApp)))
+        .read(routerProvider);
     await tapChip(tester, 'Préstamos');
     expect(router.state.uri.path, Routes.loans);
     await go(tester, Routes.accounts);

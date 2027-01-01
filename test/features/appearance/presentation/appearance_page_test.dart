@@ -104,7 +104,7 @@ void main() {
     final db = await pumpApp(tester, width: 1300);
     double width(String label) =>
         tester.getSize(find.ancestor(of: find.text(label), matching: find.byType(Card))).width;
-    expect(width('Patrimonio neto'), width('Balance del mes'));
+    expect(width('Ingresos y gastos, últimos 6 meses'), width('Movimientos recientes'));
     await dispose(tester, db);
   });
 

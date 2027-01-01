@@ -4,6 +4,7 @@ import 'package:finan_app/core/db/database_provider.dart';
 import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/recurring/domain/notice_access.dart';
+import 'package:finan_app/features/recurring/presentation/recurring_rule_form_page.dart';
 import 'package:finan_app/features/recurring/providers.dart';
 import 'package:finan_app/features/transactions/domain/transaction_entry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -160,7 +161,11 @@ void main() {
 
     expect(textOf(tester, 'Nombre'), 'Internet');
     expect(textOf(tester, 'Monto'), '1250.00');
-    expect(find.text('3 dic 2026'), findsOneWidget);
+    // The table stays behind the form and has the date too.
+    expect(
+      find.descendant(of: find.byType(RecurringRuleFormPage), matching: find.text('3 dic 2026')),
+      findsOneWidget,
+    );
 
     await tapVisible(tester, find.text('Guardar'));
     expect(find.text('Internet'), findsWidgets);
