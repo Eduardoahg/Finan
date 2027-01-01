@@ -11,6 +11,7 @@ import 'package:finan_app/core/utils/clock.dart';
 import 'package:finan_app/features/accounts/domain/account.dart';
 import 'package:finan_app/features/auth/domain/auth_mode.dart';
 import 'package:finan_app/features/auth/domain/auth_state.dart';
+import 'package:finan_app/features/auth/presentation/sign_out_dialog.dart';
 import 'package:finan_app/features/auth/presentation/welcome_page.dart';
 import 'package:finan_app/features/auth/providers.dart';
 import 'package:finan_app/features/dashboard/presentation/dashboard_page.dart';
@@ -453,6 +454,38 @@ void main() {
     await _frames(tester);
     expect(enabled(), isTrue);
     expect(find.textContaining('Tienes 1 cambio sin subir'), findsOneWidget);
+    await h.dispose();
+  });
+
+  testWidgets('in a browser the box starts checked, with its warning, and can be unchecked', (
+    tester,
+  ) async {
+    final h = LoanUiHarness(tester);
+    await h.start();
+    final engine = _CountingEngine()..pending = (() async => 2);
+    await _mount(tester, h.f, FakeAuthRepository(initial: _signedInAna), engine: () => engine);
+    _go(tester, Routes.userAccount);
+    await _frames(tester);
+    Future<bool?> open() => showDialog<bool>(
+      context: tester.element(find.text('Cerrar sesión')),
+      builder: (_) => const SignOutDialog(deleteLocal: true),
+    );
+
+    var answer = open();
+    await _frames(tester);
+    expect(tester.widget<CheckboxListTile>(_deleteLocalBox).value, isTrue);
+    expect(find.textContaining('Tienes 2 cambios sin subir'), findsOneWidget);
+    await tester.tap(_signOutConfirm);
+    await _frames(tester);
+    expect(await answer, isTrue);
+
+    answer = open();
+    await _frames(tester);
+    await tester.tap(_deleteLocalBox);
+    await _frames(tester);
+    await tester.tap(_signOutConfirm);
+    await _frames(tester);
+    expect(await answer, isFalse);
     await h.dispose();
   });
 

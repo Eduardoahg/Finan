@@ -26,19 +26,20 @@ void main() {
     expect(d['base-uri'], ["'self'"]);
   });
 
-  test('it talks only to its own site, Supabase and the font fallback', () {
+  // Any other Supabase project would be a place to send the data to.
+  test('it talks only to its own site, its Supabase project and the font fallback', () {
     final d = directives();
     expect(d['connect-src'], [
       "'self'",
-      'https://*.supabase.co',
-      'wss://*.supabase.co',
+      'https://qzwlixitfherrdesthan.supabase.co',
+      'wss://qzwlixitfherrdesthan.supabase.co',
       'https://fonts.gstatic.com',
     ]);
     expect(d['font-src'], ["'self'", 'https://fonts.gstatic.com']);
     final hosts = RegExp(r'https?://[^\s;]+|wss://[^\s;]+').allMatches(policy!).map((m) => m[0]);
     expect(hosts.toSet(), {
-      'https://*.supabase.co',
-      'wss://*.supabase.co',
+      'https://qzwlixitfherrdesthan.supabase.co',
+      'wss://qzwlixitfherrdesthan.supabase.co',
       'https://fonts.gstatic.com',
     });
   });

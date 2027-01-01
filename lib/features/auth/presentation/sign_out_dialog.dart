@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,19 +13,23 @@ import '../../sync/providers.dart';
 Future<bool?> showSignOutDialog(BuildContext context) =>
     showDialog<bool>(context: context, builder: (context) => const SignOutDialog());
 
-/// Sign-out confirmation with the "delete this device's data" choice
-/// (unchecked). Checked, it warns about the changes that exist only on this
-/// device (waiting for upload or refused by the server), and cannot be
-/// confirmed until they were counted or the count failed.
+/// Sign-out confirmation with the "delete this device's data" choice. Checked,
+/// it warns about the changes that exist only on this device (waiting for
+/// upload or refused by the server), and cannot be confirmed until they were
+/// counted or the count failed.
 class SignOutDialog extends ConsumerStatefulWidget {
-  const SignOutDialog({super.key});
+  const SignOutDialog({super.key, this.deleteLocal = kIsWeb});
+
+  /// How the choice starts. Checked in a browser: it may be a shared computer,
+  /// and the data stays in it unencrypted.
+  final bool deleteLocal;
 
   @override
   ConsumerState<SignOutDialog> createState() => _SignOutDialogState();
 }
 
 class _SignOutDialogState extends ConsumerState<SignOutDialog> {
-  bool _deleteLocal = false;
+  late bool _deleteLocal = widget.deleteLocal;
 
   /// The count is under way.
   bool _counting = true;
