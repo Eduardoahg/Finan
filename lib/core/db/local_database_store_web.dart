@@ -20,8 +20,7 @@ class _WebLocalDatabaseStore implements LocalDatabaseStore {
   }
 
   /// Erases the rows first, so they are gone even when the browser cannot
-  /// remove the database itself (another tab has it open, or it takes too
-  /// long): what is left then is an empty database.
+  /// remove the database itself: what is left then is an empty database.
   @override
   Future<void> delete(String name) async {
     final db = AppDatabase.open(name: name, seeder: const Seeder.none());
@@ -31,8 +30,9 @@ class _WebLocalDatabaseStore implements LocalDatabaseStore {
       await db.close();
     }
     try {
-      final removed = await removeBrowserDatabase(name).timeout(const Duration(seconds: 10));
-      if (!removed) AppLogger.warning('emptied browser database not removed');
+      if (!await removeBrowserDatabase(name)) {
+        AppLogger.info('the emptied browser database stays');
+      }
     } on Object {
       AppLogger.warning('emptied browser database not removed');
     }
