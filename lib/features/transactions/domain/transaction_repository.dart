@@ -28,6 +28,10 @@ abstract interface class TransactionRepository {
   /// used first (latest `occurredAt`, then `createdAt`). At most [limit].
   Stream<List<String>> watchRecentCategoryIds(TransactionKind kind, {int limit = 6});
 
+  /// Accounts of the movements the person wrote, the last written first.
+  /// Recurring and imported movements and balance adjustments do not count.
+  Stream<List<String>> watchRecentAccountIds();
+
   /// Totals for local dates in [from, to] inclusive.
   Stream<PeriodTotals> watchTotals({required DateTime from, required DateTime to});
 

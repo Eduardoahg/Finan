@@ -12,6 +12,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
+import '../../accounts/domain/account_order.dart';
 import '../../accounts/providers.dart';
 import '../../loans/presentation/confirm_withdrawal.dart';
 import '../../settings/providers.dart';
@@ -68,7 +69,17 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
   Map<String, String> _errors = const {};
   bool _saving = false;
 
-  bool get _isTransfer =>
+  /// What is done with the money: a deposit from the goal's own account only
+  /// assigns what is already there.
+  GoalMoneyAction get _action =>
+      widget.action == GoalMoneyAction.deposit && _otherId == widget.goal.accountId
+      ? GoalMoneyAction.assign
+      : widget.action;
+
+  bool get _isTransfer => _action == GoalMoneyAction.deposit || _action == GoalMoneyAction.withdraw;
+
+  /// Whether an account is picked.
+  bool get _picksAccount =>
       widget.action == GoalMoneyAction.deposit || widget.action == GoalMoneyAction.withdraw;
 
   DateTime get _startOn => LocalDates.parse(widget.goal.startOn);
@@ -83,20 +94,44 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
     switch (widget.action) {
       case GoalMoneyAction.withdraw:
         _startPrefill(widget.goal.currencyCode);
-      case GoalMoneyAction.deposit:
-        // The first other account is preselected once the list loads.
-        ref.listenManual(accountsProvider(), (_, next) {
-          if (_otherId != null) return;
-          for (final a in next.value ?? const <AccountWithBalance>[]) {
-            if (a.account.id == widget.goal.accountId) continue;
-            _otherId = a.account.id;
-            _startPrefill(a.account.currencyCode);
-            return;
-          }
-        }, fireImmediately: true);
-      case GoalMoneyAction.assign || GoalMoneyAction.release:
+      case GoalMoneyAction.deposit || GoalMoneyAction.assign || GoalMoneyAction.release:
         break;
     }
+    if (_picksAccount) {
+      ref.listenManual(accountsProvider(), (_, _) => setState(_preselect));
+      ref.listenManual(recentAccountIdsProvider, (_, _) => setState(_preselect));
+      _preselect();
+    }
+  }
+
+  /// Accounts the money can come from or go to. A deposit offers the goal's
+  /// own account too: that money is set aside without a transfer.
+  List<Account> _options(List<AccountWithBalance> accounts) => [
+    for (final a in accounts)
+      if (widget.action == GoalMoneyAction.deposit || a.account.id != widget.goal.accountId)
+        a.account,
+  ];
+
+  /// Starts on the account used last, once both lists loaded. Without any, on
+  /// another account than the goal's.
+  void _preselect() {
+    final accounts = ref.read(accountsProvider()).value;
+    final recent = ref.read(recentAccountIdsProvider);
+    if (_otherId != null || accounts == null || !(recent.hasValue || recent.hasError)) return;
+    final options = _options(accounts);
+    final recentIds = recent.value ?? const <String>[];
+    final start = options.any((a) => recentIds.contains(a.id))
+        ? options.byRecentUse(recentIds)
+        : [
+            for (final a in options)
+              if (a.id != widget.goal.accountId) a,
+            for (final a in options)
+              if (a.id == widget.goal.accountId) a,
+          ];
+    final account = start.firstWithMoney;
+    if (account == null) return;
+    _otherId = account.id;
+    if (widget.action == GoalMoneyAction.deposit) _startPrefill(account.currencyCode);
   }
 
   @override
@@ -132,7 +167,7 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
     required String base,
   }) async {
     final l10n = context.l10n;
-    final action = widget.action;
+    final action = _action;
     final goal = widget.goal;
     final errors = <String, String>{};
 
@@ -236,7 +271,7 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
     final shown = <String, String>{};
     String? other;
     for (final key in failure.fieldErrors.keys) {
-      final message = l10n.goalError(key, action: widget.action);
+      final message = l10n.goalError(key, action: _action);
       if (inline.contains(key)) {
         shown[key] = message;
       } else if (_isTransfer && (key == 'account' || key == 'toAccount')) {
@@ -254,14 +289,11 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;
     final goal = widget.goal;
-    final action = widget.action;
+    final action = _action;
     final base = ref.watch(appSettingsProvider).value?.baseCurrency ?? goal.currencyCode;
     final goalAccount = ref.watch(accountsByIdProvider)[goal.accountId];
-    final others = [
-      for (final a in ref.watch(accountsProvider()).value ?? const <AccountWithBalance>[])
-        if (a.account.id != goal.accountId) a.account,
-    ];
-    final otherId = _otherId ?? (others.isEmpty ? null : others.first.id);
+    final others = _options(ref.watch(accountsProvider()).value ?? const []);
+    final otherId = _otherId;
     Account? other;
     for (final a in others) {
       if (a.id == otherId) other = a;
@@ -271,13 +303,14 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
     final arrivingAccount = action == GoalMoneyAction.deposit ? goalAccount : other;
     final goalAccountName = goalAccount?.name ?? '';
 
-    final title = switch (action) {
+    final title = switch (widget.action) {
       GoalMoneyAction.deposit => l10n.goalMoneyDepositTitle,
       GoalMoneyAction.withdraw => l10n.goalMoneyWithdrawTitle,
       GoalMoneyAction.assign => l10n.goalMoneyAssignTitle,
       GoalMoneyAction.release => l10n.goalMoneyReleaseTitle,
     };
-    final hint = switch (action) {
+    final ownAccount = _picksAccount && !_isTransfer;
+    final hint = switch (widget.action) {
       GoalMoneyAction.assign => l10n.goalMoneyAssignHint(goalAccountName),
       GoalMoneyAction.release => l10n.goalMoneyReleaseHint(goalAccountName),
       _ => null,
@@ -302,18 +335,20 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
             Text(hint, style: text.bodySmall),
           ],
           const SizedBox(height: Insets.lg),
-          if (_isTransfer && others.isEmpty)
+          if (_picksAccount && others.isEmpty)
             Text(l10n.goalMoneyNoAccounts)
           else ...[
-            if (_isTransfer) ...[
+            if (_picksAccount) ...[
               DropdownButtonFormField<String>(
                 key: ValueKey('goal-money-account-$otherId'),
                 initialValue: otherId,
                 isExpanded: true,
                 decoration: InputDecoration(
-                  labelText: action == GoalMoneyAction.deposit
+                  labelText: widget.action == GoalMoneyAction.deposit
                       ? l10n.goalMoneyFromAccount
                       : l10n.goalMoneyToAccount,
+                  helperText: ownAccount ? l10n.goalMoneyAssignHint(goalAccountName) : null,
+                  helperMaxLines: 2,
                   errorText: _errors['account'],
                 ),
                 items: [
@@ -328,6 +363,7 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
                     _otherId = id;
                     _rate.clear();
                     _toAmount.clear();
+                    _errors = const {};
                   });
                   for (final a in others) {
                     if (a.id == id) _startPrefill(_sourceCurrency(a));
@@ -390,7 +426,7 @@ class _GoalMoneySheetState extends ConsumerState<GoalMoneySheet> {
                 child: Text(l10n.goalDialogCancel),
               ),
               FilledButton(
-                onPressed: _saving || goalAccount == null || (_isTransfer && others.isEmpty)
+                onPressed: _saving || goalAccount == null || (_picksAccount && others.isEmpty)
                     ? null
                     : () => _save(other: other, goalAccount: goalAccount, base: base),
                 child: Text(l10n.goalMoneySave),

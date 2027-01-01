@@ -16,6 +16,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
+import '../../accounts/domain/account_order.dart';
 import '../../categories/domain/category.dart';
 import '../../transactions/domain/transaction_entry.dart';
 import '../../transactions/presentation/own_transfer_hint.dart';
@@ -31,9 +32,18 @@ import 'recurring_schedule_fields.dart';
 
 /// Form body shared by create, edit and "Hacer recurrente".
 class RecurringRuleForm extends ConsumerStatefulWidget {
-  const RecurringRuleForm({super.key, required this.accounts, this.rule, this.transaction});
+  const RecurringRuleForm({
+    super.key,
+    required this.accounts,
+    this.recentAccountIds = const [],
+    this.rule,
+    this.transaction,
+  });
 
   final List<Account> accounts;
+
+  /// The accounts used last, newest first: a new rule starts on the first.
+  final List<String> recentAccountIds;
   final RecurringRule? rule;
   final TransactionEntry? transaction;
 
@@ -92,8 +102,11 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
     _endKind = RecurringEndKind.never;
     _mode = RecurringMode.autoPost;
     _kind = TransactionKind.expense;
-    final active = widget.accounts.where((a) => !a.isArchived).toList();
-    _accountId = active.isEmpty ? null : active.first.id;
+    _accountId = widget.accounts
+        .byRecentUse(widget.recentAccountIds)
+        .where((a) => !a.isArchived)
+        .firstOrNull
+        ?.id;
 
     final r = widget.rule;
     final t = widget.transaction;

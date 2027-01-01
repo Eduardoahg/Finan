@@ -17,7 +17,9 @@ import '../../../core/widgets/form_fields.dart';
 import '../../../core/widgets/icon_picker.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
+import '../../accounts/domain/account_order.dart';
 import '../../accounts/providers.dart';
+import '../../transactions/providers.dart';
 import '../domain/goal.dart';
 import '../domain/goal_pace.dart';
 import '../domain/goal_validator.dart';
@@ -40,7 +42,11 @@ class GoalFormPage extends ConsumerWidget {
     final list = [for (final a in accounts) a.account];
 
     final id = goalId;
-    if (id == null) return _GoalForm(accounts: list);
+    if (id == null) {
+      final recent = ref.watch(recentAccountIdsProvider);
+      if (!recent.hasValue && !recent.hasError) return loading;
+      return _GoalForm(accounts: list, recentAccountIds: recent.value ?? const []);
+    }
 
     final goal = ref.watch(goalProvider(id));
     if (goal.isLoading) return loading;
@@ -58,10 +64,11 @@ class GoalFormPage extends ConsumerWidget {
 }
 
 class _GoalForm extends ConsumerStatefulWidget {
-  const _GoalForm({super.key, required this.accounts, this.goal});
+  const _GoalForm({super.key, required this.accounts, this.recentAccountIds = const [], this.goal});
 
   /// Every non-loan account, archived ones included.
   final List<Account> accounts;
+  final List<String> recentAccountIds;
   final Goal? goal;
 
   @override
@@ -103,8 +110,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
     final g = widget.goal;
     if (g == null) {
       _startOn = LocalDates.parse(_today);
-      final choices = _choices;
-      _accountId = choices.isEmpty ? null : choices.first.id;
+      _accountId = _choices.byRecentUse(widget.recentAccountIds).firstWithMoney?.id;
       return;
     }
     _name.text = g.name;

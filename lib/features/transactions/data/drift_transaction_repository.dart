@@ -128,6 +128,26 @@ class DriftTransactionRepository implements TransactionRepository {
   }
 
   @override
+  Stream<List<String>> watchRecentAccountIds() {
+    final t = _db.transactions;
+    final lastCreated = t.createdAt.max();
+    final query = _db.selectOnly(t)
+      ..addColumns([t.accountId, lastCreated])
+      ..where(
+        t.deletedAt.isNull() &
+            t.kind.equals(TransactionKind.adjustment.name).not() &
+            t.origin.isNotIn([
+              TransactionOrigin.recurring.name,
+              TransactionOrigin.importCsv.name,
+              TransactionOrigin.importJson.name,
+            ]),
+      )
+      ..groupBy([t.accountId])
+      ..orderBy([OrderingTerm.desc(lastCreated)]);
+    return query.watch().map((rows) => [for (final r in rows) r.read(t.accountId)!]);
+  }
+
+  @override
   Stream<PeriodTotals> watchTotals({required DateTime from, required DateTime to}) {
     return _db
         .customSelect(

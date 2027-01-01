@@ -36,7 +36,11 @@ class RecurringRuleFormPage extends ConsumerWidget {
           );
     }
     final id = ruleId;
-    if (id == null) return RecurringRuleForm(accounts: list);
+    if (id == null) {
+      final recent = ref.watch(recentAccountIdsProvider);
+      if (!recent.hasValue && !recent.hasError) return loading;
+      return RecurringRuleForm(accounts: list, recentAccountIds: recent.value ?? const []);
+    }
     return ref
         .watch(recurringRulesProvider)
         .when(

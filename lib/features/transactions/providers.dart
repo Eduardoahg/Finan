@@ -65,6 +65,11 @@ Future<TransactionEntry?> transactionById(Ref ref, String id) =>
 Stream<List<String>> recentCategoryIds(Ref ref, TransactionKind kind) =>
     ref.watch(transactionRepositoryProvider).watchRecentCategoryIds(kind);
 
+/// Ids of the accounts the person used last, newest first: where forms start.
+@riverpod
+Stream<List<String>> recentAccountIds(Ref ref) =>
+    ref.watch(transactionRepositoryProvider).watchRecentAccountIds();
+
 /// Income/expense of the current calendar month in base currency.
 @riverpod
 Stream<PeriodTotals> currentMonthTotals(Ref ref) {

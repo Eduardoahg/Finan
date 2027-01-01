@@ -10,6 +10,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
+import '../../accounts/domain/account_order.dart';
 import '../../accounts/providers.dart';
 import '../../categories/providers.dart';
 import '../../loans/domain/loan.dart';
@@ -62,8 +63,8 @@ class _ReceivePurchaseSheetState extends ConsumerState<ReceivePurchaseSheet> {
     _ProductMode.none => l10n.receiveProductNone,
   };
 
-  /// Gives every input an account that exists in [accounts] (the base
-  /// currency one first).
+  /// Gives every input an account that exists in [accounts] (one in the base
+  /// currency first).
   void _defaultAccounts(List<Account> accounts, String base) {
     if (accounts.isEmpty) return;
     final fallback = accounts.firstWhere(
@@ -136,7 +137,10 @@ class _ReceivePurchaseSheetState extends ConsumerState<ReceivePurchaseSheet> {
       for (final a in ref.watch(accountsProvider()).value ?? const <AccountWithBalance>[])
         a.account,
     ];
-    _defaultAccounts(accounts, base);
+    final recent = ref.watch(recentAccountIdsProvider);
+    if (recent.hasValue || recent.hasError) {
+      _defaultAccounts(accounts.byRecentUse(recent.value ?? const []), base);
+    }
     void refresh() => setState(() {});
 
     return SingleChildScrollView(

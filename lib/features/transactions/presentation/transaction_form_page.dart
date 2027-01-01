@@ -14,6 +14,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../l10n/l10n.dart';
 import '../../accounts/domain/account.dart';
+import '../../accounts/domain/account_order.dart';
 import '../../accounts/providers.dart';
 import '../../categories/domain/category.dart';
 import '../../categories/presentation/category_picker.dart';
@@ -70,14 +71,19 @@ class TransactionFormPage extends ConsumerWidget {
     const loading = Scaffold(body: Center(child: CircularProgressIndicator()));
     final settings = ref.watch(appSettingsProvider).value;
     final accounts = ref.watch(accountsProvider(includeArchived: true)).value;
-    if (settings == null || accounts == null) return loading;
+    final recent = ref.watch(recentAccountIdsProvider);
+    if (settings == null || accounts == null || !(recent.hasValue || recent.hasError)) {
+      return loading;
+    }
+    final list = [for (final a in accounts) a.account];
+    final recentIds = recent.value ?? const <String>[];
 
     final id = transactionId;
     if (id == null) {
       return _TransactionForm(
         initial: null,
         initialKind: prefill?.kind ?? initialKind ?? TransactionKind.expense,
-        // A prefill without an account ('') leaves the form's first-account
+        // A prefill without an account ('') leaves the form's last-used
         // default, or an empty origin in a transfer.
         initialAccountId: (prefill?.accountId.isNotEmpty ?? false)
             ? prefill!.accountId
@@ -87,7 +93,8 @@ class TransactionFormPage extends ConsumerWidget {
         onSubmitDraft: onSubmitDraft,
         header: header,
         baseCurrency: settings.baseCurrency,
-        accounts: [for (final a in accounts) a.account],
+        accounts: list,
+        recentAccountIds: recentIds,
       );
     }
     return ref
@@ -119,7 +126,8 @@ class TransactionFormPage extends ConsumerWidget {
                   initialKind: entry.kind,
                   initialAccountId: entry.accountId,
                   baseCurrency: settings.baseCurrency,
-                  accounts: [for (final a in accounts) a.account],
+                  accounts: list,
+                  recentAccountIds: recentIds,
                 ),
         );
   }
@@ -132,6 +140,7 @@ class _TransactionForm extends ConsumerStatefulWidget {
     required this.initialAccountId,
     required this.baseCurrency,
     required this.accounts,
+    required this.recentAccountIds,
     this.initialToAccountId,
     this.prefill,
     this.onSubmitDraft,
@@ -148,6 +157,7 @@ class _TransactionForm extends ConsumerStatefulWidget {
   final String? initialAccountId;
   final String baseCurrency;
   final List<Account> accounts;
+  final List<String> recentAccountIds;
 
   @override
   ConsumerState<_TransactionForm> createState() => _TransactionFormState();
@@ -204,13 +214,21 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     _kind = widget.initialKind;
     _status = e?.status ?? TransactionStatus.cleared;
     _date = e?.occurredAt ?? DateTime.now();
-    final active = widget.accounts.where((a) => !a.isArchived).toList();
-    _accountId = widget.initialAccountId ?? (active.isEmpty ? null : active.first.id);
+    final active = [
+      for (final a in widget.accounts.byRecentUse(widget.recentAccountIds))
+        if (!a.isArchived) a,
+    ];
+    _accountId = widget.initialAccountId ?? active.firstOrNull?.id;
     final to = widget.initialToAccountId;
     if (e == null && to != null && _byId.containsKey(to)) {
       _toAccountId = to;
       // A transfer never goes from an account to itself.
-      if (_accountId == to) _accountId = active.where((a) => a.id != to).firstOrNull?.id;
+      if (widget.initialAccountId == null || _accountId == to) {
+        _accountId = [
+          for (final a in active)
+            if (a.id != to) a,
+        ].firstWithMoney?.id;
+      }
     }
     if (e != null) {
       final currency = Currency.of(e.currencyCode);
