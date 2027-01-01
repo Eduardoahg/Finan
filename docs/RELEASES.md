@@ -22,5 +22,5 @@ La 0.0.5 no sabe actualizarse: la primera versión con este aviso se instala a m
 Alojamiento: Cloudflare Pages, plan gratuito (pedido del usuario, 2026-12-31). Se eligió porque deja poner cabeceras propias (`web/_headers`), que la base de datos local aprovecha y que impiden abrir Finan dentro de otra página. GitHub Pages no las permite, y el plan gratuito de Netlify tiene un tope mensual que detiene el sitio.
 
 1. `flutter build web --release --no-web-resources-cdn --dart-define-from-file=env/<entorno>.json`. `web/_headers` queda en `build/web`.
-2. Subir la carpeta `build/web` al proyecto de Pages. Ningún archivo puede pasar de 25 MiB.
+2. Subir la carpeta con Wrangler, el programa oficial de Cloudflare: `wrangler pages deploy build/web --project-name finan-rd --branch main`. Publica en `https://finan-rd.pages.dev`. Ningún archivo puede pasar de 25 MiB. La primera vez en una PC: `wrangler login --scopes account:read user:read pages:write`.
 3. Abrir la dirección y comprobar que carga, que `crossOriginIsolated` es `true` y que se puede iniciar sesión.
