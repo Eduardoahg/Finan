@@ -55,6 +55,7 @@ class AppDatabase extends _$AppDatabase {
       name: name,
       native: const DriftNativeOptions(databaseDirectory: getApplicationSupportDirectory),
       web: DriftWebOptions(
+        // Same files as `browser_database.dart`.
         sqlite3Wasm: Uri.parse('sqlite3.wasm'),
         driftWorker: Uri.parse('drift_worker.js'),
         onResult: (result) {
