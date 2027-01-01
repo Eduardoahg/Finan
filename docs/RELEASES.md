@@ -16,3 +16,11 @@ La app busca versiones en el repositorio público `Eduardoahg/Finan` (diseño: `
 Las notas se muestran como texto simple: sin tablas, enlaces ni negritas.
 
 La 0.0.5 no sabe actualizarse: la primera versión con este aviso se instala a mano. La 0.0.6 busca en el repositorio anterior, `Finan-descargas`, que solo lleva hasta la 0.0.7.
+
+## Web
+
+Alojamiento: Cloudflare Pages, plan gratuito (pedido del usuario, 2026-12-31). Se eligió porque deja poner cabeceras propias (`web/_headers`), que la base de datos local aprovecha y que impiden abrir Finan dentro de otra página. GitHub Pages no las permite, y el plan gratuito de Netlify tiene un tope mensual que detiene el sitio.
+
+1. `flutter build web --release --no-web-resources-cdn --dart-define-from-file=env/<entorno>.json`. `web/_headers` queda en `build/web`.
+2. Subir la carpeta `build/web` al proyecto de Pages. Ningún archivo puede pasar de 25 MiB.
+3. Abrir la dirección y comprobar que carga, que `crossOriginIsolated` es `true` y que se puede iniciar sesión.
